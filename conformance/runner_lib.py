@@ -426,7 +426,7 @@ def run_codec2(row, snr_db, seed, x, fs, work, scratch):
     exe = codec2_exe(scratch)
     sim = adapters.Codec2Ch(exe)
     y = sim.run(x.astype(float), fs, paths, snr_db + CODEC2_SNR_CORRECTION_DB, seed, work)
-    return _i16(y), {"exe": str(exe), "paths": paths, "snr_set_db": snr_db + CODEC2_SNR_CORRECTION_DB}
+    return _i16(y), {"exe": str(exe), "paths": paths, "snr_set_db": round(snr_db + CODEC2_SNR_CORRECTION_DB, 2)}
 
 
 # ---------------------------------------------------------------- TX and RX
