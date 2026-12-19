@@ -674,7 +674,12 @@ def _run_line(row, plan, tools, scratch, out, work, locals_, timing, started, t_
     if L["sim"] != "m110d_chan":
         rec["note"] = "cross-check record: independent simulator, not a conformance record"
     name = f"{row['id']}__{rclass}__d{L['data_seed']}c{L['chan_seed']}.json"
-    (out).mkdir(parents=True, exist_ok=True)
-    (out / name).write_text(json.dumps(rec, indent=1, sort_keys=False) + "\n")
+    out.mkdir(parents=True, exist_ok=True)
+    text = json.dumps(rec, indent=1, sort_keys=False)
+    # a public record names no local directory: the work dir (it carries the pid), the repo, the home dir
+    for prefix, label in ((str(work), "<work>"), (str(work.resolve()), "<work>"), (str(REPO), "<repo>"),
+                          (str(Path.home()), "~")):
+        text = text.replace(prefix, label)
+    (out / name).write_text(text + "\n")
     rec["_path"] = str(out / name)
     return rec, code

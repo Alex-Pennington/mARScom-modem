@@ -202,6 +202,8 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual(rec["seeds"]["data"], 1)
         self.assertEqual(rec["duration"]["override"], "--seconds 10.0")
         self.assertEqual(rec["pass_line"]["max_errors"], 0)
+        self.assertNotIn("/home/", json.dumps(rec))               # a public record names no local path
+        self.assertNotIn(str(ROOT), json.dumps(rec))
 
     def test_known_bad_fails_and_gates(self):
         code, rec = self.run_row("110B-C-3200VL-awgn", "--precheck", "known-bad", "--seconds", "10")
