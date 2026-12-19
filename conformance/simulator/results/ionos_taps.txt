@@ -1,0 +1,13 @@
+FIR: sum h = 1.0000, sum h^2 = 0.01941
+FIR power peak at 0.0000 d
+  Table E-I point -20 dB at f=1.517 d: FIR deviation -1.41 dB (limit 1.5)
+  Table E-I point -30 dB at f=1.858 d: FIR deviation -2.20 dB (limit 2.0)
+  f=0.5 d: FIR power   -2.17 dB, ideal Gaussian sigma=d/2   -2.17 dB
+  f=1.0 d: FIR power   -8.95 dB, ideal Gaussian sigma=d/2   -8.69 dB
+  f=1.5 d: FIR power  -20.91 dB, ideal Gaussian sigma=d/2  -19.54 dB
+  f=2.0 d: FIR power  -36.86 dB, ideal Gaussian sigma=d/2  -34.74 dB
+FIR power-spectrum RMS width (one-sided) 0.4883 d  (standard: sigma = 0.5 d)
+polar reject s<0.1 = True: mean |tap|^2 = 0.459; Doppler 2*sigma = 0.990 d; envelope vs Rayleigh KS D=0.016 p=0.21 (n=4506)
+polar reject s<0.1 = False: mean |tap|^2 = 0.623; Doppler 2*sigma = 0.983 d; envelope vs Rayleigh KS D=0.019 p=0.0675 (n=4506)
+polar draws, reject s<0.1 = True: var=0.7441 (unit-variance Gaussian expected 1.0), max|x|=2.14, excess kurtosis=-0.566
+polar draws, reject s<0.1 = False: var=1.0014 (unit-variance Gaussian expected 1.0), max|x|=4.98, excess kurtosis=0.002
