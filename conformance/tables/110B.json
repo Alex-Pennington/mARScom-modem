@@ -26,10 +26,10 @@
    "snr_db": 17,
    "snr_bandwidth": "3 kHz (signal and noise both)",
    "max_ber": 0.001,
-   "min_duration_s": null,
-   "duration_kind": null,
-   "min_bits": null,
-   "max_errors_at_min_bits": null,
+   "min_duration_s": 3600,
+   "duration_kind": "exact",
+   "min_bits": 17280000,
+   "max_errors_at_min_bits": 17280,
    "source": {
     "document": "MIL-STD-188-110B",
     "revision": "basic document as obtained (see README)",
@@ -48,7 +48,16 @@
      "table": "Table XX"
     }
    ],
-   "notes": "Standard states no test duration or bit count for this row. 4800 bps is uncoded and has no interleaver. Values are identical to MIL-STD-188-110A Table XX, row for row. Channel reference changed from CCIR 549-2 to ITU-R F.520-2 (Note 1). BER limit is 1.0E-3, not 1.0E-5."
+   "notes": "Duration and test pattern are from the JITC procedure (Table 10.4: send the 2047 test pattern for 1 hour, record the coded BER); the standard states no duration. Procedure wins (plan Step 1), so min_duration_s is 3600 and min_bits and max_errors_at_min_bits are derived from it. The procedure records the BER and states no pass count; the count is derived from max_ber. 4800 bps is uncoded and has no interleaver. Values are identical to MIL-STD-188-110A Table XX, row for row. Channel reference changed from CCIR 549-2 to ITU-R F.520-2 (Note 1). BER limit is 1.0E-3, not 1.0E-5.",
+   "procedure_source": {
+    "document": "MIL-STD-188-110B Conformance Test Procedures (JITC, Fort Huachuca)",
+    "revision": "July 2004",
+    "date": "2004-07",
+    "page": "178",
+    "pdf_page": 186,
+    "table": "Table 10.4 steps 2-3"
+   },
+   "test_pattern": "2047 test pattern (named as such in the procedure)"
   },
   {
    "id": "110B-4800Z-2f-2ms-0p5hz",
@@ -75,10 +84,10 @@
    "snr_db": 27,
    "snr_bandwidth": "3 kHz (signal and noise both)",
    "max_ber": 0.001,
-   "min_duration_s": null,
-   "duration_kind": null,
-   "min_bits": null,
-   "max_errors_at_min_bits": null,
+   "min_duration_s": 3600,
+   "duration_kind": "exact",
+   "min_bits": 17280000,
+   "max_errors_at_min_bits": 17280,
    "source": {
     "document": "MIL-STD-188-110B",
     "revision": "basic document as obtained (see README)",
@@ -97,7 +106,16 @@
      "table": "Table XX"
     }
    ],
-   "notes": "Standard states no test duration or bit count for this row. 4800 bps is uncoded and has no interleaver. Values are identical to MIL-STD-188-110A Table XX, row for row. Channel reference changed from CCIR 549-2 to ITU-R F.520-2 (Note 1). BER limit is 1.0E-3, not 1.0E-5."
+   "notes": "Duration and test pattern are from the JITC procedure (Table 10.4: send the 2047 test pattern for 1 hour, record the coded BER); the standard states no duration. Procedure wins (plan Step 1), so min_duration_s is 3600 and min_bits and max_errors_at_min_bits are derived from it. The procedure records the BER and states no pass count; the count is derived from max_ber. 4800 bps is uncoded and has no interleaver. Values are identical to MIL-STD-188-110A Table XX, row for row. Channel reference changed from CCIR 549-2 to ITU-R F.520-2 (Note 1). BER limit is 1.0E-3, not 1.0E-5.",
+   "procedure_source": {
+    "document": "MIL-STD-188-110B Conformance Test Procedures (JITC, Fort Huachuca)",
+    "revision": "July 2004",
+    "date": "2004-07",
+    "page": "178",
+    "pdf_page": 186,
+    "table": "Table 10.4 steps 4-5"
+   },
+   "test_pattern": "2047 test pattern (named as such in the procedure)"
   },
   {
    "id": "110B-2400L-1fixed",
@@ -123,10 +141,10 @@
    "snr_db": 10,
    "snr_bandwidth": "3 kHz (signal and noise both)",
    "max_ber": 1e-05,
-   "min_duration_s": null,
-   "duration_kind": null,
-   "min_bits": null,
-   "max_errors_at_min_bits": null,
+   "min_duration_s": 3600,
+   "duration_kind": "exact",
+   "min_bits": 8640000,
+   "max_errors_at_min_bits": 86,
    "source": {
     "document": "MIL-STD-188-110B",
     "revision": "basic document as obtained (see README)",
@@ -145,7 +163,16 @@
      "table": "Table XX"
     }
    ],
-   "notes": "Standard states no test duration or bit count for this row. Interleaver is the maximum (long) setting required by the performance clause. Values are identical to MIL-STD-188-110A Table XX, row for row. Channel reference changed from CCIR 549-2 to ITU-R F.520-2 (Note 1)."
+   "notes": "Duration and test pattern are from the JITC procedure (Table 10.4: send the 2047 test pattern for 1 hour, record the coded BER); the standard states no duration. Procedure wins (plan Step 1), so min_duration_s is 3600 and min_bits and max_errors_at_min_bits are derived from it. The procedure records the BER and states no pass count; the count is derived from max_ber. Interleaver is the maximum (long) setting required by the performance clause. Values are identical to MIL-STD-188-110A Table XX, row for row. Channel reference changed from CCIR 549-2 to ITU-R F.520-2 (Note 1).",
+   "procedure_source": {
+    "document": "MIL-STD-188-110B Conformance Test Procedures (JITC, Fort Huachuca)",
+    "revision": "July 2004",
+    "date": "2004-07",
+    "page": "178",
+    "pdf_page": 186,
+    "table": "Table 10.4 steps 6-7"
+   },
+   "test_pattern": "2047 test pattern (named as such in the procedure)"
   },
   {
    "id": "110B-2400L-2f-2ms-1hz",
@@ -172,10 +199,10 @@
    "snr_db": 18,
    "snr_bandwidth": "3 kHz (signal and noise both)",
    "max_ber": 1e-05,
-   "min_duration_s": null,
-   "duration_kind": null,
-   "min_bits": null,
-   "max_errors_at_min_bits": null,
+   "min_duration_s": 3600,
+   "duration_kind": "exact",
+   "min_bits": 8640000,
+   "max_errors_at_min_bits": 86,
    "source": {
     "document": "MIL-STD-188-110B",
     "revision": "basic document as obtained (see README)",
@@ -194,7 +221,16 @@
      "table": "Table XX"
     }
    ],
-   "notes": "Standard states no test duration or bit count for this row. Interleaver is the maximum (long) setting required by the performance clause. Values are identical to MIL-STD-188-110A Table XX, row for row. Channel reference changed from CCIR 549-2 to ITU-R F.520-2 (Note 1)."
+   "notes": "Duration and test pattern are from the JITC procedure (Table 10.4: send the 2047 test pattern for 1 hour, record the coded BER); the standard states no duration. Procedure wins (plan Step 1), so min_duration_s is 3600 and min_bits and max_errors_at_min_bits are derived from it. The procedure records the BER and states no pass count; the count is derived from max_ber. Interleaver is the maximum (long) setting required by the performance clause. Values are identical to MIL-STD-188-110A Table XX, row for row. Channel reference changed from CCIR 549-2 to ITU-R F.520-2 (Note 1).",
+   "procedure_source": {
+    "document": "MIL-STD-188-110B Conformance Test Procedures (JITC, Fort Huachuca)",
+    "revision": "July 2004",
+    "date": "2004-07",
+    "page": "179",
+    "pdf_page": 187,
+    "table": "Table 10.4 steps 8-9"
+   },
+   "test_pattern": "2047 test pattern (named as such in the procedure)"
   },
   {
    "id": "110B-2400L-2f-2ms-5hz",
@@ -221,10 +257,10 @@
    "snr_db": 30,
    "snr_bandwidth": "3 kHz (signal and noise both)",
    "max_ber": 0.001,
-   "min_duration_s": null,
-   "duration_kind": null,
-   "min_bits": null,
-   "max_errors_at_min_bits": null,
+   "min_duration_s": 3600,
+   "duration_kind": "exact",
+   "min_bits": 8640000,
+   "max_errors_at_min_bits": 8640,
    "source": {
     "document": "MIL-STD-188-110B",
     "revision": "basic document as obtained (see README)",
@@ -243,7 +279,16 @@
      "table": "Table XX"
     }
    ],
-   "notes": "Standard states no test duration or bit count for this row. Interleaver is the maximum (long) setting required by the performance clause. Values are identical to MIL-STD-188-110A Table XX, row for row. Channel reference changed from CCIR 549-2 to ITU-R F.520-2 (Note 1). BER limit is 1.0E-3, not 1.0E-5."
+   "notes": "Duration and test pattern are from the JITC procedure (Table 10.4: send the 2047 test pattern for 1 hour, record the coded BER); the standard states no duration. Procedure wins (plan Step 1), so min_duration_s is 3600 and min_bits and max_errors_at_min_bits are derived from it. The procedure records the BER and states no pass count; the count is derived from max_ber. Interleaver is the maximum (long) setting required by the performance clause. Values are identical to MIL-STD-188-110A Table XX, row for row. Channel reference changed from CCIR 549-2 to ITU-R F.520-2 (Note 1). BER limit is 1.0E-3, not 1.0E-5.",
+   "procedure_source": {
+    "document": "MIL-STD-188-110B Conformance Test Procedures (JITC, Fort Huachuca)",
+    "revision": "July 2004",
+    "date": "2004-07",
+    "page": "179",
+    "pdf_page": 187,
+    "table": "Table 10.4 steps 10-11"
+   },
+   "test_pattern": "2047 test pattern (named as such in the procedure)"
   },
   {
    "id": "110B-2400L-2f-5ms-1hz",
@@ -270,10 +315,10 @@
    "snr_db": 30,
    "snr_bandwidth": "3 kHz (signal and noise both)",
    "max_ber": 1e-05,
-   "min_duration_s": null,
-   "duration_kind": null,
-   "min_bits": null,
-   "max_errors_at_min_bits": null,
+   "min_duration_s": 3600,
+   "duration_kind": "exact",
+   "min_bits": 8640000,
+   "max_errors_at_min_bits": 86,
    "source": {
     "document": "MIL-STD-188-110B",
     "revision": "basic document as obtained (see README)",
@@ -292,7 +337,16 @@
      "table": "Table XX"
     }
    ],
-   "notes": "Standard states no test duration or bit count for this row. Interleaver is the maximum (long) setting required by the performance clause. Values are identical to MIL-STD-188-110A Table XX, row for row. Channel reference changed from CCIR 549-2 to ITU-R F.520-2 (Note 1)."
+   "notes": "Duration and test pattern are from the JITC procedure (Table 10.4: send the 2047 test pattern for 1 hour, record the coded BER); the standard states no duration. Procedure wins (plan Step 1), so min_duration_s is 3600 and min_bits and max_errors_at_min_bits are derived from it. The procedure records the BER and states no pass count; the count is derived from max_ber. Interleaver is the maximum (long) setting required by the performance clause. Values are identical to MIL-STD-188-110A Table XX, row for row. Channel reference changed from CCIR 549-2 to ITU-R F.520-2 (Note 1).",
+   "procedure_source": {
+    "document": "MIL-STD-188-110B Conformance Test Procedures (JITC, Fort Huachuca)",
+    "revision": "July 2004",
+    "date": "2004-07",
+    "page": "179",
+    "pdf_page": 187,
+    "table": "Table 10.4 steps 12-13"
+   },
+   "test_pattern": "2047 test pattern (named as such in the procedure)"
   },
   {
    "id": "110B-1200L-2f-2ms-1hz",
@@ -319,10 +373,10 @@
    "snr_db": 11,
    "snr_bandwidth": "3 kHz (signal and noise both)",
    "max_ber": 1e-05,
-   "min_duration_s": null,
-   "duration_kind": null,
-   "min_bits": null,
-   "max_errors_at_min_bits": null,
+   "min_duration_s": 3600,
+   "duration_kind": "exact",
+   "min_bits": 4320000,
+   "max_errors_at_min_bits": 43,
    "source": {
     "document": "MIL-STD-188-110B",
     "revision": "basic document as obtained (see README)",
@@ -341,7 +395,16 @@
      "table": "Table XX"
     }
    ],
-   "notes": "Standard states no test duration or bit count for this row. Interleaver is the maximum (long) setting required by the performance clause. Values are identical to MIL-STD-188-110A Table XX, row for row. Channel reference changed from CCIR 549-2 to ITU-R F.520-2 (Note 1)."
+   "notes": "Duration and test pattern are from the JITC procedure (Table 10.4: send the 2047 test pattern for 1 hour, record the coded BER); the standard states no duration. Procedure wins (plan Step 1), so min_duration_s is 3600 and min_bits and max_errors_at_min_bits are derived from it. The procedure records the BER and states no pass count; the count is derived from max_ber. Interleaver is the maximum (long) setting required by the performance clause. Values are identical to MIL-STD-188-110A Table XX, row for row. Channel reference changed from CCIR 549-2 to ITU-R F.520-2 (Note 1).",
+   "procedure_source": {
+    "document": "MIL-STD-188-110B Conformance Test Procedures (JITC, Fort Huachuca)",
+    "revision": "July 2004",
+    "date": "2004-07",
+    "page": "179",
+    "pdf_page": 187,
+    "table": "Table 10.4 steps 14-15"
+   },
+   "test_pattern": "2047 test pattern (named as such in the procedure)"
   },
   {
    "id": "110B-600L-2f-2ms-1hz",
@@ -368,10 +431,10 @@
    "snr_db": 7,
    "snr_bandwidth": "3 kHz (signal and noise both)",
    "max_ber": 1e-05,
-   "min_duration_s": null,
-   "duration_kind": null,
-   "min_bits": null,
-   "max_errors_at_min_bits": null,
+   "min_duration_s": 3600,
+   "duration_kind": "exact",
+   "min_bits": 2160000,
+   "max_errors_at_min_bits": 21,
    "source": {
     "document": "MIL-STD-188-110B",
     "revision": "basic document as obtained (see README)",
@@ -390,7 +453,16 @@
      "table": "Table XX"
     }
    ],
-   "notes": "Standard states no test duration or bit count for this row. Interleaver is the maximum (long) setting required by the performance clause. Values are identical to MIL-STD-188-110A Table XX, row for row. Channel reference changed from CCIR 549-2 to ITU-R F.520-2 (Note 1)."
+   "notes": "Duration and test pattern are from the JITC procedure (Table 10.4: send the 2047 test pattern for 1 hour, record the coded BER); the standard states no duration. Procedure wins (plan Step 1), so min_duration_s is 3600 and min_bits and max_errors_at_min_bits are derived from it. The procedure records the BER and states no pass count; the count is derived from max_ber. Interleaver is the maximum (long) setting required by the performance clause. Values are identical to MIL-STD-188-110A Table XX, row for row. Channel reference changed from CCIR 549-2 to ITU-R F.520-2 (Note 1).",
+   "procedure_source": {
+    "document": "MIL-STD-188-110B Conformance Test Procedures (JITC, Fort Huachuca)",
+    "revision": "July 2004",
+    "date": "2004-07",
+    "page": "179",
+    "pdf_page": 187,
+    "table": "Table 10.4 steps 16-17"
+   },
+   "test_pattern": "2047 test pattern (named as such in the procedure)"
   },
   {
    "id": "110B-300L-2f-5ms-5hz",
@@ -417,10 +489,10 @@
    "snr_db": 7,
    "snr_bandwidth": "3 kHz (signal and noise both)",
    "max_ber": 1e-05,
-   "min_duration_s": null,
-   "duration_kind": null,
-   "min_bits": null,
-   "max_errors_at_min_bits": null,
+   "min_duration_s": 3600,
+   "duration_kind": "exact",
+   "min_bits": 1080000,
+   "max_errors_at_min_bits": 10,
    "source": {
     "document": "MIL-STD-188-110B",
     "revision": "basic document as obtained (see README)",
@@ -439,7 +511,16 @@
      "table": "Table XX"
     }
    ],
-   "notes": "Standard states no test duration or bit count for this row. Interleaver is the maximum (long) setting required by the performance clause. Values are identical to MIL-STD-188-110A Table XX, row for row. Channel reference changed from CCIR 549-2 to ITU-R F.520-2 (Note 1)."
+   "notes": "Duration and test pattern are from the JITC procedure (Table 10.4: send the 2047 test pattern for 1 hour, record the coded BER); the standard states no duration. Procedure wins (plan Step 1), so min_duration_s is 3600 and min_bits and max_errors_at_min_bits are derived from it. The procedure records the BER and states no pass count; the count is derived from max_ber. Interleaver is the maximum (long) setting required by the performance clause. Values are identical to MIL-STD-188-110A Table XX, row for row. Channel reference changed from CCIR 549-2 to ITU-R F.520-2 (Note 1).",
+   "procedure_source": {
+    "document": "MIL-STD-188-110B Conformance Test Procedures (JITC, Fort Huachuca)",
+    "revision": "July 2004",
+    "date": "2004-07",
+    "page": "179",
+    "pdf_page": 187,
+    "table": "Table 10.4 steps 18-19"
+   },
+   "test_pattern": "2047 test pattern (named as such in the procedure)"
   },
   {
    "id": "110B-150L-2f-5ms-5hz",
@@ -466,10 +547,10 @@
    "snr_db": 5,
    "snr_bandwidth": "3 kHz (signal and noise both)",
    "max_ber": 1e-05,
-   "min_duration_s": null,
-   "duration_kind": null,
-   "min_bits": null,
-   "max_errors_at_min_bits": null,
+   "min_duration_s": 3600,
+   "duration_kind": "exact",
+   "min_bits": 540000,
+   "max_errors_at_min_bits": 5,
    "source": {
     "document": "MIL-STD-188-110B",
     "revision": "basic document as obtained (see README)",
@@ -488,7 +569,16 @@
      "table": "Table XX"
     }
    ],
-   "notes": "Standard states no test duration or bit count for this row. Interleaver is the maximum (long) setting required by the performance clause. Values are identical to MIL-STD-188-110A Table XX, row for row. Channel reference changed from CCIR 549-2 to ITU-R F.520-2 (Note 1)."
+   "notes": "Duration and test pattern are from the JITC procedure (Table 10.4: send the 2047 test pattern for 1 hour, record the coded BER); the standard states no duration. Procedure wins (plan Step 1), so min_duration_s is 3600 and min_bits and max_errors_at_min_bits are derived from it. The procedure records the BER and states no pass count; the count is derived from max_ber. Interleaver is the maximum (long) setting required by the performance clause. Values are identical to MIL-STD-188-110A Table XX, row for row. Channel reference changed from CCIR 549-2 to ITU-R F.520-2 (Note 1).",
+   "procedure_source": {
+    "document": "MIL-STD-188-110B Conformance Test Procedures (JITC, Fort Huachuca)",
+    "revision": "July 2004",
+    "date": "2004-07",
+    "page": "180",
+    "pdf_page": 188,
+    "table": "Table 10.4 steps 20-21"
+   },
+   "test_pattern": "2047 test pattern (named as such in the procedure)"
   },
   {
    "id": "110B-75L-2f-5ms-5hz",
@@ -515,10 +605,10 @@
    "snr_db": 2,
    "snr_bandwidth": "3 kHz (signal and noise both)",
    "max_ber": 1e-05,
-   "min_duration_s": null,
-   "duration_kind": null,
-   "min_bits": null,
-   "max_errors_at_min_bits": null,
+   "min_duration_s": 3600,
+   "duration_kind": "exact",
+   "min_bits": 270000,
+   "max_errors_at_min_bits": 2,
    "source": {
     "document": "MIL-STD-188-110B",
     "revision": "basic document as obtained (see README)",
@@ -537,7 +627,16 @@
      "table": "Table XX"
     }
    ],
-   "notes": "Standard states no test duration or bit count for this row. Interleaver is the maximum (long) setting required by the performance clause. Values are identical to MIL-STD-188-110A Table XX, row for row. Channel reference changed from CCIR 549-2 to ITU-R F.520-2 (Note 1)."
+   "notes": "Duration and test pattern are from the JITC procedure (Table 10.4: send the 2047 test pattern for 1 hour, record the coded BER); the standard states no duration. Procedure wins (plan Step 1), so min_duration_s is 3600 and min_bits and max_errors_at_min_bits are derived from it. The procedure records the BER and states no pass count; the count is derived from max_ber. Interleaver is the maximum (long) setting required by the performance clause. Values are identical to MIL-STD-188-110A Table XX, row for row. Channel reference changed from CCIR 549-2 to ITU-R F.520-2 (Note 1).",
+   "procedure_source": {
+    "document": "MIL-STD-188-110B Conformance Test Procedures (JITC, Fort Huachuca)",
+    "revision": "July 2004",
+    "date": "2004-07",
+    "page": "180",
+    "pdf_page": 188,
+    "table": "Table 10.4 steps 22-23"
+   },
+   "test_pattern": "2047 test pattern (named as such in the procedure)"
   },
   {
    "id": "110B-C-12800VL-awgn",
@@ -576,7 +675,16 @@
     "pdf_page": 118,
     "table": "Table C-XVII"
    },
-   "notes": "Interleaver is the 72-frame Very Long setting. Modulation follows from the rate (Appendix C modulation table). min_bits and max_errors_at_min_bits are derived: rate x min_duration, and floor(1.0e-5 x min_bits). No ITU-R Poor entry for 12800 bps (table shows '-')."
+   "notes": "Interleaver is the 72-frame Very Long setting. Modulation follows from the rate (Appendix C modulation table). min_bits and max_errors_at_min_bits are derived: rate x min_duration, and floor(1.0e-5 x min_bits). No ITU-R Poor entry for 12800 bps (table shows '-'). JITC procedure agrees with the standard on SNR, channel and duration; it adds the 2047 test pattern.",
+   "procedure_source": {
+    "document": "MIL-STD-188-110B Conformance Test Procedures (JITC, Fort Huachuca)",
+    "revision": "July 2004",
+    "date": "2004-07",
+    "page": "182",
+    "pdf_page": 190,
+    "table": "Table 10.4 steps 68-69"
+   },
+   "test_pattern": "2047 test pattern (named as such in the procedure)"
   },
   {
    "id": "110B-C-9600VL-awgn",
@@ -615,7 +723,16 @@
     "pdf_page": 118,
     "table": "Table C-XVII"
    },
-   "notes": "Interleaver is the 72-frame Very Long setting. Modulation follows from the rate (Appendix C modulation table). min_bits and max_errors_at_min_bits are derived: rate x min_duration, and floor(1.0e-5 x min_bits)."
+   "notes": "Interleaver is the 72-frame Very Long setting. Modulation follows from the rate (Appendix C modulation table). min_bits and max_errors_at_min_bits are derived: rate x min_duration, and floor(1.0e-5 x min_bits). JITC procedure agrees with the standard on SNR, channel and duration; it adds the 2047 test pattern.",
+   "procedure_source": {
+    "document": "MIL-STD-188-110B Conformance Test Procedures (JITC, Fort Huachuca)",
+    "revision": "July 2004",
+    "date": "2004-07",
+    "page": "182",
+    "pdf_page": 190,
+    "table": "Table 10.4 steps 70-71"
+   },
+   "test_pattern": "2047 test pattern (named as such in the procedure)"
   },
   {
    "id": "110B-C-9600VL-poor",
@@ -655,7 +772,16 @@
     "pdf_page": 118,
     "table": "Table C-XVII"
    },
-   "notes": "Interleaver is the 72-frame Very Long setting. Modulation follows from the rate (Appendix C modulation table). min_bits and max_errors_at_min_bits are derived: rate x min_duration, and floor(1.0e-5 x min_bits)."
+   "notes": "Interleaver is the 72-frame Very Long setting. Modulation follows from the rate (Appendix C modulation table). min_bits and max_errors_at_min_bits are derived: rate x min_duration, and floor(1.0e-5 x min_bits). JITC procedure agrees with the standard on SNR, channel and duration; it adds the 2047 test pattern.",
+   "procedure_source": {
+    "document": "MIL-STD-188-110B Conformance Test Procedures (JITC, Fort Huachuca)",
+    "revision": "July 2004",
+    "date": "2004-07",
+    "page": "183",
+    "pdf_page": 191,
+    "table": "Table 10.4 steps 80-81"
+   },
+   "test_pattern": "2047 test pattern (named as such in the procedure)"
   },
   {
    "id": "110B-C-8000VL-awgn",
@@ -694,7 +820,16 @@
     "pdf_page": 118,
     "table": "Table C-XVII"
    },
-   "notes": "Interleaver is the 72-frame Very Long setting. Modulation follows from the rate (Appendix C modulation table). min_bits and max_errors_at_min_bits are derived: rate x min_duration, and floor(1.0e-5 x min_bits)."
+   "notes": "Interleaver is the 72-frame Very Long setting. Modulation follows from the rate (Appendix C modulation table). min_bits and max_errors_at_min_bits are derived: rate x min_duration, and floor(1.0e-5 x min_bits). JITC procedure agrees with the standard on SNR, channel and duration; it adds the 2047 test pattern.",
+   "procedure_source": {
+    "document": "MIL-STD-188-110B Conformance Test Procedures (JITC, Fort Huachuca)",
+    "revision": "July 2004",
+    "date": "2004-07",
+    "page": "182",
+    "pdf_page": 190,
+    "table": "Table 10.4 steps 72-73"
+   },
+   "test_pattern": "2047 test pattern (named as such in the procedure)"
   },
   {
    "id": "110B-C-8000VL-poor",
@@ -734,7 +869,16 @@
     "pdf_page": 118,
     "table": "Table C-XVII"
    },
-   "notes": "Interleaver is the 72-frame Very Long setting. Modulation follows from the rate (Appendix C modulation table). min_bits and max_errors_at_min_bits are derived: rate x min_duration, and floor(1.0e-5 x min_bits)."
+   "notes": "Interleaver is the 72-frame Very Long setting. Modulation follows from the rate (Appendix C modulation table). min_bits and max_errors_at_min_bits are derived: rate x min_duration, and floor(1.0e-5 x min_bits). JITC procedure agrees with the standard on SNR, channel and duration; it adds the 2047 test pattern.",
+   "procedure_source": {
+    "document": "MIL-STD-188-110B Conformance Test Procedures (JITC, Fort Huachuca)",
+    "revision": "July 2004",
+    "date": "2004-07",
+    "page": "183",
+    "pdf_page": 191,
+    "table": "Table 10.4 steps 82-83"
+   },
+   "test_pattern": "2047 test pattern (named as such in the procedure)"
   },
   {
    "id": "110B-C-6400VL-awgn",
@@ -773,7 +917,16 @@
     "pdf_page": 118,
     "table": "Table C-XVII"
    },
-   "notes": "Interleaver is the 72-frame Very Long setting. Modulation follows from the rate (Appendix C modulation table). min_bits and max_errors_at_min_bits are derived: rate x min_duration, and floor(1.0e-5 x min_bits)."
+   "notes": "Interleaver is the 72-frame Very Long setting. Modulation follows from the rate (Appendix C modulation table). min_bits and max_errors_at_min_bits are derived: rate x min_duration, and floor(1.0e-5 x min_bits). JITC procedure agrees with the standard on SNR, channel and duration; it adds the 2047 test pattern.",
+   "procedure_source": {
+    "document": "MIL-STD-188-110B Conformance Test Procedures (JITC, Fort Huachuca)",
+    "revision": "July 2004",
+    "date": "2004-07",
+    "page": "182",
+    "pdf_page": 190,
+    "table": "Table 10.4 steps 74-75"
+   },
+   "test_pattern": "2047 test pattern (named as such in the procedure)"
   },
   {
    "id": "110B-C-6400VL-poor",
@@ -813,7 +966,16 @@
     "pdf_page": 118,
     "table": "Table C-XVII"
    },
-   "notes": "Interleaver is the 72-frame Very Long setting. Modulation follows from the rate (Appendix C modulation table). min_bits and max_errors_at_min_bits are derived: rate x min_duration, and floor(1.0e-5 x min_bits)."
+   "notes": "Interleaver is the 72-frame Very Long setting. Modulation follows from the rate (Appendix C modulation table). min_bits and max_errors_at_min_bits are derived: rate x min_duration, and floor(1.0e-5 x min_bits). JITC procedure agrees with the standard on SNR, channel and duration; it adds the 2047 test pattern.",
+   "procedure_source": {
+    "document": "MIL-STD-188-110B Conformance Test Procedures (JITC, Fort Huachuca)",
+    "revision": "July 2004",
+    "date": "2004-07",
+    "page": "183",
+    "pdf_page": 191,
+    "table": "Table 10.4 steps 84-85"
+   },
+   "test_pattern": "2047 test pattern (named as such in the procedure)"
   },
   {
    "id": "110B-C-4800VL-awgn",
@@ -852,7 +1014,16 @@
     "pdf_page": 118,
     "table": "Table C-XVII"
    },
-   "notes": "Interleaver is the 72-frame Very Long setting. Modulation follows from the rate (Appendix C modulation table). min_bits and max_errors_at_min_bits are derived: rate x min_duration, and floor(1.0e-5 x min_bits)."
+   "notes": "Interleaver is the 72-frame Very Long setting. Modulation follows from the rate (Appendix C modulation table). min_bits and max_errors_at_min_bits are derived: rate x min_duration, and floor(1.0e-5 x min_bits). JITC procedure agrees with the standard on SNR, channel and duration; it adds the 2047 test pattern.",
+   "procedure_source": {
+    "document": "MIL-STD-188-110B Conformance Test Procedures (JITC, Fort Huachuca)",
+    "revision": "July 2004",
+    "date": "2004-07",
+    "page": "182-183",
+    "pdf_page": "190-191",
+    "table": "Table 10.4 steps 76-77"
+   },
+   "test_pattern": "2047 test pattern (named as such in the procedure)"
   },
   {
    "id": "110B-C-4800VL-poor",
@@ -892,7 +1063,16 @@
     "pdf_page": 118,
     "table": "Table C-XVII"
    },
-   "notes": "Interleaver is the 72-frame Very Long setting. Modulation follows from the rate (Appendix C modulation table). min_bits and max_errors_at_min_bits are derived: rate x min_duration, and floor(1.0e-5 x min_bits)."
+   "notes": "Interleaver is the 72-frame Very Long setting. Modulation follows from the rate (Appendix C modulation table). min_bits and max_errors_at_min_bits are derived: rate x min_duration, and floor(1.0e-5 x min_bits). JITC procedure agrees with the standard on SNR, channel and duration; it adds the 2047 test pattern.",
+   "procedure_source": {
+    "document": "MIL-STD-188-110B Conformance Test Procedures (JITC, Fort Huachuca)",
+    "revision": "July 2004",
+    "date": "2004-07",
+    "page": "183",
+    "pdf_page": 191,
+    "table": "Table 10.4 steps 86-87"
+   },
+   "test_pattern": "2047 test pattern (named as such in the procedure)"
   },
   {
    "id": "110B-C-3200VL-awgn",
@@ -931,7 +1111,16 @@
     "pdf_page": 118,
     "table": "Table C-XVII"
    },
-   "notes": "Interleaver is the 72-frame Very Long setting. Modulation follows from the rate (Appendix C modulation table). min_bits and max_errors_at_min_bits are derived: rate x min_duration, and floor(1.0e-5 x min_bits)."
+   "notes": "Interleaver is the 72-frame Very Long setting. Modulation follows from the rate (Appendix C modulation table). min_bits and max_errors_at_min_bits are derived: rate x min_duration, and floor(1.0e-5 x min_bits). JITC procedure agrees with the standard on SNR, channel and duration; it adds the 2047 test pattern.",
+   "procedure_source": {
+    "document": "MIL-STD-188-110B Conformance Test Procedures (JITC, Fort Huachuca)",
+    "revision": "July 2004",
+    "date": "2004-07",
+    "page": "183",
+    "pdf_page": 191,
+    "table": "Table 10.4 steps 78-79"
+   },
+   "test_pattern": "2047 test pattern (named as such in the procedure)"
   },
   {
    "id": "110B-C-3200VL-poor",
@@ -971,7 +1160,16 @@
     "pdf_page": 118,
     "table": "Table C-XVII"
    },
-   "notes": "Interleaver is the 72-frame Very Long setting. Modulation follows from the rate (Appendix C modulation table). min_bits and max_errors_at_min_bits are derived: rate x min_duration, and floor(1.0e-5 x min_bits)."
+   "notes": "Interleaver is the 72-frame Very Long setting. Modulation follows from the rate (Appendix C modulation table). min_bits and max_errors_at_min_bits are derived: rate x min_duration, and floor(1.0e-5 x min_bits). JITC procedure agrees with the standard on SNR, channel and duration; it adds the 2047 test pattern.",
+   "procedure_source": {
+    "document": "MIL-STD-188-110B Conformance Test Procedures (JITC, Fort Huachuca)",
+    "revision": "July 2004",
+    "date": "2004-07",
+    "page": "183",
+    "pdf_page": 191,
+    "table": "Table 10.4 steps 88-89"
+   },
+   "test_pattern": "2047 test pattern (named as such in the procedure)"
   },
   {
    "id": "110B-C-9600VL-doppler-shift-p75",
@@ -1011,7 +1209,16 @@
     "pdf_page": 118,
     "table": "C.6.3 (no table)"
    },
-   "notes": "Pass criterion: acquire and maintain synchronization for at least 5 minutes; no BER test is required. "
+   "notes": "Pass criterion: acquire and maintain synchronization for at least 5 minutes; no BER test is required.  JITC procedure agrees with the standard on SNR, channel and duration; it adds the 2047 test pattern.",
+   "procedure_source": {
+    "document": "MIL-STD-188-110B Conformance Test Procedures (JITC, Fort Huachuca)",
+    "revision": "July 2004",
+    "date": "2004-07",
+    "page": "183",
+    "pdf_page": 191,
+    "table": "Table 10.4 steps 90-91"
+   },
+   "test_pattern": "2047 test pattern (named as such in the procedure)"
   },
   {
    "id": "110B-C-9600VL-doppler-shift-m75",
@@ -1051,7 +1258,16 @@
     "pdf_page": 118,
     "table": "C.6.3 (no table)"
    },
-   "notes": "Pass criterion: acquire and maintain synchronization for at least 5 minutes; no BER test is required. "
+   "notes": "Pass criterion: acquire and maintain synchronization for at least 5 minutes; no BER test is required.  JITC procedure agrees with the standard on SNR, channel and duration; it adds the 2047 test pattern.",
+   "procedure_source": {
+    "document": "MIL-STD-188-110B Conformance Test Procedures (JITC, Fort Huachuca)",
+    "revision": "July 2004",
+    "date": "2004-07",
+    "page": "183",
+    "pdf_page": 191,
+    "table": "Table 10.4 steps 92"
+   },
+   "test_pattern": "2047 test pattern (named as such in the procedure)"
   },
   {
    "id": "110B-C-9600VL-doppler-sweep",
@@ -1095,7 +1311,16 @@
     "pdf_page": 119,
     "table": "C.6.4 (no table)"
    },
-   "notes": "Frequency offset sweeps -75 to +75 Hz at 3.5 Hz/s, period 300/3.5 s. Test duration is stated as 1 hour; bits and errors are derived. "
+   "notes": "Frequency offset sweeps -75 to +75 Hz at 3.5 Hz/s, period 300/3.5 s. Test duration is stated as 1 hour; bits and errors are derived.  JITC procedure agrees with the standard on SNR, channel and duration; it adds the 2047 test pattern.",
+   "procedure_source": {
+    "document": "MIL-STD-188-110B Conformance Test Procedures (JITC, Fort Huachuca)",
+    "revision": "July 2004",
+    "date": "2004-07",
+    "page": "184",
+    "pdf_page": 192,
+    "table": "Table 10.4 steps 93-94"
+   },
+   "test_pattern": "2047 test pattern (named as such in the procedure)"
   }
  ]
 }

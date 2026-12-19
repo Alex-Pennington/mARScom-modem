@@ -25,7 +25,8 @@ ROW_KEYS = {
     "min_bits": (int, type(None)), "max_errors_at_min_bits": (int, type(None)),
     "source": dict, "notes": str,
 }
-OPTIONAL_KEYS = {"corroborated_by": list, "exceptions": (str, type(None))}
+OPTIONAL_KEYS = {"corroborated_by": list, "exceptions": (str, type(None)),
+                 "procedure_source": dict, "test_pattern": str}
 CHANNEL_KEYS = ("model", "reference", "n_paths", "path_delays_ms", "equal_power",
                 "fading", "fading_type", "fading_bw_hz_2sigma", "freq_offset_hz")
 SOURCE_KEYS = ("document", "revision", "date", "page", "pdf_page", "table")
@@ -111,6 +112,8 @@ def check_row(row, edition, errs):
     if not math.isfinite(row["snr_db"]):
         errs.append(f"{where}: snr_db not finite")
     check_source(row["source"], where, errs)
+    if "procedure_source" in row:
+        check_source(row["procedure_source"], f"{where} procedure_source", errs)
     for i, s in enumerate(row.get("corroborated_by", [])):
         check_source(s, f"{where} corroborated_by[{i}]", errs)
 

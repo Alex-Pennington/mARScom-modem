@@ -22,6 +22,8 @@ class ConformanceTables(unittest.TestCase):
         self.assertEqual(row["max_ber"], 1.0e-5)
         bits, errors = check_tables.max_errors(row["rate_bps"], 3600, row["max_ber"])
         self.assertEqual((bits, errors), (2160000, 21))
+        self.assertEqual((row["min_duration_s"], row["min_bits"], row["max_errors_at_min_bits"]),
+                         (3600, 2160000, 21))
 
     def test_checker_rejects_bad_row(self):
         row = json.loads((TABLES / "110A.json").read_text())["rows"][0]

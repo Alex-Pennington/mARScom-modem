@@ -16,7 +16,7 @@ The tables are JSON, not YAML: the repo does not use PyYAML, so the files are `1
 | File | Rows | Tables used |
 |---|---|---|
 | 110A.json | 11 | Table XX |
-| 110B.json | 25 | Table XX; Table C-XVII; clauses C.6.3 and C.6.4 |
+| 110B.json | 25 | Table XX; Table C-XVII; clauses C.6.3 and C.6.4; JITC procedure Table 10.4 |
 | 110D.json | 80 | Table XVI; Table C-XVII; C.6.3, C.6.4; Table D-LXIV; Table D-LXV; D.6.4, D.6.5; Table F-V |
 
 ## Schema
@@ -36,10 +36,12 @@ Each file is `{"edition", "schema", "rows": [...]}`. A row has these fields.
 | `snr_db` | Required average SNR. |
 | `snr_bandwidth` | Bandwidth in which signal and noise power are both measured. |
 | `max_ber` | Maximum coded BER, a float. Null for `sync` rows. |
-| `min_duration_s` | Test duration the standard states, else null. |
+| `min_duration_s` | Test duration the standard or, for 110B, the JITC procedure states, else null. |
 | `duration_kind` | `minimum` ("at least"), `exact`, `nominal` ("should be"), or null when `min_duration_s` is null. |
 | `min_bits`, `max_errors_at_min_bits` | Derived: `rate_bps x min_duration_s`, and floor(`max_ber` x `min_bits`). Null unless rate, duration and BER are all present. The checker recomputes them. |
 | `source` | `{document, revision, date, page (printed), pdf_page, table}`. |
+| `procedure_source` | Optional. JITC procedure citation `{document, revision, date, page, pdf_page, table}` (110B rows only). |
+| `test_pattern` | Optional. Test pattern the procedure names. |
 | `corroborated_by` | Optional list of further sources giving the same row (110B serial rows cite 110A). |
 | `exceptions` | Optional text of the "Exceptions" column (Table D-LXIV). |
 | `notes` | Text. A null duration carries a note. |
@@ -56,15 +58,31 @@ Change notices: none was found for 110B or 110D on everyspec.com, but the DLA AS
 database was not searched, so absence is not confirmed. MIL-STD-188-110C and its CHANGE 1 are
 in the library and are not tabulated: the plan covers A, B and D, and 110D supersedes 110C.
 
-### Document withheld
+### JITC conformance procedure
 
-The JITC "MIL-STD-188-110B Conformance Test Procedures" (July 2004), the library's
-`110b_test_plan.pdf`, carries no distribution statement on its cover or anywhere in its text.
-It cannot be shown to be "A / approved for public release", so no value from it is in this
-repo and no row cites it. Plan Step 1.1 says the procedure wins where it differs; that rule is
-not applied here. The lead holds a list of what the procedure adds and where it differs, and
-decides whether it may be published. Until then, rows whose standard gives no duration carry
-`min_duration_s` null.
+| Document | Revision and date | Distribution | How obtained |
+|---|---|---|---|
+| MIL-STD-188-110B Conformance Test Procedures (JITC, Fort Huachuca) | July 2004 | No distribution statement on the cover or anywhere in the text. Alex ruled on 2026-12-19 that it may be cited publicly. | Library copy `110b_test_plan.pdf`, read with pdftotext. The PDF is not in the repo. |
+
+It is a 110B procedure, so it is applied to the 25 rows of `110B.json` only, through the
+`procedure_source` and `test_pattern` fields. Citations are to Subtest 10, Table 10.4 steps.
+110A and 110D rows do not cite it.
+
+## Procedure against standard (the procedure wins; plan Step 1)
+
+- Serial rows (Table XX). The standard states no duration. The procedure sends the 2047 test
+  pattern for 1 hour per row and records the coded BER. The 110B serial rows therefore carry
+  `min_duration_s` 3600 (`exact`), with derived bits and error counts. This is the only
+  difference in a value. The 110A and 110D serial rows keep a null duration: the procedure is
+  not written for those editions, so the same hour is a plan choice there, not a requirement.
+- Appendix C AWGN rows: 1 hour in both. Poor-channel rows: 5 hours in both. The procedure adds
+  only the 2047 test pattern.
+- SNR, channel and BER values in procedure Tables 10.1 and 10.3 and in steps 2-89 match 110B
+  Table XX and Table C-XVII exactly.
+- Doppler shift (steps 90-92): at least 5 minutes, as in C.6.3. Sweep (steps 93-94): 1 hour at
+  24 dB AWGN, as in C.6.4. Step 92 says "repeat steps 88 and 89"; that is a mis-numbered
+  reference to steps 90 and 91.
+- The procedure records BER and gives no pass count. Pass counts here are derived from `max_ber`.
 
 ## Differences between the editions
 
@@ -87,12 +105,12 @@ It matches. Row `110B-600L-2f-2ms-1hz` (and the same row in 110A and 110D) is 60
 interleaver, 2 Rayleigh paths, 2 ms, 1 Hz fading BW, SNR 7 dB in 3 kHz, coded BER 1.0E-5.
 600 bps x 3600 s = 2,160,000 bits. 1.0E-5 x 2,160,000 = 21.6, and the count is a whole number,
 so 21 errors or fewer pass (21 gives 0.97E-5, 22 gives 1.02E-5). The standard does not state
-the one-hour duration for this row, so the duration is the plan's choice and the table row
-holds null. `tests/test_conformance_tables.py` asserts the 2,160,000 and 21 figures.
+the one-hour duration for this row, so the duration is the plan's choice for 110A and 110D (null there). The
+JITC procedure sends 1 hour per serial row, so the 110B row holds 3600 s, 2,160,000 bits and 21 errors. `tests/test_conformance_tables.py` asserts the 2,160,000 and 21 figures.
 
 ## Ambiguous or missing
 
-- Serial rows (110A Table XX, 110B Table XX, 110D Table XVI) state no test duration or bit count.
+- Serial rows (110A Table XX, 110B Table XX, 110D Table XVI) state no test duration or bit count. Only the 110B rows get one, from the JITC procedure.
 - "Maximum interleaving period" is read as the long interleaver (110B Table X). 4800 bps is uncoded with no interleaver and has none in Table X.
 - Table XX prints "1.0 E-3" for 4800 (both rows) and 2400 bps, 5 Hz: the BER limit is not 1.0E-5 on those three rows. The 110B and 110D text layers show "l" for "1" in places; every value was read from the page image.
 - C.6.3 and D.6.4 (Doppler shift) give "2 ms delay spread" and "1 Hz fading BW" but not the path count. Two paths are assumed. These rows are `sync` rows.
