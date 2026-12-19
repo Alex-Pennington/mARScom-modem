@@ -1,0 +1,677 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Conformance runner library (plan Step 3, mARScom-modem#2; plan text greybeard-ale-public#77).
+
+One table row, end to end: known data -> our transmitter -> channel simulator -> our receiver ->
+bit errors against the known data -> record (plan section 5). Test tooling only: nothing here is
+linked into the modem and no modem source is changed.
+
+Exit codes of a run (EXIT_*): 0 pass, 1 fail (BER above the pass line, or sync lost), 2 run error
+(tool failure, simulator clipped, bad arguments), 3 gap (the repo has no TX/RX path for the row,
+or the chosen simulator cannot make the row's channel).
+"""
+import datetime
+import hashlib
+import json
+import os
+import platform
+import re
+import shutil
+import subprocess
+import sys
+import time
+from decimal import Decimal
+from pathlib import Path
+
+for _n in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
+    os.environ[_n] = "1"
+import numpy as np
+from scipy.io import wavfile
+from scipy.signal import hilbert, resample_poly
+
+EXIT_PASS, EXIT_FAIL, EXIT_ERROR, EXIT_GAP = 0, 1, 2, 3
+SCHEMA = "mARScom-conformance-record/1"
+REPO = Path(__file__).resolve().parents[1]
+TABLES = REPO / "conformance" / "tables"
+SIM_FS = {"m110d_chan": 9600, "codec2": 8000}   # 9600: 110D E.5.1; 8000: codec2 ch is checked at 8 kHz
+CODEC2_COMMIT = "e39d3f90b64ab2273fc292034e23a773ad026355"
+CODEC2_URL = "https://github.com/drowe67/codec2"
+CODEC2_SNR_CORRECTION_DB = 3.01      # simulator/REPORT.md: ch measures 3.02 dB below the set SNR
+DEFAULT_SERIAL_S = 3600              # rows with no stated duration (110A and 110D serial): README, Step 1
+ZERO_SECONDS = 30
+BAD_OFFSET_DB = 10                   # known-bad: SNR this far below the row's
+BAD_OFFSET_HIGH_SNR_DB = 45          # ... and this far for rows at 40 dB or more (static multipath, 50 dB)
+SYNC_SNR_NOTE = "pass line for sync rows: message acquired, EOM found, every sent bit delivered"
+# 110D Table D-XLIX (3 kHz) user data rate of each WID, bit/s: third_party/m110-modem/src/m110d/appd_tables.h
+WID_RATE_3K = [75, 150, 300, 600, 1200, 1600, 3200, 4800, 6400, 8000, 9600, 12000, 16000, 2400]
+
+
+class RunError(Exception):
+    """The run could not be completed: it is not a conformance result (exit 2)."""
+
+
+class Gap(Exception):
+    """No TX/RX path (or no channel) for this row (exit 3)."""
+
+
+# ---------------------------------------------------------------- tables and plan
+
+def load_rows():
+    rows = {}
+    for ed in ("110A", "110B", "110D"):
+        for r in json.loads((TABLES / f"{ed}.json").read_text())["rows"]:
+            rows[r["id"]] = r
+    return rows
+
+
+def pass_line_errors(max_ber, bits):
+    """Largest error count that still meets max_ber: floor(max_ber x bits), in exact decimal."""
+    if max_ber is None:
+        return None
+    return int((Decimal(repr(float(max_ber))) * Decimal(int(bits))).to_integral_value(rounding="ROUND_FLOOR"))
+
+
+def row_family(row):
+    """'serial' (110A Table XX family), 'appc', 'appd' or 'appf'."""
+    rid = row["id"]
+    if "-C-" in rid:
+        return "appc"
+    if "-D-" in rid:
+        return "appd"
+    if "-F-" in rid:
+        return "appf"
+    return "serial"
+
+
+def row_rate(row):
+    if row["rate_bps"]:
+        return row["rate_bps"]
+    wid = (row.get("waveform") or {}).get("wid")
+    return WID_RATE_3K[wid] if wid is not None else None
+
+
+def row_bandwidth_khz(row):
+    m = re.search(r"-static-(\d+)k-", row["id"])
+    return int(m.group(1)) if m else 3
+
+
+def plan_row(row):
+    """Decide the TX/RX pair for a row. Returns a dict, or raises Gap with the reason."""
+    fam = row_family(row)
+    rate = row_rate(row)
+    plan = {"family": fam, "rate_bps": rate, "bandwidth_khz": 3, "partial_gaps": []}
+    if fam == "appf":
+        raise Gap("Appendix F 2-ISB: the repo has no two-sideband transmitter or receiver "
+                  "(no 2-ISB code under src/, tools/ or third_party/)")
+    if fam == "serial":
+        il = {"none": "S", "long": "L"}[row["interleaver"]]
+        plan["mode"] = f"{rate}{il}"
+        plan["tx"], plan["rx"] = "modem_tx_wav", "m110a_rx"
+    elif fam == "appc":
+        if rate == 12800:
+            raise Gap("Appendix C 12800 bps has only the ultra-short setting in third_party/m110b-appc "
+                      "(src/tables.cpp: 12800 is allowed with US only); the row needs the very-long interleaver")
+        plan["mode"] = f"{rate}VL"
+        plan["tx"], plan["rx"] = "appc_tx", "appc_rx"
+    else:
+        bw = row_bandwidth_khz(row)
+        wf = row.get("waveform") or {}
+        if 3 not in wf.get("bandwidths_khz", [3]) or bw != 3:
+            raise Gap(f"Appendix D {bw} kHz: m110d_tx and m110d_rx are 3 kHz only (src/m110d/appd_tx.h)")
+        plan["wid"] = wf["wid"]
+        plan["mode"] = f"WID{wf['wid']}L"
+        plan["tx"], plan["rx"] = "m110d_tx", "m110d_rx"
+        plan["partial_gaps"] = [f"{b} kHz: m110d_tx and m110d_rx are 3 kHz only"
+                                for b in wf.get("bandwidths_khz", []) if b != 3]
+    return plan
+
+
+def default_duration_s(row):
+    """Row duration, or the 3600 s plan default where the standard states none."""
+    return row["min_duration_s"] if row["min_duration_s"] else DEFAULT_SERIAL_S
+
+
+# ---------------------------------------------------------------- data and alignment
+
+def prbs2047_bits(nbits, phase=0):
+    """Test pattern 2047: ITU-T O.153 2^11-1 sequence, x^11 + x^9 + 1, register seeded all ones,
+    output taken from stage 11. `phase` starts the stream that many bits into the period."""
+    state, period = 0x7FF, []
+    for _ in range(2047):
+        period.append((state >> 10) & 1)
+        fb = ((state >> 10) ^ (state >> 8)) & 1
+        state = ((state << 1) | fb) & 0x7FF
+    per = np.array(period, dtype=np.uint8)
+    idx = (np.arange(nbits, dtype=np.int64) + phase) % 2047
+    return per[idx]
+
+
+def make_data(row, nbits, seed):
+    """(bytes, pattern name). nbits must be a multiple of 8; bits go out MSB first within a byte."""
+    if nbits % 8 or nbits <= 0:
+        raise RunError(f"bit count {nbits} is not a positive multiple of 8")
+    if row.get("test_pattern"):
+        return np.packbits(prbs2047_bits(nbits, seed % 2047)).tobytes(), "jitc-2047 (O.153 2^11-1)"
+    return np.random.Generator(np.random.PCG64(seed)).bytes(nbits // 8), "prng-pcg64"
+
+
+_POP = np.array([bin(i).count("1") for i in range(256)], dtype=np.uint8)
+
+
+def count_errors(sent, got):
+    """Bit errors of `got` against `sent`, aligned positionally from the first delivered bit.
+
+    The receivers hand over the message from its start to its end-of-message, so the first
+    delivered bit is the first sent bit. Alignment is positional and nothing is slid to flatter
+    the count: a lost or inserted bit shifts everything after it and the errors say so. Bits the
+    receiver did not deliver (got shorter) count as errors; bits delivered beyond the sent length
+    also count as errors. A diagnostic search of +/-64 bit offsets runs only when more than 25
+    percent of the bits are wrong, and only labels the failure (a slip) - it never changes the count.
+    Returns a dict: bit_errors, bits_sent, delivered_bits, missing_bits, extra_bits, slip_hint.
+    """
+    n = len(sent)
+    m = min(n, len(got))
+    a = np.frombuffer(sent, dtype=np.uint8)[:m]
+    b = np.frombuffer(got, dtype=np.uint8)[:m]
+    wrong = int(_POP[a ^ b].sum()) if m else 0
+    missing = (n - m) * 8
+    extra = (len(got) - m) * 8
+    res = {"bits_sent": n * 8, "delivered_bits": len(got) * 8, "compared_bits": m * 8,
+           "missing_bits": missing, "extra_bits": extra,
+           "bit_errors": wrong + missing + extra, "slip_hint": None,
+           "method": "positional from the first delivered bit; missing and extra bits count as errors"}
+    if n and res["bit_errors"] > 0.25 * n * 8 and m:
+        sb = np.unpackbits(np.frombuffer(sent, dtype=np.uint8)[:4096])
+        gb = np.unpackbits(np.frombuffer(got, dtype=np.uint8)[:4096 + 16])
+        best = None
+        for off in range(-64, 65):
+            x = sb[max(0, -off):4096 - max(0, off)] if len(sb) >= 4096 else sb
+            lo, hi = max(0, off), max(0, off) + len(x)
+            y = gb[lo:hi]
+            k = min(len(x), len(y))
+            if k > 512:
+                e = int((x[:k] != y[:k]).sum()) / k
+                if best is None or e < best[1]:
+                    best = (off, e)
+        if best and best[1] < 0.05:
+            res["slip_hint"] = {"offset_bits": best[0], "ber_at_offset": round(best[1], 4)}
+    return res
+
+
+# ---------------------------------------------------------------- signal helpers
+
+def read_wav(path):
+    fs, x = wavfile.read(path)
+    if x.dtype != np.int16 or x.ndim != 1:
+        raise RunError(f"{path}: expected mono 16-bit PCM")
+    return fs, x
+
+
+def _i16(x):
+    return np.clip(np.rint(x), -32768, 32767).astype("<i2")
+
+
+def _chunked(x, fn, ratio, chunk_s=20, fs=48000, pad_s=1):
+    """Run fn(segment) -> segment*ratio on overlapping chunks and trim the overlap, so a one-hour
+    signal never sits in memory as float64. Edge effects fall inside the pad."""
+    n, c, p = len(x), int(chunk_s * fs), int(pad_s * fs)
+    outs = []
+    for s in range(0, n, c):
+        lo, hi = max(0, s - p), min(n, s + c + p)
+        y = fn(x[lo:hi].astype(np.float64))
+        a = int(round((s - lo) * ratio))
+        outs.append(y[a:a + int(round(min(c, n - s) * ratio))])
+    return np.concatenate(outs) if outs else np.zeros(0)
+
+
+def resample_i16(x, fs_in, fs_out):
+    if fs_in == fs_out:
+        return x
+    from math import gcd
+    g = gcd(fs_in, fs_out)
+    up, down = fs_out // g, fs_in // g
+    y = _chunked(x, lambda s: resample_poly(s, up, down), up / down, fs=fs_in)
+    return _i16(y)
+
+
+IQ_RATE, IQ_OFFSET_HZ = 96000, 10000     # the same front-end settings tools/air.py uses for m110a_rx
+
+
+def write_iq_cf32(x, fs, path):
+    """16-bit audio at fs -> complex64 IQ at 96 kHz with the audio carried 10 kHz up, the form
+    tools/air.py feeds m110a_rx (analytic signal, then a 10 kHz shift; `--offset 10000 --dial 0`).
+    Done in overlapping chunks so an hour of audio never sits in memory as float64."""
+    if IQ_RATE % fs:
+        raise RunError(f"cannot form {IQ_RATE} Hz IQ from {fs} Hz")
+    up = IQ_RATE // fs
+    cyc = np.exp(2j * np.pi * (np.arange(48) * 5 % 48) / 48)     # exp(j 2 pi 10000 n / 96000), period 48
+    with open(path, "wb") as f:
+        n, c, p = len(x), fs * 20, fs
+        for s in range(0, n, c):
+            lo, hi = max(0, s - p), min(n, s + c + p)
+            seg = resample_poly(x[lo:hi].astype(np.float64) / 32768, up, 1)
+            z = hilbert(seg)
+            a, m = (s - lo) * up, min(c, n - s) * up
+            z = z[a:a + m] * cyc[(np.arange(s * up, s * up + m)) % 48]
+            z.astype("<c8").tofile(f)
+
+
+# ---------------------------------------------------------------- build, tools, provenance
+
+def _run(cmd, **kw):
+    return subprocess.run([str(c) for c in cmd], capture_output=True, text=True, **kw)
+
+
+def git(*args):
+    r = _run(["git", "-C", REPO, *args])
+    return r.stdout.strip() if r.returncode == 0 else ""
+
+
+def repo_state():
+    commit = git("rev-parse", "HEAD")
+    dirty = [l for l in git("status", "--porcelain", "--untracked-files=no").splitlines() if l]
+    return commit, bool(dirty)
+
+
+def build_flags(build):
+    out = {}
+    for d, label in (("bM", "m110-modem"), ("dsp", "appc")):
+        cache = Path(build) / d / "CMakeCache.txt"
+        if cache.exists():
+            t = cache.read_text()
+            out[label] = {k: (re.search(rf"^{k}:\w+=(.*)$", t, re.M) or [None, ""])[1]
+                          for k in ("CMAKE_BUILD_TYPE", "CMAKE_CXX_FLAGS", "CMAKE_CXX_FLAGS_RELEASE",
+                                    "CMAKE_CXX_COMPILER")}
+    return out
+
+
+class Tools:
+    """Binary locations under one build directory made by `sh build.sh <dir>`."""
+
+    def __init__(self, build):
+        self.build = Path(build).resolve()
+
+    def path(self, name):
+        sub = {"appc_tx": "dsp", "appc_rx": "dsp"}.get(name, "bM/bin")
+        if name == "m110d_chan":
+            return self.build / "conformance" / "m110d_chan"
+        return self.build / sub / name
+
+    def require(self, name):
+        p = self.path(name)
+        if not p.exists():
+            if name == "m110d_chan":
+                return self.build_chan()
+            raise RunError(f"{p} is missing: build with `JOBS=4 sh build.sh {self.build}`")
+        return p
+
+    CHAN_FLAGS = ["-O2", "-std=c++17"]
+
+    def build_chan(self):
+        """The simulator is a test tool built from the repo's own source, outside the modem build."""
+        out = self.path("m110d_chan")
+        out.parent.mkdir(parents=True, exist_ok=True)
+        tmp = out.with_suffix(f".{os.getpid()}.tmp")
+        src = REPO / "third_party/m110-modem/m110d_chan/main.cpp"
+        r = _run(["g++", *self.CHAN_FLAGS, "-o", tmp, src])
+        if r.returncode:
+            raise RunError("building m110d_chan failed: " + r.stderr[-400:])
+        os.replace(tmp, out)
+        return out
+
+
+def chan_version():
+    h = hashlib.sha256()
+    for p in ("third_party/m110-modem/m110d_chan/main.cpp", "third_party/m110-modem/src/channel/appe_channel.h"):
+        h.update((REPO / p).read_bytes())
+    return "in-repo source, sha256 of main.cpp+appe_channel.h " + h.hexdigest()[:16]
+
+
+def host_type():
+    cpu = ""
+    try:
+        cpu = re.search(r"model name\s*:\s*(.*)", Path("/proc/cpuinfo").read_text()).group(1)
+    except Exception:
+        pass
+    return {"machine": platform.machine(), "cpu": cpu, "cores": os.cpu_count(),
+            "os": f"{platform.system()} {platform.release()}", "python": platform.python_version()}
+
+
+def now():
+    return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def sha256_file(p):
+    h = hashlib.sha256()
+    with open(p, "rb") as f:
+        for b in iter(lambda: f.read(1 << 20), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
+# ---------------------------------------------------------------- channel
+
+def channel_spec(row, snr_db):
+    """Translate the row's channel into m110d_chan options. Returns (args, description)."""
+    ch = row["channel"]
+    args = ["--snr", f"{snr_db:g}", "--noise-bw", "3000"]
+    paths = ch["path_delays_ms"]
+    fbw = ch.get("fading_bw_hz_2sigma")
+    if len(paths) == 1:
+        args += ["--preset", "awgn"]
+    else:
+        d = fbw if (ch.get("fading") and fbw) else 0
+        for dl in paths:
+            args += ["--path", f"{dl:g}:0:{d:g}"]
+    fo = ch.get("freq_offset_hz")
+    if isinstance(fo, dict):
+        args += ["--sweep", f"{fo['max']:g}:{fo['rate_hz_per_s']:g}:{fo['min']:g}"]
+    elif fo:
+        args += ["--foff", f"{fo:g}"]
+    desc = {"model": ch["model"], "paths": len(paths), "path_delays_ms": paths,
+            "fading_bw_hz_2sigma": fbw, "freq_offset_hz": fo, "snr_db": snr_db,
+            "snr_bandwidth_hz": 3000, "noise_bandwidth_note": row.get("snr_bandwidth")}
+    return args, desc
+
+
+def run_m110d_chan(tools, args, seed, src, dst):
+    exe = tools.require("m110d_chan")
+    cmd = [exe, "--seed", str(seed), *args, src, dst]
+    r = _run(cmd)
+    if r.returncode:
+        raise RunError(f"m110d_chan exit {r.returncode}: {r.stderr[-300:]}")
+    kv = dict(l.split("=", 1) for l in r.stdout.splitlines() if "=" in l)
+    if kv.get("clipped") != "0":
+        raise RunError(f"simulator reported clipping (clipped={kv.get('clipped')}): run invalid")
+    return cmd, kv
+
+
+def codec2_exe(scratch):
+    """Build codec2 `ch` from the pinned upstream commit, fetched into the scratch dir (never vendored)."""
+    root = Path(scratch) / f"codec2-{CODEC2_COMMIT[:8]}"
+    exe = root / "ch"
+    if exe.exists():
+        return exe
+    root.mkdir(parents=True, exist_ok=True)
+    steps = [["git", "-C", root, "init", "-q"],
+             ["git", "-C", root, "remote", "add", "origin", CODEC2_URL],
+             ["git", "-C", root, "fetch", "-q", "--depth", "1", "origin", CODEC2_COMMIT],
+             ["git", "-C", root, "checkout", "-q", "FETCH_HEAD"]]
+    for s in steps:
+        r = _run(s)
+        if r.returncode and "remote origin already exists" not in r.stderr:
+            raise RunError(f"codec2 fetch failed: {r.stderr[-300:]}")
+    got = _run(["git", "-C", root, "rev-parse", "HEAD"]).stdout.strip()
+    if got != CODEC2_COMMIT:
+        raise RunError(f"codec2 checkout is {got}, expected {CODEC2_COMMIT}")
+    r = _run(["gcc", "-O2", "-I", root / "src", "-I", root, "-o", exe,
+              root / "src/ch.c", root / "src/ch_fdmdv.c", "-lm"])
+    if r.returncode:
+        raise RunError("building codec2 ch failed: " + r.stderr[-400:])
+    return exe
+
+
+def run_codec2(row, snr_db, seed, x, fs, work, scratch):
+    """Cross-check path: codec2 ch at 8 kHz, the set SNR raised by 3.01 dB (REPORT.md)."""
+    sys.path.insert(0, str(REPO / "conformance" / "simulator"))
+    import adapters
+    ch = row["channel"]
+    delays = ch["path_delays_ms"]
+    if len(delays) == 1 and not isinstance(ch.get("freq_offset_hz"), (dict, int, float)):
+        paths = []
+    elif len(delays) == 2 and ch.get("fading") and ch.get("fading_bw_hz_2sigma") and not ch.get("freq_offset_hz"):
+        paths = [(0.0, float(ch["fading_bw_hz_2sigma"])), (float(delays[1]), float(ch["fading_bw_hz_2sigma"]))]
+    else:
+        raise Gap("codec2 ch makes AWGN and two-path Rayleigh only: this row's channel has a frequency "
+                  "offset, sweep or static multipath")
+    exe = codec2_exe(scratch)
+    sim = adapters.Codec2Ch(exe)
+    y = sim.run(x.astype(float), fs, paths, snr_db + CODEC2_SNR_CORRECTION_DB, seed, work)
+    return _i16(y), {"exe": str(exe), "paths": paths, "snr_set_db": snr_db + CODEC2_SNR_CORRECTION_DB}
+
+
+# ---------------------------------------------------------------- TX and RX
+
+def transmit(plan, tools, data, work, sim_fs, timing):
+    """Write the modulated audio at sim_fs (16-bit mono). Returns (samples, tx command list)."""
+    fam, mode = plan["family"], plan["mode"]
+    inp, wav = work / "in.bin", work / "tx.wav"
+    inp.write_bytes(data)
+    t0 = time.monotonic()
+    if fam == "serial":
+        cmd = [tools.require("modem_tx_wav"), "--mode", mode, inp, wav]
+    elif fam == "appc":
+        cmd = [tools.require("appc_tx"), "--mode", mode, "--out-rate", sim_fs, "--in", inp,
+               "--out", wav]
+    else:
+        cmd = [tools.require("m110d_tx"), "--wid", plan["wid"], "--il", "l", "--superframes", 20,
+               "--rate", sim_fs, "--in", inp, "-o", wav]
+    r = _run(cmd)
+    if r.returncode:
+        raise RunError(f"{Path(str(cmd[0])).name} exit {r.returncode}: {r.stderr[-300:]}")
+    fs, x = read_wav(wav)
+    timing["tx_s"] = time.monotonic() - t0
+    wav.unlink()
+    return resample_i16(x, fs, sim_fs), [str(c) for c in cmd]
+
+
+def _hex_messages(text):
+    msgs, cur = [], None
+    for line in text.splitlines():
+        if line.startswith("msg="):
+            cur = {"head": dict(re.findall(r'(\w+)="?([^"\s]+)', line)), "hex": b""}
+            msgs.append(cur)
+        elif cur is not None and line.startswith("  hex="):
+            cur["hex"] = bytes.fromhex(line[6:].strip())
+    return msgs
+
+
+def receive(plan, tools, x, fs, work, expect_bytes, timing):
+    """Decode x (16-bit mono at fs). Returns (bytes delivered, status dict, rx command list)."""
+    fam, t0 = plan["family"], time.monotonic()
+    maxs = int(expect_bytes * 8 / max(plan["rate_bps"], 1)) + 600
+    if fam == "serial":
+        write_iq_cf32(x, fs, work / "rx.iq")
+        cmd = [tools.require("m110a_rx"), "--format", "cf32", "--rate", IQ_RATE, "--offset", IQ_OFFSET_HZ, "--dial", 0,
+               "--max-secs", maxs, work / "rx.iq"]
+        r = _run(cmd)
+        (work / "rx.iq").unlink()
+        if r.returncode not in (0, 1):
+            raise RunError(f"m110a_rx exit {r.returncode}: {r.stderr[-300:]}")
+        msgs = _hex_messages(r.stdout)
+        best = max(msgs, key=lambda m: len(m["hex"]), default=None)
+        st = {"messages": len(msgs)}
+        if best:
+            h = best["head"]
+            st.update(acquired=True, eom=h.get("eom") == "1", success=h.get("success") == "1",
+                      mode_decoded=h.get("mode"), quality_db=h.get("quality_db"))
+            got = best["hex"]
+        else:
+            st.update(acquired=False, eom=False, success=False)
+            got = b""
+    elif fam == "appc":
+        wavfile.write(work / "rx.wav", fs, x)
+        cmd = [tools.require("appc_rx"), "--out-dir", work, work / "rx.wav"]
+        r = _run(cmd)
+        if r.returncode:
+            raise RunError(f"appc_rx exit {r.returncode}: {r.stdout[-200:]}{r.stderr[-200:]}")
+        rows = [json.loads(l) for l in r.stdout.splitlines() if l.startswith("{")]
+        bursts = [b for b in rows if b.get("type") == "burst"]
+        files = sorted(work.glob("rx_b*.bin"))
+        got = files[0].read_bytes() if len(files) == 1 else (
+            max((f.read_bytes() for f in files), key=len) if files else b"")
+        st = {"messages": len(bursts), "acquired": bool(bursts), "eom": bool(bursts and bursts[0].get("eom")),
+              "mode_decoded": bursts[0].get("mode") if bursts else None,
+              "success": bool(bursts and bursts[0].get("eom"))}
+        for f in files:
+            f.unlink()
+        (work / "rx.wav").unlink()
+    else:
+        wavfile.write(work / "rx.wav", fs, x)
+        cmd = [tools.require("m110d_rx"), work / "rx.wav"]
+        r = _run(cmd)
+        (work / "rx.wav").unlink()
+        if r.returncode:
+            raise RunError(f"m110d_rx exit {r.returncode}: {r.stderr[-300:]}")
+        kv = dict(l.split("=", 1) for l in r.stdout.splitlines() if "=" in l)
+        acq = kv.get("acquired") == "1" and kv.get("wid_checksum") == "ok"
+        got = re.sub(rb"\\x([0-9a-f]{2})", lambda m: bytes([int(m[1], 16)]), kv.get("text", "").encode()) \
+            if kv.get("payload") == "decoded" else b""
+        st = {"messages": 1 if acq else 0, "acquired": acq, "eom": kv.get("eom") == "1", "success": kv.get("eom") == "1",
+              "mode_decoded": f"WID{kv.get('wid')} {kv.get('interleaver')}"}
+    timing["rx_s"] = time.monotonic() - t0
+    return got, st, [str(c) for c in cmd]
+
+
+# ---------------------------------------------------------------- one line
+
+def run_line(row_id, *, seconds=None, bits=None, data_seed=1, chan_seed=1, sim="m110d_chan",
+             precheck=None, build=None, out=None, work=None, keep=False, snr_offset=None, scratch=None):
+    """Run one row. precheck is None, 'zero' (no channel) or 'known-bad' (SNR far below the row's).
+    Returns (record, exit_code). Raises RunError or Gap."""
+    rows = load_rows()
+    if row_id not in rows:
+        raise RunError(f"unknown row id {row_id!r}")
+    row = rows[row_id]
+    plan = plan_row(row)
+    build = Path(build or os.environ.get("CONF_BUILD") or REPO / "build")
+    tools = Tools(build)
+    scratch = Path(scratch or os.environ.get("CONF_SCRATCH") or REPO / ".scratch")
+    out = Path(out or REPO / "conformance" / "runs")
+    out.mkdir(parents=True, exist_ok=True)
+    work = Path(work or scratch / "work") / f"{row_id}.{os.getpid()}"
+    work.mkdir(parents=True, exist_ok=True)
+    timing, started = {}, now()
+    t_start = time.monotonic()
+    try:
+        return _run_line(row, plan, tools, scratch, out, work, locals_=dict(
+            seconds=seconds, bits=bits, data_seed=data_seed, chan_seed=chan_seed, sim=sim,
+            precheck=precheck, snr_offset=snr_offset, build=build), timing=timing, started=started,
+            t_start=t_start)
+    finally:
+        if not keep:
+            shutil.rmtree(work, ignore_errors=True)
+
+
+def _run_line(row, plan, tools, scratch, out, work, locals_, timing, started, t_start):
+    L = locals_
+    sim, precheck = L["sim"], L["precheck"]
+    if sim not in SIM_FS:
+        raise RunError(f"unknown simulator {sim!r}")
+    rate = plan["rate_bps"]
+    sync = row["kind"] == "sync"
+    # duration and bit count
+    override = None
+    if L["bits"] is not None:
+        nbits, override = (L["bits"] // 8) * 8, f"--bits {L['bits']}"
+    elif L["seconds"] is not None:
+        nbits, override = (int(rate * L["seconds"]) // 8) * 8, f"--seconds {L['seconds']}"
+    elif precheck:
+        nbits, override = (int(rate * ZERO_SECONDS) // 8) * 8, f"pre-check default {ZERO_SECONDS} s"
+    else:
+        nbits = (rate * default_duration_s(row)) // 8 * 8
+    full_bits = rate * default_duration_s(row)
+    if row.get("min_bits"):
+        full_bits = row["min_bits"]
+    data, pattern = make_data(row, nbits, L["data_seed"])
+    sim_fs = SIM_FS[sim]
+    snr_row = row["snr_db"]
+    snr_used = snr_row
+    if precheck == "known-bad":
+        off = L["snr_offset"] if L["snr_offset"] is not None else (
+            BAD_OFFSET_HIGH_SNR_DB if snr_row >= 40 else BAD_OFFSET_DB)
+        snr_used = snr_row - off
+    # modulate
+    x, tx_cmd = transmit(plan, tools, data, work, sim_fs, timing)
+    signal_s = len(x) / sim_fs
+    sim_rec, chan_desc = None, None
+    wav_in = work / "chan_in.wav"
+    t0 = time.monotonic()
+    if precheck == "zero":
+        y = x
+        chan_desc = {"model": "none", "note": "zero impairment: transmitter audio goes straight to the receiver"}
+    else:
+        chan_args, chan_desc = channel_spec(row, snr_used)
+        if sim == "m110d_chan":
+            wavfile.write(wav_in, sim_fs, x)
+            cmd, kv = run_m110d_chan(tools, chan_args, L["chan_seed"], wav_in, work / "chan_out.wav")
+            fs2, y = read_wav(work / "chan_out.wav")
+            sim_rec = {"name": "m110d_chan", "version": chan_version(), "commit": git("rev-parse", "HEAD"),
+                       "exe": str(cmd[0]), "command": [str(c) for c in cmd],
+                       "build_flags": " ".join(Tools.CHAN_FLAGS), "sample_rate_hz": sim_fs,
+                       "reported": {k: kv.get(k) for k in ("signal_power_dbfs", "out_gain_db", "clipped",
+                                                           "noise_power_dbfs_fullband", "active_s", "freq_range_hz")}}
+            (work / "chan_out.wav").unlink()
+        else:
+            y, info = run_codec2(row, snr_used, L["chan_seed"], x, sim_fs, work, scratch)
+            sim_rec = {"name": "codec2 ch", "version": "drowe67/codec2 src/ch.c", "commit": CODEC2_COMMIT,
+                       "exe": info["exe"], "command": "adapters.Codec2Ch (conformance/simulator/adapters.py)",
+                       "sample_rate_hz": sim_fs, "snr_correction_db": CODEC2_SNR_CORRECTION_DB,
+                       "note": "unseeded noise (rand()): not repeatable; seed drives the fading file only",
+                       **{k: v for k, v in info.items() if k != "exe"}}
+        wav_in.unlink(missing_ok=True)
+    timing["chan_s"] = time.monotonic() - t0
+    # demodulate
+    rx_fs = sim_fs
+    if plan["family"] == "appc" and rx_fs != 9600:
+        y, rx_fs = resample_i16(y, rx_fs, 9600), 9600
+    got, st, rx_cmd = receive(plan, tools, y, rx_fs, work, len(data), timing)
+    # score
+    res = count_errors(data, got)
+    max_err = pass_line_errors(row.get("max_ber"), res["bits_sent"])
+    if sync:
+        met = st["acquired"] and st["eom"] and res["missing_bits"] == 0 and res["extra_bits"] == 0
+        pass_line = {"basis": SYNC_SNR_NOTE, "max_ber": None, "max_errors": None}
+    else:
+        met = st["acquired"] and res["bit_errors"] <= max_err
+        pass_line = {"max_ber": row["max_ber"], "max_errors": max_err,
+                     "basis": f"floor(max_ber x bits_sent) = floor({row['max_ber']} x {res['bits_sent']})"}
+    if precheck == "zero":
+        pass_line = {"max_ber": 0, "max_errors": 0, "basis": "zero-impairment pre-check: no errors allowed",
+                     "table_max_ber": row.get("max_ber")}
+        met = st["acquired"] and res["bit_errors"] == 0 and res["missing_bits"] == 0
+    result = "pass" if met else "fail"
+    full = (override is None and sim == "m110d_chan" and precheck is None)
+    if precheck:
+        rclass = "precheck-" + precheck
+    elif sim != "m110d_chan":
+        rclass = "cross-check"
+    else:
+        rclass = "conformance" if full else "short-run"
+    satisfied = (result == "pass") if precheck != "known-bad" else (result == "fail")
+    code = (EXIT_PASS if satisfied else EXIT_FAIL) if precheck else (EXIT_PASS if met else EXIT_FAIL)
+    commit, dirty = repo_state()
+    rec = {
+        "schema": SCHEMA, "record_class": rclass, "conformance": bool(full),
+        "edition": row["edition"], "row_id": row["id"], "table": row["table"], "kind": row["kind"],
+        "source": row["source"], "procedure_source": row.get("procedure_source"),
+        "rate_bps": rate, "interleaver": row["interleaver"], "waveform": row.get("waveform"),
+        "mode_run": {"mode": plan["mode"], "family": plan["family"], "bandwidth_khz": plan["bandwidth_khz"],
+                     "tx_tool": plan["tx"], "rx_tool": plan["rx"]},
+        "channel": chan_desc,
+        "simulator": sim_rec,
+        "modem": {"repository": "Alex-Pennington/mARScom-modem", "commit": commit, "tree_dirty": dirty,
+                  "build_flags": build_flags(L["build"]),
+                  "tx_command": tx_cmd, "rx_command": rx_cmd},
+        "seeds": {"data": L["data_seed"], "channel": None if precheck == "zero" else L["chan_seed"]},
+        "data": {"pattern": pattern, "sha256": hashlib.sha256(data).hexdigest(),
+                 "bits": res["bits_sent"]},
+        "duration": {"signal_s": round(signal_s, 3), "full_bits": full_bits,
+                     "override": override, "full_length": override is None},
+        "bits_sent": res["bits_sent"], "bit_errors": res["bit_errors"],
+        "alignment": {k: res[k] for k in ("method", "delivered_bits", "missing_bits", "extra_bits", "slip_hint")},
+        "receiver": st, "received_sha256": hashlib.sha256(got).hexdigest(),
+        "pass_line": pass_line, "result": result, "run_status": "complete",
+        "run_time": {"start": started, "end": now(), "host_type": host_type(),
+                     "compute_s": {k: round(v, 3) for k, v in timing.items()},
+                     "wall_s": round(time.monotonic() - t_start, 3)},
+    }
+    if precheck:
+        rec["precheck"] = {"kind": precheck, "expected": "pass" if precheck == "zero" else "fail",
+                           "satisfied": satisfied, "snr_row_db": snr_row, "snr_used_db": snr_used}
+    if L["sim"] != "m110d_chan":
+        rec["note"] = "cross-check record: independent simulator, not a conformance record"
+    name = f"{row['id']}__{rclass}__d{L['data_seed']}c{L['chan_seed']}.json"
+    (out).mkdir(parents=True, exist_ok=True)
+    (out / name).write_text(json.dumps(rec, indent=1, sort_keys=False) + "\n")
+    rec["_path"] = str(out / name)
+    return rec, code
