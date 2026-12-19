@@ -25,6 +25,8 @@ See [GPLv3](LICENSE), the [waveform license](third_party/m110-modem/LICENSE) and
 
 ## On-air modem-only harness
 
+**Bench entry point** — Use [Station e17](https://github.com/Alex-Pennington/mARScom-station/blob/2d4270a2994c7b423143f10ca87ae6556cbf936a/docs/harness.md#engineering-e17--bidirectional-modem-payloads) from the pinned suite for issue 3. The following file utilities support development and review. Do not use them to replace station takeover, keying or recording. Station uses D1U where these standalone vectors use D1US.
+
 [Bench task](https://github.com/Alex-Pennington/mARScom/issues/3) · [Coordination](https://github.com/Alex-Pennington/mARScom/issues/1)
 
 Build with the command above. Use a fresh run ID and new directories. The sample selects three modes, one in each family. Omit `--modes` to generate 13 standard serial tone, 31 Appendix C and 55 Appendix D profiles at 3 kHz. Each round generates separate 64-byte payloads for A to B and B to A. The seed, run ID and case ID determine the bytes. No higher layer framing, ALE, 5066, queues or messages are involved.
