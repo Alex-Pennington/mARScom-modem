@@ -1,0 +1,1101 @@
+{
+ "edition": "110B",
+ "schema": "conformance/tables/README.md",
+ "rows": [
+  {
+   "id": "110B-4800Z-1fixed",
+   "edition": "110B",
+   "table": "Table XX",
+   "kind": "ber",
+   "rate_bps": 4800,
+   "interleaver": "none",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "ITU-R F.520-2 Watterson model",
+    "n_paths": 1,
+    "path_delays_ms": [
+     0
+    ],
+    "equal_power": null,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null
+   },
+   "snr_db": 17,
+   "snr_bandwidth": "3 kHz (signal and noise both)",
+   "max_ber": 0.001,
+   "min_duration_s": null,
+   "duration_kind": null,
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110B",
+    "revision": "basic document as obtained (see README)",
+    "date": "2000-04-27",
+    "page": "48",
+    "pdf_page": 54,
+    "table": "Table XX"
+   },
+   "corroborated_by": [
+    {
+     "document": "MIL-STD-188-110A",
+     "revision": "basic document as obtained (see README)",
+     "date": "1991-09-30",
+     "page": "43",
+     "pdf_page": 49,
+     "table": "Table XX"
+    }
+   ],
+   "notes": "Standard states no test duration or bit count for this row. 4800 bps is uncoded and has no interleaver. Values are identical to MIL-STD-188-110A Table XX, row for row. Channel reference changed from CCIR 549-2 to ITU-R F.520-2 (Note 1). BER limit is 1.0E-3, not 1.0E-5."
+  },
+  {
+   "id": "110B-4800Z-2f-2ms-0p5hz",
+   "edition": "110B",
+   "table": "Table XX",
+   "kind": "ber",
+   "rate_bps": 4800,
+   "interleaver": "none",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "ITU-R F.520-2 Watterson model",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     2
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 0.5,
+    "freq_offset_hz": null
+   },
+   "snr_db": 27,
+   "snr_bandwidth": "3 kHz (signal and noise both)",
+   "max_ber": 0.001,
+   "min_duration_s": null,
+   "duration_kind": null,
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110B",
+    "revision": "basic document as obtained (see README)",
+    "date": "2000-04-27",
+    "page": "48",
+    "pdf_page": 54,
+    "table": "Table XX"
+   },
+   "corroborated_by": [
+    {
+     "document": "MIL-STD-188-110A",
+     "revision": "basic document as obtained (see README)",
+     "date": "1991-09-30",
+     "page": "43",
+     "pdf_page": 49,
+     "table": "Table XX"
+    }
+   ],
+   "notes": "Standard states no test duration or bit count for this row. 4800 bps is uncoded and has no interleaver. Values are identical to MIL-STD-188-110A Table XX, row for row. Channel reference changed from CCIR 549-2 to ITU-R F.520-2 (Note 1). BER limit is 1.0E-3, not 1.0E-5."
+  },
+  {
+   "id": "110B-2400L-1fixed",
+   "edition": "110B",
+   "table": "Table XX",
+   "kind": "ber",
+   "rate_bps": 2400,
+   "interleaver": "long",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "ITU-R F.520-2 Watterson model",
+    "n_paths": 1,
+    "path_delays_ms": [
+     0
+    ],
+    "equal_power": null,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null
+   },
+   "snr_db": 10,
+   "snr_bandwidth": "3 kHz (signal and noise both)",
+   "max_ber": 1e-05,
+   "min_duration_s": null,
+   "duration_kind": null,
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110B",
+    "revision": "basic document as obtained (see README)",
+    "date": "2000-04-27",
+    "page": "48",
+    "pdf_page": 54,
+    "table": "Table XX"
+   },
+   "corroborated_by": [
+    {
+     "document": "MIL-STD-188-110A",
+     "revision": "basic document as obtained (see README)",
+     "date": "1991-09-30",
+     "page": "43",
+     "pdf_page": 49,
+     "table": "Table XX"
+    }
+   ],
+   "notes": "Standard states no test duration or bit count for this row. Interleaver is the maximum (long) setting required by the performance clause. Values are identical to MIL-STD-188-110A Table XX, row for row. Channel reference changed from CCIR 549-2 to ITU-R F.520-2 (Note 1)."
+  },
+  {
+   "id": "110B-2400L-2f-2ms-1hz",
+   "edition": "110B",
+   "table": "Table XX",
+   "kind": "ber",
+   "rate_bps": 2400,
+   "interleaver": "long",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "ITU-R F.520-2 Watterson model",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     2
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 1,
+    "freq_offset_hz": null
+   },
+   "snr_db": 18,
+   "snr_bandwidth": "3 kHz (signal and noise both)",
+   "max_ber": 1e-05,
+   "min_duration_s": null,
+   "duration_kind": null,
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110B",
+    "revision": "basic document as obtained (see README)",
+    "date": "2000-04-27",
+    "page": "48",
+    "pdf_page": 54,
+    "table": "Table XX"
+   },
+   "corroborated_by": [
+    {
+     "document": "MIL-STD-188-110A",
+     "revision": "basic document as obtained (see README)",
+     "date": "1991-09-30",
+     "page": "43",
+     "pdf_page": 49,
+     "table": "Table XX"
+    }
+   ],
+   "notes": "Standard states no test duration or bit count for this row. Interleaver is the maximum (long) setting required by the performance clause. Values are identical to MIL-STD-188-110A Table XX, row for row. Channel reference changed from CCIR 549-2 to ITU-R F.520-2 (Note 1)."
+  },
+  {
+   "id": "110B-2400L-2f-2ms-5hz",
+   "edition": "110B",
+   "table": "Table XX",
+   "kind": "ber",
+   "rate_bps": 2400,
+   "interleaver": "long",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "ITU-R F.520-2 Watterson model",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     2
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 5,
+    "freq_offset_hz": null
+   },
+   "snr_db": 30,
+   "snr_bandwidth": "3 kHz (signal and noise both)",
+   "max_ber": 0.001,
+   "min_duration_s": null,
+   "duration_kind": null,
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110B",
+    "revision": "basic document as obtained (see README)",
+    "date": "2000-04-27",
+    "page": "48",
+    "pdf_page": 54,
+    "table": "Table XX"
+   },
+   "corroborated_by": [
+    {
+     "document": "MIL-STD-188-110A",
+     "revision": "basic document as obtained (see README)",
+     "date": "1991-09-30",
+     "page": "43",
+     "pdf_page": 49,
+     "table": "Table XX"
+    }
+   ],
+   "notes": "Standard states no test duration or bit count for this row. Interleaver is the maximum (long) setting required by the performance clause. Values are identical to MIL-STD-188-110A Table XX, row for row. Channel reference changed from CCIR 549-2 to ITU-R F.520-2 (Note 1). BER limit is 1.0E-3, not 1.0E-5."
+  },
+  {
+   "id": "110B-2400L-2f-5ms-1hz",
+   "edition": "110B",
+   "table": "Table XX",
+   "kind": "ber",
+   "rate_bps": 2400,
+   "interleaver": "long",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "ITU-R F.520-2 Watterson model",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     5
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 1,
+    "freq_offset_hz": null
+   },
+   "snr_db": 30,
+   "snr_bandwidth": "3 kHz (signal and noise both)",
+   "max_ber": 1e-05,
+   "min_duration_s": null,
+   "duration_kind": null,
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110B",
+    "revision": "basic document as obtained (see README)",
+    "date": "2000-04-27",
+    "page": "48",
+    "pdf_page": 54,
+    "table": "Table XX"
+   },
+   "corroborated_by": [
+    {
+     "document": "MIL-STD-188-110A",
+     "revision": "basic document as obtained (see README)",
+     "date": "1991-09-30",
+     "page": "43",
+     "pdf_page": 49,
+     "table": "Table XX"
+    }
+   ],
+   "notes": "Standard states no test duration or bit count for this row. Interleaver is the maximum (long) setting required by the performance clause. Values are identical to MIL-STD-188-110A Table XX, row for row. Channel reference changed from CCIR 549-2 to ITU-R F.520-2 (Note 1)."
+  },
+  {
+   "id": "110B-1200L-2f-2ms-1hz",
+   "edition": "110B",
+   "table": "Table XX",
+   "kind": "ber",
+   "rate_bps": 1200,
+   "interleaver": "long",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "ITU-R F.520-2 Watterson model",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     2
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 1,
+    "freq_offset_hz": null
+   },
+   "snr_db": 11,
+   "snr_bandwidth": "3 kHz (signal and noise both)",
+   "max_ber": 1e-05,
+   "min_duration_s": null,
+   "duration_kind": null,
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110B",
+    "revision": "basic document as obtained (see README)",
+    "date": "2000-04-27",
+    "page": "48",
+    "pdf_page": 54,
+    "table": "Table XX"
+   },
+   "corroborated_by": [
+    {
+     "document": "MIL-STD-188-110A",
+     "revision": "basic document as obtained (see README)",
+     "date": "1991-09-30",
+     "page": "43",
+     "pdf_page": 49,
+     "table": "Table XX"
+    }
+   ],
+   "notes": "Standard states no test duration or bit count for this row. Interleaver is the maximum (long) setting required by the performance clause. Values are identical to MIL-STD-188-110A Table XX, row for row. Channel reference changed from CCIR 549-2 to ITU-R F.520-2 (Note 1)."
+  },
+  {
+   "id": "110B-600L-2f-2ms-1hz",
+   "edition": "110B",
+   "table": "Table XX",
+   "kind": "ber",
+   "rate_bps": 600,
+   "interleaver": "long",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "ITU-R F.520-2 Watterson model",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     2
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 1,
+    "freq_offset_hz": null
+   },
+   "snr_db": 7,
+   "snr_bandwidth": "3 kHz (signal and noise both)",
+   "max_ber": 1e-05,
+   "min_duration_s": null,
+   "duration_kind": null,
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110B",
+    "revision": "basic document as obtained (see README)",
+    "date": "2000-04-27",
+    "page": "48",
+    "pdf_page": 54,
+    "table": "Table XX"
+   },
+   "corroborated_by": [
+    {
+     "document": "MIL-STD-188-110A",
+     "revision": "basic document as obtained (see README)",
+     "date": "1991-09-30",
+     "page": "43",
+     "pdf_page": 49,
+     "table": "Table XX"
+    }
+   ],
+   "notes": "Standard states no test duration or bit count for this row. Interleaver is the maximum (long) setting required by the performance clause. Values are identical to MIL-STD-188-110A Table XX, row for row. Channel reference changed from CCIR 549-2 to ITU-R F.520-2 (Note 1)."
+  },
+  {
+   "id": "110B-300L-2f-5ms-5hz",
+   "edition": "110B",
+   "table": "Table XX",
+   "kind": "ber",
+   "rate_bps": 300,
+   "interleaver": "long",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "ITU-R F.520-2 Watterson model",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     5
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 5,
+    "freq_offset_hz": null
+   },
+   "snr_db": 7,
+   "snr_bandwidth": "3 kHz (signal and noise both)",
+   "max_ber": 1e-05,
+   "min_duration_s": null,
+   "duration_kind": null,
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110B",
+    "revision": "basic document as obtained (see README)",
+    "date": "2000-04-27",
+    "page": "48",
+    "pdf_page": 54,
+    "table": "Table XX"
+   },
+   "corroborated_by": [
+    {
+     "document": "MIL-STD-188-110A",
+     "revision": "basic document as obtained (see README)",
+     "date": "1991-09-30",
+     "page": "43",
+     "pdf_page": 49,
+     "table": "Table XX"
+    }
+   ],
+   "notes": "Standard states no test duration or bit count for this row. Interleaver is the maximum (long) setting required by the performance clause. Values are identical to MIL-STD-188-110A Table XX, row for row. Channel reference changed from CCIR 549-2 to ITU-R F.520-2 (Note 1)."
+  },
+  {
+   "id": "110B-150L-2f-5ms-5hz",
+   "edition": "110B",
+   "table": "Table XX",
+   "kind": "ber",
+   "rate_bps": 150,
+   "interleaver": "long",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "ITU-R F.520-2 Watterson model",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     5
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 5,
+    "freq_offset_hz": null
+   },
+   "snr_db": 5,
+   "snr_bandwidth": "3 kHz (signal and noise both)",
+   "max_ber": 1e-05,
+   "min_duration_s": null,
+   "duration_kind": null,
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110B",
+    "revision": "basic document as obtained (see README)",
+    "date": "2000-04-27",
+    "page": "48",
+    "pdf_page": 54,
+    "table": "Table XX"
+   },
+   "corroborated_by": [
+    {
+     "document": "MIL-STD-188-110A",
+     "revision": "basic document as obtained (see README)",
+     "date": "1991-09-30",
+     "page": "43",
+     "pdf_page": 49,
+     "table": "Table XX"
+    }
+   ],
+   "notes": "Standard states no test duration or bit count for this row. Interleaver is the maximum (long) setting required by the performance clause. Values are identical to MIL-STD-188-110A Table XX, row for row. Channel reference changed from CCIR 549-2 to ITU-R F.520-2 (Note 1)."
+  },
+  {
+   "id": "110B-75L-2f-5ms-5hz",
+   "edition": "110B",
+   "table": "Table XX",
+   "kind": "ber",
+   "rate_bps": 75,
+   "interleaver": "long",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "ITU-R F.520-2 Watterson model",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     5
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 5,
+    "freq_offset_hz": null
+   },
+   "snr_db": 2,
+   "snr_bandwidth": "3 kHz (signal and noise both)",
+   "max_ber": 1e-05,
+   "min_duration_s": null,
+   "duration_kind": null,
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110B",
+    "revision": "basic document as obtained (see README)",
+    "date": "2000-04-27",
+    "page": "48",
+    "pdf_page": 54,
+    "table": "Table XX"
+   },
+   "corroborated_by": [
+    {
+     "document": "MIL-STD-188-110A",
+     "revision": "basic document as obtained (see README)",
+     "date": "1991-09-30",
+     "page": "43",
+     "pdf_page": 49,
+     "table": "Table XX"
+    }
+   ],
+   "notes": "Standard states no test duration or bit count for this row. Interleaver is the maximum (long) setting required by the performance clause. Values are identical to MIL-STD-188-110A Table XX, row for row. Channel reference changed from CCIR 549-2 to ITU-R F.520-2 (Note 1)."
+  },
+  {
+   "id": "110B-C-12800VL-awgn",
+   "edition": "110B",
+   "table": "Table C-XVII",
+   "kind": "ber",
+   "rate_bps": 12800,
+   "interleaver": "very-long",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "ITU-R F.520-2 Watterson model (clause C.6.1)",
+    "n_paths": 1,
+    "path_delays_ms": [
+     0
+    ],
+    "equal_power": null,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null,
+    "name": "AWGN, single non-fading path"
+   },
+   "snr_db": 27,
+   "snr_bandwidth": "3 kHz (signal and noise both; signal is long-term average of data, mini-probe and reinserted preamble symbols)",
+   "max_ber": 1e-05,
+   "min_duration_s": 3600,
+   "duration_kind": "minimum",
+   "min_bits": 46080000,
+   "max_errors_at_min_bits": 460,
+   "source": {
+    "document": "MIL-STD-188-110B",
+    "revision": "basic document as obtained (see README)",
+    "date": "2000-04-27",
+    "page": "112",
+    "pdf_page": 118,
+    "table": "Table C-XVII"
+   },
+   "notes": "Interleaver is the 72-frame Very Long setting. Modulation follows from the rate (Appendix C modulation table). min_bits and max_errors_at_min_bits are derived: rate x min_duration, and floor(1.0e-5 x min_bits). No ITU-R Poor entry for 12800 bps (table shows '-')."
+  },
+  {
+   "id": "110B-C-9600VL-awgn",
+   "edition": "110B",
+   "table": "Table C-XVII",
+   "kind": "ber",
+   "rate_bps": 9600,
+   "interleaver": "very-long",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "ITU-R F.520-2 Watterson model (clause C.6.1)",
+    "n_paths": 1,
+    "path_delays_ms": [
+     0
+    ],
+    "equal_power": null,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null,
+    "name": "AWGN, single non-fading path"
+   },
+   "snr_db": 21,
+   "snr_bandwidth": "3 kHz (signal and noise both; signal is long-term average of data, mini-probe and reinserted preamble symbols)",
+   "max_ber": 1e-05,
+   "min_duration_s": 3600,
+   "duration_kind": "minimum",
+   "min_bits": 34560000,
+   "max_errors_at_min_bits": 345,
+   "source": {
+    "document": "MIL-STD-188-110B",
+    "revision": "basic document as obtained (see README)",
+    "date": "2000-04-27",
+    "page": "112",
+    "pdf_page": 118,
+    "table": "Table C-XVII"
+   },
+   "notes": "Interleaver is the 72-frame Very Long setting. Modulation follows from the rate (Appendix C modulation table). min_bits and max_errors_at_min_bits are derived: rate x min_duration, and floor(1.0e-5 x min_bits)."
+  },
+  {
+   "id": "110B-C-9600VL-poor",
+   "edition": "110B",
+   "table": "Table C-XVII",
+   "kind": "ber",
+   "rate_bps": 9600,
+   "interleaver": "very-long",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "ITU-R F.520-2 Watterson model (clause C.6.1)",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     2
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 1,
+    "freq_offset_hz": null,
+    "name": "ITU-R Poor: 2 equal-power Rayleigh paths, 2 ms, 1 Hz two-sigma fading BW"
+   },
+   "snr_db": 33,
+   "snr_bandwidth": "3 kHz (signal and noise both; signal is long-term average of data, mini-probe and reinserted preamble symbols)",
+   "max_ber": 1e-05,
+   "min_duration_s": 18000,
+   "duration_kind": "minimum",
+   "min_bits": 172800000,
+   "max_errors_at_min_bits": 1728,
+   "source": {
+    "document": "MIL-STD-188-110B",
+    "revision": "basic document as obtained (see README)",
+    "date": "2000-04-27",
+    "page": "112",
+    "pdf_page": 118,
+    "table": "Table C-XVII"
+   },
+   "notes": "Interleaver is the 72-frame Very Long setting. Modulation follows from the rate (Appendix C modulation table). min_bits and max_errors_at_min_bits are derived: rate x min_duration, and floor(1.0e-5 x min_bits)."
+  },
+  {
+   "id": "110B-C-8000VL-awgn",
+   "edition": "110B",
+   "table": "Table C-XVII",
+   "kind": "ber",
+   "rate_bps": 8000,
+   "interleaver": "very-long",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "ITU-R F.520-2 Watterson model (clause C.6.1)",
+    "n_paths": 1,
+    "path_delays_ms": [
+     0
+    ],
+    "equal_power": null,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null,
+    "name": "AWGN, single non-fading path"
+   },
+   "snr_db": 19,
+   "snr_bandwidth": "3 kHz (signal and noise both; signal is long-term average of data, mini-probe and reinserted preamble symbols)",
+   "max_ber": 1e-05,
+   "min_duration_s": 3600,
+   "duration_kind": "minimum",
+   "min_bits": 28800000,
+   "max_errors_at_min_bits": 288,
+   "source": {
+    "document": "MIL-STD-188-110B",
+    "revision": "basic document as obtained (see README)",
+    "date": "2000-04-27",
+    "page": "112",
+    "pdf_page": 118,
+    "table": "Table C-XVII"
+   },
+   "notes": "Interleaver is the 72-frame Very Long setting. Modulation follows from the rate (Appendix C modulation table). min_bits and max_errors_at_min_bits are derived: rate x min_duration, and floor(1.0e-5 x min_bits)."
+  },
+  {
+   "id": "110B-C-8000VL-poor",
+   "edition": "110B",
+   "table": "Table C-XVII",
+   "kind": "ber",
+   "rate_bps": 8000,
+   "interleaver": "very-long",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "ITU-R F.520-2 Watterson model (clause C.6.1)",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     2
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 1,
+    "freq_offset_hz": null,
+    "name": "ITU-R Poor: 2 equal-power Rayleigh paths, 2 ms, 1 Hz two-sigma fading BW"
+   },
+   "snr_db": 28,
+   "snr_bandwidth": "3 kHz (signal and noise both; signal is long-term average of data, mini-probe and reinserted preamble symbols)",
+   "max_ber": 1e-05,
+   "min_duration_s": 18000,
+   "duration_kind": "minimum",
+   "min_bits": 144000000,
+   "max_errors_at_min_bits": 1440,
+   "source": {
+    "document": "MIL-STD-188-110B",
+    "revision": "basic document as obtained (see README)",
+    "date": "2000-04-27",
+    "page": "112",
+    "pdf_page": 118,
+    "table": "Table C-XVII"
+   },
+   "notes": "Interleaver is the 72-frame Very Long setting. Modulation follows from the rate (Appendix C modulation table). min_bits and max_errors_at_min_bits are derived: rate x min_duration, and floor(1.0e-5 x min_bits)."
+  },
+  {
+   "id": "110B-C-6400VL-awgn",
+   "edition": "110B",
+   "table": "Table C-XVII",
+   "kind": "ber",
+   "rate_bps": 6400,
+   "interleaver": "very-long",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "ITU-R F.520-2 Watterson model (clause C.6.1)",
+    "n_paths": 1,
+    "path_delays_ms": [
+     0
+    ],
+    "equal_power": null,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null,
+    "name": "AWGN, single non-fading path"
+   },
+   "snr_db": 16,
+   "snr_bandwidth": "3 kHz (signal and noise both; signal is long-term average of data, mini-probe and reinserted preamble symbols)",
+   "max_ber": 1e-05,
+   "min_duration_s": 3600,
+   "duration_kind": "minimum",
+   "min_bits": 23040000,
+   "max_errors_at_min_bits": 230,
+   "source": {
+    "document": "MIL-STD-188-110B",
+    "revision": "basic document as obtained (see README)",
+    "date": "2000-04-27",
+    "page": "112",
+    "pdf_page": 118,
+    "table": "Table C-XVII"
+   },
+   "notes": "Interleaver is the 72-frame Very Long setting. Modulation follows from the rate (Appendix C modulation table). min_bits and max_errors_at_min_bits are derived: rate x min_duration, and floor(1.0e-5 x min_bits)."
+  },
+  {
+   "id": "110B-C-6400VL-poor",
+   "edition": "110B",
+   "table": "Table C-XVII",
+   "kind": "ber",
+   "rate_bps": 6400,
+   "interleaver": "very-long",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "ITU-R F.520-2 Watterson model (clause C.6.1)",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     2
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 1,
+    "freq_offset_hz": null,
+    "name": "ITU-R Poor: 2 equal-power Rayleigh paths, 2 ms, 1 Hz two-sigma fading BW"
+   },
+   "snr_db": 24,
+   "snr_bandwidth": "3 kHz (signal and noise both; signal is long-term average of data, mini-probe and reinserted preamble symbols)",
+   "max_ber": 1e-05,
+   "min_duration_s": 18000,
+   "duration_kind": "minimum",
+   "min_bits": 115200000,
+   "max_errors_at_min_bits": 1152,
+   "source": {
+    "document": "MIL-STD-188-110B",
+    "revision": "basic document as obtained (see README)",
+    "date": "2000-04-27",
+    "page": "112",
+    "pdf_page": 118,
+    "table": "Table C-XVII"
+   },
+   "notes": "Interleaver is the 72-frame Very Long setting. Modulation follows from the rate (Appendix C modulation table). min_bits and max_errors_at_min_bits are derived: rate x min_duration, and floor(1.0e-5 x min_bits)."
+  },
+  {
+   "id": "110B-C-4800VL-awgn",
+   "edition": "110B",
+   "table": "Table C-XVII",
+   "kind": "ber",
+   "rate_bps": 4800,
+   "interleaver": "very-long",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "ITU-R F.520-2 Watterson model (clause C.6.1)",
+    "n_paths": 1,
+    "path_delays_ms": [
+     0
+    ],
+    "equal_power": null,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null,
+    "name": "AWGN, single non-fading path"
+   },
+   "snr_db": 13,
+   "snr_bandwidth": "3 kHz (signal and noise both; signal is long-term average of data, mini-probe and reinserted preamble symbols)",
+   "max_ber": 1e-05,
+   "min_duration_s": 3600,
+   "duration_kind": "minimum",
+   "min_bits": 17280000,
+   "max_errors_at_min_bits": 172,
+   "source": {
+    "document": "MIL-STD-188-110B",
+    "revision": "basic document as obtained (see README)",
+    "date": "2000-04-27",
+    "page": "112",
+    "pdf_page": 118,
+    "table": "Table C-XVII"
+   },
+   "notes": "Interleaver is the 72-frame Very Long setting. Modulation follows from the rate (Appendix C modulation table). min_bits and max_errors_at_min_bits are derived: rate x min_duration, and floor(1.0e-5 x min_bits)."
+  },
+  {
+   "id": "110B-C-4800VL-poor",
+   "edition": "110B",
+   "table": "Table C-XVII",
+   "kind": "ber",
+   "rate_bps": 4800,
+   "interleaver": "very-long",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "ITU-R F.520-2 Watterson model (clause C.6.1)",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     2
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 1,
+    "freq_offset_hz": null,
+    "name": "ITU-R Poor: 2 equal-power Rayleigh paths, 2 ms, 1 Hz two-sigma fading BW"
+   },
+   "snr_db": 20,
+   "snr_bandwidth": "3 kHz (signal and noise both; signal is long-term average of data, mini-probe and reinserted preamble symbols)",
+   "max_ber": 1e-05,
+   "min_duration_s": 18000,
+   "duration_kind": "minimum",
+   "min_bits": 86400000,
+   "max_errors_at_min_bits": 864,
+   "source": {
+    "document": "MIL-STD-188-110B",
+    "revision": "basic document as obtained (see README)",
+    "date": "2000-04-27",
+    "page": "112",
+    "pdf_page": 118,
+    "table": "Table C-XVII"
+   },
+   "notes": "Interleaver is the 72-frame Very Long setting. Modulation follows from the rate (Appendix C modulation table). min_bits and max_errors_at_min_bits are derived: rate x min_duration, and floor(1.0e-5 x min_bits)."
+  },
+  {
+   "id": "110B-C-3200VL-awgn",
+   "edition": "110B",
+   "table": "Table C-XVII",
+   "kind": "ber",
+   "rate_bps": 3200,
+   "interleaver": "very-long",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "ITU-R F.520-2 Watterson model (clause C.6.1)",
+    "n_paths": 1,
+    "path_delays_ms": [
+     0
+    ],
+    "equal_power": null,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null,
+    "name": "AWGN, single non-fading path"
+   },
+   "snr_db": 9,
+   "snr_bandwidth": "3 kHz (signal and noise both; signal is long-term average of data, mini-probe and reinserted preamble symbols)",
+   "max_ber": 1e-05,
+   "min_duration_s": 3600,
+   "duration_kind": "minimum",
+   "min_bits": 11520000,
+   "max_errors_at_min_bits": 115,
+   "source": {
+    "document": "MIL-STD-188-110B",
+    "revision": "basic document as obtained (see README)",
+    "date": "2000-04-27",
+    "page": "112",
+    "pdf_page": 118,
+    "table": "Table C-XVII"
+   },
+   "notes": "Interleaver is the 72-frame Very Long setting. Modulation follows from the rate (Appendix C modulation table). min_bits and max_errors_at_min_bits are derived: rate x min_duration, and floor(1.0e-5 x min_bits)."
+  },
+  {
+   "id": "110B-C-3200VL-poor",
+   "edition": "110B",
+   "table": "Table C-XVII",
+   "kind": "ber",
+   "rate_bps": 3200,
+   "interleaver": "very-long",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "ITU-R F.520-2 Watterson model (clause C.6.1)",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     2
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 1,
+    "freq_offset_hz": null,
+    "name": "ITU-R Poor: 2 equal-power Rayleigh paths, 2 ms, 1 Hz two-sigma fading BW"
+   },
+   "snr_db": 15,
+   "snr_bandwidth": "3 kHz (signal and noise both; signal is long-term average of data, mini-probe and reinserted preamble symbols)",
+   "max_ber": 1e-05,
+   "min_duration_s": 18000,
+   "duration_kind": "minimum",
+   "min_bits": 57600000,
+   "max_errors_at_min_bits": 576,
+   "source": {
+    "document": "MIL-STD-188-110B",
+    "revision": "basic document as obtained (see README)",
+    "date": "2000-04-27",
+    "page": "112",
+    "pdf_page": 118,
+    "table": "Table C-XVII"
+   },
+   "notes": "Interleaver is the 72-frame Very Long setting. Modulation follows from the rate (Appendix C modulation table). min_bits and max_errors_at_min_bits are derived: rate x min_duration, and floor(1.0e-5 x min_bits)."
+  },
+  {
+   "id": "110B-C-9600VL-doppler-shift-p75",
+   "edition": "110B",
+   "table": "C.6.3 (no table)",
+   "kind": "sync",
+   "rate_bps": 9600,
+   "interleaver": "very-long",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "ITU-R F.520-2 Watterson model (clause C.6.1)",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     2
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 1,
+    "freq_offset_hz": 75,
+    "notes": "Standard gives '2 ms delay spread' and 'fading BW of 1 Hz' without stating the path count; two paths assumed."
+   },
+   "snr_db": 30,
+   "snr_bandwidth": "not stated for this test",
+   "max_ber": null,
+   "min_duration_s": 300,
+   "duration_kind": "minimum",
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110B",
+    "revision": "basic document as obtained (see README)",
+    "date": "2000-04-27",
+    "page": "112",
+    "pdf_page": 118,
+    "table": "C.6.3 (no table)"
+   },
+   "notes": "Pass criterion: acquire and maintain synchronization for at least 5 minutes; no BER test is required. "
+  },
+  {
+   "id": "110B-C-9600VL-doppler-shift-m75",
+   "edition": "110B",
+   "table": "C.6.3 (no table)",
+   "kind": "sync",
+   "rate_bps": 9600,
+   "interleaver": "very-long",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "ITU-R F.520-2 Watterson model (clause C.6.1)",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     2
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 1,
+    "freq_offset_hz": -75,
+    "notes": "Standard gives '2 ms delay spread' and 'fading BW of 1 Hz' without stating the path count; two paths assumed."
+   },
+   "snr_db": 30,
+   "snr_bandwidth": "not stated for this test",
+   "max_ber": null,
+   "min_duration_s": 300,
+   "duration_kind": "minimum",
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110B",
+    "revision": "basic document as obtained (see README)",
+    "date": "2000-04-27",
+    "page": "112",
+    "pdf_page": 118,
+    "table": "C.6.3 (no table)"
+   },
+   "notes": "Pass criterion: acquire and maintain synchronization for at least 5 minutes; no BER test is required. "
+  },
+  {
+   "id": "110B-C-9600VL-doppler-sweep",
+   "edition": "110B",
+   "table": "C.6.4 (no table)",
+   "kind": "ber",
+   "rate_bps": 9600,
+   "interleaver": "very-long",
+   "waveform": null,
+   "channel": {
+    "model": "awgn",
+    "reference": "ITU-R F.520-2 Watterson model (clause C.6.1)",
+    "n_paths": 1,
+    "path_delays_ms": [
+     0
+    ],
+    "equal_power": null,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": {
+     "shape": "triangle",
+     "min": -75,
+     "max": 75,
+     "rate_hz_per_s": 3.5,
+     "period_s": 85.71428571428571
+    }
+   },
+   "snr_db": 24,
+   "snr_bandwidth": "3 kHz",
+   "max_ber": 1e-05,
+   "min_duration_s": 3600,
+   "duration_kind": "exact",
+   "min_bits": 34560000,
+   "max_errors_at_min_bits": 345,
+   "source": {
+    "document": "MIL-STD-188-110B",
+    "revision": "basic document as obtained (see README)",
+    "date": "2000-04-27",
+    "page": "113",
+    "pdf_page": 119,
+    "table": "C.6.4 (no table)"
+   },
+   "notes": "Frequency offset sweeps -75 to +75 Hz at 3.5 Hz/s, period 300/3.5 s. Test duration is stated as 1 hour; bits and errors are derived. "
+  }
+ ]
+}
