@@ -21,9 +21,11 @@
  * (z, found at 9 or more), where other modes give the correlator's hits and metric.
  *
  * A message's end, for the decode window: the power steps down and stays down
- * (see Receiver::find_step). Measured only from the message's own audio, so it is
+ * (see Receiver::find_step) and the probes no longer cover the signal after it
+ * (see Receiver::signal_through). Measured only from the message's own audio, so it is
  * the same whatever lead-in precedes the preamble, and a fade, however deep or
- * slow, is not a step. Without a step the window runs to the next message's
+ * slow, is not an end: a two-path Rayleigh fade can hold 3 dB or more down for 4 s
+ * with the signal still there. Without a step the window runs to the next message's
  * preamble, --max-secs or the end of the input. Inside the window ModemRX ends
  * the bytes at the EOM, or at the last interleaver block the probes cover.
  *
@@ -88,6 +90,14 @@ constexpr long BLOCK = 4800;                   // 0.1 s power blocks
 // STEP_HOLD blocks from it.
 constexpr int STEP_HOLD = 40;                  // 4 s
 constexpr double STEP_RATIO = 2.0;             // 3 dB
+// A power step is tested by decoding the window to the audio at hand (Receiver::signal_through).
+// The decode needs a whole interleaver block past the step (4.8 s at most) to show the signal
+// there, so the audio must reach STEP_HOLD plus STEP_SETTLE seconds past the step first; and
+// after a test that found the signal past a step, the next one waits until the audio has
+// grown by TRIAL_GROW (a quarter of the window, at least TRIAL_MIN), so a long message
+// that fades often is decoded a few times, not at every fade.
+constexpr long STEP_SETTLE = static_cast<long>(5.0 * FS);
+constexpr long TRIAL_MIN = static_cast<long>(20.0 * FS);
 constexpr long END_PAD = static_cast<long>(0.5 * FS);  // audio kept after the step
 constexpr float TARGET_RMS = 7000.0f / 32768.0f;  // MS-DMT reference level
 constexpr long MARGIN = static_cast<long>(0.04 * FS);  // audio before frame 1
@@ -205,6 +215,10 @@ struct Message {
     float metric, freq;   // mean over the hits
     long end_audio = -1;  // decided end, absolute audio index
     bool end_at_step = false;  // end_audio is a power step
+    long step_k0 = 0;     // power steps before this block were refuted (signal still present)
+    long trial_end = 0;   // audio end of the last decode that tested a power step (0: none)
+    Decoded trial;        // that decode, kept for the same window (decode_window)
+    long trial_a1 = -1;
     std::vector<double> pw;  // 0.1 s block power from first_frame * DECIM on
     bool done = false;    // decoded, result in out
     Decoded out;
@@ -545,6 +559,23 @@ private:
         return -1;
     }
 
+    // End of the signal the decoder can follow in the window [m's start, a1): the preamble and
+    // the whole interleaver blocks whose probes it decoded (MIL-STD-188-110A 5.3.2.1-5.3.2.2:
+    // every data frame carries known probe symbols, the 110A's mini-probes, and the message
+    // ends with the EOM). Absolute audio index; 0 when the window cannot be decoded or the
+    // mode is not read, which leaves a power step as the end.
+    long signal_through(Message& m, long a1) {
+        const Decoded o = decode_window(m, a1);
+        m.trial = o;
+        m.trial_a1 = a1;
+        if (!o.ran) return 0;
+        const int pf = preamble_frames(o.r.mode);
+        if (pf == 0) return 0;
+        const double block_s = pf == 24 ? 4.8 : 0.6;
+        const double covered = pf * 0.2 + static_cast<double>(o.r.block_quality_db.size()) * block_s;
+        return m.first_frame * DECIM + static_cast<long>(covered * FS);
+    }
+
     // next: the next message whose preamble is already known, else nullptr.
     bool decide_end(Message& m, const Message* next, bool eof) {
         const long a_first = m.first_frame * DECIM;
@@ -554,7 +585,32 @@ private:
         const long k0 = (m.preamble_end * DECIM - a_first + BLOCK - 1) / BLOCK + 1;
         const long kmax = std::min<long>(static_cast<long>(m.pw.size()),
                                          (limit - a_first) / BLOCK);
-        long k = find_step(m.pw, k0, kmax);
+        long k = find_step(m.pw, std::max(k0, m.step_k0), kmax);
+        // A power step ends the message only when the decoder cannot follow the signal past it.
+        // A two-path 1 Hz Rayleigh fade holds 3 dB or more down for over 4 s with the signal
+        // still there, and the probes still correlate; a transmitter unkeying leaves noise,
+        // where they do not. The decode of the window to the audio at hand says which. Steps
+        // inside the signal it follows are skipped, and the search resumes where it stops.
+        // 75 bps messages keep the step alone (their own floor test below).
+        long followed = -1;
+        while (!m.m75 && k >= 0) {
+            const long step_a = a_first + k * BLOCK;
+            const bool final_audio = eof || audio_end_ >= limit;
+            if (!final_audio && audio_end_ < step_a + STEP_HOLD * BLOCK + STEP_SETTLE) return false;
+            if (!final_audio && m.trial_end > 0 &&
+                audio_end_ < m.trial_end + std::max(TRIAL_MIN, (m.trial_end - a_first) / 4))
+                return false;
+            if (followed < 0) {
+                m.trial_end = std::min(audio_end_, limit);
+                followed = signal_through(m, m.trial_end);
+            }
+            if (followed <= step_a + 2 * END_PAD) break;
+            if (opt_.verbose)
+                fprintf(stderr, "m110a_rx: msg %d: power step at %.3f s, signal still followed to %.3f s\n",
+                        m.id, step_a / FS, followed / FS);
+            m.step_k0 = std::max(k + 1, (followed - a_first) / BLOCK - 5);
+            k = find_step(m.pw, std::max(k0, m.step_k0), kmax);
+        }
         // A pause in a loud interferer can look like unkeying. At 75 bps
         // require the hold to fall below even the quietest earlier block.
         while (m.m75 && k >= 0) {
@@ -791,6 +847,7 @@ private:
     }
 
     Decoded decode_window(const Message& m, long a1) {
+        if (m.trial_a1 == a1) return m.trial;  // the step test decoded this window already
         Decoded o;
         const long a_first = m.first_frame * DECIM;
         const long a0 = std::max(a_first - MARGIN, audio_base_);
