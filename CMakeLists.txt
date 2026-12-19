@@ -18,7 +18,7 @@ target_compile_options(appc PRIVATE -Wall -Wextra)
 add_executable(appc_rx ${APPC_DIR}/tools/appc_rx.cpp)
 target_link_libraries(appc_rx PRIVATE appc)
 # Its table checks, known answers measured on real air, and loopback of every mode
-# (tests/run_all.py row "appc unit and loopback"). The channel simulator is test-only.
+# (appc_test). The channel simulator is test-only.
 add_executable(appc_test ${APPC_DIR}/tests/test_appc.cpp ${APPC_DIR}/src/channel.cpp)
 target_link_libraries(appc_test PRIVATE appc Threads::Threads)
 # WAV writer used by gale-tx. It writes a file and keys no radio.
@@ -46,4 +46,11 @@ if(BUILD_TESTING)
     add_test(NAME ${test} COMMAND "${Python3_EXECUTABLE}" -IB
       "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_${test}.py")
   endforeach()
+endif()
+
+option(MODEM_AIR "Test both sibling projects built by build.sh" OFF)
+if(BUILD_TESTING AND MODEM_AIR)
+  add_test(NAME air_preflight COMMAND "${Python3_EXECUTABLE}" -IB
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_air.py" "${CMAKE_BINARY_DIR}/..")
+  set_tests_properties(air_preflight PROPERTIES TIMEOUT 180 LABELS "modem")
 endif()
