@@ -1,0 +1,370 @@
+{
+ "sim": "hfchansim",
+ "fs": 8000,
+ "taps": [
+  {
+   "latency_samples": 0,
+   "cond": "good",
+   "fs": 8000,
+   "seconds": 1800.0,
+   "set_delay_ms": 0.5,
+   "set_d_hz": 0.1,
+   "path_count": 4,
+   "path_lags": [
+    0,
+    2,
+    4,
+    5
+   ],
+   "pass_path_count": false,
+   "unexplained_db": -51.81451784303935,
+   "delay_samples_measured": 5,
+   "delay_samples_expected": 4,
+   "delay_ms_measured": 0.625,
+   "pass_delay": false,
+   "path_power_ratio_db": 56.18383964288546,
+   "total_gain_db": 0.2943537133308737,
+   "pass_resid": 1.0,
+   "stat_tol_db": 1.0381755700678543,
+   "pass_equal_power": 0.0,
+   "pass_total_gain": 1.0,
+   "d_measured_hz": 0.28218844014386935,
+   "d_each_hz": [
+    0.01058754821803631,
+    0.5537893320697024
+   ],
+   "d_error_pct": 182.18844014386931,
+   "d_tol_pct": 16.90308509457033,
+   "pass_doppler": 0.0,
+   "tableE1_dev_db": {
+    "20": -3.2051685902403673,
+    "30": 4.201598607534946
+   },
+   "ks": [
+    {
+     "D": 0.06737513529860573,
+     "p": 0.24747320341337742,
+     "n": 225
+    },
+    {
+     "D": 0.27233109786458254,
+     "p": 3.1073039463342915e-15,
+     "n": 225
+    }
+   ],
+   "pass_rayleigh": false,
+   "circularity": [
+    0.9999994342584217,
+    0.1372553214568469
+   ],
+   "pass_circular": 0.0,
+   "tap_correlation": 0.13383277826642387,
+   "pass_independent": 1.0,
+   "pass": false
+  },
+  {
+   "latency_samples": 0,
+   "cond": "poor",
+   "fs": 8000,
+   "seconds": 600.0,
+   "set_delay_ms": 2.0,
+   "set_d_hz": 1.0,
+   "path_count": 4,
+   "path_lags": [
+    0,
+    1,
+    15,
+    16
+   ],
+   "pass_path_count": false,
+   "unexplained_db": -33.22485600931076,
+   "delay_samples_measured": 16,
+   "delay_samples_expected": 16,
+   "delay_ms_measured": 2.0,
+   "pass_delay": true,
+   "path_power_ratio_db": -1.9103720528397317,
+   "total_gain_db": 3.525640568413338,
+   "pass_resid": 1.0,
+   "stat_tol_db": 0.5686321783769491,
+   "pass_equal_power": 0.0,
+   "pass_total_gain": 0.0,
+   "d_measured_hz": 0.010384634274383471,
+   "d_each_hz": [
+    0.010341106486963889,
+    0.010428162061803052
+   ],
+   "d_error_pct": -98.96153657256164,
+   "d_tol_pct": 9.258200997725515,
+   "pass_doppler": 0.0,
+   "tableE1_dev_db": {
+    "20": -13.652147790986874,
+    "30": -5.881953841470189
+   },
+   "ks": [
+    {
+     "D": 0.02355934120486647,
+     "p": 0.7974840930270678,
+     "n": 739
+    },
+    {
+     "D": 0.02676358896090436,
+     "p": 0.6548413753239373,
+     "n": 739
+    }
+   ],
+   "pass_rayleigh": true,
+   "circularity": [
+    0.9999294803777244,
+    0.999959039222211
+   ],
+   "pass_circular": 0.0,
+   "tap_correlation": 0.7875156590177439,
+   "pass_independent": 0.0,
+   "pass": false
+  },
+  {
+   "latency_samples": 0,
+   "cond": "severe",
+   "fs": 8000,
+   "seconds": 600.0,
+   "set_delay_ms": 5.0,
+   "set_d_hz": 5.0,
+   "path_count": 2,
+   "path_lags": [
+    0,
+    40
+   ],
+   "pass_path_count": true,
+   "unexplained_db": -25.94737502268596,
+   "delay_samples_measured": 40,
+   "delay_samples_expected": 40,
+   "delay_ms_measured": 5.0,
+   "pass_delay": true,
+   "path_power_ratio_db": -0.1826575885966432,
+   "total_gain_db": 3.3974157420587794,
+   "pass_resid": 1.0,
+   "stat_tol_db": 0.2543000410089288,
+   "pass_equal_power": 1.0,
+   "pass_total_gain": 0.0,
+   "d_measured_hz": 0.01041621733771885,
+   "d_each_hz": [
+    0.010418512761297362,
+    0.010413921914140338
+   ],
+   "d_error_pct": -99.79167565324562,
+   "d_tol_pct": 5.0,
+   "pass_doppler": 0.0,
+   "tableE1_dev_db": {
+    "20": -20.6508609565439,
+    "30": -13.589433557130427
+   },
+   "ks": [
+    {
+     "D": 0.008582665269583956,
+     "p": 0.9429439361494001,
+     "n": 3750
+    },
+    {
+     "D": 0.01730300461951545,
+     "p": 0.20908690300138222,
+     "n": 3750
+    }
+   ],
+   "pass_rayleigh": true,
+   "circularity": [
+    0.9997910467860438,
+    0.9997894813173492
+   ],
+   "pass_circular": 0.0,
+   "tap_correlation": 0.790488776498955,
+   "pass_independent": 0.0,
+   "pass": false
+  },
+  {
+   "latency_samples": 0,
+   "cond": "e73",
+   "fs": 8000,
+   "seconds": 600.0,
+   "set_delay_ms": 2.0,
+   "set_d_hz": 10.0,
+   "path_count": 4,
+   "path_lags": [
+    0,
+    1,
+    15,
+    16
+   ],
+   "pass_path_count": false,
+   "unexplained_db": -26.062917260614448,
+   "delay_samples_measured": 16,
+   "delay_samples_expected": 16,
+   "delay_ms_measured": 2.0,
+   "pass_delay": true,
+   "path_power_ratio_db": -0.056485052300146874,
+   "total_gain_db": 3.3743413113620884,
+   "pass_resid": 1.0,
+   "stat_tol_db": 0.25,
+   "pass_equal_power": 1.0,
+   "pass_total_gain": 0.0,
+   "d_measured_hz": 0.01041085879551044,
+   "d_each_hz": [
+    0.010404976054639482,
+    0.0104167415363814
+   ],
+   "d_error_pct": -99.89589141204489,
+   "d_tol_pct": 5.0,
+   "pass_doppler": 0.0,
+   "tableE1_dev_db": {
+    "20": -23.82174911943021,
+    "30": -16.98423829359822
+   },
+   "ks": [
+    {
+     "D": 0.010276141770161284,
+     "p": 0.404069110100045,
+     "n": 7500
+    },
+    {
+     "D": 0.011528600412726131,
+     "p": 0.26964786626571224,
+     "n": 7500
+    }
+   ],
+   "pass_rayleigh": true,
+   "circularity": [
+    0.9956732663099883,
+    0.9958460774044974
+   ],
+   "pass_circular": 0.0,
+   "tap_correlation": 0.7873262237786002,
+   "pass_independent": 0.0,
+   "pass": false
+  }
+ ],
+ "snr": [
+  {
+   "cond": "awgn",
+   "set_snr_db": 0.0,
+   "measured_snr_db": 1.2651923316420641,
+   "error_db": 1.2651923316420641,
+   "seconds": 60,
+   "pass": 0.0
+  },
+  {
+   "cond": "awgn",
+   "set_snr_db": 10.0,
+   "measured_snr_db": 11.265612459499499,
+   "error_db": 1.2656124594994989,
+   "seconds": 60,
+   "pass": 0.0
+  },
+  {
+   "cond": "awgn",
+   "set_snr_db": 20.0,
+   "measured_snr_db": 21.26560414515798,
+   "error_db": 1.2656041451579796,
+   "seconds": 60,
+   "pass": 0.0
+  },
+  {
+   "cond": "good",
+   "set_snr_db": 0.0,
+   "measured_snr_db": -4.342594500142757,
+   "error_db": -4.342594500142757,
+   "seconds": 60,
+   "pass": 0.0
+  },
+  {
+   "cond": "good",
+   "set_snr_db": 10.0,
+   "measured_snr_db": 5.657757701091299,
+   "error_db": -4.342242298908701,
+   "seconds": 60,
+   "pass": 0.0
+  },
+  {
+   "cond": "good",
+   "set_snr_db": 20.0,
+   "measured_snr_db": 15.657860410479715,
+   "error_db": -4.342139589520285,
+   "seconds": 60,
+   "pass": 0.0
+  },
+  {
+   "cond": "poor",
+   "set_snr_db": 0.0,
+   "measured_snr_db": -2.1277061214812196,
+   "error_db": -2.1277061214812196,
+   "seconds": 60,
+   "pass": 0.0
+  },
+  {
+   "cond": "poor",
+   "set_snr_db": 10.0,
+   "measured_snr_db": 7.872751190394505,
+   "error_db": -2.1272488096054953,
+   "seconds": 60,
+   "pass": 0.0
+  },
+  {
+   "cond": "poor",
+   "set_snr_db": 20.0,
+   "measured_snr_db": 17.872880055096697,
+   "error_db": -2.1271199449033027,
+   "seconds": 60,
+   "pass": 0.0
+  },
+  {
+   "cond": "severe",
+   "set_snr_db": 0.0,
+   "measured_snr_db": -2.097215100180726,
+   "error_db": -2.097215100180726,
+   "seconds": 60,
+   "pass": 0.0
+  },
+  {
+   "cond": "severe",
+   "set_snr_db": 10.0,
+   "measured_snr_db": 7.9032242120614695,
+   "error_db": -2.0967757879385305,
+   "seconds": 60,
+   "pass": 0.0
+  },
+  {
+   "cond": "severe",
+   "set_snr_db": 20.0,
+   "measured_snr_db": 17.903345659810803,
+   "error_db": -2.096654340189197,
+   "seconds": 60,
+   "pass": 0.0
+  },
+  {
+   "cond": "e73",
+   "set_snr_db": 0.0,
+   "measured_snr_db": -2.080511916171695,
+   "error_db": -2.080511916171695,
+   "seconds": 60,
+   "pass": 0.0
+  },
+  {
+   "cond": "e73",
+   "set_snr_db": 10.0,
+   "measured_snr_db": 7.919928637252825,
+   "error_db": -2.0800713627471747,
+   "seconds": 60,
+   "pass": 0.0
+  },
+  {
+   "cond": "e73",
+   "set_snr_db": 20.0,
+   "measured_snr_db": 17.920078109609953,
+   "error_db": -2.0799218903900467,
+   "seconds": 60,
+   "pass": 0.0
+  }
+ ],
+ "determinism": {
+  "same_seed_identical": true,
+  "other_seed_differs": true
+ }
+}
