@@ -88,8 +88,10 @@ Both are runnable modes of either script and both run before any full run (plan 
     python3 -I conformance/run_table.py --precheck known-bad --rows '<globs>'
 
 - `zero`: no channel, 30 s of data, zero errors required on every row.
-- `known-bad`: the row's channel at a far lower SNR (10 dB below the row's; 45 dB below for rows
-  at 40 dB or more, which are static-multipath rows at 50 dB). The line must fail. The exit
+- `known-bad`: the row's channel at a far lower SNR: 10 dB below the row's, or -10 dB where the
+  row is a `sync` row or is at 40 dB or more (static-multipath rows at 50 dB; 10 dB below those
+  still decodes, and a sync row that keeps sync with errors at 20 dB is not bad enough). The
+  line must fail. The exit
   code of a pre-check says whether the pre-check is satisfied, so a failing line exits 0.
 
 Committed pre-check records are in `records/` (`precheck-zero/`, `precheck-known-bad/`). Full

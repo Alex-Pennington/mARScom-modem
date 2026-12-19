@@ -39,7 +39,7 @@ CODEC2_SNR_CORRECTION_DB = 3.01      # simulator/REPORT.md: ch measures 3.02 dB 
 DEFAULT_SERIAL_S = 3600              # rows with no stated duration (110A and 110D serial): README, Step 1
 ZERO_SECONDS = 30
 BAD_OFFSET_DB = 10                   # known-bad: SNR this far below the row's
-BAD_OFFSET_HIGH_SNR_DB = 45          # ... and this far for rows at 40 dB or more (static multipath, 50 dB)
+BAD_FLOOR_DB = -10                   # sync rows and rows at 40 dB or more (static multipath, 50 dB) use this SNR
 SYNC_SNR_NOTE = "pass line for sync rows: message acquired, EOM found, every sent bit delivered"
 # 110D Table D-XLIX (3 kHz) user data rate of each WID, bit/s: third_party/m110-modem/src/m110d/appd_tables.h
 WID_RATE_3K = [75, 150, 300, 600, 1200, 1600, 3200, 4800, 6400, 8000, 9600, 12000, 16000, 2400]
@@ -577,9 +577,12 @@ def _run_line(row, plan, tools, scratch, out, work, locals_, timing, started, t_
     snr_row = row["snr_db"]
     snr_used = snr_row
     if precheck == "known-bad":
-        off = L["snr_offset"] if L["snr_offset"] is not None else (
-            BAD_OFFSET_HIGH_SNR_DB if snr_row >= 40 else BAD_OFFSET_DB)
-        snr_used = snr_row - off
+        if L["snr_offset"] is not None:
+            snr_used = snr_row - L["snr_offset"]
+        elif sync or snr_row >= 40:
+            snr_used = BAD_FLOOR_DB
+        else:
+            snr_used = snr_row - BAD_OFFSET_DB
     # modulate
     x, tx_cmd = transmit(plan, tools, data, work, sim_fs, timing)
     signal_s = len(x) / sim_fs
