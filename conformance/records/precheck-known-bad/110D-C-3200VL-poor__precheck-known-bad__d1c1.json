@@ -1,0 +1,171 @@
+{
+ "schema": "mARScom-conformance-record/1",
+ "record_class": "precheck-known-bad",
+ "conformance": false,
+ "edition": "110D",
+ "row_id": "110D-C-3200VL-poor",
+ "table": "Table C-XVII",
+ "kind": "ber",
+ "source": {
+  "document": "MIL-STD-188-110D",
+  "revision": "basic document as obtained (see README)",
+  "date": "2017-12-29",
+  "page": "134",
+  "pdf_page": 139,
+  "table": "Table C-XVII"
+ },
+ "procedure_source": null,
+ "rate_bps": 3200,
+ "interleaver": "very-long",
+ "waveform": null,
+ "mode_run": {
+  "mode": "3200VL",
+  "family": "appc",
+  "bandwidth_khz": 3,
+  "tx_tool": "appc_tx",
+  "rx_tool": "appc_rx"
+ },
+ "channel": {
+  "model": "watterson",
+  "paths": 2,
+  "path_delays_ms": [
+   0,
+   2
+  ],
+  "fading_bw_hz_2sigma": 1,
+  "freq_offset_hz": null,
+  "snr_db": 4,
+  "snr_bandwidth_hz": 3000,
+  "noise_bandwidth_note": "3 kHz (signal and noise both; signal is long-term average of data, mini-probe and reinserted preamble symbols)"
+ },
+ "simulator": {
+  "name": "m110d_chan",
+  "version": "in-repo source, sha256 of main.cpp+appe_channel.h a3737f3a3ed23e7c",
+  "commit": "7c5ac7a9ce200e8c24d3100acaf88b586b2e1d0f",
+  "exe": "<repo>/.scratch/build/conformance/m110d_chan",
+  "command": [
+   "<repo>/.scratch/build/conformance/m110d_chan",
+   "--seed",
+   "1",
+   "--snr",
+   "4",
+   "--noise-bw",
+   "3000",
+   "--path",
+   "0:0:1",
+   "--path",
+   "2:0:1",
+   "<work>/chan_in.wav",
+   "<work>/chan_out.wav"
+  ],
+  "build_flags": "-O2 -std=c++17",
+  "sample_rate_hz": 9600,
+  "reported": {
+   "signal_power_dbfs": "-12.13",
+   "out_gain_db": "-4.69",
+   "clipped": "0",
+   "noise_power_dbfs_fullband": "-14.09",
+   "active_s": "0.240-34.900",
+   "freq_range_hz": "0.00..0.00"
+  }
+ },
+ "modem": {
+  "repository": "Alex-Pennington/mARScom-modem",
+  "commit": "7c5ac7a9ce200e8c24d3100acaf88b586b2e1d0f",
+  "tree_dirty": false,
+  "build_flags": {
+   "m110-modem": {
+    "CMAKE_BUILD_TYPE": "Release",
+    "CMAKE_CXX_FLAGS": "",
+    "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG",
+    "CMAKE_CXX_COMPILER": "/usr/bin/c++"
+   },
+   "appc": {
+    "CMAKE_BUILD_TYPE": "Release",
+    "CMAKE_CXX_FLAGS": "",
+    "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG",
+    "CMAKE_CXX_COMPILER": "/usr/bin/c++"
+   }
+  },
+  "tx_command": [
+   "<repo>/.scratch/build/dsp/appc_tx",
+   "--mode",
+   "3200VL",
+   "--out-rate",
+   "9600",
+   "--in",
+   "<work>/in.bin",
+   "--out",
+   "<work>/tx.wav"
+  ],
+  "rx_command": [
+   "<repo>/.scratch/build/dsp/appc_rx",
+   "--out-dir",
+   "<work>",
+   "<work>/rx.wav"
+  ]
+ },
+ "seeds": {
+  "data": 1,
+  "channel": 1
+ },
+ "data": {
+  "pattern": "prng-pcg64",
+  "sha256": "78595d0d8a90b193100a96e8a90be0590f48dfffd757d12596c8b804ca7ebabe",
+  "bits": 96000
+ },
+ "duration": {
+  "signal_s": 35.156,
+  "full_bits": 57600000,
+  "override": "pre-check default 30 s",
+  "full_length": false
+ },
+ "bits_sent": 96000,
+ "bit_errors": 96000,
+ "alignment": {
+  "method": "positional from the first delivered bit; missing and extra bits count as errors",
+  "delivered_bits": 0,
+  "missing_bits": 96000,
+  "extra_bits": 0,
+  "slip_hint": null
+ },
+ "receiver": {
+  "messages": 0,
+  "acquired": false,
+  "eom": false,
+  "mode_decoded": null,
+  "success": false
+ },
+ "received_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+ "pass_line": {
+  "max_ber": 1e-05,
+  "max_errors": 0,
+  "basis": "floor(max_ber x bits_sent) = floor(1e-05 x 96000)"
+ },
+ "result": "fail",
+ "run_status": "complete",
+ "run_time": {
+  "start": "2026-12-19T22:57:36Z",
+  "end": "2026-12-19T22:57:36Z",
+  "host_type": {
+   "machine": "x86_64",
+   "cpu": "Intel(R) Core(TM) i5-8600 CPU @ 3.10GHz",
+   "cores": 6,
+   "os": "Linux 6.8.0-147-generic",
+   "python": "3.12.3"
+  },
+  "compute_s": {
+   "tx_s": 0.056,
+   "chan_s": 0.1,
+   "rx_s": 0.296
+  },
+  "wall_s": 0.461
+ },
+ "precheck": {
+  "kind": "known-bad",
+  "expected": "fail",
+  "satisfied": true,
+  "snr_row_db": 14,
+  "snr_used_db": 4
+ }
+}

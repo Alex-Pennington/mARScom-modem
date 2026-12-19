@@ -1,0 +1,182 @@
+{
+ "schema": "mARScom-conformance-record/1",
+ "record_class": "precheck-known-bad",
+ "conformance": false,
+ "edition": "110D",
+ "row_id": "110D-D-static-3k-wid10L",
+ "table": "Table D-LXV",
+ "kind": "ber",
+ "source": {
+  "document": "MIL-STD-188-110D",
+  "revision": "basic document as obtained (see README)",
+  "date": "2017-12-29",
+  "page": "242",
+  "pdf_page": 247,
+  "table": "Table D-LXV (with clause D.6.2)"
+ },
+ "procedure_source": null,
+ "rate_bps": 9600,
+ "interleaver": "long",
+ "waveform": {
+  "wid": 10,
+  "bandwidths_khz": [
+   3
+  ],
+  "preamble": "20-superframe"
+ },
+ "mode_run": {
+  "mode": "WID10L",
+  "family": "appd",
+  "bandwidth_khz": 3,
+  "tx_tool": "m110d_tx",
+  "rx_tool": "m110d_rx"
+ },
+ "channel": {
+  "model": "static-multipath",
+  "paths": 3,
+  "path_delays_ms": [
+   0.0,
+   2.0,
+   4.5
+  ],
+  "fading_bw_hz_2sigma": null,
+  "freq_offset_hz": null,
+  "snr_db": -10,
+  "snr_bandwidth_hz": 3000,
+  "noise_bandwidth_note": "the specified (waveform) bandwidth"
+ },
+ "simulator": {
+  "name": "m110d_chan",
+  "version": "in-repo source, sha256 of main.cpp+appe_channel.h a3737f3a3ed23e7c",
+  "commit": "7c5ac7a9ce200e8c24d3100acaf88b586b2e1d0f",
+  "exe": "<repo>/.scratch/build/conformance/m110d_chan",
+  "command": [
+   "<repo>/.scratch/build/conformance/m110d_chan",
+   "--seed",
+   "1",
+   "--snr",
+   "-10",
+   "--noise-bw",
+   "3000",
+   "--path",
+   "0:0:0",
+   "--path",
+   "2:0:0",
+   "--path",
+   "4.5:0:0",
+   "<work>/chan_in.wav",
+   "<work>/chan_out.wav"
+  ],
+  "build_flags": "-O2 -std=c++17",
+  "sample_rate_hz": 9600,
+  "reported": {
+   "signal_power_dbfs": "-13.97",
+   "out_gain_db": "-12.61",
+   "clipped": "0",
+   "noise_power_dbfs_fullband": "-1.93",
+   "active_s": "0.000-35.590",
+   "freq_range_hz": "0.00..0.00"
+  }
+ },
+ "modem": {
+  "repository": "Alex-Pennington/mARScom-modem",
+  "commit": "7c5ac7a9ce200e8c24d3100acaf88b586b2e1d0f",
+  "tree_dirty": false,
+  "build_flags": {
+   "m110-modem": {
+    "CMAKE_BUILD_TYPE": "Release",
+    "CMAKE_CXX_FLAGS": "",
+    "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG",
+    "CMAKE_CXX_COMPILER": "/usr/bin/c++"
+   },
+   "appc": {
+    "CMAKE_BUILD_TYPE": "Release",
+    "CMAKE_CXX_FLAGS": "",
+    "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG",
+    "CMAKE_CXX_COMPILER": "/usr/bin/c++"
+   }
+  },
+  "tx_command": [
+   "<repo>/.scratch/build/bM/bin/m110d_tx",
+   "--wid",
+   "10",
+   "--il",
+   "l",
+   "--superframes",
+   "20",
+   "--rate",
+   "9600",
+   "--in",
+   "<work>/in.bin",
+   "-o",
+   "<work>/tx.wav"
+  ],
+  "rx_command": [
+   "<repo>/.scratch/build/bM/bin/m110d_rx",
+   "<work>/rx.wav"
+  ]
+ },
+ "seeds": {
+  "data": 1,
+  "channel": 1
+ },
+ "data": {
+  "pattern": "prng-pcg64",
+  "sha256": "a9007ccb41862d9c7ccd1d7cc8a221b01e704be6ebed210cc8fdf6194bbdfcb4",
+  "bits": 288000
+ },
+ "duration": {
+  "signal_s": 35.593,
+  "full_bits": 5760000,
+  "override": "pre-check default 30 s",
+  "full_length": false
+ },
+ "bits_sent": 288000,
+ "bit_errors": 288000,
+ "alignment": {
+  "method": "positional from the first delivered bit; missing and extra bits count as errors",
+  "delivered_bits": 0,
+  "missing_bits": 288000,
+  "extra_bits": 0,
+  "slip_hint": null
+ },
+ "receiver": {
+  "messages": 0,
+  "acquired": false,
+  "eom": false,
+  "success": false,
+  "mode_decoded": "WID-1 ?"
+ },
+ "received_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+ "pass_line": {
+  "max_ber": 1e-05,
+  "max_errors": 2,
+  "basis": "floor(max_ber x bits_sent) = floor(1e-05 x 288000)"
+ },
+ "result": "fail",
+ "run_status": "complete",
+ "run_time": {
+  "start": "2026-12-19T22:58:36Z",
+  "end": "2026-12-19T22:58:41Z",
+  "host_type": {
+   "machine": "x86_64",
+   "cpu": "Intel(R) Core(TM) i5-8600 CPU @ 3.10GHz",
+   "cores": 6,
+   "os": "Linux 6.8.0-147-generic",
+   "python": "3.12.3"
+  },
+  "compute_s": {
+   "tx_s": 0.044,
+   "chan_s": 0.089,
+   "rx_s": 4.999
+  },
+  "wall_s": 5.139
+ },
+ "precheck": {
+  "kind": "known-bad",
+  "expected": "fail",
+  "satisfied": true,
+  "snr_row_db": 50,
+  "snr_used_db": -10
+ }
+}

@@ -1,0 +1,944 @@
+{
+ "schema": "mARScom-conformance-summary/1",
+ "modem_commit": "7c5ac7a9ce200e8c24d3100acaf88b586b2e1d0f",
+ "tree_dirty": false,
+ "mode": "known-bad",
+ "sim": "m110d_chan",
+ "selected": 116,
+ "pass": 91,
+ "fail": 0,
+ "error": 0,
+ "gap": 25,
+ "wall_s": 471.2,
+ "exit": 3,
+ "rows": [
+  {
+   "row_id": "110A-4800Z-1fixed",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 24.6,
+   "line": "110A-4800Z-1fixed precheck-known-bad FAIL errors=9503/144000 max=144 signal_s=31.645 compute_s={'tx_s': 0.082, 'chan_s': 0.021, 'rx_s': 23.95} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110A-4800Z-2f-2ms-0p5hz",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 34.5,
+   "line": "110A-4800Z-2f-2ms-0p5hz precheck-known-bad FAIL errors=58633/144000 max=144 signal_s=31.645 compute_s={'tx_s': 0.082, 'chan_s': 0.223, 'rx_s': 33.771} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110A-2400L-1fixed",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 26.4,
+   "line": "110A-2400L-1fixed precheck-known-bad FAIL errors=37390/72000 max=0 signal_s=39.405 compute_s={'tx_s': 0.109, 'chan_s': 0.036, 'rx_s': 25.698} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110A-2400L-2f-2ms-1hz",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 27.0,
+   "line": "110A-2400L-2f-2ms-1hz precheck-known-bad FAIL errors=63921/72000 max=0 signal_s=39.405 compute_s={'tx_s': 0.111, 'chan_s': 0.373, 'rx_s': 26.031} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110A-2400L-2f-2ms-5hz",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 233.8,
+   "line": "110A-2400L-2f-2ms-5hz precheck-known-bad FAIL errors=36581/72000 max=72 signal_s=39.405 compute_s={'tx_s': 0.11, 'chan_s': 0.379, 'rx_s': 232.834} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110A-2400L-2f-5ms-1hz",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 30.2,
+   "line": "110A-2400L-2f-5ms-1hz precheck-known-bad FAIL errors=63515/72000 max=0 signal_s=39.405 compute_s={'tx_s': 0.113, 'chan_s': 0.367, 'rx_s': 29.222} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110A-1200L-2f-2ms-1hz",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 59.7,
+   "line": "110A-1200L-2f-2ms-1hz precheck-known-bad FAIL errors=16777/36000 max=0 signal_s=39.405 compute_s={'tx_s': 0.128, 'chan_s': 0.136, 'rx_s': 58.913} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110A-600L-2f-2ms-1hz",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 82.9,
+   "line": "110A-600L-2f-2ms-1hz precheck-known-bad FAIL errors=10580/18000 max=0 signal_s=39.405 compute_s={'tx_s': 0.105, 'chan_s': 0.131, 'rx_s': 82.031} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110A-300L-2f-5ms-5hz",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 158.3,
+   "line": "110A-300L-2f-5ms-5hz precheck-known-bad FAIL errors=9000/9000 max=0 signal_s=39.405 compute_s={'tx_s': 0.115, 'chan_s': 0.156, 'rx_s': 157.271} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110A-150L-2f-5ms-5hz",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 110.3,
+   "line": "110A-150L-2f-5ms-5hz precheck-known-bad FAIL errors=3227/4496 max=0 signal_s=39.405 compute_s={'tx_s': 0.104, 'chan_s': 0.098, 'rx_s': 109.571} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110A-75L-2f-5ms-5hz",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 10.3,
+   "line": "110A-75L-2f-5ms-5hz precheck-known-bad FAIL errors=227/2248 max=0 signal_s=39.405 compute_s={'tx_s': 0.127, 'chan_s': 0.098, 'rx_s': 9.589} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110B-4800Z-1fixed",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 20.0,
+   "line": "110B-4800Z-1fixed precheck-known-bad FAIL errors=9469/144000 max=144 signal_s=31.645 compute_s={'tx_s': 0.082, 'chan_s': 0.017, 'rx_s': 19.319} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110B-4800Z-2f-2ms-0p5hz",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 31.4,
+   "line": "110B-4800Z-2f-2ms-0p5hz precheck-known-bad FAIL errors=67229/144000 max=144 signal_s=31.645 compute_s={'tx_s': 0.083, 'chan_s': 0.087, 'rx_s': 30.218} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110B-2400L-1fixed",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 23.1,
+   "line": "110B-2400L-1fixed precheck-known-bad FAIL errors=37409/72000 max=0 signal_s=39.405 compute_s={'tx_s': 0.107, 'chan_s': 0.02, 'rx_s': 22.516} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110B-2400L-2f-2ms-1hz",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 24.6,
+   "line": "110B-2400L-2f-2ms-1hz precheck-known-bad FAIL errors=64390/72000 max=0 signal_s=39.405 compute_s={'tx_s': 0.12, 'chan_s': 0.09, 'rx_s': 23.932} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110B-2400L-2f-2ms-5hz",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 234.8,
+   "line": "110B-2400L-2f-2ms-5hz precheck-known-bad FAIL errors=36751/72000 max=72 signal_s=39.405 compute_s={'tx_s': 0.106, 'chan_s': 0.099, 'rx_s': 234.162} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110B-2400L-2f-5ms-1hz",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 28.6,
+   "line": "110B-2400L-2f-5ms-1hz precheck-known-bad FAIL errors=63565/72000 max=0 signal_s=39.405 compute_s={'tx_s': 0.108, 'chan_s': 0.093, 'rx_s': 27.874} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110B-1200L-2f-2ms-1hz",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 60.4,
+   "line": "110B-1200L-2f-2ms-1hz precheck-known-bad FAIL errors=15940/36000 max=0 signal_s=39.405 compute_s={'tx_s': 0.116, 'chan_s': 0.116, 'rx_s': 59.656} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110B-600L-2f-2ms-1hz",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 81.6,
+   "line": "110B-600L-2f-2ms-1hz precheck-known-bad FAIL errors=10503/18000 max=0 signal_s=39.405 compute_s={'tx_s': 0.102, 'chan_s': 0.09, 'rx_s': 80.886} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110B-300L-2f-5ms-5hz",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 157.6,
+   "line": "110B-300L-2f-5ms-5hz precheck-known-bad FAIL errors=9000/9000 max=0 signal_s=39.405 compute_s={'tx_s': 0.103, 'chan_s': 0.102, 'rx_s': 156.873} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110B-150L-2f-5ms-5hz",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 109.4,
+   "line": "110B-150L-2f-5ms-5hz precheck-known-bad FAIL errors=3260/4496 max=0 signal_s=39.405 compute_s={'tx_s': 0.105, 'chan_s': 0.099, 'rx_s': 108.68} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110B-75L-2f-5ms-5hz",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 10.6,
+   "line": "110B-75L-2f-5ms-5hz precheck-known-bad FAIL errors=451/2248 max=0 signal_s=39.405 compute_s={'tx_s': 0.103, 'chan_s': 0.102, 'rx_s': 9.487} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110B-C-12800VL-awgn",
+   "exit": 3,
+   "status": "GAP",
+   "wall_s": 0.4,
+   "line": "",
+   "stderr": "110B-C-12800VL-awgn: GAP: Appendix C 12800 bps has only the ultra-short setting in third_party/m110b-appc (src/tables.cpp: 12800 is allowed with US only); the row needs the very-long interleaver"
+  },
+  {
+   "row_id": "110B-C-9600VL-awgn",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 1.8,
+   "line": "110B-C-9600VL-awgn precheck-known-bad FAIL errors=176054/288000 max=2 signal_s=35.156 compute_s={'tx_s': 0.045, 'chan_s': 0.023, 'rx_s': 1.255} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110B-C-9600VL-poor",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 1.9,
+   "line": "110B-C-9600VL-poor precheck-known-bad FAIL errors=173335/288000 max=2 signal_s=35.156 compute_s={'tx_s': 0.042, 'chan_s': 0.099, 'rx_s': 1.317} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110B-C-8000VL-awgn",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 1.6,
+   "line": "110B-C-8000VL-awgn precheck-known-bad FAIL errors=146525/240000 max=2 signal_s=35.156 compute_s={'tx_s': 0.042, 'chan_s': 0.019, 'rx_s': 1.097} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110B-C-8000VL-poor",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 1.5,
+   "line": "110B-C-8000VL-poor precheck-known-bad FAIL errors=141123/240000 max=2 signal_s=35.156 compute_s={'tx_s': 0.04, 'chan_s': 0.086, 'rx_s': 1.004} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110B-C-6400VL-awgn",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 1.6,
+   "line": "110B-C-6400VL-awgn precheck-known-bad FAIL errors=119287/192000 max=1 signal_s=35.156 compute_s={'tx_s': 0.04, 'chan_s': 0.019, 'rx_s': 1.092} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110B-C-6400VL-poor",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 1.8,
+   "line": "110B-C-6400VL-poor precheck-known-bad FAIL errors=90637/192000 max=1 signal_s=35.156 compute_s={'tx_s': 0.039, 'chan_s': 0.089, 'rx_s': 1.206} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110B-C-4800VL-awgn",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 1.2,
+   "line": "110B-C-4800VL-awgn precheck-known-bad FAIL errors=101470/144000 max=1 signal_s=35.156 compute_s={'tx_s': 0.039, 'chan_s': 0.018, 'rx_s': 0.66} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110B-C-4800VL-poor",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 1.7,
+   "line": "110B-C-4800VL-poor precheck-known-bad FAIL errors=69499/144000 max=1 signal_s=35.156 compute_s={'tx_s': 0.039, 'chan_s': 0.085, 'rx_s': 1.011} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110B-C-3200VL-awgn",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 1.0,
+   "line": "110B-C-3200VL-awgn precheck-known-bad FAIL errors=82297/96000 max=0 signal_s=35.156 compute_s={'tx_s': 0.037, 'chan_s': 0.018, 'rx_s': 0.527} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110B-C-3200VL-poor",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 0.8,
+   "line": "110B-C-3200VL-poor precheck-known-bad FAIL errors=96000/96000 max=0 signal_s=35.156 compute_s={'tx_s': 0.037, 'chan_s': 0.084, 'rx_s': 0.291} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110B-C-9600VL-doppler-shift-p75",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 0.8,
+   "line": "110B-C-9600VL-doppler-shift-p75 precheck-known-bad FAIL errors=288000/288000 max=None signal_s=35.156 compute_s={'tx_s': 0.056, 'chan_s': 0.089, 'rx_s': 0.271} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110B-C-9600VL-doppler-shift-m75",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 0.8,
+   "line": "110B-C-9600VL-doppler-shift-m75 precheck-known-bad FAIL errors=288000/288000 max=None signal_s=35.156 compute_s={'tx_s': 0.042, 'chan_s': 0.092, 'rx_s': 0.263} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110B-C-9600VL-doppler-sweep",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 1.0,
+   "line": "110B-C-9600VL-doppler-sweep precheck-known-bad FAIL errors=267395/288000 max=2 signal_s=35.156 compute_s={'tx_s': 0.042, 'chan_s': 0.101, 'rx_s': 0.489} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-4800Z-1fixed",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 20.7,
+   "line": "110D-4800Z-1fixed precheck-known-bad FAIL errors=9503/144000 max=144 signal_s=31.645 compute_s={'tx_s': 0.081, 'chan_s': 0.017, 'rx_s': 20.083} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-4800Z-2f-2ms-0p5hz",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 30.6,
+   "line": "110D-4800Z-2f-2ms-0p5hz precheck-known-bad FAIL errors=58633/144000 max=144 signal_s=31.645 compute_s={'tx_s': 0.082, 'chan_s': 0.133, 'rx_s': 29.748} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-2400L-1fixed",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 24.0,
+   "line": "110D-2400L-1fixed precheck-known-bad FAIL errors=37390/72000 max=0 signal_s=39.405 compute_s={'tx_s': 0.108, 'chan_s': 0.025, 'rx_s': 23.406} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-2400L-2f-2ms-1hz",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 23.9,
+   "line": "110D-2400L-2f-2ms-1hz precheck-known-bad FAIL errors=63921/72000 max=0 signal_s=39.405 compute_s={'tx_s': 0.113, 'chan_s': 0.127, 'rx_s': 23.023} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-2400L-2f-2ms-5hz",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 221.1,
+   "line": "110D-2400L-2f-2ms-5hz precheck-known-bad FAIL errors=36581/72000 max=72 signal_s=39.405 compute_s={'tx_s': 0.108, 'chan_s': 0.098, 'rx_s': 220.475} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-2400L-2f-5ms-1hz",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 26.7,
+   "line": "110D-2400L-2f-5ms-1hz precheck-known-bad FAIL errors=63515/72000 max=0 signal_s=39.405 compute_s={'tx_s': 0.109, 'chan_s': 0.099, 'rx_s': 26.012} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-1200L-2f-2ms-1hz",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 61.1,
+   "line": "110D-1200L-2f-2ms-1hz precheck-known-bad FAIL errors=16777/36000 max=0 signal_s=39.405 compute_s={'tx_s': 0.124, 'chan_s': 0.106, 'rx_s': 60.271} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-600L-2f-2ms-1hz",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 85.5,
+   "line": "110D-600L-2f-2ms-1hz precheck-known-bad FAIL errors=10580/18000 max=0 signal_s=39.405 compute_s={'tx_s': 0.106, 'chan_s': 0.09, 'rx_s': 84.835} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-300L-2f-5ms-5hz",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 154.9,
+   "line": "110D-300L-2f-5ms-5hz precheck-known-bad FAIL errors=9000/9000 max=0 signal_s=39.405 compute_s={'tx_s': 0.104, 'chan_s': 0.111, 'rx_s': 154.159} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-150L-2f-5ms-5hz",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 110.4,
+   "line": "110D-150L-2f-5ms-5hz precheck-known-bad FAIL errors=3227/4496 max=0 signal_s=39.405 compute_s={'tx_s': 0.103, 'chan_s': 0.116, 'rx_s': 109.69} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-75L-2f-5ms-5hz",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 10.2,
+   "line": "110D-75L-2f-5ms-5hz precheck-known-bad FAIL errors=227/2248 max=0 signal_s=39.405 compute_s={'tx_s': 0.101, 'chan_s': 0.099, 'rx_s': 9.49} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-C-12800VL-awgn",
+   "exit": 3,
+   "status": "GAP",
+   "wall_s": 0.4,
+   "line": "",
+   "stderr": "110D-C-12800VL-awgn: GAP: Appendix C 12800 bps has only the ultra-short setting in third_party/m110b-appc (src/tables.cpp: 12800 is allowed with US only); the row needs the very-long interleaver"
+  },
+  {
+   "row_id": "110D-C-9600VL-awgn",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 1.7,
+   "line": "110D-C-9600VL-awgn precheck-known-bad FAIL errors=176286/288000 max=2 signal_s=35.156 compute_s={'tx_s': 0.042, 'chan_s': 0.018, 'rx_s': 1.158} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-C-9600VL-poor",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 1.7,
+   "line": "110D-C-9600VL-poor precheck-known-bad FAIL errors=135530/288000 max=2 signal_s=35.156 compute_s={'tx_s': 0.042, 'chan_s': 0.084, 'rx_s': 1.141} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-C-8000VL-awgn",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 1.5,
+   "line": "110D-C-8000VL-awgn precheck-known-bad FAIL errors=145382/240000 max=2 signal_s=35.156 compute_s={'tx_s': 0.04, 'chan_s': 0.018, 'rx_s': 1.033} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-C-8000VL-poor",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 2.3,
+   "line": "110D-C-8000VL-poor precheck-known-bad FAIL errors=156298/240000 max=2 signal_s=35.156 compute_s={'tx_s': 0.049, 'chan_s': 0.197, 'rx_s': 1.643} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-C-6400VL-awgn",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 1.6,
+   "line": "110D-C-6400VL-awgn precheck-known-bad FAIL errors=120726/192000 max=1 signal_s=35.156 compute_s={'tx_s': 0.04, 'chan_s': 0.018, 'rx_s': 1.074} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-C-6400VL-poor",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 1.5,
+   "line": "110D-C-6400VL-poor precheck-known-bad FAIL errors=110295/192000 max=1 signal_s=35.156 compute_s={'tx_s': 0.039, 'chan_s': 0.084, 'rx_s': 0.965} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-C-4800VL-awgn",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 1.7,
+   "line": "110D-C-4800VL-awgn precheck-known-bad FAIL errors=91731/144000 max=1 signal_s=35.156 compute_s={'tx_s': 0.044, 'chan_s': 0.019, 'rx_s': 1.173} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-C-4800VL-poor",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 1.0,
+   "line": "110D-C-4800VL-poor precheck-known-bad FAIL errors=118250/144000 max=1 signal_s=35.156 compute_s={'tx_s': 0.039, 'chan_s': 0.095, 'rx_s': 0.47} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-C-3200VL-awgn",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 1.3,
+   "line": "110D-C-3200VL-awgn precheck-known-bad FAIL errors=82128/96000 max=0 signal_s=35.156 compute_s={'tx_s': 0.04, 'chan_s': 0.054, 'rx_s': 0.653} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-C-3200VL-poor",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 1.0,
+   "line": "110D-C-3200VL-poor precheck-known-bad FAIL errors=96000/96000 max=0 signal_s=35.156 compute_s={'tx_s': 0.056, 'chan_s': 0.1, 'rx_s': 0.296} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-C-9600VL-doppler-shift-p75",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 1.0,
+   "line": "110D-C-9600VL-doppler-shift-p75 precheck-known-bad FAIL errors=288000/288000 max=None signal_s=35.156 compute_s={'tx_s': 0.087, 'chan_s': 0.145, 'rx_s': 0.302} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-C-9600VL-doppler-shift-m75",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 1.0,
+   "line": "110D-C-9600VL-doppler-shift-m75 precheck-known-bad FAIL errors=288000/288000 max=None signal_s=35.156 compute_s={'tx_s': 0.072, 'chan_s': 0.122, 'rx_s': 0.275} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-C-9600VL-doppler-sweep",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 1.0,
+   "line": "110D-C-9600VL-doppler-sweep precheck-known-bad FAIL errors=267257/288000 max=2 signal_s=35.156 compute_s={'tx_s': 0.046, 'chan_s': 0.087, 'rx_s': 0.382} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-D-wid0L-awgn",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 5.6,
+   "line": "110D-D-wid0L-awgn precheck-known-bad FAIL errors=2248/2248 max=0 signal_s=35.58 compute_s={'tx_s': 0.024, 'chan_s': 0.018, 'rx_s': 5.114} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-D-wid0L-poor",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 5.7,
+   "line": "110D-D-wid0L-poor precheck-known-bad FAIL errors=806/2248 max=0 signal_s=35.58 compute_s={'tx_s': 0.024, 'chan_s': 0.084, 'rx_s': 5.214} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-D-wid1L-awgn",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 5.6,
+   "line": "110D-D-wid1L-awgn precheck-known-bad FAIL errors=4496/4496 max=0 signal_s=35.6 compute_s={'tx_s': 0.023, 'chan_s': 0.018, 'rx_s': 5.162} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-D-wid1L-poor",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 5.9,
+   "line": "110D-D-wid1L-poor precheck-known-bad FAIL errors=482/4496 max=0 signal_s=35.6 compute_s={'tx_s': 0.024, 'chan_s': 0.086, 'rx_s': 5.382} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-D-wid2L-awgn",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 5.7,
+   "line": "110D-D-wid2L-awgn precheck-known-bad FAIL errors=5908/9000 max=0 signal_s=35.6 compute_s={'tx_s': 0.026, 'chan_s': 0.022, 'rx_s': 5.197} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-D-wid2L-poor",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 6.0,
+   "line": "110D-D-wid2L-poor precheck-known-bad FAIL errors=1537/9000 max=0 signal_s=35.6 compute_s={'tx_s': 0.049, 'chan_s': 0.103, 'rx_s': 5.481} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-D-wid3L-awgn",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 7.1,
+   "line": "110D-D-wid3L-awgn precheck-known-bad FAIL errors=9904/18000 max=0 signal_s=39.007 compute_s={'tx_s': 0.027, 'chan_s': 0.02, 'rx_s': 6.607} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-D-wid3L-poor",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 7.1,
+   "line": "110D-D-wid3L-poor precheck-known-bad FAIL errors=2811/18000 max=0 signal_s=39.007 compute_s={'tx_s': 0.04, 'chan_s': 0.19, 'rx_s': 6.404} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-D-wid4L-awgn",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 6.2,
+   "line": "110D-D-wid4L-awgn precheck-known-bad FAIL errors=22054/36000 max=0 signal_s=39.007 compute_s={'tx_s': 0.027, 'chan_s': 0.02, 'rx_s': 5.712} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-D-wid4L-poor",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 5.8,
+   "line": "110D-D-wid4L-poor precheck-known-bad FAIL errors=10560/36000 max=0 signal_s=39.007 compute_s={'tx_s': 0.028, 'chan_s': 0.102, 'rx_s': 5.244} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-D-wid5L-awgn",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 6.0,
+   "line": "110D-D-wid5L-awgn precheck-known-bad FAIL errors=23714/48000 max=0 signal_s=35.593 compute_s={'tx_s': 0.053, 'chan_s': 0.024, 'rx_s': 5.431} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-D-wid5L-poor",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 5.2,
+   "line": "110D-D-wid5L-poor precheck-known-bad FAIL errors=17636/48000 max=0 signal_s=35.593 compute_s={'tx_s': 0.026, 'chan_s': 0.085, 'rx_s': 4.673} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-D-wid6L-awgn",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 5.2,
+   "line": "110D-D-wid6L-awgn precheck-known-bad FAIL errors=48769/96000 max=0 signal_s=35.593 compute_s={'tx_s': 0.045, 'chan_s': 0.02, 'rx_s': 4.737} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-D-wid6L-poor",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 5.2,
+   "line": "110D-D-wid6L-poor precheck-known-bad FAIL errors=38946/96000 max=0 signal_s=35.593 compute_s={'tx_s': 0.029, 'chan_s': 0.088, 'rx_s': 4.636} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-D-wid7L-awgn",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 5.5,
+   "line": "110D-D-wid7L-awgn precheck-known-bad FAIL errors=70128/144000 max=1 signal_s=35.593 compute_s={'tx_s': 0.033, 'chan_s': 0.018, 'rx_s': 5.039} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-D-wid7L-poor",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 5.4,
+   "line": "110D-D-wid7L-poor precheck-known-bad FAIL errors=45285/144000 max=1 signal_s=35.593 compute_s={'tx_s': 0.035, 'chan_s': 0.145, 'rx_s': 4.85} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-D-wid8L-awgn",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 5.2,
+   "line": "110D-D-wid8L-awgn precheck-known-bad FAIL errors=91216/192000 max=1 signal_s=35.593 compute_s={'tx_s': 0.036, 'chan_s': 0.019, 'rx_s': 4.704} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-D-wid8L-poor",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 5.6,
+   "line": "110D-D-wid8L-poor precheck-known-bad FAIL errors=40858/192000 max=1 signal_s=35.593 compute_s={'tx_s': 0.04, 'chan_s': 0.097, 'rx_s': 4.911} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-D-wid9L-awgn",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 5.2,
+   "line": "110D-D-wid9L-awgn precheck-known-bad FAIL errors=110765/240000 max=2 signal_s=35.593 compute_s={'tx_s': 0.042, 'chan_s': 0.021, 'rx_s': 4.684} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-D-wid9L-poor",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 5.3,
+   "line": "110D-D-wid9L-poor precheck-known-bad FAIL errors=25858/240000 max=2 signal_s=35.593 compute_s={'tx_s': 0.041, 'chan_s': 0.086, 'rx_s': 4.778} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-D-wid10L-awgn",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 5.6,
+   "line": "110D-D-wid10L-awgn precheck-known-bad FAIL errors=135709/288000 max=2 signal_s=35.593 compute_s={'tx_s': 0.044, 'chan_s': 0.022, 'rx_s': 5.032} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-D-wid10L-poor",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 5.6,
+   "line": "110D-D-wid10L-poor precheck-known-bad FAIL errors=12774/288000 max=2 signal_s=35.593 compute_s={'tx_s': 0.044, 'chan_s': 0.098, 'rx_s': 5.024} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-D-wid11L-awgn",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 5.9,
+   "line": "110D-D-wid11L-awgn precheck-known-bad FAIL errors=179603/360000 max=3 signal_s=35.59 compute_s={'tx_s': 0.048, 'chan_s': 0.019, 'rx_s': 5.407} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-D-wid12L-awgn",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 5.8,
+   "line": "110D-D-wid12L-awgn precheck-known-bad FAIL errors=210380/480000 max=4 signal_s=35.59 compute_s={'tx_s': 0.055, 'chan_s': 0.021, 'rx_s': 5.357} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-D-wid13L-awgn",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 5.6,
+   "line": "110D-D-wid13L-awgn precheck-known-bad FAIL errors=36567/72000 max=0 signal_s=35.593 compute_s={'tx_s': 0.028, 'chan_s': 0.019, 'rx_s': 5.181} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-D-wid13L-poor",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 5.4,
+   "line": "110D-D-wid13L-poor precheck-known-bad FAIL errors=28469/72000 max=0 signal_s=35.593 compute_s={'tx_s': 0.028, 'chan_s': 0.084, 'rx_s': 4.824} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-D-static-3k-wid2L",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 5.5,
+   "line": "110D-D-static-3k-wid2L precheck-known-bad FAIL errors=9000/9000 max=0 signal_s=35.6 compute_s={'tx_s': 0.024, 'chan_s': 0.089, 'rx_s': 4.998} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-D-static-3k-wid10L",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 5.6,
+   "line": "110D-D-static-3k-wid10L precheck-known-bad FAIL errors=288000/288000 max=2 signal_s=35.593 compute_s={'tx_s': 0.044, 'chan_s': 0.089, 'rx_s': 4.999} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-D-static-3k-wid12L",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 5.7,
+   "line": "110D-D-static-3k-wid12L precheck-known-bad FAIL errors=480000/480000 max=4 signal_s=35.59 compute_s={'tx_s': 0.056, 'chan_s': 0.077, 'rx_s': 5.071} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-D-static-6k-wid2L",
+   "exit": 3,
+   "status": "GAP",
+   "wall_s": 0.4,
+   "line": "",
+   "stderr": "110D-D-static-6k-wid2L: GAP: Appendix D 6 kHz: m110d_tx and m110d_rx are 3 kHz only (src/m110d/appd_tx.h)"
+  },
+  {
+   "row_id": "110D-D-static-6k-wid10L",
+   "exit": 3,
+   "status": "GAP",
+   "wall_s": 0.4,
+   "line": "",
+   "stderr": "110D-D-static-6k-wid10L: GAP: Appendix D 6 kHz: m110d_tx and m110d_rx are 3 kHz only (src/m110d/appd_tx.h)"
+  },
+  {
+   "row_id": "110D-D-static-6k-wid12L",
+   "exit": 3,
+   "status": "GAP",
+   "wall_s": 0.4,
+   "line": "",
+   "stderr": "110D-D-static-6k-wid12L: GAP: Appendix D 6 kHz: m110d_tx and m110d_rx are 3 kHz only (src/m110d/appd_tx.h)"
+  },
+  {
+   "row_id": "110D-D-static-9k-wid3L",
+   "exit": 3,
+   "status": "GAP",
+   "wall_s": 0.4,
+   "line": "",
+   "stderr": "110D-D-static-9k-wid3L: GAP: Appendix D 9 kHz: m110d_tx and m110d_rx are 3 kHz only (src/m110d/appd_tx.h)"
+  },
+  {
+   "row_id": "110D-D-static-9k-wid10L",
+   "exit": 3,
+   "status": "GAP",
+   "wall_s": 0.4,
+   "line": "",
+   "stderr": "110D-D-static-9k-wid10L: GAP: Appendix D 9 kHz: m110d_tx and m110d_rx are 3 kHz only (src/m110d/appd_tx.h)"
+  },
+  {
+   "row_id": "110D-D-static-9k-wid12L",
+   "exit": 3,
+   "status": "GAP",
+   "wall_s": 0.4,
+   "line": "",
+   "stderr": "110D-D-static-9k-wid12L: GAP: Appendix D 9 kHz: m110d_tx and m110d_rx are 3 kHz only (src/m110d/appd_tx.h)"
+  },
+  {
+   "row_id": "110D-D-static-12k-wid2L",
+   "exit": 3,
+   "status": "GAP",
+   "wall_s": 0.4,
+   "line": "",
+   "stderr": "110D-D-static-12k-wid2L: GAP: Appendix D 12 kHz: m110d_tx and m110d_rx are 3 kHz only (src/m110d/appd_tx.h)"
+  },
+  {
+   "row_id": "110D-D-static-12k-wid10L",
+   "exit": 3,
+   "status": "GAP",
+   "wall_s": 0.4,
+   "line": "",
+   "stderr": "110D-D-static-12k-wid10L: GAP: Appendix D 12 kHz: m110d_tx and m110d_rx are 3 kHz only (src/m110d/appd_tx.h)"
+  },
+  {
+   "row_id": "110D-D-static-12k-wid12L",
+   "exit": 3,
+   "status": "GAP",
+   "wall_s": 0.4,
+   "line": "",
+   "stderr": "110D-D-static-12k-wid12L: GAP: Appendix D 12 kHz: m110d_tx and m110d_rx are 3 kHz only (src/m110d/appd_tx.h)"
+  },
+  {
+   "row_id": "110D-D-static-24k-wid5L",
+   "exit": 3,
+   "status": "GAP",
+   "wall_s": 0.4,
+   "line": "",
+   "stderr": "110D-D-static-24k-wid5L: GAP: Appendix D 24 kHz: m110d_tx and m110d_rx are 3 kHz only (src/m110d/appd_tx.h)"
+  },
+  {
+   "row_id": "110D-D-static-24k-wid10L",
+   "exit": 3,
+   "status": "GAP",
+   "wall_s": 0.4,
+   "line": "",
+   "stderr": "110D-D-static-24k-wid10L: GAP: Appendix D 24 kHz: m110d_tx and m110d_rx are 3 kHz only (src/m110d/appd_tx.h)"
+  },
+  {
+   "row_id": "110D-D-static-24k-wid12L",
+   "exit": 3,
+   "status": "GAP",
+   "wall_s": 0.4,
+   "line": "",
+   "stderr": "110D-D-static-24k-wid12L: GAP: Appendix D 24 kHz: m110d_tx and m110d_rx are 3 kHz only (src/m110d/appd_tx.h)"
+  },
+  {
+   "row_id": "110D-D-static-48k-wid5L",
+   "exit": 3,
+   "status": "GAP",
+   "wall_s": 0.4,
+   "line": "",
+   "stderr": "110D-D-static-48k-wid5L: GAP: Appendix D 48 kHz: m110d_tx and m110d_rx are 3 kHz only (src/m110d/appd_tx.h)"
+  },
+  {
+   "row_id": "110D-D-static-48k-wid10L",
+   "exit": 3,
+   "status": "GAP",
+   "wall_s": 0.4,
+   "line": "",
+   "stderr": "110D-D-static-48k-wid10L: GAP: Appendix D 48 kHz: m110d_tx and m110d_rx are 3 kHz only (src/m110d/appd_tx.h)"
+  },
+  {
+   "row_id": "110D-D-static-48k-wid12L",
+   "exit": 3,
+   "status": "GAP",
+   "wall_s": 0.4,
+   "line": "",
+   "stderr": "110D-D-static-48k-wid12L: GAP: Appendix D 48 kHz: m110d_tx and m110d_rx are 3 kHz only (src/m110d/appd_tx.h)"
+  },
+  {
+   "row_id": "110D-D-wid10L-doppler-shift-p75",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 5.6,
+   "line": "110D-D-wid10L-doppler-shift-p75 precheck-known-bad FAIL errors=288000/288000 max=None signal_s=35.593 compute_s={'tx_s': 0.043, 'chan_s': 0.111, 'rx_s': 5.05} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-D-wid10L-doppler-shift-m75",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 5.7,
+   "line": "110D-D-wid10L-doppler-shift-m75 precheck-known-bad FAIL errors=288000/288000 max=None signal_s=35.593 compute_s={'tx_s': 0.042, 'chan_s': 0.096, 'rx_s': 5.129} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-D-wid10L-doppler-sweep",
+   "exit": 0,
+   "status": "ok",
+   "wall_s": 5.4,
+   "line": "110D-D-wid10L-doppler-sweep precheck-known-bad FAIL errors=45382/288000 max=2 signal_s=35.593 compute_s={'tx_s': 0.046, 'chan_s': 0.091, 'rx_s': 4.835} precheck_known-bad=ok",
+   "stderr": ""
+  },
+  {
+   "row_id": "110D-F-19200VL-awgn",
+   "exit": 3,
+   "status": "GAP",
+   "wall_s": 0.4,
+   "line": "",
+   "stderr": "110D-F-19200VL-awgn: GAP: Appendix F 2-ISB: the repo has no two-sideband transmitter or receiver (no 2-ISB code under src/, tools/ or third_party/)"
+  },
+  {
+   "row_id": "110D-F-19200VL-poor",
+   "exit": 3,
+   "status": "GAP",
+   "wall_s": 0.4,
+   "line": "",
+   "stderr": "110D-F-19200VL-poor: GAP: Appendix F 2-ISB: the repo has no two-sideband transmitter or receiver (no 2-ISB code under src/, tools/ or third_party/)"
+  },
+  {
+   "row_id": "110D-F-16000VL-awgn",
+   "exit": 3,
+   "status": "GAP",
+   "wall_s": 0.4,
+   "line": "",
+   "stderr": "110D-F-16000VL-awgn: GAP: Appendix F 2-ISB: the repo has no two-sideband transmitter or receiver (no 2-ISB code under src/, tools/ or third_party/)"
+  },
+  {
+   "row_id": "110D-F-16000VL-poor",
+   "exit": 3,
+   "status": "GAP",
+   "wall_s": 0.4,
+   "line": "",
+   "stderr": "110D-F-16000VL-poor: GAP: Appendix F 2-ISB: the repo has no two-sideband transmitter or receiver (no 2-ISB code under src/, tools/ or third_party/)"
+  },
+  {
+   "row_id": "110D-F-12800VL-awgn",
+   "exit": 3,
+   "status": "GAP",
+   "wall_s": 0.4,
+   "line": "",
+   "stderr": "110D-F-12800VL-awgn: GAP: Appendix F 2-ISB: the repo has no two-sideband transmitter or receiver (no 2-ISB code under src/, tools/ or third_party/)"
+  },
+  {
+   "row_id": "110D-F-12800VL-poor",
+   "exit": 3,
+   "status": "GAP",
+   "wall_s": 0.4,
+   "line": "",
+   "stderr": "110D-F-12800VL-poor: GAP: Appendix F 2-ISB: the repo has no two-sideband transmitter or receiver (no 2-ISB code under src/, tools/ or third_party/)"
+  },
+  {
+   "row_id": "110D-F-9600VL-awgn",
+   "exit": 3,
+   "status": "GAP",
+   "wall_s": 0.5,
+   "line": "",
+   "stderr": "110D-F-9600VL-awgn: GAP: Appendix F 2-ISB: the repo has no two-sideband transmitter or receiver (no 2-ISB code under src/, tools/ or third_party/)"
+  },
+  {
+   "row_id": "110D-F-9600VL-poor",
+   "exit": 3,
+   "status": "GAP",
+   "wall_s": 0.4,
+   "line": "",
+   "stderr": "110D-F-9600VL-poor: GAP: Appendix F 2-ISB: the repo has no two-sideband transmitter or receiver (no 2-ISB code under src/, tools/ or third_party/)"
+  }
+ ]
+}
