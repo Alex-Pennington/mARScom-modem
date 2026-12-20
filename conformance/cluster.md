@@ -1,0 +1,117 @@
+# Running rows on the Raspberry Pi cluster (plan Step 4)
+
+Step 4 runs 91 table rows at full length. One row is one `run_line.py` process with its own
+scratch directory, so a node needs nothing from another node. This page says what a node needs, how
+a row reaches it, and where the memory goes. The nodes are Raspberry Pi 4, aarch64 Linux, 1 GB of
+RAM each.
+
+## What a node needs
+
+| Item | Detail |
+|---|---|
+| Checkout | the repo at the commit the run is to be recorded against; the record carries `git rev-parse HEAD` and a dirty flag, so a node with local edits records them. `git` must be on the PATH |
+| Python | 3.12 with NumPy and SciPy (measured here with 1.26 and 1.11). Nothing else: the memory guard reads `/proc` itself, there is no `psutil` |
+| Binaries | `modem_tx_wav`, `m110a_rx`, `m110d_tx`, `m110d_rx` in `<build>/bM/bin/`; `appc_tx`, `appc_rx` in `<build>/dsp/`; `m110d_chan` in `<build>/conformance/` |
+| Build | on the node, `JOBS=1 sh build.sh build` (compiling `m110a_rx` and the library wants about 1 GB: do it once, on a node with swap, or cross-compile), or cross-compile on a host and copy the six binaries (below). `m110d_chan` is built from one file by the first run if it is missing, which needs `g++` |
+| Disk | see below |
+| CPU | one core per row: every tool is single-threaded and the runner sets the BLAS thread counts to 1 |
+
+Cross-compile (checked 2026-12-20 with `g++-aarch64-linux-gnu` 13 on x86_64 Ubuntu 24.04; the six
+binaries built and `m110a_rx` decoded a 2400L burst under `qemu-aarch64`):
+
+    cat > aarch64.cmake <<'EOF'
+    set(CMAKE_SYSTEM_NAME Linux)
+    set(CMAKE_SYSTEM_PROCESSOR aarch64)
+    set(CMAKE_C_COMPILER aarch64-linux-gnu-gcc)
+    set(CMAKE_CXX_COMPILER aarch64-linux-gnu-g++)
+    EOF
+    cmake -S . -B out/dsp -DMODEM_AIR=ON -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=$PWD/aarch64.cmake
+    cmake --build out/dsp -j2 --target appc_tx appc_rx
+    cmake -S third_party/m110-modem -B out/bM -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=$PWD/aarch64.cmake
+    cmake --build out/bM -j2 --target m110a_rx modem_tx_wav m110d_tx m110d_rx
+    mkdir -p out/conformance
+    aarch64-linux-gnu-g++ -O2 -std=c++17 -o out/conformance/m110d_chan third_party/m110-modem/m110d_chan/main.cpp
+
+No tool the runner uses has x86-only code. The one SIMD header in the modem sources
+(`src/dsp/mlse_advanced.h`, `<emmintrin.h>`/`<immintrin.h>`) is guarded by `__SSE2__`/`__AVX2__`
+and no built tool includes it; `src/common/license.h` (`<cpuid.h>`) is likewise included by none.
+
+**Results are not bit-identical across architectures.** On aarch64 GCC contracts multiply-adds by
+default, so `modem_tx_wav` and `appc_tx` write audio that differs from the x86 audio in about 0.05
+percent of samples, by 1 LSB (measured: 242 of 509,040 and 26 of 88,669 samples). A decode result
+can in principle differ. Every record carries `host_type.machine`; run a whole Step 4 on one
+architecture, or run a row on both and compare.
+
+## Disk per row
+
+All of it is under the row's `--work` directory (default `<scratch>/work/<row>.<pid>`), deleted when
+the row ends. At the same time on disk, per second of signal: the TX audio (48 kHz for the 110A rows,
+the simulator rate, 9600 Hz, for the others) 96 KB/s or 19.2 KB/s; the signal at 9600 Hz 19.2 KB/s; the
+channel output 19.2 KB/s. A file is removed as soon as the next stage has read it.
+
+| Row | Longest time on disk |
+|---|---|
+| 110A serial, 3600 s | TX audio 346 MB + signal 69 MB, then signal + channel output 138 MB, then 69 MB |
+| Appendix C or D, 3600 s | about 140 MB |
+| Appendix C, 18000 s (the 5 h Poor rows) | about 700 MB |
+
+Allow 1 GB of free disk for a node. The records are a few kilobytes and go to `--out`.
+
+## How one row is handed to a node
+
+    python3 -I conformance/run_line.py ROW-ID --build BUILD --out OUT --work WORK \
+        --max-rss-mb 600 [--data-seed N] [--chan-seed N]
+
+with `CONF_SCRATCH` and `TMPDIR` on the node's disk (never `/tmp` on a shared host). The exit code is
+the result: 0 pass, 1 fail, 2 run error (tool failure, simulator clipping, or the memory limit),
+3 gap. The record `OUT/<row>__conformance__d<seed>c<seed>.json` is the one thing to copy back. A
+node that exits 2 has no record: send the row to a larger host.
+
+The row list is `R.load_rows()` minus the gaps (`run_table.py --list-gaps`). A dispatcher on the
+head node needs only the row id, the two seeds and the commit. `run_table.py --max-rss-mb N`
+passes the limit to every row, for a single host.
+
+## The memory guard
+
+`--max-rss-mb N` samples the resident memory of the runner and everything it has started (the sum
+over the process tree, from `/proc`, every 50 ms) and keeps the peak, in total and per stage
+(`tx`, `channel`, `rx`, `score`). Above N it kills the tools and stops the row with exit 2, a run
+error, so a node never swaps its way to a result and a memory failure is never read as a BER failure.
+The peak is recorded in every record as `run_time.memory` and printed as `peak_rss_mb=`. The
+sample is floored by the kernel's `ru_maxrss` for the runner and its largest child.
+
+## Memory: what is bounded and what is not
+
+The runner holds no signal in memory: data, audio and IQ are made, written, read, hashed and
+scored in pieces (the data in 1 MiB pieces, regenerated for scoring; the audio in 20 s pieces with a
+1 s pad, the same pieces the earlier whole-array runner used, so the samples are the same). The
+96 kHz IQ goes to `m110a_rx` through a pipe, not a file. The runner's own peak is the NumPy/SciPy
+import (80 MB) plus, on the 110A rows, one 22 s piece of the front end (about 190 MB above that),
+and does not grow with the row.
+
+The modem tools are a different matter and are unchanged: each reads or builds the whole signal.
+Measured peak resident size of each tool, short run and 10 times longer, same rows:
+
+| Tool | Row | 68 s | 610 s | one hour (extrapolated in proportion) |
+|---|---|---|---|---|
+| `modem_tx_wav` | 110A 2400L | 64 MB | 438 MB | 2.6 GB |
+| `appc_tx` | 110B 9600VL | 14 MB | 112 MB | 0.7 GB |
+| `m110d_tx` | 110D WID 10 | 22 MB | 163 MB | 1.0 GB |
+| `m110d_chan` | AWGN | 17 MB | 137 MB | 0.8 GB |
+| `m110d_chan` | two-path fading | 50 MB | 402 MB | 2.4 GB |
+| `appc_rx` | 110B 9600VL | 36 MB | 309 MB | 1.8 GB |
+| `m110d_rx` | 110D WID 10 | 30 MB | 228 MB | 1.4 GB |
+| `m110a_rx` | 110A 2400L | 197 MB | 1124 MB | 6.7 GB |
+
+Every tool grows in step with the signal, so **a one-hour row does not fit 1 GB, and a five-hour row
+needs about 9 GB (`appc_rx`) to 12 GB (`m110d_chan` with fading)**, with any runner. The tools are unchanged because none of them can be made to
+stream without changing what it computes:
+
+- `m110a_rx` keeps the whole message window as float audio (48 kHz, 4 bytes: 691 MB for an hour)
+  and hands it to `ModemRX::decode`, which copies it and measures the soft-demapper SNR over every
+  probe in the buffer. The window alone is more than 600 MB. `ModemRX` has a streaming decode, but
+  its result differs from `decode()` (docs/m110a-streaming-rx.md: 42 of 180 fading cases differ).
+- `m110d_chan` makes the analytic signal with one FFT over the whole signal and builds the fading
+  gains over its whole length; only the AWGN rows (no paths, no shift) could stream, in two passes
+  (the noise generator is sequential, the peak gain needs a first pass).
+- `appc_rx`, `m110d_rx` and the three transmitters build and hold whole-signal vectors.

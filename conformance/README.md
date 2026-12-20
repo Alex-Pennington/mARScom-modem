@@ -15,7 +15,7 @@ into `<build>/conformance/`):
 
     python3 -I conformance/run_line.py 110B-600L-2f-2ms-1hz \
         [--seconds S | --bits N] [--data-seed N] [--chan-seed N] \
-        [--sim m110d_chan|codec2] [--precheck zero|known-bad] [--out DIR]
+        [--sim m110d_chan|codec2] [--precheck zero|known-bad] [--out DIR] [--max-rss-mb MB]
 
 With no override it runs the row's full duration or bit count (`min_duration_s`, `min_bits`;
 3600 s where the standard states none, as `tables/README.md` explains). The record goes to
@@ -26,6 +26,15 @@ or the simulator cannot make its channel).
 A run with `--seconds` or `--bits` is a short run: the record says `"conformance": false` and
 carries the override. Its pass line is `floor(max_ber x bits sent)`, so a short run proves nothing
 about the row.
+
+### Memory
+
+The runner keeps no signal in memory: data, audio and IQ are generated, written, read and scored in
+fixed-size pieces, the receiver's 96 kHz IQ goes to `m110a_rx` through a pipe, and the bit count
+regenerates the seeded pattern as it reads the delivered bytes. `--max-rss-mb N` records the row's
+peak resident memory (all its processes together, per stage, in `run_time.memory`) and ends the run
+as a run error (exit 2) above N. The modem tools still hold whole signals; `cluster.md` has the
+measured numbers and the nodes' needs.
 
 ### What a run does
 
@@ -114,6 +123,7 @@ the other rows), its noise is unseeded (so error counts differ run to run), and 
 |---|---|
 | `run_line.py`, `run_table.py` | command lines |
 | `runner_lib.py` | row plans, data, TX/channel/RX, error counting, records |
+| `cluster.md` | what a cluster node needs, how a row is handed to it, memory per tool |
 | `gaps.json` | rows and bandwidths the repo cannot run, with the reason |
 | `records/` | committed pre-check records and summaries |
 | `tests/test_conformance_runner.py` | unit tests (`python3 -I tests/test_conformance_runner.py`) |

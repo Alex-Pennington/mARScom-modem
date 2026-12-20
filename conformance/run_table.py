@@ -72,6 +72,7 @@ def main(argv=None):
     p.add_argument("--data-seed", type=int, default=1)
     p.add_argument("--chan-seed", type=int, default=1)
     p.add_argument("--build")
+    p.add_argument("--max-rss-mb", type=float, help="per row: fail it as a run error above this peak RSS")
     p.add_argument("--out", default=str(R.REPO / "conformance" / "runs"))
     p.add_argument("--list-gaps", action="store_true", help="print the gap list as JSON and exit")
     a = p.parse_args(argv)
@@ -85,7 +86,8 @@ def main(argv=None):
     a.out = Path(a.out)
     a.out.mkdir(parents=True, exist_ok=True)
     extra = ["--data-seed", str(a.data_seed), "--chan-seed", str(a.chan_seed), "--sim", a.sim]
-    for flag, val in (("--seconds", a.seconds), ("--bits", a.bits), ("--precheck", a.precheck), ("--build", a.build)):
+    for flag, val in (("--seconds", a.seconds), ("--bits", a.bits), ("--precheck", a.precheck), ("--build", a.build),
+                      ("--max-rss-mb", a.max_rss_mb)):
         if val is not None:
             extra += [flag, str(val)]
     try:     # build the simulator once, before the jobs start, so they do not race to make it
