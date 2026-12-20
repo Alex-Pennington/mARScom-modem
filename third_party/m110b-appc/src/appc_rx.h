@@ -40,7 +40,7 @@ struct RxConfig {
   // least turbo_min_raw_ber (negative: every block), and its result is kept when it re-encodes with
   // less disagreement than the hard path's.
   int turbo_iters = 16;
-  double turbo_min_raw_ber = 0.02;
+  double turbo_min_raw_ber = 0.006;
   int turbo_reest = 2;            // channel re-estimations from the loop's decisions, every second round
   double turbo_ext_scale = 0.5;   // max-log extrinsic scaling (docs/TURBO.md)
   double pll_alpha = 0.01, pll_beta = 0.0002;

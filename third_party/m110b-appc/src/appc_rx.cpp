@@ -1152,6 +1152,11 @@ int find_slip(const std::vector<cf>& r, long pk, int base, bool is_super, int ma
   if (probe_fit(r, pk, base, p31) >= kAbsent) return 0;
   const long pk2 = pk + (is_super ? kModeBlockLen : kProbeLen) + kDataLen;
   if (probe_fit(r, pk2, base, p31) >= kAbsent) return 0;
+  // The probe may sit a little off the equalizer's timing (a fade of the stronger path leaves the
+  // energy on the other path, up to 10 T/2 away): where it fits within the span the equalizer can
+  // follow, this is a fade, not a gap.
+  for (int d = -kNear; d <= kNear; d += 4)
+    if (d != 0 && probe_fit(r, pk, base + d, p31) >= kAbsent && probe_fit(r, pk2, base + d, p31) >= kAbsent) return 0;
   // whole symbols first (the 13-tap fit covers +-1 T/2 either way), then the T/2 step
   int best = 0;
   double bf = kPresent;
