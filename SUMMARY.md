@@ -5,7 +5,7 @@
 - Seeds: data 1, channel 1
 - Full length: every record is a conformance record
 
-Rows: 116. Runnable 91: pass 1, fail 0, not yet run 90. Gaps (no TX/RX path, not run): 25.
+Rows: 116. Runnable 91: pass 2, fail 0, not yet run 89. Gaps (no TX/RX path, not run): 25.
 
 | Row | Table row | Rate | Signal | Result | Errors / allowed | Record |
 |---|---|---|---|---|---|---|
@@ -114,7 +114,7 @@ Rows: 116. Runnable 91: pass 1, fail 0, not yet run 90. Gaps (no TX/RX path, not
 | 110D-D-static-48k-wid5L | Table D-LXV |  | | GAP | | not run: Appendix D 48 kHz: m110d_tx and m110d_rx are 3 kHz only (src/m110d/appd_tx.h) |
 | 110D-D-static-48k-wid10L | Table D-LXV |  | | GAP | | not run: Appendix D 48 kHz: m110d_tx and m110d_rx are 3 kHz only (src/m110d/appd_tx.h) |
 | 110D-D-static-48k-wid12L | Table D-LXV |  | | GAP | | not run: Appendix D 48 kHz: m110d_tx and m110d_rx are 3 kHz only (src/m110d/appd_tx.h) |
-| 110D-D-wid10L-doppler-shift-p75 | D.6.4 (no table) | 9600 | 300 s | not run yet | | |
+| 110D-D-wid10L-doppler-shift-p75 | D.6.4 (no table) | 9600 | 300 s | **PASS** | 20 / None | [110D-D-wid10L-doppler-shift-p75__conformance__d1c1.json](records/110D-D-wid10L-doppler-shift-p75__conformance__d1c1.json) |
 | 110D-D-wid10L-doppler-shift-m75 | D.6.4 (no table) | 9600 | 300 s | **PASS** | 6 / None | [110D-D-wid10L-doppler-shift-m75__conformance__d1c1.json](records/110D-D-wid10L-doppler-shift-m75__conformance__d1c1.json) |
 | 110D-D-wid10L-doppler-sweep | D.6.5 (no table) | 9600 | 3600 s | not run yet | | |
 | 110D-F-19200VL-awgn | Table F-V | 19200 | | GAP | | not run: Appendix F 2-ISB: the repo has no two-sideband transmitter or receiver (no 2-ISB code under src/, tools/ or third_party/) |
