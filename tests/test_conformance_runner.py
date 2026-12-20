@@ -7,6 +7,7 @@ import os
 import sys
 import tempfile
 import unittest
+import numpy as np
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
@@ -198,9 +199,11 @@ class KnownBadRule(unittest.TestCase):
     """The stepped rule through run_line, with the channel and receiver mocked: results by SNR."""
 
     def run_with(self, fail_below, offset=None):
-        def fake_rx(plan, tools, y, fs, work, nbits, timing):
+        def fake_rx(plan, tools, y, work, expect_bytes, timing):
             timing["rx_s"] = 0.0
-            return b"", {"acquired": True, "eom": False, "success": False, "messages": 1, "mode_decoded": "x"}, []
+            got = work / "got.bin"
+            got.write_bytes(b"")
+            return got, {"acquired": True, "eom": False, "success": False, "messages": 1, "mode_decoded": "x"}, []
 
         calls = []
 
@@ -208,19 +211,28 @@ class KnownBadRule(unittest.TestCase):
             calls.append(snr)
             return ["--snr", str(snr)], {"model": "mock", "snr_db": snr}
 
-        def fake_count(data, got):
+        def fake_count(data, got, progress):
             snr = calls[-1]
             errs = 0 if snr >= fail_below else 100
             return {"bits_sent": 8000, "bit_errors": errs, "method": "m", "delivered_bits": 8000,
                     "missing_bits": 0, "extra_bits": 0, "slip_hint": None}
 
+        def fake_tx(plan, tools, row, nbits, seed, work, fs, timing):
+            import numpy as np
+            sig = work / "sig.wav"
+            R.wavfile.write(sig, fs, np.zeros(9600, dtype="int16"))
+            return sig, [], "mock"
+
+        def fake_channel(tools, args, seed, src, dst):
+            self.assertTrue(src.is_file())
+            dst.write_bytes(src.read_bytes())
+            return ["chan"], {}
+
         with tempfile.TemporaryDirectory() as d, \
                 mock.patch.object(R, "channel_spec", fake_chan), mock.patch.object(R, "receive", fake_rx), \
-                mock.patch.object(R, "count_errors", fake_count), \
-                mock.patch.object(R, "transmit", lambda *a: (__import__("numpy").zeros(9600, "int16"), [])), \
-                mock.patch.object(R, "run_m110d_chan", lambda t, c, s, i, o: (o.write_bytes(b"") and 0 or ["chan"], {})), \
-                mock.patch.object(R, "read_wav", lambda p: (9600, __import__("numpy").zeros(9600, "int16"))), \
-                mock.patch.object(R.wavfile, "write", lambda *a: None), \
+                mock.patch.object(R, "count_errors_stream", fake_count), \
+                mock.patch.object(R, "transmit", fake_tx), \
+                mock.patch.object(R, "run_m110d_chan", fake_channel), \
                 mock.patch.object(R, "build_flags", return_value={}), mock.patch.object(R.Tools, "require", return_value=Path("x")), \
                 mock.patch.object(R, "chan_version", return_value="v"):
             rec, code = R.run_line("110A-2400L-2f-2ms-5hz", precheck="known-bad", out=d, work=d + "/w",
@@ -255,6 +267,128 @@ class KnownBadRule(unittest.TestCase):
         self.assertEqual((code, len(rec["precheck"]["steps"]), len(calls)), (1, 1, 1))
 
 
+class Streaming(unittest.TestCase):
+    """The pieces that keep a row's memory flat give exactly what the whole-array forms gave."""
+
+    def test_data_chunks_equal_the_whole_stream(self):
+        rows = R.load_rows()
+        for rid in ("110A-600L-2f-2ms-1hz", "110B-C-3200VL-awgn"):
+            row = rows[rid]
+            for nbytes in (1, 7, 4096, 3 * 4096 + 5):
+                whole = b"".join(R.data_chunks(row, nbytes * 8, 3, chunk=4096))
+                one = b"".join(R.data_chunks(row, nbytes * 8, 3, chunk=1 << 30))
+                self.assertEqual(whole, one, (rid, nbytes))
+                self.assertEqual(len(whole), nbytes)
+        row = next(r for r in rows.values() if r.get("test_pattern"))
+        self.assertEqual(R.make_data(row, 9000 * 8, 5)[0],
+                         np.packbits(R.prbs2047_bits(9000 * 8, 5 % 2047)).tobytes())
+
+    def test_count_errors_stream_equals_count_errors(self):
+        rng = np.random.default_rng(2)
+        sent = rng.bytes(20000)
+        cases = [sent, sent[:15000], sent + b"\x01\x02", bytes(b ^ 1 for b in sent[:50]) + sent[50:],
+                 sent[3:], b"", bytes(rng.bytes(20000))]
+        with tempfile.TemporaryDirectory() as d:
+            for i, got in enumerate(cases):
+                f = Path(d) / f"g{i}"
+                f.write_bytes(got)
+                pieces = [sent[j:j + 777] for j in range(0, len(sent), 777)]
+                self.assertEqual(R.count_errors_stream(iter(pieces), f), R.count_errors(sent, got), i)
+
+    def test_wav_pieces_and_resampling(self):
+        x = (np.random.default_rng(1).normal(size=9600 * 45) * 3000).astype(np.int16)
+        with tempfile.TemporaryDirectory() as d:
+            a, b = Path(d) / "a.wav", Path(d) / "b.wav"
+            w = R.WavWriter(a, 9600)
+            w.write(x[:100000])
+            w.write(x[100000:])
+            w.close()
+            fs, y = R.read_wav(a)
+            self.assertEqual(fs, 9600)
+            self.assertTrue(np.array_equal(y, x))
+            self.assertEqual(R.Wav(a).n, len(x))
+            for fo in (9600, 48000, 8000):
+                R.convert_wav(a, b, fo)
+                fs2, z = R.read_wav(b)
+                self.assertEqual(fs2, fo)
+                self.assertTrue(np.array_equal(z, R.resample_i16(x, 9600, fo)), fo)
+
+    def test_iq_front_end_equals_the_one_pass_form(self):
+        from scipy.signal import hilbert, resample_poly
+        x = (np.random.default_rng(4).normal(size=9600 * 50) * 3000).astype(np.int16)
+        up, fs = 10, 9600
+        cyc = np.exp(2j * np.pi * (np.arange(48) * 5 % 48) / 48)
+        ref = []
+        n, c, p = len(x), fs * 20, fs
+        for s in range(0, n, c):
+            lo, hi = max(0, s - p), min(n, s + c + p)
+            z = hilbert(resample_poly(x[lo:hi].astype(np.float64) / 32768, up, 1))
+            a, m = (s - lo) * up, min(c, n - s) * up
+            ref.append((z[a:a + m] * cyc[np.arange(s * up, s * up + m) % 48]).astype("<c8").tobytes())
+        with tempfile.TemporaryDirectory() as d:
+            a = Path(d) / "a.wav"
+            w = R.WavWriter(a, fs)
+            w.write(x)
+            w.close()
+            self.assertEqual(b"".join(R.iq_blocks(a)), b"".join(ref))
+
+    def test_receiver_output_parsers(self):
+        text = ('msg=1 start_s=0.5 mode=2400L success=0 eom=0 bytes=2 err="x y"\n  text="ab"\n  hex=0102\n'
+                'msg=2 start_s=9 mode=2400L success=1 eom=1 bytes=5 err=""\n  text="abcde"\n  hex=6162636465\n'
+                'msg=3 start_s=19 mode=2400L success=1 eom=1 bytes=5 err=""\n  text="vwxyz"\n  hex=7677787a79\n')
+        with tempfile.TemporaryDirectory() as d:
+            w = Path(d)
+            (w / "o").write_text(text)
+            n, best = R.parse_m110a_messages(w / "o", w)
+            ref = max(R._hex_messages(text), key=lambda m: len(m["hex"]))
+            self.assertEqual((n, best["head"], best["path"].read_bytes()), (3, ref["head"], ref["hex"]))
+            self.assertEqual(sorted(p.name for p in w.glob("rx_msg*")), [best["path"].name])   # the others are gone
+            raw = bytes(range(256)) * 9
+            esc = "".join(chr(b) if 32 <= b < 127 and b != 92 else f"\\x{b:02x}" for b in raw)
+            (w / "m").write_text(f"acquired=1\ntext={esc}\npayload=decoded\n")
+            old = R.LINE_LIMIT
+            try:
+                for lim in (1 << 20, 7, 5):      # a line cut at any point must decode the same
+                    R.LINE_LIMIT = lim
+                    kv, have = R.decode_escaped_text(w / "m", w / "t")
+                    self.assertEqual((kv, have, (w / "t").read_bytes()), ({"acquired": "1", "payload": "decoded"}, True, raw), lim)
+            finally:
+                R.LINE_LIMIT = old
+
+
+class MemoryGuard(unittest.TestCase):
+    def test_monitor_reads_the_row_and_its_children(self):
+        import subprocess
+        m = R.RssMonitor(interval=0.02).start()
+        m.stage("a")
+        p = subprocess.Popen([sys.executable, "-c", "x = bytearray(150 * 2**20); import time; time.sleep(1)"])
+        p.wait()
+        m.stop()
+        self.assertGreater(m.report()["peak_mb"], 150)
+        self.assertGreater(m.report()["by_stage_mb"]["a"], 150)
+
+    def test_limit_stops_the_run_as_a_run_error(self):
+        import subprocess
+        R.MON = R.RssMonitor(60, interval=0.02).start()
+        try:
+            r = R._run([sys.executable, "-c", "x = bytearray(300 * 2**20); import time; time.sleep(20)"])
+            self.fail("the child should have been stopped")
+        except R.RunError as e:
+            self.assertIn("--max-rss-mb", str(e))
+        finally:
+            R.MON.stop()
+            R.MON = None
+
+    def test_command_line_exit_code(self):
+        with tempfile.TemporaryDirectory() as d, redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+            if not HAVE_BUILD:
+                self.skipTest("needs a build")
+            code = run_line.main(["110B-C-3200VL-awgn", "--build", str(BUILD), "--out", d, "--work", d + "/w",
+                                  "--precheck", "zero", "--seconds", "10", "--max-rss-mb", "20"])
+            self.assertEqual(code, R.EXIT_ERROR)
+            self.assertEqual(list(Path(d).glob("*.json")), [])
+
+
 @unittest.skipUnless(HAVE_BUILD, "needs a build: JOBS=4 sh build.sh build")
 class EndToEnd(unittest.TestCase):
     def run_row(self, rid, *flags):
@@ -279,6 +413,9 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual(rec["pass_line"]["max_errors"], 0)
         self.assertNotIn("/home/", json.dumps(rec))               # a public record names no local path
         self.assertNotIn(str(ROOT), json.dumps(rec))
+        mem = rec["run_time"]["memory"]
+        self.assertGreater(mem["peak_mb"], 0)
+        self.assertEqual(set(mem["by_stage_mb"]) - {"start"}, {"tx", "channel", "rx", "score"})
 
     def test_known_bad_fails_and_gates(self):
         code, rec = self.run_row("110B-C-3200VL-awgn", "--precheck", "known-bad", "--seconds", "10")
