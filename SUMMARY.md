@@ -5,7 +5,7 @@
 - Seeds: data 1, channel 1
 - Full length: every record is a conformance record
 
-Rows: 116. Runnable 91: pass 20, fail 9, not yet run 62. Gaps (no TX/RX path, not run): 25.
+Rows: 116. Runnable 91: pass 21, fail 9, not yet run 61. Gaps (no TX/RX path, not run): 25.
 
 | Row | Table row | Rate | Signal | Result | Errors / allowed | Record |
 |---|---|---|---|---|---|---|
@@ -47,7 +47,7 @@ Rows: 116. Runnable 91: pass 20, fail 9, not yet run 62. Gaps (no TX/RX path, no
 | 110B-C-9600VL-doppler-sweep | C.6.4 (no table) | 9600 | 3600 s | not run yet | | |
 | 110D-4800Z-1fixed | Table XVI | 4800 | 3600 s | not run yet | | |
 | 110D-4800Z-2f-2ms-0p5hz | Table XVI | 4800 | 3600 s | not run yet | | |
-| 110D-2400L-1fixed | Table XVI | 2400 | 3600 s | not run yet | | |
+| 110D-2400L-1fixed | Table XVI | 2400 | 3600 s | **PASS** | 0 / 86 | [110D-2400L-1fixed__conformance__d1c1.json](records/110D-2400L-1fixed__conformance__d1c1.json) |
 | 110D-2400L-2f-2ms-1hz | Table XVI | 2400 | 3600 s | not run yet | | |
 | 110D-2400L-2f-2ms-5hz | Table XVI | 2400 | 3600 s | not run yet | | |
 | 110D-2400L-2f-5ms-1hz | Table XVI | 2400 | 3600 s | not run yet | | |
