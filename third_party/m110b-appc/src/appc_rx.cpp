@@ -1775,6 +1775,7 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
 
     Mode override_mode;
     bool have_override = false;
+    bool pre_rolled = false;
   restart_burst:
     Eq eq;
     eq.init(cfg.ffe_pre, cfg.ffe_post, cfg.fb_taps, cfg.lambda, cfg.pll_alpha, cfg.pll_beta);
@@ -1965,10 +1966,10 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
     double prev_sigma2 = -1;
     int frame_in_super = 0;
     int bad_probes = 0, low_pow = 0;
-    // Carrier tracker state: the channel taps fitted on the previous mini-probe
-    std::vector<cd> trk_taps;
-    long trk_pk = -1;
-    int trk_base = 0, trk_n = 0;
+    // Carrier tracker state: the previous mini-probe
+    std::vector<cd> trk_known = probe_seq(-1);  // starts with the probe that ends the preamble's mode block
+    long trk_pk = k_sync + kSyncLen + kModeBlockLen - kProbeLen;
+    int trk_n = 0;
     double trk_sweep_hz_s = 0;  // the sweep the NCO runs at
     long eom_at = -1;
     std::string end_reason = "end_of_input";
@@ -2185,22 +2186,31 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
       // not yet used.
       if (cfg.carrier_track) {
         const FrameRec& tf = frames.back();
-        std::vector<cd> taps;
+        std::vector<cd> taps, taps_prev;
         const std::vector<cd> kn(tf.probe.begin(), tf.probe.begin() + std::min<size_t>(tf.probe.size(), size_t(kProbeLen)));
         const double fitq = probe_fit(r, tf.pk, tf.pbase, kn, &taps);
         bool have = fitq >= 0.8 && !taps.empty();
-        if (have && trk_pk >= 0 && tf.pk - trk_pk == kFrameLen && tf.pbase == trk_base) {
+        // the previous probe's taps on this probe's timing (the timing reference moves from frame to frame)
+        if (have && trk_pk >= 0 && tf.pk - trk_pk == kFrameLen)
+          have = probe_fit(r, trk_pk, tf.pbase, trk_known, &taps_prev) >= 0.8 && !taps_prev.empty();
+        else
+          have = have && false;
+        if (have) {
           cd c(0);
           double e0 = 0, e1 = 0;
           for (size_t i = 0; i < taps.size(); ++i) {
-            c += std::conj(trk_taps[i]) * taps[i];
-            e0 += std::norm(trk_taps[i]);
+            c += std::conj(taps_prev[i]) * taps[i];
+            e0 += std::norm(taps_prev[i]);
             e1 += std::norm(taps[i]);
           }
           const double coh = std::abs(c) / std::sqrt(std::max(e0 * e1, 1e-30));
           if (coh >= cfg.carrier_min_coh) {
             const double T = double(kFrameLen) / kSymbolRate;
             const double e_hz = std::arg(c) / (2 * kPi * T);
+            // The residual rotation is the carrier error plus what the fading does to the channel
+            // taps (about 0.3 Hz rms at a 1 Hz fading bandwidth, whatever their coherence), which
+            // the loop must not follow much; the gains are a compromise between that and a sweep
+            // that reverses (+-3.5 Hz/s: 0.4 Hz a frame).
             const bool warm = trk_n < cfg.carrier_warm_frames;
             const double g1 = warm ? cfg.carrier_g1_warm : cfg.carrier_g1;
             const double g2 = warm ? cfg.carrier_g2_warm : cfg.carrier_g2;
@@ -2211,12 +2221,23 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
             ++trk_n;
           }
         }
-        if (have) {
-          trk_taps = std::move(taps);
-          trk_pk = tf.pk;
-          trk_base = tf.pbase;
-        } else {
-          trk_pk = -1;
+        trk_pk = fitq >= 0.8 ? tf.pk : -1;
+        trk_known = kn;
+        // The first frames were received with the preamble's carrier, a few Hz off, and the loop needs
+        // them to converge. Once it has, take the frequency and sweep it settled on back to the
+        // preamble and start the burst again: every frame, the first block's too, then has the carrier.
+        if (!pre_rolled && cfg.carrier_preroll > 0 && bu.frames == cfg.carrier_preroll && trk_n >= cfg.carrier_preroll / 2) {
+          pre_rolled = true;
+          const long c = n0 + 92 * long(kSps);  // middle of the sync preamble
+          const double w_c = nco_w + nco_a * double(c - nco_i);
+          if (dbg) std::fprintf(stderr, "carrier: start again with %.3f Hz (preamble gave %.3f), sweep %.3f Hz/s\n",
+                                w_c * kFs / (2 * kPi), f, trk_sweep_hz_s);
+          nco_i = c;
+          nco_ph = 2 * kPi * f * double(c) / kFs + ph0;
+          nco_w = w_c;
+          r.clear();
+          extend_r(std::min(long(bb.size()), n0 + long(kSyncLen + kModeBlockLen + 4 * kFrameLen) * kSps));
+          goto restart_burst;
         }
       }
 

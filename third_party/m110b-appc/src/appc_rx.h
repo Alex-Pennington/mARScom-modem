@@ -66,10 +66,13 @@ struct RxConfig {
   // measurements. A pair counts when both fits explain 0.8 of the probe and the taps' coherence is
   // at least carrier_min_coh.
   bool carrier_track = true;
-  double carrier_g1 = 0.2, carrier_g2 = 0.01;
+  double carrier_g1 = 0.3, carrier_g2 = 0.0225;
   double carrier_g1_warm = 0.5, carrier_g2_warm = 0.0625;
   int carrier_warm_frames = 24;
   double carrier_min_coh = 0.5;
+  // After this many frames (0 = never) the loop's frequency and sweep are taken back to the preamble
+  // and the burst is decoded again from its start with them.
+  int carrier_preroll = 16;
   // Decoding
   int variant = 0;        // open-point variant (0..11, 0 = the standard as read); -1: each block until one names it
   bool msb_first = false; // byte bit order of the delivered payload

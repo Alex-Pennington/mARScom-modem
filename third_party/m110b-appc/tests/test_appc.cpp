@@ -500,7 +500,7 @@ static void test_param_channel() {
 // faded 34 dB: the receiver must not take it for the end of the burst (the mini-probes of the next
 // frames are there), and a whole frame in a deep fade is not a gap in the recording.
 static void test_fade_is_not_end_or_gap() {
-  for (int what = 0; what < 2; ++what) {
+  for (int what = 0; what < 3; ++what) {
     TxConfig tc;
     tc.mode = Mode{Rate::R3200, Intlv::L};
     Rng rg(5 + uint64_t(what));
@@ -513,11 +513,14 @@ static void test_fade_is_not_end_or_gap() {
     if (what == 0) {  // mini-probe 72 and the reinserted preamble
       from = pre + 72L * kDataLen + 71L * kProbeLen - 4;
       to = from + kModeBlockLen + 8;
-    } else {  // one whole frame (its data and probe) in the middle of block 2
+    } else if (what == 1) {  // one whole frame (its data and probe) in the middle of block 2
       from = pre + 40L * kFrameLen;
       to = from + kFrameLen;
+    } else {  // a long fade (12 dB down for 20 frames, power 0.06) that runs through the reinserted preamble
+      from = pre + 66L * kFrameLen;
+      to = from + 20L * kFrameLen + kModeBlockLen - kProbeLen;
     }
-    for (long n = long(lead) + 4 * from; n < long(lead) + 4 * to && n < long(bb.size()); ++n) bb[size_t(n)] *= 0.02f;
+    for (long n = long(lead) + 4 * from; n < long(lead) + 4 * to && n < long(bb.size()); ++n) bb[size_t(n)] *= (what == 2 ? 0.25f : 0.02f);
     ChannelConfig cc;
     channel_preset("awgn", cc);
     cc.snr_db = 20;
@@ -526,7 +529,7 @@ static void test_fade_is_not_end_or_gap() {
     auto bursts = decode_audio(pb, kTxRate, RxConfig());
     CHECK(bursts.size() == 1);
     if (bursts.size() != 1) continue;
-    std::printf("%s faded: %d frames, eom %d, slips %d, bytes %zu of %zu\n", what ? "one frame" : "reinserted preamble",
+    std::printf("%s faded: %d frames, eom %d, slips %d, bytes %zu of %zu\n", what == 2 ? "long fade past the reinserted preamble" : (what ? "one frame" : "reinserted preamble"),
                 bursts[0].frames, int(bursts[0].eom_seen), bursts[0].slips, bursts[0].bytes.size(), pay.size());
     CHECK(bursts[0].frames >= 108);
     CHECK(bursts[0].eom_seen);
@@ -591,6 +594,48 @@ static bool loopback(const Mode& m, int agc, uint64_t seed, double out_rate, std
 // frames, but the probes are plainly in the input. The burst must be followed to its end (one
 // interleaver block, 36 frames) instead of being called lost after twelve bad probes, as the net
 // burst of 2026-11-25 was (docs/RESULTS.md, "Real air").
+// The carrier tracker: a constant offset of +-75 Hz on a fading channel, and a sweep of the carrier
+// (3.5 Hz/s, as in the 110B Appendix C Doppler-sweep test), both with the receiver's own tracker
+// on and the sweep also without it (the phase loop alone loses the burst).
+static void test_carrier_offset_and_sweep() {
+  struct Case { const char* name; double off_hz, sweep_hz_s; const char* chan; double snr; };
+  const Case cases[] = {{"offset +75 Hz, poor", 75, 0, "poor", 33}, {"offset -75 Hz, poor", -75, 0, "poor", 33},
+                        {"sweep +3.5 Hz/s from -40 Hz, awgn", -40, 3.5, "awgn", 24},
+                        {"sweep -3.5 Hz/s from +40 Hz, awgn", 40, -3.5, "awgn", 24}};
+  for (int ci = 0; ci < 4; ++ci) {
+    const Case& c = cases[ci];
+    for (int track = 1; track >= 0; --track) {
+      if (!track && c.sweep_hz_s == 0) continue;
+      TxConfig tc;
+      tc.mode = Mode{Rate::R9600, Intlv::L};
+      Rng rg(40 + uint64_t(ci));
+      std::vector<uint8_t> pay(static_cast<size_t>(info_bits_per_block(tc.mode) * 2 / 8));
+      for (auto& b : pay) b = uint8_t(rg.next_u32());
+      auto bb = tx_baseband(tc, pay);
+      ChannelConfig cc;
+      channel_preset(c.chan, cc);
+      cc.snr_db = c.snr;
+      cc.seed = 700 + uint64_t(ci);
+      if (c.sweep_hz_s == 0) cc.freq_offset_hz = c.off_hz;
+      else
+        for (size_t i = 0; i < bb.size(); ++i) {
+          const double t = double(i) / kTxRate;
+          const double ph = 2 * kPi * (c.off_hz * t + 0.5 * c.sweep_hz_s * t * t);
+          bb[i] *= cf(float(std::cos(ph)), float(std::sin(ph)));
+        }
+      const size_t lead = size_t(tc.lead_silence_s * kTxRate);
+      auto pb = apply_channel(bb, kTxRate, cc, tc.level, lead, bb.size() - size_t(tc.tail_silence_s * kTxRate));
+      RxConfig rc;
+      rc.carrier_track = track != 0;
+      auto bursts = decode_audio(pb, kTxRate, rc);
+      const bool ok = bursts.size() == 1 && bursts[0].eom_seen && bursts[0].bytes == pay;
+      std::printf("carrier %s, tracker %s: %s\n", c.name, track ? "on" : "off", ok ? "exact" : "not exact");
+      if (track) CHECK(ok);
+      else CHECK(!ok);
+    }
+  }
+}
+
 static void test_low_snr_burst_followed_to_its_end() {
   int followed = 0, eom = 0;
   for (uint64_t seed = 1; seed <= 6; ++seed) {
@@ -957,6 +1002,7 @@ int main(int argc, char** argv) {
   test_spline_channel();
   test_param_channel();
   test_fade_is_not_end_or_gap();
+  test_carrier_offset_and_sweep();
   test_low_snr_burst_followed_to_its_end();
   test_gap_in_recording();
   test_reencode_counts();

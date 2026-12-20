@@ -297,6 +297,49 @@ per segment, so 8-symbol segments are 4 times the designs of 32 (3200 Poor, 120 
 channel, 9.4 s with the parametric fit at 32-symbol segments, 19.3 s at 8, 12.7 s at 16); the fit itself is
 about 0.02 s per signal second.
 
+## Carrier tracking and the Doppler rows (conformance issue 30)
+
+Rows: 110B and 110D 9600VL on the two-path Watterson channel (0 and 2 ms, 1 Hz fading, 30 dB) with a
+frequency offset of +-75 Hz (110B Appendix C test table, clause C.6.3, p. 112: "acquire and maintain
+synchronization for at least 5 minutes"; the JITC procedure adds the 2047 pattern), and the 9600VL
+Doppler sweep (clause C.6.4, p. 113: a +-75 Hz triangle at 3.5 Hz/s on AWGN, 24 dB, BER 1e-5).
+Neither clause says how a receiver follows the carrier; the receiver design below is its own.
+
+Three causes, found on tuning seeds 100 and up:
+
+1. **Signal-lost check past a reinserted mode block** (not the offset; seed 108 fails the same on the
+   no-offset Poor row). After a deep fade the check looks for the next three mini-probes, at the
+   287-symbol frame spacing. Every 72nd frame ends in the reinserted mode block (103 symbols, 72 more
+   than a mini-probe), so with that frame inside the three, the probes after it were looked for 72
+   symbols early: one of three fitted, and a burst in a fade was declared lost 112 s into the signal.
+   The positions now add the 72 symbols from the frame that ends in the block on
+   (`test_fade_is_not_end_or_gap`, third case).
+2. **Frequency estimate.** The preamble's 184 sync symbols (38 ms) put the carrier to a few Hz on a
+   fading channel: seed 107 estimated -76.47 Hz for -75.00. The first pass's phase loop absorbs it, but the
+   second pass interpolates the channel between probes 120 ms apart (cubic, and the parametric
+   model's Gaussian Doppler spectrum): a 1.5 Hz rotation on top of 1 Hz fading takes the spectrum to
+   3 Hz and past what 8.4 probes a second sample. Blocks failed at raw BER 0.08 (the floor of a
+   decode that did not converge). Handed the exact -75.0 Hz, the same blocks decode at 0.001 and the
+   receiver takes 36 s of 60 s of signal instead of 56.
+3. **A sweeping carrier** (3.5 Hz/s = 0.4 Hz a frame) takes the first pass's phase loop out of lock
+   inside five frames (phase 6 rad by frame 9), the probes then name another mode, and the burst is
+   decoded as 4800US: 97 percent of the bits wrong.
+
+Fix (`appc_rx.cpp`, "Carrier tracker"): after every mini-probe the 13 channel taps are fitted
+directly on the known symbols (`probe_fit`, independent of the equaliser); the tap rotation between two
+consecutive probes (both fits explaining 0.8 or more, tap coherence 0.5 or more) is the residual
+frequency e, and a second-order loop (frequency gain g1, sweep gain g2 per frame; 0.5 and 0.0625 for the
+first 24 measurements, then 0.3 and 0.0225, critically damped) retunes a quadratic carrier phase
+(frequency and sweep) for every sample not yet used. The 2-sps stream is now built frame by frame in
+every mode (it was built whole for a file), so that the correction reaches the samples ahead; samples
+already built from the retune point on are rebuilt, about 850 symbols a frame.
+`--no-carrier-track` keeps the preamble's carrier. On the sweep the loop reads 3.47 Hz/s after 20
+frames (3.5 sent). On fading the measurement scatters 0.3 Hz rms whatever the tap coherence (the
+fading itself), so the gains are a compromise: 0.2/0.01 followed the sweep's reversals badly (blocks
+at raw BER 0.046 around each, turbo on them), 0.4/0.04 was worse on seed 107's last block (0.0124
+against 0.002); 0.3/0.0225 does both. A variable gain keyed to the measurement scatter was tried and
+left a floor of 0.001 against 0.0002 on the clean sweep for no reason found; not kept.
+
 ## What limited 9600 (rounds 3 and 4; Round 5 above removes it)
 
 Every block has 8 to 9 percent of its coded bits in disagreement after round 0, and the loop converges

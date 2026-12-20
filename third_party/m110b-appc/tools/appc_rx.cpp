@@ -35,7 +35,7 @@ static void usage() {
                "  --turbo-param / --no-turbo-param  parametric two-path channel (2 gains + 2 delays) for the turbo equaliser (default on)\n"
                "  --turbo-param-seg N  symbols per channel segment with --turbo-param (default 8)\n"
                "  --no-carrier-track  keep the carrier from the sync preamble (default: a loop on the mini-probes corrects offset and sweep)\n"
-               "  --carrier-g1 X, --carrier-g2 X, --carrier-min-coh X  carrier loop frequency and sweep gains per frame, minimum tap coherence\n"
+               "  --carrier-g1 X, --carrier-g2 X, --carrier-min-coh X, --carrier-preroll N  carrier loop frequency and sweep gains per frame, minimum tap coherence, frames after which the burst starts again with the loop's carrier (0 = never)\n"
                "  --turbo-block-chan  experimental: re-estimate the channel as one spline over each run of frames\n"
                "  --turbo-min-raw X turbo only blocks whose hard-path raw BER is at least X (default 0.006, negative: every block)\n"
                "  --turbo N         turbo equalisation rounds on blocks the hard path decodes badly (default 16, 0 = off)\n"
@@ -95,6 +95,7 @@ int main(int argc, char** argv) {
     else if (a == "--no-carrier-track") cfg.carrier_track = false;
     else if (a == "--carrier-g1") cfg.carrier_g1 = std::atof(need("--carrier-g1").c_str());
     else if (a == "--carrier-g2") cfg.carrier_g2 = std::atof(need("--carrier-g2").c_str());
+    else if (a == "--carrier-preroll") cfg.carrier_preroll = std::atoi(need("--carrier-preroll").c_str());
     else if (a == "--carrier-min-coh") cfg.carrier_min_coh = std::atof(need("--carrier-min-coh").c_str());
     else if (a == "--turbo-param-retry") cfg.turbo_param_retry = std::atof(need("--turbo-param-retry").c_str());
     else if (a == "--turbo-param-nvar") cfg.turbo_param_nvar_max = std::atof(need("--turbo-param-nvar").c_str());
