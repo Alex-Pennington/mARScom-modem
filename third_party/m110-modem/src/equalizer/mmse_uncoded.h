@@ -36,8 +36,6 @@
 #include <complex>
 #include <cstdint>
 #include <vector>
-#include <cstdio>
-#include <cstdlib>
 
 namespace m110a {
 namespace mmse_unc {
@@ -49,11 +47,7 @@ struct Options {
     int pre = 8;            // taps before the cursor
     int post = 12;          // taps after it
     int e1 = 2, e2 = 2;     // equaliser window beyond the tap span
-    bool adapt = false;     // choose the tap span from a wide fit of the first frames
-    int wide_pre = 14, wide_post = 16, prefix_syms = 48000, margin = 2;
-    double span_floor = 0.003;
     int profile_passes = 3;
-    int span_segments = 6;  // segments of prefix_syms symbols, spread over the record, that set the span
     int iterations = 10;    // equalise + feedback passes
     int half_win = 4;       // channel fit: frames either side
     bool linear = true;     // channel fit: gain varies linearly across the window
@@ -96,8 +90,8 @@ public:
         Nf_ = rx.size() / P_;
         N_ = Nf_ * P_;
         if (Nf_ < 4) return false;
-        pre_ = o_.adapt ? o_.wide_pre : o_.pre;
-        post_ = o_.adapt ? o_.wide_post : o_.post;
+        pre_ = o_.pre;
+        post_ = o_.post;
         T_ = pre_ + post_ + 1;
         setup(rx);
         sm_.assign(N_, cd(0, 0));
@@ -111,7 +105,6 @@ public:
         pw_.assign(T_, rxpow_ / T_);
         sigma2_ = 0.02 * rxpow_;
         cfo_hz_ = 0;
-        if (o_.adapt) choose_span();
         if (o_.derotate) {
             for (int pass = 0; pass < 2; pass++) {
                 const int hw = o_.half_win;
@@ -153,39 +146,10 @@ public:
         return true;
     }
 
-    void debug_resid() const {
-        std::vector<double> a(P_, 0.0), c(P_, 0.0);
-        for (size_t n = 0; n < N_; n++) {
-            cd y = 0;
-            for (int k = 0; k < T_; k++) {
-                const long m = long(n) - (k - pre_);
-                if (m < 0 || m >= long(N_)) continue;
-                y += interp_tap(n, k) * sm_[m];
-            }
-            a[n % P_] += std::norm(r_[n] - y); c[n % P_] += 1;
-        }
-        if (const char* e = std::getenv("M110A_UNC_RF")) {
-            long lo = 0, hi = 0; std::sscanf(e, "%ld,%ld", &lo, &hi);
-            for (long f = lo; f < hi && f < long(Nf_); f++) {
-                double a1 = 0, a2 = 0;
-                for (int q = 0; q < P_; q++) {
-                    const size_t n = size_t(f) * P_ + q;
-                    cd y = 0;
-                    for (int k = 0; k < T_; k++) { const long m = long(n) - (k - pre_); if (m < 0 || m >= long(N_)) continue; y += interp_tap(n, k) * sm_[m]; }
-                    (q < u_ ? a1 : a2) += std::norm(r_[n] - y);
-                }
-                std::fprintf(stderr, "[RF] f=%ld data %.4f probe %.4f\n", f, a1 / u_, a2 / k_);
-            }
-        }
-        std::fprintf(stderr, "[UNC] resid by pos:");
-        for (int i = 0; i < P_; i++) std::fprintf(stderr, " %.4f", a[i] / c[i]);
-        std::fprintf(stderr, "\n");
-    }
     /// Data frames at which the receiver's data grid stepped (BrainDecodeResult::grid_step_frames)
     void set_grid_steps(const std::vector<long>& s) { steps_ = s; }
     int taps() const { return T_; }
     const std::vector<std::vector<cd>>& frame_taps() const { return hf_; }
-    int pre_taps() const { return pre_; }
     double mu_mean_ = 0;
     std::vector<double> fnoise_;
     double cfo_hz_ = 0;
@@ -361,44 +325,6 @@ private:
 public:
     int hops_ = 0;
 private:
-
-    // Fit segments of frames spread over the record over a wide span and keep the span that holds
-    // the taps with power in any of them. The receiver's symbol grid steps by whole paths (+-4.75
-    // symbols for 2 ms, brain_decoder.h "grid step") as the strong path changes, so the taps sit
-    // at different places in different seconds: a span fitted to the first 20 s alone misses them.
-    void choose_span() {
-        const size_t seg = std::min(Nf_, static_cast<size_t>(o_.prefix_syms / P_ + 1));
-        const size_t nseg = std::max<size_t>(1, std::min<size_t>(o_.span_segments, Nf_ / seg));
-        hf_.assign(Nf_, std::vector<cd>(T_));
-        std::vector<double> share(T_, 0.0);
-        for (size_t s = 0; s < nseg; s++) {
-            const size_t fa = nseg > 1 ? (Nf_ - seg) * s / (nseg - 1) : 0, fb = fa + seg;
-            fit_channel(fa, fb);
-            for (int p = 0; p < o_.profile_passes; p++) {
-                update_noise(fa * P_, fb * P_);
-                update_profile(fa, fb);
-                fit_channel(fa, fb);
-            }
-            update_profile(fa, fb);
-            double tot = 0;
-            for (double p : pw_) tot += p;
-            for (int k = 0; k < T_; k++) share[k] = std::max(share[k], pw_[k] / tot);
-        }
-        int kmin = T_, kmax = -1;
-        for (int k = 0; k < T_; k++)
-            if (share[k] >= o_.span_floor) { kmin = std::min(kmin, k); kmax = std::max(kmax, k); }
-        if (kmax < 0) { kmin = pre_; kmax = pre_; }
-        const int old_pre = pre_;
-        const int lmin = std::max(-pre_, kmin - old_pre - o_.margin), lmax = std::min(post_, kmax - old_pre + o_.margin);
-        const int npre = std::max(0, -lmin), npost = std::max(0, lmax);
-        std::vector<double> npw(npre + npost + 1);
-        for (int k = 0; k < static_cast<int>(npw.size()); k++) npw[k] = pw_[k - npre + old_pre];
-        pre_ = npre;
-        post_ = npost;
-        T_ = npre + npost + 1;
-        pw_ = npw;
-        hf_.clear();
-    }
 
     void update_profile(size_t fa = 0, size_t fb = 0) {
         if (fb == 0 || fb > Nf_) fb = Nf_;
