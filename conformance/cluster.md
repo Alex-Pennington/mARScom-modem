@@ -118,7 +118,7 @@ setting. The digests below are weaker and are checked by `selfcheck.py`, not by 
 |---|---|
 | PCG64 data stream (`data.sha256`) | nothing: integer arithmetic |
 | Resampler output, hence the converted WAVs and the IQ stream | the filter design and the elementwise arithmetic. numpy's `sin` and `exp` are not the same on every CPU (AVX-512 hosts use SVML and AVX512F loops that round some results one ulp differently from AVX2, baseline and libm), and numpy's `sinc` and `i0` call them. The runner designs the filter with correctly rounded `sin` and `exp` (exact decimal arithmetic) and writes numpy's pairwise sum out, so it uses no numpy transcendental or reduction. Measured on x86-64 with `NPY_DISABLE_CPU_FEATURES` from none to AVX2, FMA3, AVX, F16C, SSE4.x and POPCNT all disabled: the same bits. Not measured on an AVX-512 host or on aarch64 (no such host here) |
-| IQ stream (`m110a_rx` input) | the above, numpy's FFT (numpy 2 or later), and the complex rotation, which the runner writes as separate real multiplies and adds so that no fused multiply-add can enter |
+| IQ stream (`m110a_rx` input) | the above, and numpy's FFT in the Hilbert step, which is **architecture-dependent**: numpy 2.1 to 2.5 on x86-64 gives one stream under every SIMD dispatch, but on aarch64 the FFT (compiled with fused multiply-add) rounds differently. Measured under qemu-aarch64 against x86-64 on the same 20 s piece: the resampled input to the FFT is bit-identical, about 99 percent of the FFT output values differ in the last bit or two (largest difference 3e-16 relative), and the float32 IQ stream differs in some values. The decoded bits do not: `received_sha256` and the error counts are the same on both (smoke row and a 60 s 2400L row under qemu). The complex rotation is written as separate real multiplies and adds so that no fused multiply-add enters it |
 | TX audio from `modem_tx_wav` and `appc_tx` | the architecture: aarch64 contracts multiply-adds (above) |
 
 A host whose `selfcheck.py` prints FAIL for the resampler or the IQ stream does not reproduce the
@@ -131,9 +131,9 @@ that host made), but name the host class when comparing them.
 
 No arguments; it reads nothing, writes nothing (not even bytecode) and starts no process. It
 prints `PASS`/`FAIL` for the PCG64 stream, the eight resampler ratios the runner uses (5/1, 1/5, 5/6,
-6/5, 1/6, 12/1, 2/1, 10/1) and the serial IQ stream (three pieces; about 2 s on x86-64), then
+6/5, 1/6, 12/1, 2/1, 10/1) and the serial IQ stream (three pieces; about 2 s on x86-64) against the digest stored for the machine's architecture (`x86_64` or `aarch64`; any other architecture fails with "no stored digest"), then
 `selfcheck OK|FAILED numpy=... machine=... python=... simd=...` and exits 0 or 1. The stored
-digests were made with scipy 1.11 on x86-64. Run it on each board once per bundle; the `simd=` field
+digests were made with scipy 1.11 on x86-64. The `aarch64` IQ digest was derived under qemu-aarch64 (Debian python 3.13.5, numpy 2.1.3 cp313) and is to be confirmed on a physical board by the cluster's first receipt; if a board prints a different value, the board's value replaces it. Run it on each board once per bundle; the `simd=` field
 says which numpy dispatch ran.
 
 ## The memory guard

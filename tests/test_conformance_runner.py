@@ -545,6 +545,17 @@ class SelfCheck(unittest.TestCase):
         self.assertIn("FAIL resample 5/1", out.getvalue())
         self.assertIn("selfcheck FAILED", out.getvalue())
 
+    def test_iq_digest_is_per_architecture(self):
+        sys.path.insert(0, str(ROOT / "conformance"))
+        import selfcheck
+        self.assertEqual(set(selfcheck.IQ_SERIAL), {"x86_64", "aarch64"})
+        with mock.patch("platform.machine", return_value="riscv64"), redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(selfcheck.main(), 1)                       # no digest for it: not a pass
+        self.assertIn("no stored digest for riscv64", out.getvalue())
+        with mock.patch("platform.machine", return_value="AMD64"), redirect_stdout(io.StringIO()) as out:
+            if not NUMPY_OLD:
+                self.assertEqual(selfcheck.main(), 0, out.getvalue())
+
 
 class Provenance(unittest.TestCase):
     """modem.commit without git (mARScom-modem#29): --modem-commit and --no-git-metadata."""
