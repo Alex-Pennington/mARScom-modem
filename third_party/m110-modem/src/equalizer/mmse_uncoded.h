@@ -59,7 +59,6 @@ struct Options {
     bool linear = true;     // channel fit: gain varies linearly across the window
     double slope_std = 0.3;
     bool derotate = true;   // remove the residual carrier offset before the fit
-    double hop_coh = 0.4;   // taps of adjacent frames less coherent than this: a grid step, the fit window ends there (0: off)
     bool hard = false;      // feed back the nearest point, not the posterior mean
     double var_scale = 1.0; // scale of the residual variance in the posterior
 };
@@ -146,6 +145,36 @@ public:
         return true;
     }
 
+    void debug_resid() const {
+        std::vector<double> a(P_, 0.0), c(P_, 0.0);
+        for (size_t n = 0; n < N_; n++) {
+            cd y = 0;
+            for (int k = 0; k < T_; k++) {
+                const long m = long(n) - (k - pre_);
+                if (m < 0 || m >= long(N_)) continue;
+                y += interp_tap(n, k) * sm_[m];
+            }
+            a[n % P_] += std::norm(r_[n] - y); c[n % P_] += 1;
+        }
+        if (const char* e = std::getenv("M110A_UNC_RF")) {
+            long lo = 0, hi = 0; std::sscanf(e, "%ld,%ld", &lo, &hi);
+            for (long f = lo; f < hi && f < long(Nf_); f++) {
+                double a1 = 0, a2 = 0;
+                for (int q = 0; q < P_; q++) {
+                    const size_t n = size_t(f) * P_ + q;
+                    cd y = 0;
+                    for (int k = 0; k < T_; k++) { const long m = long(n) - (k - pre_); if (m < 0 || m >= long(N_)) continue; y += interp_tap(n, k) * sm_[m]; }
+                    (q < u_ ? a1 : a2) += std::norm(r_[n] - y);
+                }
+                std::fprintf(stderr, "[RF] f=%ld data %.4f probe %.4f\n", f, a1 / u_, a2 / k_);
+            }
+        }
+        std::fprintf(stderr, "[UNC] resid by pos:");
+        for (int i = 0; i < P_; i++) std::fprintf(stderr, " %.4f", a[i] / c[i]);
+        std::fprintf(stderr, "\n");
+    }
+    /// Data frames at which the receiver's data grid stepped (BrainDecodeResult::grid_step_frames)
+    void set_grid_steps(const std::vector<long>& s) { steps_ = s; }
     int taps() const { return T_; }
     const std::vector<std::vector<cd>>& frame_taps() const { return hf_; }
     int pre_taps() const { return pre_; }
@@ -167,6 +196,7 @@ private:
     std::vector<double> sv_;              // soft symbol variance
     std::vector<std::vector<cd>> hf_;     // channel taps per frame centre
     std::vector<double> pw_;              // mean tap power
+    std::vector<long> steps_;
     std::vector<int> seg_;                // fit segment of each frame: grid steps separate segments
     double sigma2_ = 0.1;
     double rxpow_ = 1.0;
@@ -299,25 +329,22 @@ private:
         }
     }
 
-    // The receiver's symbol grid steps by a whole path (brain_decoder.h "grid step"), which moves
-    // every tap by about 5 positions between two frames. The taps of the frames either side are
-    // then nearly orthogonal; a fit window must not span the step. Read from the narrow fit of
-    // the derotation passes (the fit is redone on the segments).
+    // The receiver's data grid steps by about a whole path (brain_decoder.h DataGrid, "grid step":
+    // 4.75 symbols for 2 ms) when the strong path changes. The symbols from that frame on are
+    // sampled on the new grid, so the taps change at once and a fit window that spans the frame
+    // smears both sides (the fit residual runs 20 times its level for 8 frames either side).
+    // The decoder reports the frames; a fit window ends there.
     void detect_hops() {
         seg_.clear();
-        if (o_.hop_coh <= 0 || hf_.size() != Nf_) return;
-        double eavg = 0;
-        std::vector<double> E(Nf_, 0.0);
-        for (size_t f = 0; f < Nf_; f++) { for (int k = 0; k < T_; k++) E[f] += std::norm(hf_[f][k]); eavg += E[f]; }
-        eavg /= Nf_;
+        hops_ = 0;
+        if (steps_.empty()) return;
         std::vector<int> seg(Nf_, 0);
         int id = 0;
-        for (size_t f = 1; f < Nf_; f++) {
-            cd c = 0;
-            for (int k = 0; k < T_; k++) c += std::conj(hf_[f - 1][k]) * hf_[f][k];
-            const double coh = std::norm(c) / (E[f - 1] * E[f] + 1e-30);
-            if (std::getenv("M110A_UNC_DBG") && coh < 0.7) std::fprintf(stderr, "[HOP?] f=%zu t=%.2f coh=%.3f E=%.3f/%.3f avg %.3f\n", f, f * 0.02, coh, E[f-1], E[f], eavg);
-            if (coh < o_.hop_coh && E[f - 1] > 0.3 * eavg && E[f] > 0.3 * eavg) id++;
+        size_t i = 0;
+        std::vector<long> st(steps_);
+        std::sort(st.begin(), st.end());
+        for (size_t f = 0; f < Nf_; f++) {
+            while (i < st.size() && st[i] <= long(f)) { if (st[i] > 0) id++; i++; }
             seg[f] = id;
         }
         hops_ = id;
@@ -425,7 +452,7 @@ private:
         for (size_t n = 0; n < N_; n++) {
             nsm[n] = sm_[n];
             nsv[n] = sv_[n];
-            if (n % P_ >= size_t(u_)) continue;   // a probe is known: not equalised
+            if (known_[n]) continue;   // a known probe is not equalised; one left out as unknown (a block-boundary probe) is, like data
             for (int t = 0; t < T; t++) g[t] = interp_tap(n, T - 1 - t);
             for (int c = 0; c < K; c++) {
                 const long m = long(n) + c + c0;
@@ -459,7 +486,7 @@ private:
             }
             if (!chol_solve(R, hc, Nw, x)) {
                 eq[n] = cf(0, 0);
-                fnoise_[n / P_] += 1.0 / double(u_);
+                if (n % P_ < size_t(u_)) fnoise_[n / P_] += 1.0 / double(u_);
                 continue;
             }
             cd mu_c = 0, z = 0;
@@ -470,7 +497,7 @@ private:
             eq[n] = cf(float(zn.real()), float(zn.imag()));
             mu_sum += mu; mu_cnt += 1;
             const double var = std::max(1e-3, (1.0 - mu) / mu);
-            fnoise_[n / P_] += var / double(u_);
+            if (n % P_ < size_t(u_)) fnoise_[n / P_] += var / double(u_);
             // posterior of the transmitted point (the scrambled 8-PSK symbol), uniform prior
             const double v = var * o_.var_scale;
             double lp[8], mx = -1e300;

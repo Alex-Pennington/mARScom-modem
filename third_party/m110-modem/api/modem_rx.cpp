@@ -327,17 +327,31 @@ public:
             if (const char* e = std::getenv("M110A_UNC_PRE")) uo.pre = std::atoi(e);
             if (const char* e = std::getenv("M110A_UNC_POST")) uo.post = std::atoi(e);
             if (const char* e = std::getenv("M110A_UNC_E")) uo.e1 = uo.e2 = std::atoi(e);
-            if (const char* e = std::getenv("M110A_UNC_HOP")) uo.hop_coh = std::atof(e);
             if (const char* e = std::getenv("M110A_UNC_HW")) uo.half_win = std::atoi(e);
             m110a::mmse_unc::Result ur;
             m110a::mmse_unc::MmseUncoded eq(mode_id, block_frames_, uo);
+            if (!std::getenv("M110A_UNC_NOSTEPS")) eq.set_grid_steps(brain_result.grid_step_frames);
             if (eq.run(phase_corrected, ur)) {
                 if (std::getenv("M110A_UNC_DBG")) {
+                    eq.debug_resid();
+                    if (const char* e = std::getenv("M110A_UNC_RF")) {
+                        long lo = 0, hi = 0; std::sscanf(e, "%ld,%ld", &lo, &hi);
+                        for (long f = lo; f < hi; f++) {
+                            double ev = 0; int bad = 0;
+                            for (int q = 0; q < 32; q++) {
+                                const auto z = ur.eq[size_t(f) * 48 + q];
+                                const double a = std::arg(z) / (M_PI / 4);
+                                const double d = std::fabs(a - std::round(a));
+                                ev += d; if (d > 0.4) bad++;
+                            }
+                            std::fprintf(stderr, "[EV] f=%ld meanphase-dev %.3f near-boundary %d\n", f, ev / 32, bad);
+                        }
+                    }
                     const auto& H = eq.frame_taps();
                     for (size_t f = 0; f + 50 <= H.size(); f += 50) {
                         double en = 0, nz = 0, mx = 0; int kmx = 0;
                         for (size_t g = f; g < f + 50; g++) { for (size_t k = 0; k < H[g].size(); k++) { double e = std::norm(H[g][k]); en += e; if (e > mx) { mx = e; kmx = int(k); } } nz += ur.frame_noise[g]; }
-                        if (f==0) std::fprintf(stderr, "[UNC] span pre=%d taps=%d hops=%d\n", eq.pre_taps(), eq.taps(), eq.hops_); std::fprintf(stderr, "[UNC] s=%zu tapE=%.3f noise=%.4f peakk=%d\n", f / 50, en / 50, nz / 50, kmx);
+                        if (f==0) std::fprintf(stderr, "[UNC] sigma2=%.5f mu=%.4f cfo=%.3f\n", ur.noise_var, eq.mu_mean_, eq.cfo_hz_); if (f==0) std::fprintf(stderr, "[UNC] span pre=%d taps=%d hops=%d\n", eq.pre_taps(), eq.taps(), eq.hops_); std::fprintf(stderr, "[UNC] s=%zu tapE=%.3f noise=%.4f peakk=%d\n", f / 50, en / 50, nz / 50, kmx);
                     }
                 }
                 equalized_symbols.assign(ur.eq.begin(), ur.eq.end());

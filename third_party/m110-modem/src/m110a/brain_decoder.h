@@ -125,6 +125,9 @@ struct BrainDecodeResult {
     // Extracted symbols
     std::vector<complex_t> preamble_symbols;
     std::vector<complex_t> data_symbols;
+    // Data frames at which the data grid stepped (DataGrid::steps(), frame > 0): the symbols from
+    // there on are sampled on a grid moved by whole paths, so a channel fit must not span them.
+    std::vector<long> grid_step_frames;
     // The zero segment of the last preamble frame: the P_ZERO_LENGTH symbols just
     // before data_symbols[0], on the same grid. Each is PSK8[pscramble[i]], whatever
     // the mode, so an equalizer can enter the data with its delay lines full.
@@ -1508,6 +1511,7 @@ private:
         grid.advance(filtered, true);
         result.pre_data_symbols.clear();
         grid.extract(filtered, true, result.data_symbols, &result.pre_data_symbols);
+        for (const auto& st : grid.steps()) if (st.frame > 0) result.grid_step_frames.push_back(st.frame);
         
         std::cout << "[RX] extracted " << result.data_symbols.size() << " data symbols" << std::endl;
     }
