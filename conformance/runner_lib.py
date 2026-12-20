@@ -32,6 +32,8 @@ from scipy import fft as sp_fft
 from scipy.io import wavfile
 from scipy.signal import resample_poly
 
+from progress_lib import Progress
+
 EXIT_PASS, EXIT_FAIL, EXIT_ERROR, EXIT_GAP = 0, 1, 2, 3
 SCHEMA = "mARScom-conformance-record/1"
 REPO = Path(__file__).resolve().parents[1]
@@ -207,9 +209,10 @@ def count_errors(sent, got):
     return _error_result(n, len(got), wrong, sent[:4096], got[:4096 + 16])
 
 
-def count_errors_stream(sent_chunks, got_path):
+def count_errors_stream(sent_chunks, got_path, progress=None):
     """count_errors with the sent data as an iterable of byte pieces and the delivered data as a
-    file: the same result dict, read in pieces of DATA_CHUNK bytes."""
+    file: the same result dict, read in pieces of DATA_CHUNK bytes. `progress(bits)` is called
+    after each piece with the bits compared so far."""
     got_n = Path(got_path).stat().st_size
     wrong, n, head_s = 0, 0, b""
     with open(got_path, "rb") as f:
@@ -223,6 +226,8 @@ def count_errors_stream(sent_chunks, got_path):
                 a = np.frombuffer(piece, dtype=np.uint8)[:m]
                 b = np.frombuffer(g, dtype=np.uint8)[:m]
                 wrong += int(_POP[a ^ b].sum())
+            if progress:
+                progress(n * 8)
         head_g = b""
         f.seek(0)
         head_g = f.read(4096 + 16)
@@ -510,6 +515,7 @@ class RssMonitor:
 
 
 MON = None     # the RssMonitor of the run in progress, if any
+PROG = None    # the progress-file writer of the run in progress (--progress), if any
 
 
 def _check_mon():
@@ -924,7 +930,7 @@ def receive(plan, tools, sig, work, expect_bytes, timing):
 
 def run_line(row_id, *, seconds=None, bits=None, data_seed=1, chan_seed=1, sim="m110d_chan",
              precheck=None, build=None, out=None, work=None, keep=False, snr_offset=None, scratch=None,
-             max_rss_mb=None):
+             max_rss_mb=None, progress=None):
     """Run one row. precheck is None, 'zero' (no channel) or 'known-bad' (SNR far below the row's).
     Returns (record, exit_code). Raises RunError or Gap."""
     rows = load_rows()
@@ -943,12 +949,18 @@ def run_line(row_id, *, seconds=None, bits=None, data_seed=1, chan_seed=1, sim="
     t_start = time.monotonic()
     global MON
     MON = RssMonitor(max_rss_mb).start()
+    global PROG
+    PROG = Progress(progress, stage_fn=lambda: MON.stage_name, peak_fn=lambda: MON.peak_mb()).start() \
+        if progress else None
     try:
         return _run_line(row, plan, tools, scratch, out, work, locals_=dict(
             seconds=seconds, bits=bits, data_seed=data_seed, chan_seed=chan_seed, sim=sim,
             precheck=precheck, snr_offset=snr_offset, build=build), timing=timing, started=started,
             t_start=t_start)
     finally:
+        if PROG:
+            PROG.stop()
+            PROG = None
         MON.stop()
         MON = None
         if not keep:
@@ -1036,7 +1048,9 @@ def _run_line(row, plan, tools, scratch, out, work, locals_, timing, started, t_
         for b in iter(lambda: f.read(1 << 20), b""):
             h.update(b)
     got_sha = h.hexdigest()
-    res = count_errors_stream(data_chunks(row, nbits, L["data_seed"]), got)
+    if PROG:
+        PROG.set_total(nbits)
+    res = count_errors_stream(data_chunks(row, nbits, L["data_seed"]), got, PROG.scored if PROG else None)
     got.unlink()
     max_err = pass_line_errors(row.get("max_ber"), res["bits_sent"])
     if sync:
