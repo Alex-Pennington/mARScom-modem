@@ -188,6 +188,69 @@ Tried and left out: the early stop of the passes and no re-equalising of settled
 the early stop never fired (the fade keeps the decisions moving) and the freeze, which keeps the
 noise of the pass before the symbol settled, read the quality 10 dB low and failed the gate.
 
+## AUTO mode read (#31)
+
+`110A-150L-2f-5ms-5hz` (paths at 0 and 5 ms, 5 Hz, 5 dB in 3 kHz) was decoded as 4800S at full
+length: three messages, no EOM, 17M bit errors. The record is one 150L transmission. The chain
+logic of `m110a_rx` (`scan`, `close_chain`) closes a chain of preamble hits after a gap of more than
+two frames, and a fade over this channel breaks the 24-frame preamble into several chains. One of
+them started at preamble frame 14 and held one hit. The AUTO pass read that one frame's D1/D2 as
+(7,6), which the mode table names 4800S, from correlations of 0.24 to 0.55; the pass checked the
+common-segment correlation and that the pair is in the table, and nothing else. `process_messages`
+then judges whether a chain is part of the front chain's message by the preamble length of the mode
+each chain read (`min(front, own)`): a 3-frame mode starts a message of its own, which decodes the
+whole window as 4800S. The conformance runner reports the longest message.
+
+MIL-STD-188-110A, Appendix C (C.5.2.2 and Table C-VI, as cited in `mode_detector.h`): every frame of
+a preamble carries the same D1 and D2, 32 symbols each, as four repeats of one of the eight 8-symbol
+Walsh patterns. A frame read in a fade is one observation of that pair, and the rest of the preamble
+is more of them. A read taken from one noisy frame is not the transmitter's mode.
+
+D1/D2 correlations (normalised to 1.0 for a clean frame; 25 s records, channel seed 100, the 11 serial
+rows of 110A at the row SNR, `m110a_rx -v`): reads that were right ran from 0.31 to 0.99, the weakest
+in the 150L, 300L and 2400L 5 Hz rows' faded frames; reads of a pair outside the table (already refused)
+0.24 to 0.55. A scan of 30 seeds of the 150L row, 22 frames each, found 8 frames that read another
+pair of the table from correlations under 0.52 (4800S and 1200H among the pairs seen in `m110a_rx`
+records, and 1200S, 600H, 2400L, 150S, 2400S, 75NL in the scan). So no threshold on one frame's
+correlation parts the two, and the rule asks for a second frame. On noise one pattern's normalised
+correlation has a mean square of 1/32: 0.60 is over 3 sigma and 0.50 over 2.8.
+
+The rule (`src/m110a/mode_read.h`, `ModemRXImpl::decode_locked`):
+
+- A read with both correlations at 0.60 or over names the mode, as before.
+- A weaker read names it only when a later frame of the same preamble (the frames the later-frame
+  search already reads, each on its own) gives the same D1 and D2 with both correlations at 0.50 or
+  over.
+- Otherwise it is no read, and the path of an unread preamble follows: the 75 bps acquisition, then the
+  later-frame search (at least two later frames reading one mode), then "Mode detection failed". An
+  unread chain has the 24-frame preamble length in `process_messages`, so it joins the front chain's
+  message and decodes nothing of its own.
+
+`m110a_rx` stdout for the 11 serial 110A rows, 25 s records, seed 100, at the row SNR and 10 dB under it,
+is byte-identical to 0b815b7. `test_mode_read` (150L, the row's channel, seeds 100, 108 and 124) hands
+the receiver the audio from a frame whose own read is a weak wrong pair (1200S, 2400S, 600H): 0b815b7
+reports that mode, this branch reports 150L or none.
+
+The streaming receiver (`stream_header`, `m110_lan`) has no later-frame search and is unchanged; its AUTO
+pass takes a weak read as before.
+
+## MMSE for 300L and 150L (#33)
+
+300L (x2) and 150L (x4) send each coded bit pair (G1,G2) several times in a row before the
+interleaver (MIL-STD-188-110A 5.3.2.3.4, Table XII; `M110ACodec::encode`). `MmseTurbo::run` now sums
+the deinterleaved LLRs of a pair's copies for the BCJR, and a copy's extrinsic is the decoder's own plus
+its siblings' (`supported()` admits repetition 2 and 4 on BPSK). The soft bits go to the codec as at 600L.
+End to end through `m110a_rx`, 120 s, 5 dB, 0/5 ms 5 Hz, channel seeds 100 and 101: 150L 0 of 18,000 bit
+errors on both (the DFE: 2,275 and 17,171), 300L seed 100 0 of 36,000. All three read success=0: the DFE-era
+quality and block thresholds of 150L and 300L sit above what the turbo loop reads (quality 4.5, -0.7 and
+5.6 dB; 300L worst block 0.6 dB under 1.75), so the bytes are delivered with "bytes not trusted".
+
+Not done (next steps, in order): recalibrate the 150L and 300L quality and block thresholds for the MMSE
+reading, as for 600L, on seeds 100 and up; 600 s seed 1 and one 3600 s run each of 150L and 300L on
+2f-5ms-5hz; byte identity of the other rows against 0b815b7 (the 120 s rows of #31 were identical before
+this change, which touches only 300L and 150L); the 33-row zero and known-bad pre-checks, and ctest, with this
+change (they ran at the mode-read commit only: zero 33/33 exit 0 and known-bad exits 0 through the 110B rows).
+
 ## What is left
 
 - #22: the step tests of the front chain (windows of 20, 80, 161, 322 and 610 s) and the decode of
