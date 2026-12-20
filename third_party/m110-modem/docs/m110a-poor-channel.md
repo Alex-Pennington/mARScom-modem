@@ -241,15 +241,62 @@ interleaver (MIL-STD-188-110A 5.3.2.3.4, Table XII; `M110ACodec::encode`). `Mmse
 the deinterleaved LLRs of a pair's copies for the BCJR, and a copy's extrinsic is the decoder's own plus
 its siblings' (`supported()` admits repetition 2 and 4 on BPSK). The soft bits go to the codec as at 600L.
 End to end through `m110a_rx`, 120 s, 5 dB, 0/5 ms 5 Hz, channel seeds 100 and 101: 150L 0 of 18,000 bit
-errors on both (the DFE: 2,275 and 17,171), 300L seed 100 0 of 36,000. All three read success=0: the DFE-era
-quality and block thresholds of 150L and 300L sit above what the turbo loop reads (quality 4.5, -0.7 and
-5.6 dB; 300L worst block 0.6 dB under 1.75), so the bytes are delivered with "bytes not trusted".
+errors on both (the DFE: 2,275 and 17,171), 300L seed 100 0 of 36,000. Before the gate below they read success=0: the DFE-era quality and block thresholds of 150L and 300L
+sat above what the turbo loop reads (quality 4.5, -0.7 and 5.6 dB; 300L worst block 0.6 dB under 1.75), so
+the bytes were delivered with "bytes not trusted".
 
-Not done (next steps, in order): recalibrate the 150L and 300L quality and block thresholds for the MMSE
-reading, as for 600L, on seeds 100 and up; 600 s seed 1 and one 3600 s run each of 150L and 300L on
-2f-5ms-5hz; byte identity of the other rows against 0b815b7 (the 120 s rows of #31 were identical before
-this change, which touches only 300L and 150L); the 33-row zero and known-bad pre-checks, and ctest, with this
-change (they ran at the mode-read commit only: zero 33/33 exit 0 and known-bad exits 0 through the 110B rows).
+### Quality gate of 300L and 150L under the MMSE reading
+
+Readings (`m110a_rx`, 30 s records, 0/5 ms 5 Hz rows at the row's 5 dB in 3 kHz and below, channel seeds
+100 to 103; seeds 1 to 3 only in the final runs). The reading is the block qualities of the message
+(`mean` = their mean, `min` = the worst block); "dB under" is under the row's SNR.
+
+| Mode, SNR | Decode | Quality | Worst block | Mean block |
+|---|---|---|---|---|
+| 300L, row | exact (4 seeds) | 0.2 to 5.7 | 1.0 to 1.7 | 1.5 to 2.1 |
+| 300L, 3 dB under | exact (3 seeds) | -0.7 to 4.2 | 0.6 to 0.9 | 0.8 to 1.1 |
+| 300L, 6 to 9 dB under | exact (3 seeds each) | -3.4 to 3.2 | -1.0 to 0.4 | -0.8 to 0.7 |
+| 300L, 10 dB under | 18 and 12 bit errors (seeds 101, 102) | -3.6 and 1.1 | -1.3 and -1.4 | -0.9 and -1.2 |
+| 150L, row | exact (4 seeds; 60 s: -1.2 worst block) | -0.4 to 4.6 | -0.4 to -0.1 | 0.0 to 0.3 |
+| 150L, 3 dB under | exact (3 seeds) | -1.3 to 3.6 | -1.1 to -0.9 | -0.8 to -0.5 |
+| 150L, 6 to 8 dB under | exact | -3.4 to 2.4 | -2.5 to -1.5 | -2.3 to -1.1 |
+| 150L, 9 dB under and below | no preamble read, no data | | | |
+
+300L: the quality does not part the exact decodes from the two with errors (they read -3.6 and 1.1, inside
+the exact range); the worst block and the mean block do, the mean by 0.1 dB at 9 dB under (the exact decode at
+-0.8 against -0.9) and by 0.8 dB from 6 dB under. 150L produced no decode with bit errors: the preamble is
+lost first (as the DFE note above says for 150 and 300), so there is nothing to part and its floors
+sit under every exact read at up to 3 dB under the row, with the worst block and quality loosened for the
+long message (a 60 s record's worst block reads 1.4 dB under its mean).
+
+Floors in `modem_rx.cpp` (MMSE reading only; the DFE thresholds are unchanged):
+
+| Mode | Quality | Worst block | Mean block |
+|---|---|---|---|
+| 300L | -1.0 | -0.5 | 0.0 |
+| 150L | -3.5 | -2.5 | -1.0 |
+
+An exact 300L decode at 6 dB under the row or lower, and a 150L decode at 6 dB under or lower, reads
+success=0 ("bytes not trusted"): the gate gives up that range to keep the false accepts at zero.
+
+False accepts (`success=1` with a wrong byte or an extra byte) of `m110a_rx` with the final floors, 30 s
+records, channel seeds 100, 101, 102, both rows:
+
+| Test | Runs | Messages | With wrong bytes | Accepted | False accepts |
+|---|---|---|---|---|---|
+| Wrong mode (a 150L record forced as 300L, 600L, 1200L, 2400L; a 300L record forced as 150L, 600L, 1200L, 2400L) | 24 | 48 | 48 | 0 | 0 |
+| Noise only (white noise at the record's level, AUTO and the row's mode forced) | 12 | 0 (no preamble found) | 0 | 0 | 0 |
+| Known-bad SNR (10, 12 and 15 dB under) | 18 | 32 | 2 messages' worth (the 300L runs of 10 dB under: 18 and 12 bit errors; the others carry no data: AUTO, no mode read) | 0 | 0 |
+| Marginal SNR (300L at 11 and 12 dB under, seeds 100 to 103; 150L at 7 and 8 dB under, seeds 100 to 102) | 14 | 29 | 0 (no decode with errors at these steps) | 0 | 0 |
+| Truncated (cut at 40, 70, 85, 90, 95 percent) | 30 | 60 | 0 | 60 | 0 |
+| Total | 98 | 169 | | 60 | 0 |
+
+The 60 accepted truncated decodes are exact prefixes. 150L at 7 and 8 dB under decodes exactly with the
+EOM and reads success=0 (mean -1.5 to -2.3); that is a refused exact decode, not a false accept. The
+decode with errors at the margin is the 300L 10 dB under pair listed in the first table: 300L refuses both
+(mean -0.9 and -1.2, floor 0.0). The wrong-mode 150L reads of a 300L record (worst block -2.2 to -2.5,
+mean -1.7 to -2.1) fail the 150L mean floor of -1.0 and not its worst-block floor; the mean floor is the
+test that parts them.
 
 ## What is left
 
