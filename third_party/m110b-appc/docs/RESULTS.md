@@ -473,28 +473,38 @@ Roughly: AWGN meets or beats Table 17 at every rate (3200 exact from 9 dB, 4800 
 
 ## Appendix C Poor rows on the conformance runner (turbo receiver, 600 s)
 
-`conformance/run_line.py ROW --seconds 600 --chan-seed N`, data seed 1, `m110d_chan`, Table C-XVII / D
-pass line 1e-5 scaled to the bits sent (a short run proves nothing about the row). Errors / bits sent
-(pass line), result. The seeds are the three the brief names; no setting was tuned on them (tuning used
-simulator seeds 1000-1004 and runner channel seeds 100-111).
+`conformance/run_line.py ROW --seconds 600 --chan-seed N`, data seed 1, `m110d_chan`, rows
+`110B-C-{3200,4800,6400,8000,9600}VL-poor` and `110D-C-...-poor` (110D's Poor SNRs are 2 dB lower in
+the tables), pass line `floor(1e-5 x bits sent)` per Table C-XVII / D. Bit errors, result; the seeds are
+the three the brief names and nothing was tuned on them (tuning used simulator seeds 1000-1004 and
+runner channel seeds 100-111). The receiver is the round 2 receiver: the block-wide channel estimate
+is off by default, so the 110B rows repeat round 2's results bit for bit. x86_64 i5-8600, one core;
+receiver time in seconds per signal second.
 
-| Row | seed 1 | seed 2 | seed 3 |
-|---|---|---|---|
-| 110B 3200 (<=19) | 0 / 1.92M pass | 0 pass | 0 pass |
-| 110B 4800 (<=28) | 0 / 2.88M pass | 0 pass | 5241 fail |
-| 110B 6400 (<=38) | 0 / 3.84M pass | 0 pass | 0 pass |
-| 110B 8000 (<=48) | 11 / 4.80M pass | 0 pass | 0 pass |
-| 110B 9600 (<=57) | 493396 / 5.76M fail | 0 pass | 0 pass |
-| 110D 9600 (<=57) | 834462 / 5.76M fail | 34724 fail | 31803 fail |
+| Row (pass line, errors) | seed 1 | seed 2 | seed 3 | rx s per signal s |
+|---|---|---|---|---|
+| 110B 3200 (19) | 0 pass | 0 pass | 0 pass | 0.05 |
+| 110B 4800 (28) | 0 pass | 0 pass | 5241 fail | 0.05-0.06 |
+| 110B 6400 (38) | 0 pass | 0 pass | 0 pass | 0.06-0.08 |
+| 110B 8000 (48) | 11 pass | 0 pass | 0 pass | 0.11-0.14 |
+| 110B 9600 (57) | 493396 fail | 0 pass | 0 pass | 0.18-0.39 |
+| 110D 3200 (19) | 0 pass | 0 pass | 13373 fail | 0.05-0.06 |
+| 110D 4800 (28) | 0 pass | 0 pass | 490 fail | 0.06-0.07 |
+| 110D 6400 (38) | 0 pass | 0 pass | 0 pass | 0.07-0.09 |
+| 110D 8000 (48) | 99859 fail | 0 pass | 0 pass | 0.11-0.13 |
+| 110D 9600 (57) | 834462 fail | 34724 fail | 31803 fail | 0.19-0.47 |
 
-Before the receiver changes of this branch (1 h, seed 1) every row failed and the 3200 and 4800 rows
-delivered too few bits (304,128 of 11.52M for 3200). Every row now delivers every bit sent. Receiver
-time: 3200 about 0.05 s, 4800 0.05, 6400 0.08, 8000 0.12, 9600 0.18 to 0.47 s per signal second
-(x86_64 i5-8600, one core); the 9600 rows are slowest when blocks do not converge (16 rounds).
-The failures left are single blocks the loop does not bootstrap (TURBO.md, "What limits 9600"); the 110B 9600
-and 110D 9600 rows differ in the data, so the same channel seed fails on one and passes on the other.
-Zero-impairment pre-check on all App C rows: 26 pass, 2 gaps (12800); 110B 3200 and 9600 AWGN at
-600 s: 0 errors; known-bad runs fail.
+22 of 30 pass. Every row delivers every bit sent. The failures are single blocks the turbo loop does not
+bootstrap (110B 4800 seed 3 is one block of 69: docs/TURBO.md); the three 110D failures below 9600
+(3200 seed 3, 4800 seed 3, 8000 seed 1) were not diagnosed, and 110D 3200's 13373 errors is the
+largest at that rate (the data differ between 110B and 110D, so the same channel seed passes one and
+fails the other). The round 3 block-wide channel estimate did not help (docs/TURBO.md, "Block-wide
+channel estimate"), so these are the same receiver's numbers.
+
+Regression (this commit): `appc_test` all pass (31/31 modes, burst-end and gap-search fade tests,
+channel-estimator test); zero-impairment pre-check on all App C rows 26 pass, 2 gaps (12800), 0 errors;
+110B 3200 and 9600 AWGN at 600 s 0 errors (rx 0.024 and 0.034 s per signal second); known-bad runs on
+110B 4800 Poor and 110D 9600 Poor fail (31676 and 177517 errors).
 
 ### Published performance (Table 17, BER 1e-4, average SNR in 3 kHz)
 | bit/s | AWGN | Rician | Poor |
