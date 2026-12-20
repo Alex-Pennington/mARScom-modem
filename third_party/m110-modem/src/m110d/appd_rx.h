@@ -1421,7 +1421,15 @@ private:
         const double dtau_max = 1e-3 * Tf * sps_;
         for (;;) {
             long next_probe = pos + U;
-            if (spos((double)(next_probe + K)) >= (double)y_.size()) break;
+            // D.5.2.2: a mini-probe is its base sequence cyclically extended to K symbols, so
+            // the last K - L symbols are the delay margin and a path delayed by up to K - L
+            // symbols still shows one whole base period of the probe in the first L symbols.
+            // D.5.4.4 has the transmitter send the final mini-probe in full; a recording that
+            // ends at the transmitter's last symbol (a simulated or captured burst with no
+            // trailing samples) loses the late paths' share of it. Track a probe while its
+            // first L symbols are in the input, so the last data frame keeps its closing probe.
+            const int probe_whole = probe_base_len(K) ? probe_base_len(K) : K;
+            if (spos((double)(next_probe + probe_whole)) >= (double)y_.size()) break;
             const double fr_pred = fr + dfr;
             const double th_pred = 2 * M_PI * 0.5 * (fr + fr_pred) * Tf;
             const double tau_pred = tau + dtau;
