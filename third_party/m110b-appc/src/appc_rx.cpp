@@ -1970,6 +1970,7 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
     std::vector<cd> trk_known = probe_seq(-1);  // starts with the probe that ends the preamble's mode block
     long trk_pk = k_sync + kSyncLen + kModeBlockLen - kProbeLen;
     int trk_n = 0;
+    double trk_energy = 0;      // running mean of the taps' energy
     double trk_sweep_hz_s = 0;  // the sweep the NCO runs at
     long eom_at = -1;
     std::string end_reason = "end_of_input";
@@ -2188,11 +2189,23 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
         const FrameRec& tf = frames.back();
         std::vector<cd> taps, taps_prev;
         const std::vector<cd> kn(tf.probe.begin(), tf.probe.begin() + std::min<size_t>(tf.probe.size(), size_t(kProbeLen)));
-        const double fitq = probe_fit(r, tf.pk, tf.pbase, kn, &taps);
+        // The 13 taps (+-3 symbols) must hold every path: put them where they explain the probe best
+        // (the equalizer's reference can sit on one path, 4.8 symbols from the other).
+        double fitq = 0;
+        int tbase = tf.pbase;
+        for (int db = -8; db <= 8; db += 2) {
+          std::vector<cd> t;
+          const double q = probe_fit(r, tf.pk, tf.pbase + db, kn, &t);
+          if (q > fitq) {
+            fitq = q;
+            tbase = tf.pbase + db;
+            taps = std::move(t);
+          }
+        }
         bool have = fitq >= 0.8 && !taps.empty();
-        // the previous probe's taps on this probe's timing (the timing reference moves from frame to frame)
+        // the previous probe's taps on the same timing (the reference moves from frame to frame)
         if (have && trk_pk >= 0 && tf.pk - trk_pk == kFrameLen)
-          have = probe_fit(r, trk_pk, tf.pbase, trk_known, &taps_prev) >= 0.8 && !taps_prev.empty();
+          have = probe_fit(r, trk_pk, tbase, trk_known, &taps_prev) >= 0.8 && !taps_prev.empty();
         else
           have = have && false;
         if (have) {
@@ -2204,9 +2217,15 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
             e1 += std::norm(taps[i]);
           }
           const double coh = std::abs(c) / std::sqrt(std::max(e0 * e1, 1e-30));
-          if (coh >= cfg.carrier_min_coh) {
+          // A probe in a fade says little about the carrier: the paths nearly cancel and the phase
+          // of what is left wanders (1.5 Hz in the deep fades of seed 1). Taps well under their usual
+          // energy are not used, and after the warm-up one measurement moves the loop by at most 0.8 Hz.
+          const bool strong = trk_n < 4 || std::min(e0, e1) >= cfg.carrier_min_energy * trk_energy;
+          trk_energy = trk_n < 1 ? 0.5 * (e0 + e1) : (strong ? 0.9 * trk_energy + 0.05 * (e0 + e1) : trk_energy);
+          if (coh >= cfg.carrier_min_coh && strong) {
             const double T = double(kFrameLen) / kSymbolRate;
-            const double e_hz = std::arg(c) / (2 * kPi * T);
+            double e_hz = std::arg(c) / (2 * kPi * T);
+            if (trk_n >= cfg.carrier_warm_frames) e_hz = std::max(-cfg.carrier_max_step_hz, std::min(cfg.carrier_max_step_hz, e_hz));
             // The residual rotation is the carrier error plus what the fading does to the channel
             // taps (about 0.3 Hz rms at a 1 Hz fading bandwidth, whatever their coherence), which
             // the loop must not follow much; the gains are a compromise between that and a sweep

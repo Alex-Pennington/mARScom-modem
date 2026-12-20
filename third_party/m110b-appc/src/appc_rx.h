@@ -70,6 +70,8 @@ struct RxConfig {
   double carrier_g1_warm = 0.5, carrier_g2_warm = 0.0625;
   int carrier_warm_frames = 24;
   double carrier_min_coh = 0.5;
+  double carrier_min_energy = 0.35;   // taps with less than this share of their running mean energy are not used
+  double carrier_max_step_hz = 0.8;   // largest residual frequency one measurement may act on after the warm-up
   // After this many frames (0 = never) the loop's frequency and sweep are taken back to the preamble
   // and the burst is decoded again from its start with them.
   int carrier_preroll = 16;
