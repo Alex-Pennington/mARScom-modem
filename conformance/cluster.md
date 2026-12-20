@@ -108,6 +108,34 @@ FFT, and whole rows for 2.1.3). Do not bundle SciPy.
 * Not covered: the dev-only `--sim codec2` cross-check fetches codec2 with git and needs SciPy for its
   filter design; it is not a cluster path.
 
+### Which digests depend on the CPU
+
+Compare hosts, and records from different hosts, on `received_sha256`, `bit_errors`, `bits_sent`,
+`alignment`, `data.sha256` and `result`. Those are what plan section 5 pins for a seed, commit and
+setting. The digests below are weaker and are checked by `selfcheck.py`, not by comparing records.
+
+| Digest | Depends on |
+|---|---|
+| PCG64 data stream (`data.sha256`) | nothing: integer arithmetic |
+| Resampler output, hence the converted WAVs and the IQ stream | the filter design and the elementwise arithmetic. numpy's `sin` and `exp` are not the same on every CPU (AVX-512 hosts use SVML and AVX512F loops that round some results one ulp differently from AVX2, baseline and libm), and numpy's `sinc` and `i0` call them. The runner designs the filter with correctly rounded `sin` and `exp` (exact decimal arithmetic) and writes numpy's pairwise sum out, so it uses no numpy transcendental or reduction. Measured on x86-64 with `NPY_DISABLE_CPU_FEATURES` from none to AVX2, FMA3, AVX, F16C, SSE4.x and POPCNT all disabled: the same bits. Not measured on an AVX-512 host or on aarch64 (no such host here) |
+| IQ stream (`m110a_rx` input) | the above, numpy's FFT (numpy 2 or later), and the complex rotation, which the runner writes as separate real multiplies and adds so that no fused multiply-add can enter |
+| TX audio from `modem_tx_wav` and `appc_tx` | the architecture: aarch64 contracts multiply-adds (above) |
+
+A host whose `selfcheck.py` prints FAIL for the resampler or the IQ stream does not reproduce the
+x86-64 audio; its records are still valid conformance records of that host (the receiver sees what
+that host made), but name the host class when comparing them.
+
+### Checking a board
+
+    python3 -I conformance/selfcheck.py
+
+No arguments; it reads nothing, writes nothing (not even bytecode) and starts no process. It
+prints `PASS`/`FAIL` for the PCG64 stream, the eight resampler ratios the runner uses (5/1, 1/5, 5/6,
+6/5, 1/6, 12/1, 2/1, 10/1) and the serial IQ stream (three pieces; about 2 s on x86-64), then
+`selfcheck OK|FAILED numpy=... machine=... python=... simd=...` and exits 0 or 1. The stored
+digests were made with scipy 1.11 on x86-64. Run it on each board once per bundle; the `simd=` field
+says which numpy dispatch ran.
+
 ## The memory guard
 
 `--max-rss-mb N` samples the resident memory of the runner and everything it has started (the sum
