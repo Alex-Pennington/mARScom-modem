@@ -1,5 +1,5 @@
 {
- "attempts": 3,
+ "attempts": 4,
  "binaries_sha256": {
   "appc_rx": "0033786bfec616659eed2375efa7bcb08b66ea3204f9fb59e37484fd46f14c5a",
   "appc_tx": "7f1e9e50459dae49f7bc9a37f2d4e80dc853b428b2bcd00f94084b0405e74e2a",
@@ -37,7 +37,7 @@
   "110D-F-9600VL-awgn": "Appendix F 2-ISB: the repo has no two-sideband transmitter or receiver (no 2-ISB code under src/, tools/ or third_party/)",
   "110D-F-9600VL-poor": "Appendix F 2-ISB: the repo has no two-sideband transmitter or receiver (no 2-ISB code under src/, tools/ or third_party/)"
  },
- "generated": "2026-12-20T16:36:30Z",
+ "generated": "2026-12-20T16:43:53Z",
  "host": {
   "cores": 6,
   "cpu_model": "Intel(R) Core(TM) i5-9500 CPU @ 3.00GHz",
@@ -116,6 +116,19 @@
    "start": "2026-12-20T16:27:51Z",
    "wall_s": 514.154
   },
+  "110B-C-9600VL-doppler-shift-p75": {
+   "attempt": 1,
+   "bit_errors": 179923,
+   "end": "2026-12-20T16:43:49Z",
+   "max_errors": null,
+   "peak_rss_mb": 290.6,
+   "record": "records/110B-C-9600VL-doppler-shift-p75__conformance__d1c1.json",
+   "result": "fail",
+   "rx_s": 439.681,
+   "sha256": "7727ede2dc54a444fb058c1602fc985fc8dafb966f39ed46d88cd134381a2557",
+   "start": "2026-12-20T16:36:26Z",
+   "wall_s": 441.647
+  },
   "110D-D-wid10L-doppler-shift-m75": {
    "attempt": 1,
    "bit_errors": 6,
@@ -144,7 +157,7 @@
   }
  },
  "rows": {
-  "done": 3,
+  "done": 4,
   "gaps": 25,
   "runnable": 91
  },
