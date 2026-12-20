@@ -153,7 +153,7 @@ def prbs2047_bits(nbits, phase=0):
 
 
 PATTERN_PRBS, PATTERN_PRNG = "jitc-2047 (O.153 2^11-1)", "prng-pcg64"
-DATA_CHUNK = 1 << 20     # bytes per piece of the data stream; a multiple of 8, as the PCG64 stream needs
+DATA_CHUNK = 1 << 16     # bytes per piece of the data stream; a multiple of 8, as the PCG64 stream needs
 
 
 def pattern_name(row):

@@ -83,7 +83,7 @@ sample is floored by the kernel's `ru_maxrss` for the runner and its largest chi
 ## Memory: what is bounded and what is not
 
 The runner holds no signal in memory: data, audio and IQ are made, written, read, hashed and
-scored in pieces (the data in 1 MiB pieces, regenerated for scoring; the audio in 20 s pieces with a
+scored in pieces (the data in 64 KiB pieces, regenerated for scoring; the audio in 20 s pieces with a
 1 s pad, the same pieces the earlier whole-array runner used, so the samples are the same). The
 96 kHz IQ goes to `m110a_rx` through a pipe, not a file. The runner's own peak is the NumPy/SciPy
 import (80 MB) plus, on the 110A rows, one 22 s piece of the front end (about 190 MB above that),
@@ -102,6 +102,18 @@ Measured peak resident size of each tool, short run and 10 times longer, same ro
 | `appc_rx` | 110B 9600VL | 36 MB | 309 MB | 1.8 GB |
 | `m110d_rx` | 110D WID 10 | 30 MB | 228 MB | 1.4 GB |
 | `m110a_rx` | 110A 2400L | 197 MB | 1124 MB | 6.7 GB |
+
+Whole rows, peak of the row (runner and tools together) from `run_time.memory`, runner unchanged
+in memory use between lengths (its own Python: 88 MB at 60 s, 97 MB at 600 s, 96 MB at 3600 s):
+
+| Row | Length | Peak of the row | Stage that sets it |
+|---|---|---|---|
+| 110B-C-9600VL-awgn | 605 s | 390 MB | `appc_rx` |
+| 110D-D-wid10L-awgn | 612 s | 311 MB | `m110d_rx` |
+| 110A-2400L-1fixed | 611 s | 1368 MB | `m110a_rx` |
+| 110B-C-3200VL-awgn | 3603 s | 1830 MB | `appc_rx` (`appc_tx` 704 MB, `m110d_chan` 876 MB) |
+
+The 110A rows at 3600 s and the 5 h Poor row were not run: their tools need about 7 GB and 12 GB.
 
 Every tool grows in step with the signal, so **a one-hour row does not fit 1 GB, and a five-hour row
 needs about 9 GB (`appc_rx`) to 12 GB (`m110d_chan` with fading)**, with any runner. The tools are unchanged because none of them can be made to
