@@ -15,7 +15,7 @@ steps and its coverage verdict (`decide_end`'s `lead`) and its first-window verd
 (`decode`'s `lead`); a front chain that is settled (EOM, `success`, worst block 0.75 dB over its
 threshold) is the only decode (`settled`), `--all-chains` restores the decode of each. On the
 faded 120 s rows measured, stdout is byte-identical to 71aeeac (2400L 1 Hz sha 61a23cbaf066,
-600L 2154 bytes, 1200L def8a7e9ff12). The time fell only 10 percent (265 to 233 s on 1200L): no
+600L 2d4d23a9a4b8, 1200L def8a7e9ff12). The time fell only 10 percent (265 to 233 s on 1200L): no
 faded row clears the gate today, so every chain is still decoded. The saving of `settled` shows
 once #21 makes the faded rows decode (a message that clears the gate then costs one decode, about
 0.35 s per signal second plus the step tests).
