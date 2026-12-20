@@ -1725,11 +1725,34 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
     long start2 = n0 - 64 * kSps;  // keep some history before the preamble
     if (start2 < 0) start2 = n0 % 2;
     std::vector<cf> r;
+    // Carrier correction: r = bb * exp(-j phi(idx)) / gain, with phi quadratic from the checkpoint
+    // (nco_i, nco_ph, nco_w rad per sample, nco_a rad per sample^2): the frequency from the sync
+    // preamble, then what the carrier tracker below learns from the mini-probes (offset and sweep).
+    // A change takes effect from the checkpoint on and the samples already built are rebuilt.
+    long nco_i = start2;
+    double nco_ph = 2 * kPi * f * double(start2) / kFs + ph0, nco_w = 2 * kPi * f / kFs, nco_a = 0;
+    auto nco_phase = [&](long idx) {
+      const double d = double(idx - nco_i);
+      return nco_ph + nco_w * d + 0.5 * nco_a * d * d;
+    };
     auto extend_r = [&](long upto) {  // fill r from start2 up to input sample `upto`
       upto = std::min(upto, ensure(upto));
       for (long idx = start2 + 2 * long(r.size()); idx < upto; idx += 2) {
-        cd v = cd(bb[idx]) * std::polar(1.0 / gain, -2 * kPi * f * double(idx) / kFs - ph0);
+        cd v = cd(bb[idx]) * std::polar(1.0 / gain, -nco_phase(idx));
         r.push_back(cf(v));
+      }
+    };
+    // From input sample idx_u on: add dw to the frequency (rad per sample) and set the sweep to a.
+    auto nco_retune = [&](long idx_u, double dw, double a) {
+      const double d = double(idx_u - nco_i);
+      nco_ph = nco_phase(idx_u);
+      nco_w += nco_a * d + dw;
+      nco_a = a;
+      nco_i = idx_u;
+      const long i0 = std::max(0L, (idx_u - start2 + 1) / 2);
+      for (long i = i0; i < long(r.size()); ++i) {
+        const long idx = start2 + 2 * i;
+        r[size_t(i)] = cf(cd(bb[idx]) * std::polar(1.0 / gain, -nco_phase(idx)));
       }
     };
     const long k_sync = (n0 - start2) / kSps;  // symbol index of first sync symbol in r (2k = sample)
@@ -1747,10 +1770,12 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
         std::fprintf(stderr, "presence n0=%ld metric=%.3f probes=%.4f\n", n0, dt.metric, pp);
       if (pp < cfg.probe_presence_min) continue;
     }
-    if (!after_eom) extend_r(long(bb.size()));
+    // r grows with the frame loop (the carrier tracker changes what is not yet consumed)
+    if (!after_eom) extend_r(std::min(long(bb.size()), n0 + long(kSyncLen + kModeBlockLen + 4 * kFrameLen) * kSps));
 
     Mode override_mode;
     bool have_override = false;
+    bool pre_rolled = false;
   restart_burst:
     Eq eq;
     eq.init(cfg.ffe_pre, cfg.ffe_post, cfg.fb_taps, cfg.lambda, cfg.pll_alpha, cfg.pll_beta);
@@ -1865,7 +1890,7 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
       extend_r(n0 + long(kSyncLen + kModeBlockLen + nprobes * kFrameLen + 4) * kSps);
       const double match = probe_presence(r, k_sync, int(ref_off), nprobes, &m, cfg.probe_presence_min);
       if (match < cfg.probe_presence_min) continue;
-      extend_r(long(bb.size()));
+      extend_r(std::min(long(bb.size()), n0 + long(kSyncLen + kModeBlockLen + 4 * kFrameLen) * kSps));
     }
 
     const int fpb = intlv_frames(m.intlv);
@@ -1941,6 +1966,12 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
     double prev_sigma2 = -1;
     int frame_in_super = 0;
     int bad_probes = 0, low_pow = 0;
+    // Carrier tracker state: the previous mini-probe
+    std::vector<cd> trk_known = probe_seq(-1);  // starts with the probe that ends the preamble's mode block
+    long trk_pk = k_sync + kSyncLen + kModeBlockLen - kProbeLen;
+    int trk_n = 0, trk_sat = 0;  // trk_sat: run of limited measurements (signed)
+    double trk_energy = 0;      // running mean of the taps' energy
+    double trk_sweep_hz_s = 0;  // the sweep the NCO runs at
     long eom_at = -1;
     std::string end_reason = "end_of_input";
     std::vector<cd> u;
@@ -1957,7 +1988,7 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
     for (;;) {
       // Slip detection confirms the timing with the following probe. Keep that
       // lookahead, including a possible reinserted preamble, before deciding.
-      if (read) {
+      {
         long look = 2 * kFrameLen + kModeBlockLen + cfg.slip_search_syms + 32;
         extend_r(start2 + (k + look) * kSps + 2 * std::max(eq.off, 0));
       }
@@ -2065,7 +2096,7 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
           for (int a = 0; a <= 3; ++a) {
             const long pk = (a == 0) ? k : k + long(rest.size()) + long(a) * kFrameLen - kProbeLen;
             const long len = (a == 0) ? long(rest.size()) : long(kProbeLen);
-            if (read) extend_r(start2 + (pk + len) * kSps + 2 * std::max(slip_t2, 0L) + 80 * kSps);
+            extend_r(start2 + (pk + len) * kSps + 2 * std::max(slip_t2, 0L) + 80 * kSps);
             double best = 0;
             for (int db = -10; db <= 10; ++db)
               best = std::max(best, probe_fit(r, pk, eq.off + db, a == 0 ? rest : p31));
@@ -2145,6 +2176,102 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
       frames.push_back(std::move(fr));
       ++bu.frames;
 
+      // Carrier tracker. The sync preamble gives the carrier to a few Hz on a fading channel (1.5 Hz
+      // off in the worst of the tuning seeds), and a Doppler sweep moves it by 0.4 Hz a frame. The
+      // fractionally spaced equalizer's phase loop follows the first pass, but the second pass
+      // interpolates the channel between probes 120 ms apart and needs the carrier removed: a
+      // residual rotation widens the Doppler spectrum past what a cubic interpolation, or a
+      // Gaussian-spectrum model, follows (docs/TURBO.md, "Carrier tracking"). The rotation of the
+      // channel taps between two consecutive mini-probes, fitted directly on the known symbols,
+      // is the residual frequency; a second-order loop (frequency and sweep) corrects the samples
+      // not yet used.
+      if (cfg.carrier_track) {
+        const FrameRec& tf = frames.back();
+        std::vector<cd> taps, taps_prev;
+        const std::vector<cd> kn(tf.probe.begin(), tf.probe.begin() + std::min<size_t>(tf.probe.size(), size_t(kProbeLen)));
+        // The 13 taps (+-3 symbols) must hold every path: put them where they explain the probe best
+        // (the equalizer's reference can sit on one path, 4.8 symbols from the other).
+        double fitq = 0;
+        int tbase = tf.pbase;
+        for (int db = -8; db <= 8; db += 2) {
+          std::vector<cd> t;
+          const double q = probe_fit(r, tf.pk, tf.pbase + db, kn, &t);
+          if (q > fitq) {
+            fitq = q;
+            tbase = tf.pbase + db;
+            taps = std::move(t);
+          }
+        }
+        bool have = fitq >= 0.8 && !taps.empty();
+        // the previous probe's taps on the same timing (the reference moves from frame to frame)
+        if (have && trk_pk >= 0 && tf.pk - trk_pk == kFrameLen)
+          have = probe_fit(r, trk_pk, tbase, trk_known, &taps_prev) >= 0.8 && !taps_prev.empty();
+        else
+          have = have && false;
+        if (have) {
+          cd c(0);
+          double e0 = 0, e1 = 0;
+          for (size_t i = 0; i < taps.size(); ++i) {
+            c += std::conj(taps_prev[i]) * taps[i];
+            e0 += std::norm(taps_prev[i]);
+            e1 += std::norm(taps[i]);
+          }
+          const double coh = std::abs(c) / std::sqrt(std::max(e0 * e1, 1e-30));
+          // A probe in a fade says little about the carrier: the paths nearly cancel and the phase
+          // of what is left wanders (1.5 Hz in the deep fades of seed 1). Taps well under their usual
+          // energy are not used, and after the warm-up one measurement moves the loop by at most 0.8 Hz.
+          const bool strong = trk_n < 4 || std::min(e0, e1) >= cfg.carrier_min_energy * trk_energy;
+          trk_energy = trk_n < 1 ? 0.5 * (e0 + e1) : (strong ? 0.9 * trk_energy + 0.05 * (e0 + e1) : trk_energy);
+          if (coh >= cfg.carrier_min_coh && strong) {
+            const double T = double(kFrameLen) / kSymbolRate;
+            double e_hz = std::arg(c) / (2 * kPi * T);
+            if (trk_n >= cfg.carrier_warm_frames) {
+              // A sweep that reverses gives the same large error frame after frame; a fade gives
+              // one or two. The limit doubles with every limited measurement of the same sign in a
+              // row (up to 4 times), so that the second case is kept out and the first followed.
+              const double lim = cfg.carrier_max_step_hz * double(1 << std::min(std::abs(trk_sat), 2));
+              const int sgn = e_hz > 0 ? 1 : -1;
+              if (std::fabs(e_hz) > lim) {
+                e_hz = sgn * lim;
+                trk_sat = (trk_sat * sgn > 0) ? trk_sat + sgn : sgn;
+              } else {
+                trk_sat = 0;
+              }
+            }
+            // The residual rotation is the carrier error plus what the fading does to the channel
+            // taps (about 0.3 Hz rms at a 1 Hz fading bandwidth, whatever their coherence), which
+            // the loop must not follow much; the gains are a compromise between that and a sweep
+            // that reverses (+-3.5 Hz/s: 0.4 Hz a frame).
+            const bool warm = trk_n < cfg.carrier_warm_frames;
+            const double g1 = warm ? cfg.carrier_g1_warm : cfg.carrier_g1;
+            const double g2 = warm ? cfg.carrier_g2_warm : cfg.carrier_g2;
+            trk_sweep_hz_s = std::max(-20.0, std::min(20.0, trk_sweep_hz_s + g2 * coh * e_hz / T));
+            nco_retune(start2 + long(kSps) * k, 2 * kPi * g1 * coh * e_hz / kFs,
+                       2 * kPi * trk_sweep_hz_s / (kFs * kFs));
+            if (dbg) std::fprintf(stderr, "  carrier: e=%.3f Hz coh=%.2f sweep=%.3f Hz/s\n", e_hz, coh, trk_sweep_hz_s);
+            ++trk_n;
+          }
+        }
+        trk_pk = fitq >= 0.8 ? tf.pk : -1;
+        trk_known = kn;
+        // The first frames were received with the preamble's carrier, a few Hz off, and the loop needs
+        // them to converge. Once it has, take the frequency and sweep it settled on back to the
+        // preamble and start the burst again: every frame, the first block's too, then has the carrier.
+        if (!pre_rolled && cfg.carrier_preroll > 0 && bu.frames == cfg.carrier_preroll && trk_n >= cfg.carrier_preroll / 2) {
+          pre_rolled = true;
+          const long c = n0 + 92 * long(kSps);  // middle of the sync preamble
+          const double w_c = nco_w + nco_a * double(c - nco_i);
+          if (dbg) std::fprintf(stderr, "carrier: start again with %.3f Hz (preamble gave %.3f), sweep %.3f Hz/s\n",
+                                w_c * kFs / (2 * kPi), f, trk_sweep_hz_s);
+          nco_i = c;
+          nco_ph = 2 * kPi * f * double(c) / kFs + ph0;
+          nco_w = w_c;
+          r.clear();
+          extend_r(std::min(long(bb.size()), n0 + long(kSyncLen + kModeBlockLen + 4 * kFrameLen) * kSps));
+          goto restart_burst;
+        }
+      }
+
       // signal lost? Either the input power has fallen well below the preamble's for two frames
       // running, or the probes have been unusable for about a second (deep fades on a poor
       // channel can wipe out a frame or two without the burst having ended).
@@ -2181,7 +2308,7 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
           // If the power comes back within ~1.5 s this was a fade.
           for (int a = 1; a <= 12 && lost; ++a) {
             const long end = k + long(a) * kFrameLen;
-            if (read) extend_r(start2 + end * kSps + 2 * std::max(slip_t2, 0L));
+            extend_r(start2 + end * kSps + 2 * std::max(slip_t2, 0L));
             if (span_pow(end - kFrameLen, end) > 0.25 * ref_pow) lost = false;
           }
           // A fade can stay deep for longer than that on a two-path channel, with the burst still in
@@ -2192,9 +2319,13 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
           if (lost) {
             static const std::vector<cd> p31 = probe_seq(+1);
             int present = 0;
+            // frame_in_super frames have gone since the last reinserted mode block: the next one
+            // ends in one (72 more symbols than a mini-probe), and every probe after it sits that
+            // much later
+            const int to_super = kFramesPerSuper - frame_in_super;
             for (int a = 1; a <= 3; ++a) {
-              const long pk = k + long(a) * kFrameLen - kProbeLen;
-              if (read) extend_r(start2 + (pk + kProbeLen) * kSps + 2 * std::max(slip_t2, 0L) + 80 * kSps);
+              const long pk = k + long(a) * kFrameLen - kProbeLen + (a >= to_super ? kModeBlockLen - kProbeLen : 0);
+              extend_r(start2 + (pk + kProbeLen) * kSps + 2 * std::max(slip_t2, 0L) + 80 * kSps);
               double best = 0;
               for (int db = -kEndSearch; db <= kEndSearch; ++db) best = std::max(best, probe_fit(r, pk, eq.off + db, p31));
               if (best >= 0.55) ++present;
