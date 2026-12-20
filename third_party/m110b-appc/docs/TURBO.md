@@ -1,0 +1,310 @@
+# Turbo equalisation in appc_rx
+
+Cause (conformance/findings/appc_rx-two-path-fading.md): on two paths of similar strength 4.8
+symbols apart the DFE feedback taps are 0.5 to 1, and one wrong hard decision spreads over the frame.
+
+## Design (src/turbo.*, src/fec.*, `SecondPass::turbo_block` in src/appc_rx.cpp)
+
+Waveform facts come from MIL-STD-188-110B Appendix C as recorded in docs/SPEC-NOTES.md: 256-symbol
+data frames with a 31-symbol mini-probe (known symbols, treated as exactly known), the tail-biting
+K=7 rate 1/2 code punctured to 3/4 (mask 1 1 1 0 0 1), the block interleaver of Tables 15 and 16,
+the bit groups of Tables 5 to 9 (first bit MSB) and the per-frame scrambler.
+
+1. Round 0, no priors: a sequential MMSE equaliser with soft feedback (`siso_dfe_soft`). Per
+   32-symbol segment one filter is designed with the passed symbols at the variance left by their
+   posterior (fixed point with the posterior-variance table), the symbols ahead at the prior; the
+   passed symbols are fed back as posterior means, not hard decisions. Output: extrinsic max-log bit
+   LLRs from the Gaussian output (mu, sigma^2 = mu - Es mu^2; the 16/32/64-QAM tables are not unit power).
+2. Deinterleave, decode with a max-log BCJR over the circular trellis (`conv_bcjr_tb_r34`), extrinsic
+   coded-bit LLRs scaled by 0.5, re-interleave.
+3. The extrinsic LLRs become symbol priors (mean, variance) for the same equaliser (priors cancel the
+   symbols ahead, posterior means the ones passed), which gives the next round.
+4. Channel re-estimation: from rounds 0, 1 and 3 the decisions (equaliser plus prior LLRs) replace the
+   hard path's in the probe-anchored least-squares estimates, then the segment channels are rebuilt.
+   With the parametric channel (default, "Round 5") steps 1 and 3 use a two-path model fitted to the
+   mini-probes in place of the 29-tap estimates, and step 4 leaves those blocks' channel alone.
+5. Up to 16 rounds, stop when the decoded block is unchanged. The block is used when it re-encodes
+   with less disagreement than the hard path; only blocks the hard path decodes at raw BER >= 0.006 go
+   through the loop (`RxConfig::turbo_*`, `appc_rx --turbo N`, 0 = hard path only).
+
+## What did not work (appc_sim, 9600VL, poor, 33 dB)
+
+- Parallel soft cancellation (Tuchler) from a linear first round: linear MMSE leaves 15 percent coded-bit
+  errors; the decoder returns nothing and the loop diverges.
+- Cancelling only the passed symbols while the filter assumed the ones ahead known: worse with good priors.
+- Bidirectional first round (forward plus backward, summed LLRs), and damping of the priors: no gain.
+- Max-log scale 0.75 or more, or fewer than 8 rounds: residual errors; 0.5 with up to 16 rounds converges.
+
+## Bit loss on the Poor rows (fixed)
+
+The 3200 and 4800 Poor rows delivered fewer bits than were sent because the receiver ended the burst
+at a reinserted preamble. After every 72 frames the standard (Appendix C, mini-probe 72 and the
+reinserted mode block) puts known symbols in the stream; the receiver trained the adaptive equaliser
+on them and ended the burst when the training error was 0.8 or more. In a deep fade the equaliser cannot train
+with the burst still in the input (3200, seed 1, frame 792: input power 0.77 of the preamble's, probe
+error 1.8), so the burst "ended" after block 11 of 12. The same count (304,128 bits) came out at 100 s
+and at 1 h. The end is now declared only when neither the rest of the preamble nor the mini-probes of
+the next three frames fit a direct least-squares channel (fit 0.55, noise alone 0.26).
+
+Two more false ends came from the search for a gap in the recording (`find_slip`), which took noise for
+a probe at a timing 18 to 21 symbols away while the real probe was in a fade, and then lost the burst
+(runner seeds 102 and 103). The search is now skipped while the input power over the frame is under a fifth of the
+preamble's, and a probe that fits at a common offset within the 20 T/2 the equaliser can follow in
+both of two consecutive frames is a fade, not a gap.
+
+The turbo gate dropped from 0.02 to 0.006: blocks the hard path decodes at raw BER 0.006 to 0.02 left
+5 to 54 errors each (4800, 600 s, seed 1: 102 errors in 8 of 70 blocks; 0 with the lower gate, 25 percent more
+receiver time).
+
+## Tried, measured, not kept (9600VL, Poor, 33 dB; runner seeds 101-111, 26 s files)
+
+A block is "bad" when its decoded payload has any error. Baseline: 5 of 36 blocks bad on seeds 100-111.
+
+- Bidirectional first round (forward plus backward, summed or selected by output SNR): round-0
+  disagreement 9292 against 9298 of 110592 coded bits. No gain. Alternating the direction each round: worse.
+- Channel estimates from posterior means and variances (expected normal equations), instead of
+  hard decisions: 5 of 36 bad against 6 with hard decisions, which is noise. Not kept.
+- Per-segment channel from the soft decisions within +-32 symbols of its centre: no gain.
+- Equaliser-only rounds before the decoder (priors from its own posteriors, damped or not): no gain.
+- Extrinsic scale 0.35 and 0.65 on the failing blocks: no gain. Channel re-estimations 0, 2, 5: 0 and 5
+  differ from 2 only in which edge block fails.
+- Starting the loop again with other settings and keeping the block with the least re-encode
+  disagreement: the best of four settings leaves the same 5 of 36 blocks bad.
+- Filter regularisation (white floor 0.02 to 1.0 of the noise variance): round-0 disagreement unchanged.
+
+## Block-wide channel estimate (round 3): built, measured, no gain, off by default
+
+`src/chanest.*`, `SplineChannel` / `fit_spline_channel`, `appc_rx --turbo-block-chan` (experimental).
+Design: every tap of the T/2 impulse response is a uniform cubic B-spline in time over a run of frames
+(a knot every 144 symbols, 60 ms; the fading of Tables C-XVI/C-XVII keeps the Doppler spectrum inside
+about +-2 Hz, and a cubic spline with this spacing follows +-1.5 Hz to about -45 dB). One regularised
+least-squares fit over every symbol of the run, solved by a banded Cholesky (bandwidth 4 x 29 taps;
+about 0.3 s per 8.6 s block): the known symbols exactly (the 31-symbol mini-probe after each 256-symbol
+data frame, and the preamble, Appendix C section C.5), the data symbols by their posterior mean and
+variance (expected normal equations: mean regressors plus the variance on the diagonal). A run is the
+frames whose timing reference stays within 3 T/2 samples of the first (the reference follows the
+stronger path and walks 10 or more samples inside a block). The spline replaces the per-probe
+estimates (+-32 neighbours, static over 40 ms) in the loop's re-estimations. Unit test
+(`test_spline_channel`): a synthetic two-path channel (paths 4.8 symbols apart, gains drifting inside
++-1.5 Hz, 40 dB SNR) is followed to 1.7 percent relative tap error with every symbol known, and to 14
+percent with the mini-probes known and the data given as soft decisions 2 percent wrong.
+
+Measurement, 9600VL Poor 33 dB, runner channel seeds 100-111, 26 s files, 48 blocks, a block is bad
+when its payload has any error:
+
+| Receiver | bad blocks |
+|---|---|
+| default (round 2) | 6 of 48 |
+| `--turbo-block-chan --turbo-reest 8` (spline fitted to the loop's soft decisions) | 34 of 48 |
+| spline from the first round, data as zero-mean noise (mini-probes only) | round-0 disagreement 10.3k against 8.8k coded bits of 110592 (seed 105, block 0) |
+| spline, repeated equalise-and-refit before the decoder (up to 6 times) | stays at 9.2 to 11.4k, no convergence |
+
+The estimator fits the data well when the symbols are right and fails when they are not: the fit from
+the equaliser's decisions, 25 to 30 percent of them wrong at round 0, is biased, and a better channel
+needs better decisions, which need a better channel.
+
+### Genie measurements (what limits 9600)
+
+A test hook (not committed) replaced the data decisions by the transmitted symbols before the first
+round (seed 105, block 0..3, 9600VL, 33 dB; round-0 coded-bit disagreement of 110592):
+
+| Channel given to the equaliser | block 0 | block 1 | block 3 |
+|---|---|---|---|
+| default estimator, own decisions | 8881 | 8828 | 7901 |
+| default estimator, true symbols as decisions | 8784 | 8329 | 7548 |
+| spline, true symbols, 32-symbol segments | 6678 | 9384 | 6849 |
+| spline, true symbols, 8-symbol segments | 2333 | 3354 | 2089 |
+| spline, true symbols, 4-symbol segments | 1984 | 3346 | 1845 |
+
+The spline with the true symbols reproduces the received samples to the noise floor (residual variance
+0.0005 per sample at 33 dB), so it is the channel to within the noise. Reading:
+1. With the true symbols the old estimator does not improve (8881 to 8784): the limit there is not
+   the decisions it is fitted to but its model (static snapshot at each probe, interpolated).
+2. A channel exact to the noise floor, held static over 32 symbols, still leaves 6.7 to 9.4k. The same
+   channel resolved every 8 symbols leaves 2.1 to 3.4k, a third. The loop converges from 2 to 3k
+   and not reliably from 9 to 10k. So both the channel's variation inside 32 symbols (13 ms; near a
+   fade the taps change by more than their own size) and the accuracy of the estimate set round 0.
+3. Neither is reachable without good decisions: resolving the old estimates to 8 symbols leaves
+   round 0 at 8.5k (5 of 48 blocks bad against 6), and every decision-directed fit tried stays at 8 to 11k.
+   The gap is the chicken and egg of decisions and channel at round 0, not the equaliser's structure
+   (given the channel and the symbols the same equaliser gets to 2k), and not noise (60 dB is the same).
+4. One block of seed 105 (block 2) stays at 9.5k even with true symbols and the spline: its frames 20-29
+   have a model residual 70 times the noise floor, a stretch the spline does not follow (frames of
+   a deep fade where the timing reference walks). Unexplained.
+
+What would help is a first-round channel that is good without decisions, i.e. a tracker that uses the
+probes at about -10 dB error (the Bayesian fit above reaches that and is no better than the existing
+estimate), or decisions made reliable by something other than the channel (a longer start-up: for
+instance running the loop on the frames after a clean one first and handing the channel backwards).
+
+## 110B 4800VL seed 3 (5241 errors at 600 s)
+
+One block, block 6 of 69 (hard raw BER 0.097, a deep fade at 4800/8-PSK): round 0 leaves 5237 of 55296
+coded bits disagreeing (9.5 percent), the loop stalls at 4.8k and the block is decoded wrongly; the
+other 68 blocks are clean. Round 3 read this as the 9600 mechanism (a block that round 0 leaves above about
+8.5 percent does not bootstrap). Round 4 corrects it: the row passes (0 errors) with the second pass's own
+timing reference, so the block was the reference walk, not the bootstrap.
+
+## Round 4: timing reference, bootstrap experiments, and the 110D failures
+
+### The 110D failures below 9600 were not the bootstrap (fixed)
+
+Diagnosed on the runner files (`tools/turbo_bench.py`: per-block payload errors, round-0 and final
+re-encode disagreement; 600 s, channel seeds as in the table).
+
+- **110D 3200 seed 3 (13,373 errors) and 4800 seed 3 (490):** one block each (block 36 of 70, block 30
+  of 70), plus 7 errors in block 29 at 3200. In both the second pass's timing reference had walked 10 to
+  20 T/2 samples (to -21 and -17; the first pass follows the stronger path and drifts when a fade wipes
+  its probes out). The channel window is +-14 samples around the reference. With the reference 4 or more
+  samples off the energy's centre the window cuts one path off: the energy of the probe estimate sits in
+  the outermost 5 taps (12 of 14 at one probe at 4800), the fit explains none of the cut path, and the
+  fit's noise estimate comes out at the received power (nvar 17 against 0.2 at 3200; 8 against 0.05 at
+  4800, for 14 and 20 probes in a row). The equaliser then designs for noise 100 times the real one and the
+  block's LLRs carry nothing. The loop never saw a channel to bootstrap from. Fix: the second pass keeps
+  its own reference (`RxConfig::recentre`, default 3): carried from the previous frame and moved to the
+  centroid of the channel estimate, at most 3 samples a frame, when the centroid is 3 or more samples off.
+  A frame that slipped takes the first pass's. Result: 4800 seed 3 0 errors, 3200 seed 3 0 errors (before
+  13,373 and 490). The first attempt (shift each frame from the first pass's reference, up to 10 samples)
+  left 456 errors at 3200: the first pass's reference was itself 20 samples off for 15 frames, and a
+  centroid taken from a garbage estimate ran away; carrying the second pass's own reference fixed that.
+- **110D 8000 seed 1 (99,859 errors) is not a decoding failure:** 99,840 of them are bits never delivered.
+  The first pass diverged for about 35 frames (probe error 15 to 37, timing reference 13 samples from where it
+  had been) and the burst ended as `signal_lost` at 595.07 s, 5 s early. The end checks look for the next
+  probes within +-10 samples of the first pass's reference; with the reference 13 off they found
+  nothing. Widened to +-20 (`kEndSearch`); the burst now ends at EOM with all 600,000 bytes. The other 19
+  errors were 6, 7 and 6 in three blocks, gone with the same change. Noise-only controls in `appc_test` still pass.
+
+### The 70-times block of round 3 is not the simulator
+
+Seed 105, block 2, frames 20-29 (global frames 164-173, t = 20.0 to 21.1 s after a 0.43 s lead):
+the simulator's path gains were generated again from the same seed (`appe::fading_gains`, streams 100 and
+101) and compared with the receiver. Over all 364 probe estimates of the file the log of the estimated tap
+energy against the log of the simulator's |g0|^2 + |g1|^2 correlates at 0.978 (best lead 0.43 s), so the
+receiver sees the simulator's channel. In that stretch path 0 falls from 0.9 to 0.09 in amplitude over
+1 s with its phase turning 1.1 rad, path 1 sits at 0.2 to 0.4 with phase swings of 1 rad in 100 ms near its
+own null, and the two cross at 20.0 s. A 60 ms-knot cubic spline fitted to the simulator's own gains in that
+window leaves -44 to -50 dB (the printed gains are rounded to 0.01, so that is the floor of the check), so
+the spline can represent the true channel: the stretch is ordinary Rayleigh behaviour near two
+nulls, not a simulator artifact, and the 70-fold residual is the receiver's model (timing reference
+moving through -9 to -12 in that block) and was not traced further.
+
+### Bootstrap experiments (9600VL Poor 33 dB, runner seeds 100-111, 35 s files, 5 blocks each, 60 blocks)
+
+Baseline for this round: 7 of 60 blocks bad (seed 105 blocks 0 and 2, seed 107 blocks 0 to 2 and 4);
+round-0 disagreement 2.1k to 10.2k of 110592; the blocks above about 9.3k fail more often than not.
+
+| Change, alone | Bad blocks | Round 0 |
+|---|---|---|
+| second pass's own timing reference (the fix above; no change expected, 110D only) | 5 of 60 | same |
+| equaliser segments of 8 symbols instead of 32 (default estimator) | 6 of 60 | within 200 of baseline everywhere |
+| `--turbo-block-chan --turbo-reest 8` (spline, soft decisions) | 21 of 35 blocks on seeds 100-106 (stopped there) | 8.3k to 10.1k |
+| same, data symbols more than 24 from a probe given no weight, the window grown by 24 each re-estimate (bootstrap from the symbols next to probes) | 22 of 25 blocks on seeds 100-104 (stopped there) | 10.2k to 10.4k in every block |
+
+- Segments of 8 symbols: with the per-probe estimates the finer time grid changes nothing, because
+  the genie's gain at 8 symbols (2.3k) needs the exact channel and the estimates are not. Round-0
+  disagreement matches the 32-symbol one to within 200 in all 60 blocks.
+- Bootstrap from the symbols near the mini-probes: the result equals the probes-only spline of
+  round 3 (10.3k): the decisions within 24 symbols of a probe add nothing the probes did not give, and
+  the weight lost on the others makes it worse than the soft fit. At round 0 there is no stretch of
+  decisions reliable enough to fit a channel to.
+- Not built: per-symbol RLS/Kalman tracking driven by the soft decisions, and frame ordering by
+  reliability. The first is the same least-squares problem as the spline (same data, same bias at round 0, with
+  a model that forgets) and the spline measured worse than the per-probe estimate; the second has nothing to
+  order, because every frame is equalised between two mini-probes of known symbols and
+  shares nothing with its neighbours except the channel prior.
+- Conformance at 600 s after this round: 28 of 30 pass; the two failures are 110B and 110D 9600 seed 1.
+- 9600 Poor is therefore at the limit of this receiver family, as it stands: the block's decisions
+  and its channel need each other and no change measured here gives round 0 enough of either. A further
+  design would have to change the first round itself, e.g. a joint channel-and-data search over the two
+  paths' parameters (two complex gains with a delay, a model with 4 unknowns per probe in place of 29
+  taps, which makes the probe-only fit far less noisy than a 29-tap LS), not another estimator on the same taps.
+
+## Round 5: parametric two-path channel for the loop (`--turbo-param`, on by default)
+
+Round 4 ended with the design that was left: change the first round, a model with a few unknowns per
+instant in place of 29 taps. `src/paramchan.*`, used by `SecondPass::turbo_block` for every channel the
+equaliser sees (round 0 and the later rounds alike: the parametric channel is fitted to the known symbols
+only and not re-estimated from decisions, so the chicken and egg of round 4 does not arise).
+
+### The model
+
+- **Channel.** The T/2 response of the window the receiver already uses is
+  g[i] = sum over the two paths p of a_p(k) P(i - kG + base - D_p), i = 0..28, with P the raised cosine of
+  the transmit and receive root-raised-cosine filters (rolloff 0.35, `rc_pulse`; P(0) = 1), a_p(k) the complex
+  gain of path p at symbol k and D_p its delay in T/2 samples (n - 2k, absolute, so the receiver's timing
+  reference only moves the window). Two complex gains and two real delays per instant.
+- **Delays.** Variable projection over windows of 24 mini-probes (about 3 s) of the 31 known symbols
+  after each 256-symbol frame (MIL-STD-188-110B Appendix C section C.5, SPEC-NOTES), plus the last 40
+  symbols of the preamble at the start of a burst. For a pair of delays the gains of every probe are two
+  complex linear unknowns (equations only where the pulse support of both paths, +-4 symbols, lies inside the
+  known run: about 36 T/2 samples per probe); the residual of the pair is searched on a 1-sample grid over
+  the window of the receiver (reference +-11 samples, walking with the reference), then by a pattern search
+  to 0.03 sample. The next window starts from the last one and keeps it unless the grid finds a pair that is
+  2 percent better. The delays are interpolated linearly between window centres.
+- **Gains between the probes.** A Gaussian process per path with the Watterson Doppler model (Gaussian
+  Doppler power spectrum of standard deviation sigma_f about a mean shift f0, MIL-STD-188-110B Appendix C section C.6,
+  ITU-R F.520): covariance P exp(-2 pi^2 sigma_f^2 tau^2) exp(j 2 pi f0 tau). The posterior mean given the probe
+  gains is what a Kalman smoother with that process model returns; it is used here because it handles the
+  uneven probe spacing (a gap, the preamble) and gives the posterior variance directly. P is the mean power
+  of the probes' gains less their noise; f0 comes from the phase of the lag-one products between probes;
+  sigma_f (seven values from 0.1 to 2.8 Hz) and a noise scale (1, 2.5, 6) maximise the marginal likelihood of
+  both paths' probe gains, f0 against 0. Nothing is taken from the simulator: the delays, f0, sigma_f and the
+  noise come from the signal. (On the runner channel it finds sigma 0.6 Hz, f0 0.1 to 1.3 Hz and delays 9.5 T/2
+  apart, the 4.8 symbols of Table C-XVII; the estimate of f0 is the receiver's residual frequency offset.)
+- **To the equaliser.** Taps at the centre of every `--turbo-param-seg` symbols (default 8; the equaliser
+  design is per segment), noise variance = the window's residual variance plus the posterior variance of the
+  gains times the symbol power (the interpolation error between probes). The fit's noise estimate is
+  0.0002 to 0.0014 against 0.006 to 0.02 for the 29-tap estimates on the same blocks (their decisions are
+  25 to 30 percent wrong at round 0), the noise floor at 33 dB being about 0.0008.
+- **Fit per block:** over the block's frames and 8 either side, in runs broken at a frame the first pass
+  marked as slipped (a gap in the recording moves n - 2k, so the delays are not carried across it).
+
+### When the model is wrong
+
+- **A third path, or a path outside the window.** The residual of the fit shows it: in `test_param_channel`
+  (33 dB, paths 1 and 0.8) a third path of amplitude 0.6 at 5 T/2 raises the residual variance from 1.1e-3
+  to 0.22, and a second path at 22 T/2 (search range -6..16) to 0.40; the taps are then wrong by 43 and 19
+  percent. The receiver compares the fit's noise estimate with the median of the 29-tap estimates over the
+  same frames and uses the 29-tap channel for the run when the fit's is more than 2 times larger
+  (`turbo_param_nvar_max`; the case needs the 29-tap estimate to be better than that, which on a Poor
+  channel it is not, and it is on a genuine third path). A stretch the model cannot see in the probes (a
+  fade or a path change inside a frame) is caught later: a block whose loop ends with more than 1 percent
+  of its coded bits disagreeing is run again with the 29-tap estimates from the state it started in, and the
+  better of the two is kept (`turbo_param_retry`; the cost is only the second loop on that block). That
+  rule was added after the first 30-run table failed one block (110D 9600 seed 2, block 8: the fit's residual
+  was at the noise floor, round 0 left 7874 bits, the loop stayed at 8.4k; the 29-tap run decodes it).
+- **Paths closer than about one T/2 sample,** or a one-path channel: the two columns are nearly
+  parallel and the gains are solved with a ridge (1e-3 of the mean diagonal), so the sum is right and the
+  split between the paths is not; the taps are still right.
+- **Doppler spread much wider than the model's grid (2.8 Hz)** is fitted with 2.8 Hz, which the probes
+  (8.3 per second) cannot resolve anyway; the 29-tap estimates would not either.
+- **Limits not tested:** more than two paths on air, probes not at the standard spacing, a Doppler shift
+  differing between the paths (one f0 for both).
+
+### Measurement (9600VL Poor 33 dB, runner channel seeds 100-111, 35 s files, 5 blocks each, 60 blocks)
+
+| Receiver | bad blocks | round-0 disagreement of 110592 coded bits (mean, median, max) | after the loop (max) |
+|---|---|---|---|
+| round 4 (29 taps) | 5 of 60 | 6973, 7318, 9382 | 9394 |
+| `--turbo-param`, 8-symbol segments | 0 of 60 | 1379, 1133, 4802 | 237 |
+| `--turbo-param-seg 16` (seeds 100-105 only) | 0 of 30 | about 1.2x of the 8-symbol values | 145 |
+
+The 4.8-symbol-spaced two-path channel is described by 4 real numbers per instant to within the noise:
+round 0 starts from the disagreement the genie measurements gave for the exact channel at 8 symbols
+(2.1 to 3.4k), without any decisions. This is the model the round-3 and round-4 conclusions asked for;
+the limit of that family was the 29-tap estimate, not the equaliser or the decoder. Cost: the equaliser design is
+per segment, so 8-symbol segments are 4 times the designs of 32 (3200 Poor, 120 s file: 6.6 s with the 29-tap
+channel, 9.4 s with the parametric fit at 32-symbol segments, 19.3 s at 8, 12.7 s at 16); the fit itself is
+about 0.02 s per signal second.
+
+## What limited 9600 (rounds 3 and 4; Round 5 above removes it)
+
+Every block has 8 to 9 percent of its coded bits in disagreement after round 0, and the loop converges
+only below about 8.5 percent, so blocks near it succeed or fail by chance (about 10 percent of the
+blocks fail on seeds 100-111, one seed in 12 almost entirely). The limit is the Doppler: at 60 dB
+(no noise) the same blocks fail the same way, and with the fading at 0.6 Hz instead of 1 Hz two seeds
+decode every block. The channel model within a block is therefore part of it, and the genie measurements
+above say how much: with the true symbols a block-wide channel resolves round 0 to a third of its
+disagreement, but no estimate fitted to the receiver's own decisions got there (round 3). The
+question that is left is how to make round 0's decisions good enough to fit a channel to, not the
+estimator.

@@ -32,7 +32,33 @@ struct RxConfig {
   double rls_q = 0.01;    // >0: random-walk RLS (lambda = 1, P += rls_q * I per symbol)
   bool two_pass = true;   // second pass: probe-anchored channel estimates + MMSE-DFE
   int second_pass_iters = 3;  // re-estimate the channel from the second pass's own decisions
+  // The second pass keeps its own timing reference, moved to the centroid of the channel estimate by
+  // at least this many T/2 samples (at most 3 a frame); 0 = the first pass's reference (docs/TURBO.md).
+  int recentre = 3;
   bool cubic_interp = true;   // 4-probe cubic channel interpolation (else linear)
+  // Turbo equalisation of the second pass (src/turbo.h): SISO MMSE equaliser with soft interference
+  // cancellation iterated with a max-log BCJR decoder over each interleaver block (at most
+  // turbo_iters rounds, fewer once the decoded block is stable). 0 = off (the hard decision-feedback
+  // path alone). A block goes to the turbo loop when the hard path's re-encode disagreement is at
+  // least turbo_min_raw_ber (negative: every block), and its result is kept when it re-encodes with
+  // less disagreement than the hard path's.
+  int turbo_iters = 16;
+  double turbo_min_raw_ber = 0.006;
+  int turbo_reest = 2;            // channel re-estimations from the loop's decisions, every second round
+  // Experimental, off: the re-estimations fit one spline channel over each run of frames to the soft
+  // decisions (src/chanest.h) instead of one static estimate per mini-probe. Measured worse than the
+  // default (docs/TURBO.md, "Block-wide channel estimate").
+  bool turbo_block_chan = false;
+  // Parametric two-path channel for the turbo loop's equaliser (src/paramchan.h, docs/TURBO.md
+  // "Round 5"): two complex path gains and two delays fitted to the mini-probes, the gains followed
+  // between the probes by a Gaussian-spectrum Doppler model, resolved every turbo_param_seg symbols.
+  // On by default (--no-turbo-param: the 29-tap estimates only). A block whose fit does not explain the probes (a third path, a delay outside the
+  // window) keeps the 29-tap estimates.
+  bool turbo_param = true;
+  int turbo_param_seg = 8;
+  double turbo_param_retry = 0.01;    // rerun a block with the 29-tap estimates when this fraction of its coded bits still disagrees (<0: never)
+  double turbo_param_nvar_max = 2.0;  // fall back when the fit's noise estimate exceeds this times the 29-tap one
+  double turbo_ext_scale = 0.5;   // max-log extrinsic scaling (docs/TURBO.md)
   double pll_alpha = 0.01, pll_beta = 0.0002;
   // Decoding
   int variant = 0;        // open-point variant (0..11, 0 = the standard as read); -1: each block until one names it

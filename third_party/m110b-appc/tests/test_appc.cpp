@@ -7,9 +7,12 @@
 
 #include "appc_rx.h"
 #include "appc_tx.h"
+#include "chanest.h"
 #include "channel.h"
 #include "fec.h"
+#include "paramchan.h"
 #include "tables.h"
+#include "turbo.h"
 
 using namespace appc;
 
@@ -110,6 +113,426 @@ static void test_real_air_readings() {
   }
   for (size_t i = 14; i < c.size(); ++i) CHECK(c[i] == 0);
   CHECK(variant_name(0) == "scram=fibo-right,punct=111001,T1-first");
+}
+
+
+// ---- turbo equalisation building blocks (src/turbo.h, fec.h) ----
+
+// Interleaver round trip for every mode's array size and increment (Tables 15, 16), and the worked
+// example in docs/SPEC-NOTES.md (3200 bit/s, 1 frame: 0, 97, 194, 291, ...).
+static void test_interleaver_round_trip() {
+  Rng r(11);
+  for (int rt = 1; rt <= 5; ++rt)
+    for (int i = 1; i <= 6; ++i) {
+      Mode m{Rate(rt), Intlv(i)};
+      if (!mode_valid(m)) continue;
+      std::vector<float> v(size_t(intlv_size(m)));
+      for (auto& x : v) x = float(r.gauss());
+      CHECK(deinterleave(interleave(v, intlv_increment(m)), intlv_increment(m)) == v);
+      CHECK(interleave(deinterleave(v, intlv_increment(m)), intlv_increment(m)) == v);
+    }
+  auto mp = interleave_map(intlv_size(Mode{Rate::R3200, Intlv::US}), intlv_increment(Mode{Rate::R3200, Intlv::US}));
+  const int ex[8] = {0, 97, 194, 291, 388, 485, 70, 167};
+  for (int i = 0; i < 8; ++i) CHECK(mp[size_t(i)] == ex[i]);
+}
+
+// The BCJR decoder against the Viterbi decoder: same bits on clean and noisy input, extrinsic signs
+// that agree with the coded bits on clean input, and the max-log homogeneity (twice the input LLRs,
+// twice the output).
+static void test_bcjr() {
+  Rng r(21);
+  // variants 0..2: the standard's mask with either output order, and the text's worked-example mask.
+  // (Both together, the fourth combination, punctures T1 of two steps in three; the clean code has
+  // ties there and neither decoder is meant for it.)
+  for (int v = 0; v < 3; ++v) {
+    FecOpts o;
+    o.alt_puncture = v & 1;
+    o.swap_outputs = v & 2;
+    const int nb = 384;
+    std::vector<uint8_t> in(nb);
+    for (auto& b : in) b = r.next_u32() & 1;
+    auto c = conv_encode_tb_r34(in, o);
+    std::vector<float> clean(c.size());
+    for (size_t i = 0; i < c.size(); ++i) clean[i] = c[i] ? -4.f : 4.f;
+    auto so = conv_bcjr_tb_r34(clean, nb, o, 1.f);
+    CHECK(so.bits == in);
+    CHECK(so.ext.size() == c.size());
+    for (size_t i = 0; i < c.size(); ++i) CHECK((so.ext[i] < 0) == (c[i] != 0));
+    for (int t = 0; t < 8; ++t) {
+      std::vector<float> noisy(c.size());
+      for (size_t i = 0; i < c.size(); ++i) noisy[i] = clean[i] + float(r.gauss()) * 3.f;
+      auto vit = conv_decode_tb_r34(noisy, nb, o);
+      auto bc = conv_bcjr_tb_r34(noisy, nb, o, 1.f);
+      CHECK(bc.bits == vit);
+      std::vector<float> dbl(noisy);
+      for (auto& x : dbl) x *= 2;
+      auto b2 = conv_bcjr_tb_r34(dbl, nb, o, 1.f);
+      for (size_t i = 0; i < c.size(); ++i) CHECK(std::fabs(b2.ext[i] - 2 * bc.ext[i]) < 1e-3f * (1.f + std::fabs(bc.ext[i])));
+    }
+  }
+  // a full interleaver block's size, mid SNR: the posterior of the info bits agrees with the decision
+  {
+    const int nb = info_bits_per_block(Mode{Rate::R9600, Intlv::S});
+    std::vector<uint8_t> in(static_cast<size_t>(nb));
+    for (auto& b : in) b = r.next_u32() & 1;
+    auto c = conv_encode_tb_r34(in);
+    std::vector<float> l(c.size());
+    for (size_t i = 0; i < c.size(); ++i) l[i] = (c[i] ? -2.f : 2.f) + float(r.gauss()) * 1.0f;
+    auto bc = conv_bcjr_tb_r34(l, nb);
+    CHECK(bc.bits == in);
+    for (int i = 0; i < nb; ++i) CHECK((bc.post[size_t(i)] < 0) == (bc.bits[size_t(i)] != 0));
+  }
+}
+
+// Bit LLR signs and scale of the symbol mapper, and the prior statistics.
+static void test_symbol_map() {
+  for (int rt = 1; rt <= 5; ++rt) {
+    const Rate rate = Rate(rt);
+    SymbolMap sm(rate);
+    const int bps = sm.bps();
+    for (int scr : {0, 3, 5}) {
+      double pw = 0;
+      for (int v = 0; v < sm.size(); ++v) pw += std::norm(sm.point(v, scr)) / sm.size();
+      CHECK(std::fabs(pw - sm.power()) < 1e-6);
+      for (int v = 0; v < sm.size(); ++v) {
+        float l[6], l2[6], la[6];
+        const cd x = sm.point(v, scr);
+        sm.llrs(0.9 * x, 0.9, 0.02, scr, l);
+        sm.llrs(0.9 * x, 0.9, 0.04, scr, l2);
+        for (int b = 0; b < bps; ++b) {
+          const int bit = (v >> (bps - 1 - b)) & 1;
+          CHECK((l[b] < 0) == (bit != 0));       // llr > 0 means bit 0
+          if (std::fabs(l[b]) < 29.f) CHECK(std::fabs(l[b] - 2 * l2[b]) < 1e-3f * std::fabs(l[b]) + 1e-4f);  // 1/sigma^2
+          la[b] = bit ? -12.f : 12.f;
+        }
+        cd mean;
+        float var;
+        sm.prior(la, scr, mean, var);
+        CHECK(std::abs(mean - x) < 1e-3 && var < 1e-3f);
+      }
+      float zero[6] = {0, 0, 0, 0, 0, 0};
+      cd mean;
+      float var;
+      sm.prior(zero, scr, mean, var);
+      CHECK(std::abs(mean) < 0.1 && std::fabs(var - float(sm.power())) < 0.05f);
+    }
+  }
+}
+
+// The equaliser on a synthetic two-path channel (paths 4.8 symbols apart, similar strength), 64-QAM,
+// almost no noise. With the neighbours known exactly (perfect priors) the output must be the symbol
+// (the "true symbols fed back" oracle of the diagnosis); without priors the soft-feedback DFE must
+// still decide most symbols right on a channel the feed-forward part can invert.
+static void test_siso_equaliser() {
+  Rng r(31);
+  const Rate rate = Rate::R9600;
+  SymbolMap sm(rate);
+  const int bps = sm.bps(), n = 256, H = kTurboGuard;
+  const int scr_bits = bps;
+  const auto scr = scrambler_frame(scr_bits, ScramForm::FiboRight);
+  for (int two_path = 0; two_path < 2; ++two_path) {
+    // symbols: 16 known before, 256 data, 16 known after
+    std::vector<int> val(static_cast<size_t>(n));
+    std::vector<float> la(size_t(n) * size_t(bps));
+    std::vector<cd> sym(size_t(n + 2 * H));
+    for (int i = 0; i < n + 2 * H; ++i) {
+      int v = int(r.next_u32() % unsigned(sm.size()));
+      if (i >= H && i < H + n) {
+        val[size_t(i - H)] = v;
+        for (int b = 0; b < bps; ++b) la[size_t(i - H) * size_t(bps) + size_t(b)] = ((v >> (bps - 1 - b)) & 1) ? -20.f : 20.f;
+        sym[size_t(i)] = sm.point(v, scr[size_t(i - H)]);
+      } else {
+        sym[size_t(i)] = cd(psk8(int(r.next_u32() & 7)));
+      }
+    }
+    // channel on the T/2 grid: g[o + G]
+    TurboSeg sg;
+    sg.g.assign(size_t(kTurboNg), cd(0));
+    sg.g[size_t(kTurboG)] = cd(0.7, 0.2);
+    sg.g[size_t(kTurboG + 1)] = cd(0.25, -0.1);
+    if (two_path) {
+      sg.g[size_t(kTurboG + 10)] = cd(-0.5, 0.45);   // 5 symbols later
+      sg.g[size_t(kTurboG + 9)] = cd(0.1, 0.1);
+    }
+    sg.nvar = 1e-6;
+    const long k0 = 40;
+    const int base = 0;
+    std::vector<cf> rx(size_t(2 * (k0 + n + 2 * H) + 64), cf(0));
+    for (long nn = 0; nn < long(rx.size()); ++nn) {
+      cd v(0);
+      for (long j = (nn - base - kTurboG) / 2 - 1; j <= (nn - base + kTurboG) / 2 + 1; ++j) {
+        long o = nn - 2 * j - base, si = j - (k0 - H);
+        if (o < -kTurboG || o > kTurboG || si < 0 || si >= n + 2 * H) continue;
+        v += sg.g[size_t(o + kTurboG)] * sym[size_t(si)];
+      }
+      rx[size_t(nn)] = cf(v);
+    }
+    SisoEqIn in;
+    in.r = &rx;
+    in.k0 = k0;
+    in.base = base;
+    in.nsym = n;
+    in.mean.assign(size_t(n + 2 * H), cd(0));
+    in.var.assign(size_t(n + 2 * H), float(sm.power()));
+    for (int i = 0; i < H; ++i) {
+      in.mean[size_t(i)] = sym[size_t(i)];
+      in.var[size_t(i)] = 0;
+      in.mean[size_t(H + n + i)] = sym[size_t(H + n + i)];
+      in.var[size_t(H + n + i)] = 0;
+    }
+    for (int s = 0; s < kDataLen / kTurboSeg; ++s) in.seg.push_back(sg);
+    SisoEqIn pri = in;  // perfect priors on the data symbols
+    for (int s = 0; s < n; ++s) sm.prior(&la[size_t(s) * size_t(bps)], scr[size_t(s)], pri.mean[size_t(H + s)], pri.var[size_t(H + s)]);
+    SisoEqOut out;
+    siso_dfe_soft(pri, sm, scr.data(), la.data(), out);
+    int errs = 0;
+    for (int s = 0; s < n; ++s) {
+      float l[6];
+      sm.llrs(out.shat[size_t(s)], out.mu[size_t(s)], out.sig2[size_t(s)], scr[size_t(s)], l);
+      for (int b = 0; b < bps; ++b) errs += (l[b] < 0) != (((val[size_t(s)] >> (bps - 1 - b)) & 1) != 0);
+    }
+    CHECK(errs == 0);  // same as feeding the true symbols back
+    siso_dfe_soft(in, sm, scr.data(), nullptr, out);
+    errs = 0;
+    for (int s = 0; s < n; ++s) {
+      float l[6];
+      sm.llrs(out.shat[size_t(s)], out.mu[size_t(s)], out.sig2[size_t(s)], scr[size_t(s)], l);
+      for (int b = 0; b < bps; ++b) errs += (l[b] < 0) != (((val[size_t(s)] >> (bps - 1 - b)) & 1) != 0);
+    }
+    if (!two_path) CHECK(errs == 0);
+    else CHECK(errs < n * bps / 4);  // no priors on a harsh channel: far better than guessing
+  }
+}
+
+// End to end on the poor channel (2 ms, 1 Hz) at 9600 bit/s very long interleaver: the hard path
+// alone fails (diagnosis, docs/TURBO.md), the turbo loop delivers the message.
+static void test_turbo_poor_channel() {
+  for (uint64_t seed : {1000u, 1001u}) {
+    Rng rg(seed * 7919 + 17);
+    TxConfig tc;
+    tc.mode = Mode{Rate::R9600, Intlv::VL};
+    std::vector<uint8_t> pay(3000);
+    for (auto& b : pay) b = uint8_t(rg.next_u32());
+    auto bb = tx_baseband(tc, pay);
+    ChannelConfig cc;
+    channel_preset("poor", cc);
+    cc.snr_db = 33;
+    cc.seed = seed;
+    const size_t lead = size_t(tc.lead_silence_s * kTxRate);
+    auto pb = apply_channel(bb, kTxRate, cc, tc.level, lead, bb.size() - size_t(tc.tail_silence_s * kTxRate));
+    RxConfig hard;
+    hard.turbo_iters = 0;
+    auto bh = decode_audio(pb, kTxRate, hard);
+    auto bt = decode_audio(pb, kTxRate, RxConfig());
+    CHECK(!bh.empty() && !(bh[0].eom_seen && bh[0].bytes == pay));
+    CHECK(!bt.empty() && bt[0].eom_seen && bt[0].bytes == pay);
+  }
+}
+
+// Block-wide channel estimate (src/chanest.cpp): a two-path channel whose gains drift as sums of
+// sinusoids inside +-1.5 Hz (the 1 Hz two-sided fading of Appendix C), 4.8 symbols between the paths,
+// seen on the receiver's T/2 grid through 40 dB of noise. With every symbol known the fit follows
+// the true taps at every symbol to a relative error under 3 percent; with a tenth known (the
+// mini-probes) and the data given as soft decisions 2 percent of which are wrong, under 15 percent (29 taps are fitted
+// where two are non-zero, so the noise of the wrong decisions shows in the empty ones).
+static void test_spline_channel() {
+  const int N = 3 * kFrameLen * 8;  // 8 frames of symbols
+  Rng rg(77);
+  auto qpsk = [&]() { return cd((rg.next_u32() & 1) ? 0.7071 : -0.7071, (rg.next_u32() & 1) ? 0.7071 : -0.7071); };
+  std::vector<cd> s(static_cast<size_t>(N));
+  for (auto& v : s) v = qpsk();
+  const double fs = 2400.0;
+  auto gain = [&](int path, double k) {
+    cd g(0);
+    for (int t = 0; t < 3; ++t) {
+      const double f = (path ? -0.9 : 0.7) * (t + 1) / 2.0 + 0.1 * path;  // Hz, within +-1.5
+      g += std::polar(0.4, 2 * kPi * f * k / fs + 1.3 * t + 2.1 * path);
+    }
+    return g;
+  };
+  const int base = 0, G = kTurboG, ic = G - 5, dly = 10;  // second path 10 T/2 = 5 symbols later
+  const long ka = 0, kb = N;
+  std::vector<cf> r(size_t(2 * N + 2 * G + 8), cf(0));
+  auto taps = [&](double k, cd* g) {
+    for (int i = 0; i < kTurboNg; ++i) g[i] = cd(0);
+    g[ic] = gain(0, k);
+    g[ic + dly] = gain(1, k);
+  };
+  std::vector<cd> g(static_cast<size_t>(kTurboNg));
+  for (long n = 2 * ka + base + G; n <= 2 * (kb - 1) + base - G; ++n) {
+    cd acc(0);
+    for (int i = 0; i < kTurboNg; ++i) {
+      const long t = n - base - (i - G);
+      if (t & 1) continue;
+      taps(double(t / 2), g.data());
+      acc += g[size_t(i)] * s[size_t(t / 2)];
+    }
+    r[size_t(n)] = cf(float(acc.real()), float(acc.imag()));
+  }
+  for (auto& v : r) v += cf(float(0.003 * rg.gauss()), float(0.003 * rg.gauss()));  // ~ -40 dB
+  for (int variant = 0; variant < 2; ++variant) {
+    std::vector<cd> mean(static_cast<size_t>(N));
+    std::vector<float> var(size_t(N), 0.f);
+    std::vector<uint8_t> use(size_t(N), 1);
+    for (int k = 0; k < N; ++k) {
+      mean[size_t(k)] = s[size_t(k)];
+      if (variant == 1) {
+        const bool probe = (k % kFrameLen) >= kDataLen;
+        if (!probe) {
+          if (rg.uniform() < 0.02) mean[size_t(k)] = qpsk();  // a wrong decision
+          mean[size_t(k)] *= 0.96;                            // posterior of a decision right 49 times in 50 ...
+          var[size_t(k)] = 1.0f - 0.9216f;                    // ... mean 0.96 of it, variance 1 - 0.96^2
+        }
+      }
+    }
+    SplineFit opt;
+    SplineChannel sc = fit_spline_channel(r, base, ka, mean, var, use, opt);
+    CHECK(sc.ok);
+    if (!sc.ok) continue;
+    double worst = 0;
+    std::vector<cd> ge(static_cast<size_t>(kTurboNg)), gt(static_cast<size_t>(kTurboNg));
+    for (int k = 2 * kFrameLen; k < N - 2 * kFrameLen; k += 7) {  // away from the span's ends
+      sc.eval(double(k), ge.data());
+      taps(double(k), gt.data());
+      double e = 0, t = 0;
+      for (int i = 0; i < kTurboNg; ++i) {
+        e += std::norm(ge[size_t(i)] - gt[size_t(i)]);
+        t += std::norm(gt[size_t(i)]);
+      }
+      worst = std::max(worst, std::sqrt(e / t));
+    }
+    std::printf("spline channel, %s: worst relative tap error %.4f\n", variant ? "tenth known, the rest soft decisions 2 percent wrong" : "all known", worst);
+    CHECK(worst < (variant ? 0.15 : 0.03));
+  }
+}
+
+
+// Parametric two-path fit (src/paramchan.h) on a synthetic channel built from the same pulse model:
+// paths 4.85 symbols apart with fractional delays, Rayleigh-like gains with a Gaussian Doppler
+// spectrum (sigma 0.5 Hz), 33 dB SNR, only the mini-probes known. The delays, the Doppler spread and
+// the per-symbol taps must come out of the signal alone, with the search range as the only input.
+static void test_param_channel() {
+  const int NF = 40, FL = kFrameLen;
+  const int N = NF * FL + 64;
+  double clean_nvar = 0;
+  // case 0: two paths. case 1: a third path of amplitude 0.6 at 5 T/2. case 2: the second path at
+  // 22 T/2, outside the search range (the receiver's window is +-14 T/2 about its timing reference)
+  for (int cs = 0; cs < 3; ++cs) {
+    Rng rg(2024);
+    auto qpsk = [&]() { return cd((rg.next_u32() & 1) ? 0.7071 : -0.7071, (rg.next_u32() & 1) ? 0.7071 : -0.7071); };
+    std::vector<cd> s(static_cast<size_t>(N));
+    for (auto& v : s) v = qpsk();
+    const int NP = cs == 1 ? 3 : 2;
+    const double D[3] = {0.3, cs == 2 ? 22.0 : 10.0, 5.0};
+    const double amp[3] = {1.0, 0.8, 0.6};
+    const double fs = 2400.0;
+    const int nsin = 48;
+    std::vector<double> fr[3], ph[3];
+    for (int p = 0; p < 3; ++p)
+      for (int i = 0; i < nsin; ++i) {
+        fr[p].push_back(0.5 * rg.gauss());
+        ph[p].push_back(2 * kPi * rg.uniform());
+      }
+    auto gain = [&](int p, double k) {
+      cd a(0);
+      for (int i = 0; i < nsin; ++i) a += std::polar(1.0 / std::sqrt(double(nsin)), 2 * kPi * fr[p][size_t(i)] * k / fs + ph[p][size_t(i)]);
+      return amp[p] * a;
+    };
+    std::vector<cf> r(size_t(2 * N + 40), cf(0));
+    for (long n = 30; n < 2 * N - 30; ++n) {
+      cd acc(0);
+      for (int p = 0; p < NP; ++p) {
+        const long kmin = long(std::ceil((n - D[p] - 24) / 2)), kmax = long(std::floor((n - D[p] + 24) / 2));
+        for (long k = std::max(0L, kmin); k <= std::min(long(N - 1), kmax); ++k)
+          acc += gain(p, double(k)) * s[size_t(k)] * rc_pulse(double(n - 2 * k) - D[p]);
+      }
+      r[size_t(n)] = cf(float(acc.real()), float(acc.imag()));
+    }
+    const double nsd = std::sqrt(1.64 / std::pow(10.0, 3.3) / 2);  // 33 dB against the two main paths
+    for (auto& v : r) v += cf(float(nsd * rg.gauss()), float(nsd * rg.gauss()));
+    std::vector<KnownRun> runs;
+    for (int f = 1; f < NF - 1; ++f) {
+      KnownRun kr;
+      kr.k = long(f) * FL + kDataLen;
+      kr.s.assign(s.begin() + kr.k, s.begin() + kr.k + 31);
+      runs.push_back(kr);
+    }
+    ParamFitOpt opt;
+    opt.dlo = -6;
+    opt.dhi = 16;
+    ParamChannel pc;
+    CHECK(fit_param_channel(r, runs, opt, pc));
+    if (!pc.ok) continue;
+    double dk = 0;
+    for (auto& w : pc.win) dk = std::max(dk, std::max(std::fabs(w.D[0] - D[0]), std::fabs(w.D[1] - D[1])));
+    double sum = 0;
+    int cnt = 0;
+    std::vector<cd> ge(static_cast<size_t>(kTurboNg));
+    for (int k = 3 * FL; k < (NF - 3) * FL; k += 5) {
+      double ev;
+      pc.eval(double(k), 0, ge.data(), &ev);
+      double e = 0, t = 0;
+      for (int i = 0; i < kTurboNg; ++i) {
+        cd gt(0);
+        for (int p = 0; p < NP; ++p) gt += gain(p, double(k)) * rc_pulse(double(i - kTurboG) - D[p]);
+        e += std::norm(ge[size_t(i)] - gt);
+        t += std::norm(gt);
+      }
+      sum += e / t;
+      ++cnt;
+    }
+    std::printf("parametric channel, case %d: delay error %.3f T/2, Doppler sigma %.2f Hz, residual variance %.2e, tap error rms %.3f\n", cs, dk,
+                pc.sigma_hz, pc.nvar, std::sqrt(sum / cnt));
+    if (cs == 0) {
+      clean_nvar = pc.nvar;
+      CHECK(dk < 0.3);
+      CHECK(pc.sigma_hz >= 0.2 && pc.sigma_hz <= 1.0);
+      CHECK(std::sqrt(sum / cnt) < 0.1);
+    } else {
+      // a path the model lacks shows up as residual: the receiver compares it with the 29-tap
+      // estimate's and keeps the 29 taps when it is more than turbo_param_nvar_max times larger
+      CHECK(pc.nvar > 4.0 * clean_nvar);
+    }
+  }
+}
+
+// A burst of 3 interleaver blocks (3200 L, 108 frames) with the reinserted preamble after frame 72
+// faded 34 dB: the receiver must not take it for the end of the burst (the mini-probes of the next
+// frames are there), and a whole frame in a deep fade is not a gap in the recording.
+static void test_fade_is_not_end_or_gap() {
+  for (int what = 0; what < 2; ++what) {
+    TxConfig tc;
+    tc.mode = Mode{Rate::R3200, Intlv::L};
+    Rng rg(5 + uint64_t(what));
+    std::vector<uint8_t> pay(static_cast<size_t>(info_bits_per_block(tc.mode) * 3 / 8 - 8));
+    for (auto& b : pay) b = uint8_t(rg.next_u32());
+    auto bb = tx_baseband(tc, pay);
+    const size_t lead = size_t(tc.lead_silence_s * kTxRate);
+    const long pre = kSyncLen + kModeBlockLen;
+    long from, to;  // symbols
+    if (what == 0) {  // mini-probe 72 and the reinserted preamble
+      from = pre + 72L * kDataLen + 71L * kProbeLen - 4;
+      to = from + kModeBlockLen + 8;
+    } else {  // one whole frame (its data and probe) in the middle of block 2
+      from = pre + 40L * kFrameLen;
+      to = from + kFrameLen;
+    }
+    for (long n = long(lead) + 4 * from; n < long(lead) + 4 * to && n < long(bb.size()); ++n) bb[size_t(n)] *= 0.02f;
+    ChannelConfig cc;
+    channel_preset("awgn", cc);
+    cc.snr_db = 20;
+    cc.seed = 9;
+    auto pb = apply_channel(bb, kTxRate, cc, tc.level, lead, bb.size() - size_t(tc.tail_silence_s * kTxRate));
+    auto bursts = decode_audio(pb, kTxRate, RxConfig());
+    CHECK(bursts.size() == 1);
+    if (bursts.size() != 1) continue;
+    std::printf("%s faded: %d frames, eom %d, slips %d, bytes %zu of %zu\n", what ? "one frame" : "reinserted preamble",
+                bursts[0].frames, int(bursts[0].eom_seen), bursts[0].slips, bursts[0].bytes.size(), pay.size());
+    CHECK(bursts[0].frames >= 108);
+    CHECK(bursts[0].eom_seen);
+    CHECK(bursts[0].slips == 0);
+    CHECK(bursts[0].bytes == pay);
+  }
 }
 
 static void test_fec() {
@@ -526,6 +949,14 @@ int main(int argc, char** argv) {
   test_tables();
   test_real_air_readings();
   test_fec();
+  test_interleaver_round_trip();
+  test_bcjr();
+  test_symbol_map();
+  test_siso_equaliser();
+  test_turbo_poor_channel();
+  test_spline_channel();
+  test_param_channel();
+  test_fade_is_not_end_or_gap();
   test_low_snr_burst_followed_to_its_end();
   test_gap_in_recording();
   test_reencode_counts();

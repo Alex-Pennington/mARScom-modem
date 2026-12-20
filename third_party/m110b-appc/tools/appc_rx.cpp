@@ -30,6 +30,13 @@ static void usage() {
                "  --floor X         below the threshold, down to X, take a detection whose probes are there\n"
                "  --presence X      probe match those need (see docs/RESULTS.md)\n"
                "  --lambda X        RLS forgetting factor (default 0.99)\n"
+               "  --recentre N      second pass moves its timing reference to the channel centroid once it is N or more samples off (default 3, 0 = first pass's)\n"
+               "  --turbo-reest N   channel re-estimations from the turbo loop's decisions (default 2)\n"
+               "  --turbo-param / --no-turbo-param  parametric two-path channel (2 gains + 2 delays) for the turbo equaliser (default on)\n"
+               "  --turbo-param-seg N  symbols per channel segment with --turbo-param (default 8)\n"
+               "  --turbo-block-chan  experimental: re-estimate the channel as one spline over each run of frames\n"
+               "  --turbo-min-raw X turbo only blocks whose hard-path raw BER is at least X (default 0.006, negative: every block)\n"
+               "  --turbo N         turbo equalisation rounds on blocks the hard path decodes badly (default 16, 0 = off)\n"
                "  --all             also print bursts that are not clean (default prints all; kept for symmetry)\n");
 }
 
@@ -76,6 +83,17 @@ int main(int argc, char** argv) {
     else if (a == "--threshold") cfg.detect_threshold = std::atof(need("--threshold").c_str());
     else if (a == "--floor") cfg.detect_floor = std::atof(need("--floor").c_str());
     else if (a == "--presence") cfg.probe_presence_min = std::atof(need("--presence").c_str());
+    else if (a == "--turbo") cfg.turbo_iters = std::atoi(need("--turbo").c_str());
+    else if (a == "--recentre") cfg.recentre = std::atoi(need("--recentre").c_str());
+    else if (a == "--turbo-reest") cfg.turbo_reest = std::atoi(need("--turbo-reest").c_str());
+    else if (a == "--turbo-block-chan") cfg.turbo_block_chan = true;
+    else if (a == "--turbo-param") cfg.turbo_param = true;
+    else if (a == "--no-turbo-param") cfg.turbo_param = false;
+    else if (a == "--turbo-param-seg") cfg.turbo_param_seg = std::atoi(need("--turbo-param-seg").c_str());
+    else if (a == "--turbo-param-retry") cfg.turbo_param_retry = std::atof(need("--turbo-param-retry").c_str());
+    else if (a == "--turbo-param-nvar") cfg.turbo_param_nvar_max = std::atof(need("--turbo-param-nvar").c_str());
+    else if (a == "--turbo-min-raw") cfg.turbo_min_raw_ber = std::atof(need("--turbo-min-raw").c_str());
+    else if (a == "--turbo-scale") cfg.turbo_ext_scale = std::atof(need("--turbo-scale").c_str());
     else if (a == "--lambda") cfg.lambda = std::atof(need("--lambda").c_str());
     else if (a == "--all") {
     } else if (a == "-h" || a == "--help") {
