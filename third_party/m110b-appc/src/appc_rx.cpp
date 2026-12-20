@@ -1827,7 +1827,29 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
           k += long(rest.size());
           fr.probe = known;
         } else {
-          pending_end = true;  // burst ended after mini-probe 72
+          // The adaptive equalizer cannot train on the reinserted preamble in a deep fade, with the
+          // burst still in the input. Ask the direct least-squares fit whether the rest of the
+          // preamble and the mini-probes of the next frames are there (the test the signal-lost
+          // check below applies): two of those four mean the burst goes on.
+          static const std::vector<cd> p31 = probe_seq(+1);
+          int present = 0;
+          for (int a = 0; a <= 3; ++a) {
+            const long pk = (a == 0) ? k : k + long(rest.size()) + long(a) * kFrameLen - kProbeLen;
+            const long len = (a == 0) ? long(rest.size()) : long(kProbeLen);
+            if (read) extend_r(start2 + (pk + len) * kSps + 2 * std::max(slip_t2, 0L) + 80 * kSps);
+            double best = 0;
+            for (int db = -10; db <= 10; ++db)
+              best = std::max(best, probe_fit(r, pk, eq.off + db, a == 0 ? rest : p31));
+            if (best >= cfg.probe_present_fit) ++present;
+          }
+          if (dbg) std::fprintf(stderr, "  preamble not trained (%.2f): %d of 4 blocks present\n", er, present);
+          if (present >= 2) {
+            k += long(rest.size());
+            fr.probe = known;
+            fr.lost = true;
+          } else {
+            pending_end = true;  // burst ended after mini-probe 72
+          }
         }
         frame_in_super = 0;
       } else {
