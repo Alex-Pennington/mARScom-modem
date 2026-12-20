@@ -1,0 +1,667 @@
+#ifndef M110A_MMSE_TURBO_H
+#define M110A_MMSE_TURBO_H
+
+/**
+ * Probe-anchored channel estimate, linear MMSE equaliser with soft decision feedback and a
+ * BCJR decoder of the MIL-STD-188-110A rate-1/2 K=7 code (Table C-III), run as a turbo loop.
+ *
+ * Why. The LMS decision-feedback equaliser (frame_dfe.h) loses a fast-fading channel in a deep
+ * fade; the known probes of 5.3.2 (16 of every 48 symbols in 2400 bps, 20 of 40 in 1200 and
+ * 600 bps) see the channel often enough to follow it, but only an estimator that fits the
+ * channel to them (and, once the code has decided the data, to the data too) uses them well.
+ * The same approach decodes the 110B Appendix C Poor channel (third_party/m110b-appc).
+ *
+ * What. The whole record of data and probe symbols is taken at once. Each pass
+ *   1. fits the channel taps of every frame by weighted least squares over a window of frames,
+ *      from the probes and the soft symbols (mean and variance) the decoder has so far;
+ *   2. equalises each symbol with the MMSE filter that cancels the other symbols' soft
+ *      estimates (Tuchler, Singer and Koetter, "Turbo equalization", 2002);
+ *   3. forms bit LLRs, deinterleaves per interleaver block, runs the BCJR, interleaves the
+ *      extrinsic LLRs and turns them back into soft symbols.
+ * The last pass's bit LLRs go to the ordinary Viterbi path as soft bits.
+ *
+ * Standalone: it uses only the codec's tables, scrambler and interleaver, not m110b-appc.
+ */
+
+#include "modem/m110a_codec.h"
+#include "modem/viterbi.h"
+#include "equalizer/frame_dfe.h"
+
+#include <algorithm>
+#include <cmath>
+#include <complex>
+#include <cstdint>
+#include <vector>
+
+namespace m110a {
+namespace mmse {
+
+using cf = std::complex<float>;
+using cd = std::complex<double>;
+
+struct Options {
+    int pre = 3;            // taps before the cursor
+    int post = 9;           // taps after it
+    int e1 = 2, e2 = 2;     // equaliser window beyond the tap span
+    bool adapt = true;      // choose the tap span from a wide fit of the first frames
+    int wide_pre = 14, wide_post = 16, prefix_syms = 48000, margin = 2;
+    double span_floor = 0.003;  // taps below this share of the total power do not set the span
+    int profile_passes = 3; // first-pass fits that refine the tap power profile and noise
+    int iterations = 4;     // equalise + decode passes
+    int half_win = 4;       // channel fit: frames either side
+    bool linear = true;     // channel fit: gain varies linearly across the window
+    double slope_std = 0.3; // channel fit prior: relative change of a tap per frame
+    // test aids: use the true symbols
+    bool derotate = true;   // remove the residual carrier offset before the fit
+    bool genie_est = false; // channel fit from the true symbols
+    bool genie_fb = false;  // feedback of the true symbols
+    int genie_iters = 0;
+};
+
+struct Result {
+    std::vector<cf> eq;                  // equalised, unit gain (data and probes), one per input symbol
+    std::vector<soft_bit_t> soft;        // bit LLRs of the last pass, in demap_frames order, +/-127
+    std::vector<uint8_t> bits;           // BCJR decisions of the last pass (info bits)
+    double noise_var = 0;
+    std::vector<double> tap_power;       // mean |h|^2 per tap of the last fit
+};
+
+namespace detail {
+
+struct Cand { int m; int nb; int bit[3]; };
+
+inline double lse2(double a, double b) {
+    const double m = std::max(a, b);
+    if (m < -1e30) return m;
+    return m + std::log1p(std::exp(-std::fabs(a - b)));
+}
+
+/// Trellis of the encoder (viterbi.h ConvEncoder): memory 6 bits, input enters at bit 6.
+struct Trellis {
+    int next[64][2];
+    int g1[64][2], g2[64][2];
+    Trellis() {
+        auto par = [](int x) { x ^= x >> 4; x ^= x >> 2; x ^= x >> 1; return x & 1; };
+        for (int M = 0; M < 64; M++)
+            for (int u = 0; u < 2; u++) {
+                const int R = (u << 6) | M;
+                next[M][u] = R >> 1;
+                g1[M][u] = par(R & VITERBI_G1);
+                g2[M][u] = par(R & VITERBI_G2);
+            }
+    }
+};
+
+/// BCJR over the coded-bit LLRs L (2 per info bit, LLR = log P(0)/P(1)); writes the
+/// extrinsic LLRs of the coded bits to ext, and the a-posteriori LLRs of the info bits to app.
+inline void bcjr(const std::vector<float>& L, std::vector<float>& ext, std::vector<float>* app,
+                 size_t chunk = 1024, size_t guard = 48) {
+    static const Trellis T;
+    const size_t nb = L.size() / 2;
+    ext.assign(L.size(), 0.0f);
+    if (app) app->assign(nb, 0.0f);
+    std::vector<float> alpha, beta;
+    auto gam = [&](size_t i, int M, int u) {
+        const float a = 0.5f * ((1 - 2 * T.g1[M][u]) * L[2 * i] + (1 - 2 * T.g2[M][u]) * L[2 * i + 1]);
+        return std::exp(std::max(-30.0f, std::min(30.0f, a)));
+    };
+    for (size_t a = 0; a < nb; a += chunk) {
+        const size_t b = std::min(nb, a + chunk);
+        const size_t s0 = a > guard ? a - guard : 0;
+        const size_t s1 = std::min(nb, b + guard);
+        const size_t n = s1 - s0;
+        alpha.assign((n + 1) * 64, 0.0f);
+        beta.assign((n + 1) * 64, 0.0f);
+        if (s0 == 0) alpha[0] = 1.0f; else std::fill(alpha.begin(), alpha.begin() + 64, 1.0f / 64);
+        std::fill(beta.begin() + n * 64, beta.end(), 1.0f / 64);
+        for (size_t i = 0; i < n; i++) {
+            float* al = &alpha[i * 64];
+            float* an = &alpha[(i + 1) * 64];
+            for (int M = 0; M < 64; M++) {
+                if (al[M] == 0.0f) continue;
+                for (int u = 0; u < 2; u++) an[T.next[M][u]] += al[M] * gam(s0 + i, M, u);
+            }
+            float s = 0;
+            for (int M = 0; M < 64; M++) s += an[M];
+            const float inv = s > 0 ? 1.0f / s : 1.0f;
+            for (int M = 0; M < 64; M++) an[M] *= inv;
+        }
+        for (size_t i = n; i-- > 0;) {
+            float* bn = &beta[(i + 1) * 64];
+            float* bp = &beta[i * 64];
+            for (int M = 0; M < 64; M++) {
+                float acc = 0;
+                for (int u = 0; u < 2; u++) acc += gam(s0 + i, M, u) * bn[T.next[M][u]];
+                bp[M] = acc;
+            }
+            float s = 0;
+            for (int M = 0; M < 64; M++) s += bp[M];
+            const float inv = s > 0 ? 1.0f / s : 1.0f;
+            for (int M = 0; M < 64; M++) bp[M] *= inv;
+        }
+        for (size_t k = a; k < b; k++) {
+            const size_t i = k - s0;
+            double w1[2] = {0, 0}, w2[2] = {0, 0}, wu[2] = {0, 0};
+            for (int M = 0; M < 64; M++) {
+                const float al = alpha[i * 64 + M];
+                if (al == 0.0f) continue;
+                for (int u = 0; u < 2; u++) {
+                    const double w = double(al) * gam(k, M, u) * beta[(i + 1) * 64 + T.next[M][u]];
+                    w1[T.g1[M][u]] += w;
+                    w2[T.g2[M][u]] += w;
+                    wu[u] += w;
+                }
+            }
+            const double tiny = 1e-30;
+            auto llr = [&](const double* w) { return float(std::log((w[0] + tiny) / (w[1] + tiny))); };
+            auto cl = [](float x) { return std::max(-20.0f, std::min(20.0f, x)); };
+            ext[2 * k] = cl(llr(w1) - L[2 * k]);
+            ext[2 * k + 1] = cl(llr(w2) - L[2 * k + 1]);
+            if (app) (*app)[k] = llr(wu);
+        }
+    }
+}
+
+}  // namespace detail
+
+class MmseTurbo {
+public:
+    MmseTurbo(ModeId mode, int block_frames, const Options& o)
+        : mode_(mode), cfg_(ModeDatabase::get(mode)), il_(cfg_.interleaver), o_(o), bf_(block_frames) {
+        u_ = cfg_.unknown_data_len;
+        k_ = cfg_.known_data_len;
+        P_ = u_ + k_;
+        switch (cfg_.modulation) {
+            case Modulation::PSK8:
+                for (int m = 0; m < 8; m++) {
+                    const int tb = INV_MGD3[m];
+                    cand_.push_back({m, 3, {(tb >> 2) & 1, (tb >> 1) & 1, tb & 1}});
+                }
+                break;
+            case Modulation::QPSK:
+                for (int q = 0; q < 4; q++) {
+                    const int db = INV_MGD2[q];
+                    cand_.push_back({q * 2, 2, {(db >> 1) & 1, db & 1, 0}});
+                }
+                break;
+            default:
+                cand_.push_back({0, 1, {0, 0, 0}});
+                cand_.push_back({4, 1, {1, 0, 0}});
+                break;
+        }
+        nbm_ = cand_[0].nb;
+    }
+
+    /// False when the mode is outside what this decodes (symbol repetition, no FEC, no probes).
+    bool supported() const {
+        return u_ > 0 && k_ > 0 && cfg_.symbol_repetition <= 1 && cfg_.bps != 4800;
+    }
+
+    /// rx: data and probe symbols from data symbol 0 (as demap_frames reads them). truth, when
+    /// given, holds the transmitted symbols (test aid).
+    bool run(const std::vector<cf>& rx, Result& out, const std::vector<cf>* truth = nullptr) {
+        if (!supported()) return false;
+        Nf_ = rx.size() / P_;
+        N_ = Nf_ * P_;
+        if (Nf_ < 4) return false;
+        pre_ = o_.adapt ? o_.wide_pre : o_.pre;
+        post_ = o_.adapt ? o_.wide_post : o_.post;
+        T_ = pre_ + post_ + 1;
+        setup(rx, truth);
+        sm_.assign(N_, cd(0, 0));
+        sv_.assign(N_, 1.0);
+        for (size_t n = 0; n < N_; n++) if (known_[n]) { sm_[n] = ks_[n]; sv_[n] = 0.0; }
+        const size_t D = Nf_ * u_;
+        const size_t Ncb = D * nbm_;
+        const size_t Bsz = static_cast<size_t>(il_.block_size());
+        const size_t Nblk = (Ncb + Bsz - 1) / Bsz;
+        std::vector<float> ext_il(Nblk * Bsz, 0.0f);   // decoder extrinsic, interleaved order
+        std::vector<float> chan(Nblk * Bsz, 0.0f);     // equaliser LLR, interleaved order
+        {
+            double pr = 0;
+            for (size_t n = 0; n < N_; n++) pr += std::norm(r_[n]);
+            rxpow_ = pr / N_;
+        }
+        pw_.assign(T_, rxpow_ / T_);
+        sigma2_ = 0.02 * rxpow_;
+        cfo_hz_ = 0;
+        if (o_.adapt) choose_span();
+        if (o_.derotate) {
+            for (int pass = 0; pass < 2; pass++) {
+                const int hw = o_.half_win;
+                const bool lin = o_.linear;
+                o_.half_win = 1;
+                o_.linear = false;
+                fit_channel();
+                if (pass == 0) { update_profile(); fit_channel(); }
+                o_.half_win = hw;
+                o_.linear = lin;
+                // mean rotation of the taps from frame to frame two apart, power weighted
+                cd acc = 0;
+                for (size_t f = 0; f + 2 < Nf_; f++)
+                    for (int k = 0; k < T_; k++) acc += std::conj(hf_[f][k]) * hf_[f + 2][k];
+                const double w = std::arg(acc) / (2.0 * P_);   // rad per symbol
+                for (size_t n = 0; n < N_; n++) r_[n] *= std::polar(1.0, -w * double(n));
+                cfo_hz_ += w * 2400.0 / (2.0 * M_PI);
+            }
+        }
+        out.eq.assign(N_, cf(0, 0));
+        for (int it = 0; it < o_.iterations; it++) {
+            if (o_.genie_est && truth) {
+                const auto sm = sm_;
+                const auto sv = sv_;
+                set_genie();
+                fit_channel();
+                if (it == 0) { update_profile(); fit_channel(); }
+                update_noise();
+                sm_ = sm;
+                sv_ = sv;
+            } else {
+                fit_channel();
+                if (it == 0) {
+                    for (int p = 0; p < o_.profile_passes; p++) {
+                        update_noise();
+                        update_profile();
+                        fit_channel();
+                    }
+                }
+                update_noise();
+            }
+            equalise(chan, out.eq);
+            // decode
+            std::vector<float> dil(Nblk * Bsz), ll;
+            for (size_t b = 0; b < Nblk; b++) {
+                std::vector<float> blk(chan.begin() + b * Bsz, chan.begin() + (b + 1) * Bsz);
+                auto d = il_.deinterleave_float(blk);
+                std::copy(d.begin(), d.end(), dil.begin() + b * Bsz);
+            }
+            std::vector<float> ext, app;
+            detail::bcjr(dil, ext, &app);
+            if (it + 1 == o_.iterations) {
+                out.bits.resize(app.size());
+                for (size_t i = 0; i < app.size(); i++) out.bits[i] = app[i] < 0 ? 1 : 0;
+            }
+            for (size_t b = 0; b < Nblk; b++) {
+                std::vector<float> blk(ext.begin() + b * Bsz, ext.begin() + (b + 1) * Bsz);
+                auto e = il_.interleave_float(blk);
+                std::copy(e.begin(), e.end(), ext_il.begin() + b * Bsz);
+            }
+            update_priors(ext_il);
+            if (o_.genie_fb && truth) for (size_t n = 0; n < N_; n++) { sm_[n] = (*truth)[n]; sv_[n] = 0; }
+        }
+        out.soft.assign(Nblk * Bsz, 0);
+        for (size_t i = 0; i < chan.size(); i++) {
+            const float v = chan[i] * 8.0f;
+            out.soft[i] = static_cast<soft_bit_t>(std::max(-127.0f, std::min(127.0f, v)));
+        }
+        out.noise_var = sigma2_;
+        out.tap_power = pw_;
+        return true;
+    }
+
+    int taps() const { return T_; }
+    const std::vector<std::vector<cd>>& frame_taps() const { return hf_; }
+
+private:
+    ModeId mode_;
+    ModeConfig cfg_;
+    MultiModeInterleaver il_;
+    Options o_;
+    int bf_;
+    int u_ = 0, k_ = 0, P_ = 0, nbm_ = 1, pre_ = 0, post_ = 0, T_ = 0;
+    size_t Nf_ = 0, N_ = 0;
+    std::vector<detail::Cand> cand_;
+    std::vector<uint8_t> known_;          // known probe symbol
+    std::vector<cd> ks_;                  // its value
+    std::vector<uint8_t> scr_;            // scrambler value per symbol
+    std::vector<cd> r_;                   // received
+    std::vector<cd> sm_;                  // soft symbol mean
+    std::vector<double> sv_;              // soft symbol variance
+    std::vector<std::vector<cd>> hf_;     // channel taps per frame centre
+    std::vector<double> pw_;              // mean tap power
+    double sigma2_ = 0.1;
+    double rxpow_ = 1.0;
+    const std::vector<cf>* truth_ = nullptr;
+
+    static cd pt(int idx) {
+        const double a = idx * M_PI / 4.0;
+        return cd(std::cos(a), std::sin(a));
+    }
+
+    void setup(const std::vector<cf>& rx, const std::vector<cf>* truth) {
+        truth_ = truth;
+        DataScramblerFixed sc;
+        known_.assign(N_, 0);
+        ks_.assign(N_, cd(0, 0));
+        scr_.assign(N_, 0);
+        r_.assign(N_, cd(0, 0));
+        for (size_t n = 0; n < N_; n++) {
+            r_[n] = cd(rx[n].real(), rx[n].imag());
+            scr_[n] = static_cast<uint8_t>(sc.at(static_cast<int>(n % 160)));
+            const size_t pos = n % P_, f = n / P_;
+            if (pos >= static_cast<size_t>(u_) && !block_boundary_probe(static_cast<int>(f), bf_)) {
+                known_[n] = 1;
+                ks_[n] = pt(scr_[n]);
+            }
+        }
+    }
+
+    void set_genie() {
+        for (size_t n = 0; n < N_; n++) {
+            sm_[n] = cd((*truth_)[n].real(), (*truth_)[n].imag());
+            sv_[n] = 0.0;
+        }
+    }
+
+    // ---- channel fit -------------------------------------------------------------------
+    // Row n: r[n] = sum_k hf[k] * s[n - (k - pre)],  k = 0..T-1.
+    // Each frame's rows are summed into moments (about the frame centre, tau in frames); a
+    // window of frames is then solved for the taps at its centre frame and their slope.
+    struct Moments {
+        std::vector<cd> M0, M1, M2, b0, b1;
+    };
+
+    void frame_moments(size_t f, Moments& m, bool lin) const {
+        const int T = T_, P = P_;
+        const size_t TT = static_cast<size_t>(T) * T;
+        m.M0.assign(TT, cd(0, 0));
+        m.b0.assign(T, cd(0, 0));
+        if (lin) { m.M1.assign(TT, cd(0, 0)); m.M2.assign(TT, cd(0, 0)); m.b1.assign(T, cd(0, 0)); }
+        std::vector<cd> x(T);
+        std::vector<double> vv(T);
+        const double cen = f * P + (P - 1) * 0.5;
+        for (int p = 0; p < P; p++) {
+            const long n = static_cast<long>(f) * P + p;
+            double vs = 0;
+            for (int k = 0; k < T; k++) {
+                const long mm = n - (k - pre_);
+                if (mm < 0 || mm >= static_cast<long>(N_)) { x[k] = 0; vv[k] = 0; }
+                else { x[k] = sm_[mm]; vv[k] = sv_[mm]; }
+                vs += vv[k] * pw_[k];
+            }
+            const double w = 1.0 / (sigma2_ + vs);
+            const double tau = (n - cen) / P;     // in frames
+            for (int a = 0; a < T; a++) {
+                const cd xa = std::conj(x[a]) * w;
+                const cd xr = xa * r_[n];
+                m.b0[a] += xr;
+                if (lin) m.b1[a] += xr * tau;
+                cd* r0 = &m.M0[a * T];
+                for (int b = 0; b < T; b++) r0[b] += xa * x[b];
+                if (lin) {
+                    cd* r1 = &m.M1[a * T];
+                    cd* r2 = &m.M2[a * T];
+                    for (int b = 0; b < T; b++) { const cd t = xa * x[b] * tau; r1[b] += t; r2[b] += t * tau; }
+                }
+                const double dv = w * vv[a];
+                m.M0[a * T + a] += dv;
+                if (lin) { m.M1[a * T + a] += dv * tau; m.M2[a * T + a] += dv * tau * tau; }
+            }
+        }
+    }
+
+    /// Fit frames [fa, fb) (the window reaches beyond them where the record does).
+    void fit_channel(size_t fa = 0, size_t fb = 0) {
+        if (fb == 0 || fb > Nf_) fb = Nf_;
+        const int T = T_;
+        const bool lin = o_.linear;
+        const int nu = lin ? 2 : 1;
+        const int W = o_.half_win;
+        const size_t ring = static_cast<size_t>(2 * W + 1);
+        std::vector<Moments> mo(ring);
+        std::vector<long> have(ring, -1);
+        if (hf_.size() != Nf_) hf_.assign(Nf_, std::vector<cd>(T));
+        for (size_t f = fa; f < fb; f++) hf_[f].assign(T, cd(0, 0));
+        const int NT = nu * T;
+        std::vector<cd> A(static_cast<size_t>(NT) * NT), bb(NT), sol;
+        for (size_t f0 = fa; f0 < fb; f0++) {
+            std::fill(A.begin(), A.end(), cd(0, 0));
+            std::fill(bb.begin(), bb.end(), cd(0, 0));
+            const long lo = std::max<long>(0, long(f0) - W), hi = std::min<long>(long(Nf_) - 1, long(f0) + W);
+            for (long f = lo; f <= hi; f++) {
+                const size_t slot = static_cast<size_t>(f) % ring;
+                if (have[slot] != f) { frame_moments(static_cast<size_t>(f), mo[slot], lin); have[slot] = f; }
+                const Moments& m = mo[slot];
+                const double d = double(f - long(f0));
+                const double om = 1.0 - std::fabs(d) / (W + 1.0);
+                for (int a = 0; a < T; a++) {
+                    for (int b = 0; b < T; b++) {
+                        const cd m0 = m.M0[a * T + b];
+                        A[a * NT + b] += om * m0;
+                        if (lin) {
+                            const cd m1 = m.M1[a * T + b] + d * m0;
+                            const cd m2 = m.M2[a * T + b] + 2.0 * d * m.M1[a * T + b] + d * d * m0;
+                            A[a * NT + T + b] += om * m1;
+                            A[(T + a) * NT + b] += om * m1;
+                            A[(T + a) * NT + T + b] += om * m2;
+                        }
+                    }
+                    bb[a] += om * m.b0[a];
+                    if (lin) bb[T + a] += om * (m.b1[a] + d * m.b0[a]);
+                }
+            }
+            // prior: tap k ~ CN(0, pw_k); its slope per frame ~ CN(0, pw_k slope_std^2)
+            for (int a = 0; a < T; a++) {
+                A[a * NT + a] += 1.0 / pw_[a];
+                if (lin) A[(T + a) * NT + T + a] += 1.0 / (pw_[a] * o_.slope_std * o_.slope_std);
+            }
+            if (!solve_hpd(A, bb, NT, sol)) continue;
+            for (int a = 0; a < T; a++) hf_[f0][a] = sol[a];
+        }
+    }
+
+    // Fit the first frames over a wide span and keep the span that holds the taps with power.
+    void choose_span() {
+        const size_t fb = std::min(Nf_, static_cast<size_t>(o_.prefix_syms / P_ + 1));
+        hf_.assign(Nf_, std::vector<cd>(T_));
+        fit_channel(0, fb);
+        for (int p = 0; p < o_.profile_passes; p++) {
+            update_noise(0, fb * P_);
+            update_profile(0, fb);
+            fit_channel(0, fb);
+        }
+        update_profile(0, fb);
+        double tot = 0;
+        for (double p : pw_) tot += p;
+        int kmin = T_, kmax = -1;
+        for (int k = 0; k < T_; k++)
+            if (pw_[k] >= o_.span_floor * tot) { kmin = std::min(kmin, k); kmax = std::max(kmax, k); }
+        if (kmax < 0) { kmin = pre_; kmax = pre_; }
+        const int old_pre = pre_;
+        const int lmin = std::max(-pre_, kmin - old_pre - o_.margin), lmax = std::min(post_, kmax - old_pre + o_.margin);
+        const int npre = std::max(0, -lmin), npost = std::max(0, lmax);
+        std::vector<double> npw(npre + npost + 1);
+        for (int k = 0; k < static_cast<int>(npw.size()); k++) npw[k] = pw_[k - npre + old_pre];
+        pre_ = npre;
+        post_ = npost;
+        T_ = npre + npost + 1;
+        pw_ = npw;
+        hf_.clear();
+    }
+
+    void update_profile(size_t fa = 0, size_t fb = 0) {
+        if (fb == 0 || fb > Nf_) fb = Nf_;
+        std::vector<double> p(T_, 0.0);
+        for (size_t f = fa; f < fb; f++) for (int k = 0; k < T_; k++) p[k] += std::norm(hf_[f][k]);
+        double tot = 0;
+        for (int k = 0; k < T_; k++) { p[k] /= (fb - fa); tot += p[k]; }
+        for (int k = 0; k < T_; k++) pw_[k] = std::max(p[k], 1e-3 * tot + 1e-9);
+    }
+
+    // noise variance from the rows whose symbols are all known (or nearly so)
+    void update_noise(size_t na = 0, size_t nb = 0) {
+        if (nb == 0 || nb > N_) nb = N_;
+        double acc = 0, cnt = 0;
+        for (size_t n = na; n < nb; n++) {
+            const size_t f = n / P_;
+            cd y = 0;
+            double vs = 0;
+            for (int k = 0; k < T_; k++) {
+                const long m = long(n) - (k - pre_);
+                if (m < 0 || m >= long(N_)) continue;
+                y += interp_tap(n, k) * sm_[m];
+                vs += sv_[m] * pw_[k];
+            }
+            (void)f;
+            const double e = std::norm(r_[n] - y);
+            // expected residual = sigma2 + vs: use rows where vs is small
+            acc += e - vs; cnt += 1;
+        }
+        if (cnt > 100) sigma2_ = std::max(0.002 * rxpow_, std::min(0.2 * rxpow_, acc / cnt));
+    }
+
+    cd interp_tap(size_t n, int k) const {
+        const double cen = (P_ - 1) * 0.5;
+        const double pos = (double(n) - cen) / P_;   // frame coordinate of n relative to centre of frame 0
+        long f0 = static_cast<long>(std::floor(pos));
+        if (f0 < 0) return hf_[0][k];
+        if (f0 >= long(Nf_) - 1) return hf_[Nf_ - 1][k];
+        const double a = pos - f0;
+        return hf_[f0][k] * (1 - a) + hf_[f0 + 1][k] * a;
+    }
+
+    // ---- equaliser ---------------------------------------------------------------------
+    void equalise(std::vector<float>& chan, std::vector<cf>& eq) {
+        const int T = T_;
+        const int Q = post_, Pp = pre_;
+        const int j0 = -(Pp + o_.e1);
+        const int Nw = T + o_.e1 + o_.e2;
+        const int K = Nw + T - 1;
+        const int c0 = j0 - Q;
+        const int cn = -c0;
+        std::vector<cd> g(T), R(static_cast<size_t>(Nw) * Nw), y(Nw), hc(Nw), x(Nw);
+        std::vector<double> Lam(K);
+        std::vector<cd> mean(K);
+        std::fill(chan.begin(), chan.end(), 0.0f);
+        double mu_sum = 0, mu_cnt = 0;
+        for (size_t n = 0; n < N_; n++) {
+            for (int t = 0; t < T; t++) g[t] = interp_tap(n, T - 1 - t);   // g[t] = h_{Q-t}
+            for (int c = 0; c < K; c++) {
+                const long m = long(n) + c + c0;
+                if (m < 0 || m >= long(N_)) { Lam[c] = 0; mean[c] = 0; }
+                else { Lam[c] = sv_[m]; mean[c] = sm_[m]; }
+            }
+            Lam[cn] = 1.0;
+            mean[cn] = 0;
+            for (int i = 0; i < Nw; i++) {
+                cd acc = 0;
+                for (int t = 0; t < T; t++) acc += g[t] * mean[i + t];
+                const long m = long(n) + j0 + i;
+                y[i] = (m < 0 || m >= long(N_)) ? cd(0, 0) : r_[m] - acc;
+                const int t = cn - i;
+                hc[i] = (t >= 0 && t < T) ? g[t] : cd(0, 0);
+            }
+            for (int i = 0; i < Nw; i++) {
+                for (int i2 = 0; i2 <= i; i2++) {
+                    cd acc = 0;
+                    const int dd = i - i2;
+                    if (dd < T) {
+                        for (int t = 0; t + dd < T; t++) acc += g[t] * std::conj(g[t + dd]) * Lam[i + t];
+                    }
+                    if (i == i2) acc += sigma2_;
+                    R[i * Nw + i2] = acc;
+                    R[i2 * Nw + i] = std::conj(acc);
+                }
+            }
+            if (!chol_solve(R, hc, Nw, x)) { eq[n] = cf(0, 0); continue; }
+            cd mu_c = 0, z = 0;
+            for (int i = 0; i < Nw; i++) { mu_c += std::conj(hc[i]) * x[i]; z += std::conj(x[i]) * y[i]; }
+            double mu = mu_c.real();
+            mu = std::max(1e-4, std::min(1.0 - 1e-6, mu));
+            const cd zn = z / mu;
+            eq[n] = cf(float(zn.real()), float(zn.imag()));
+            mu_sum += mu; mu_cnt += 1;
+            const size_t pos = n % P_;
+            if (pos >= size_t(u_)) continue;
+            const double var = std::max(1e-3, (1.0 - mu) / mu);
+            const size_t d = (n / P_) * u_ + pos;
+            const int sc = scr_[n];
+            double lp[8];
+            const int nc = static_cast<int>(cand_.size());
+            for (int c = 0; c < nc; c++) {
+                const cd s = pt((cand_[c].m + sc) & 7);
+                lp[c] = -std::norm(zn - s) / var;
+            }
+            for (int j = 0; j < nbm_; j++) {
+                double l0 = -1e300, l1 = -1e300;
+                for (int c = 0; c < nc; c++) (cand_[c].bit[j] ? l1 : l0) = detail::lse2(cand_[c].bit[j] ? l1 : l0, lp[c]);
+                double L = l0 - l1;
+                L = std::max(-30.0, std::min(30.0, L));
+                chan[d * nbm_ + j] = float(L);
+            }
+        }
+        mu_mean_ = mu_cnt ? mu_sum / mu_cnt : 0;
+    }
+public:
+    double mu_mean_ = 0;
+    double cfo_hz_ = 0;
+private:
+
+    void update_priors(const std::vector<float>& ext_il) {
+        const int nc = static_cast<int>(cand_.size());
+        for (size_t n = 0; n < N_; n++) {
+            const size_t pos = n % P_;
+            if (pos >= size_t(u_)) continue;
+            const size_t d = (n / P_) * u_ + pos;
+            const int sc = scr_[n];
+            double pr[8], tot = 0;
+            for (int c = 0; c < nc; c++) {
+                double p = 1;
+                for (int j = 0; j < nbm_; j++) {
+                    const double L = ext_il[d * nbm_ + j];
+                    const double p0 = 1.0 / (1.0 + std::exp(-L));
+                    p *= cand_[c].bit[j] ? (1.0 - p0) : p0;
+                }
+                pr[c] = p; tot += p;
+            }
+            cd m = 0;
+            for (int c = 0; c < nc; c++) m += (pr[c] / tot) * pt((cand_[c].m + sc) & 7);
+            sm_[n] = m;
+            sv_[n] = std::max(0.0, 1.0 - std::norm(m));
+        }
+    }
+
+    // ---- linear algebra ----------------------------------------------------------------
+    static bool chol_solve(std::vector<cd>& A, const std::vector<cd>& b, int n, std::vector<cd>& x) {
+        // in place lower Cholesky of the Hermitian positive definite A (lower triangle used)
+        for (int j = 0; j < n; j++) {
+            double d = A[j * n + j].real();
+            for (int k = 0; k < j; k++) d -= std::norm(A[j * n + k]);
+            if (d <= 1e-12) return false;
+            d = std::sqrt(d);
+            A[j * n + j] = d;
+            for (int i = j + 1; i < n; i++) {
+                cd s = A[i * n + j];
+                for (int k = 0; k < j; k++) s -= A[i * n + k] * std::conj(A[j * n + k]);
+                A[i * n + j] = s / d;
+            }
+        }
+        x.assign(n, 0);
+        for (int i = 0; i < n; i++) {
+            cd s = b[i];
+            for (int k = 0; k < i; k++) s -= A[i * n + k] * x[k];
+            x[i] = s / A[i * n + i].real();
+        }
+        for (int i = n - 1; i >= 0; i--) {
+            cd s = x[i];
+            for (int k = i + 1; k < n; k++) s -= std::conj(A[k * n + i]) * x[k];
+            x[i] = s / A[i * n + i].real();
+        }
+        return true;
+    }
+
+    static bool solve_hpd(std::vector<cd> A, const std::vector<cd>& b, int n, std::vector<cd>& x) {
+        // Hermitian by construction up to rounding: symmetrise, then Cholesky
+        for (int i = 0; i < n; i++)
+            for (int j = 0; j < i; j++) {
+                const cd m = 0.5 * (A[i * n + j] + std::conj(A[j * n + i]));
+                A[i * n + j] = m;
+            }
+        return chol_solve(A, b, n, x);
+    }
+};
+
+}  // namespace mmse
+}  // namespace m110a
+
+#endif

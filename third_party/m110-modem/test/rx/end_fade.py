@@ -17,13 +17,20 @@ SNR of the unfaded signal -> I/Q (test/harris/modem.py) -> m110a_rx (AUTO).
   paths    two paths 2 ms (4.8 symbols) apart whose gains swap every preamble frame, so
            the correlation peak moves 4.8 symbols from frame to frame and every frame is a
            chain of its own: one message, exact with EOM, from at least 12 chains.
+  deepfade a 6 s fade of 12 dB with sharp edges, inside a 5 block message: a power step the old
+           end rule took for the end of the signal, though the probes still correlate past it:
+           one message, exact with EOM, the window ending at most 1 s after the signal does
+           (issue 15: a 1 Hz two-path Rayleigh fade does the same).
+  dropfade the same fade, then the carrier stops halfway through the fourth block: the
+           power step after the fade is skipped, the carrier drop is the end: success, no EOM,
+           a whole-block prefix of the payload, the window ending within 1.5 s of the drop.
   lowsnr   the message at 0 dB, then 70 s of noise: the end is a 3 dB step the step test
            misses, so the window would run to the end of the input; its first 30 s are
            decoded first and kept, since the signal ends inside them: one message, exact
            with EOM, the window ending at most 31 s after the start.
 
 Usage: python3 -I -B test/rx/end_fade.py --tool MODEM_TX_WAV --rx M110A_RX --work DIR
-           [--snr 18] [--seed 1] [--cases fade,leadin,end,cut,two,split,paths,lowsnr]
+           [--snr 18] [--seed 1] [--cases fade,leadin,end,cut,two,split,paths,deepfade,dropfade,lowsnr]
 The payload text starts "DE AAM402".
 """
 import argparse
@@ -214,6 +221,43 @@ def case_paths(a):
     return show("paths", msgs, ok, f"preamble chains {ch}")
 
 
+def sharp_fade_gain(n, sr):
+    t = np.arange(n) / sr - PREAMBLE_S       # seconds into the data
+    return np.where((t >= 8.0) & (t < 14.0), 10 ** (-12 / 20), 1.0)
+
+
+def case_deepfade(a):
+    data = payload(900, a.seed)                  # 5 blocks
+    sr, s = tx(a, data, "deepfade")
+    sigma = sigma_for(s, sr, a.snr)
+    lead = 1.0
+    x = np.concatenate([np.zeros(int(lead * sr)), s * sharp_fade_gain(len(s), sr), np.zeros(int(15 * sr))])
+    x = x + noise(sr, len(x) / sr, sigma, a.seed + 900)
+    msgs = rx(a, x, sr, "deepfade")
+    true_end = lead + len(s) / sr
+    late = float(msgs[0]["end_s"]) - true_end if msgs else float("inf")
+    ok = len(msgs) == 1 and exact(msgs[0], data) and 0.0 <= late <= 1.0
+    return show("deepfade", msgs, ok, f"signal end {true_end:.3f} s, window end {late:+.3f} s from it")
+
+
+def case_dropfade(a):
+    data = payload(900, a.seed)
+    sr, s = tx(a, data, "dropfade")
+    sigma = sigma_for(s, sr, a.snr)
+    lead = 1.0
+    stop = int((PREAMBLE_S + 3.5 * BLOCK_S) * sr)
+    x = np.concatenate([np.zeros(int(lead * sr)), (s * sharp_fade_gain(len(s), sr))[:stop], np.zeros(int(15 * sr))])
+    x = x + noise(sr, len(x) / sr, sigma, a.seed + 1000)
+    msgs = rx(a, x, sr, "dropfade")
+    m = msgs[0] if msgs else {"data": b""}
+    got = m["data"]
+    drop = lead + stop / sr
+    late = float(m["end_s"]) - drop if msgs else float("inf")
+    ok = (len(msgs) == 1 and m.get("success") == "1" and m.get("eom") == "0" and 0 < len(got) <= 3 * BLOCK_BYTES
+          and len(got) % BLOCK_BYTES == 0 and got == data[:len(got)] and -1.5 <= late <= 1.5)
+    return show("dropfade", msgs, ok, f"bytes {len(got)}, window end {late:+.3f} s from the drop")
+
+
 def case_lowsnr(a):
     data = payload(300, a.seed)
     sr, s = tx(a, data, "lowsnr")
@@ -227,7 +271,7 @@ def case_lowsnr(a):
 
 
 CASES = {"fade": case_fade, "leadin": case_leadin, "end": case_end, "cut": case_cut, "two": case_two, "split": case_split,
-         "paths": case_paths, "lowsnr": case_lowsnr}
+         "paths": case_paths, "deepfade": case_deepfade, "dropfade": case_dropfade, "lowsnr": case_lowsnr}
 
 
 def main():
