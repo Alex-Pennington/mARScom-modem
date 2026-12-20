@@ -21,6 +21,8 @@ the bit groups of Tables 5 to 9 (first bit MSB) and the per-frame scrambler.
    symbols ahead, posterior means the ones passed), which gives the next round.
 4. Channel re-estimation: from rounds 0, 1 and 3 the decisions (equaliser plus prior LLRs) replace the
    hard path's in the probe-anchored least-squares estimates, then the segment channels are rebuilt.
+   With the parametric channel (default, "Round 5") steps 1 and 3 use a two-path model fitted to the
+   mini-probes in place of the 29-tap estimates, and step 4 leaves those blocks' channel alone.
 5. Up to 16 rounds, stop when the decoded block is unchanged. The block is used when it re-encodes
    with less disagreement than the hard path; only blocks the hard path decodes at raw BER >= 0.006 go
    through the loop (`RxConfig::turbo_*`, `appc_rx --turbo N`, 0 = hard path only).
@@ -217,7 +219,85 @@ round-0 disagreement 2.1k to 10.2k of 110592; the blocks above about 9.3k fail m
   paths' parameters (two complex gains with a delay, a model with 4 unknowns per probe in place of 29
   taps, which makes the probe-only fit far less noisy than a 29-tap LS), not another estimator on the same taps.
 
-## What limits 9600
+## Round 5: parametric two-path channel for the loop (`--turbo-param`, on by default)
+
+Round 4 ended with the design that was left: change the first round, a model with a few unknowns per
+instant in place of 29 taps. `src/paramchan.*`, used by `SecondPass::turbo_block` for every channel the
+equaliser sees (round 0 and the later rounds alike: the parametric channel is fitted to the known symbols
+only and not re-estimated from decisions, so the chicken and egg of round 4 does not arise).
+
+### The model
+
+- **Channel.** The T/2 response of the window the receiver already uses is
+  g[i] = sum over the two paths p of a_p(k) P(i - kG + base - D_p), i = 0..28, with P the raised cosine of
+  the transmit and receive root-raised-cosine filters (rolloff 0.35, `rc_pulse`; P(0) = 1), a_p(k) the complex
+  gain of path p at symbol k and D_p its delay in T/2 samples (n - 2k, absolute, so the receiver's timing
+  reference only moves the window). Two complex gains and two real delays per instant.
+- **Delays.** Variable projection over windows of 24 mini-probes (about 3 s) of the 31 known symbols
+  after each 256-symbol frame (MIL-STD-188-110B Appendix C section C.5, SPEC-NOTES), plus the last 40
+  symbols of the preamble at the start of a burst. For a pair of delays the gains of every probe are two
+  complex linear unknowns (equations only where the pulse support of both paths, +-4 symbols, lies inside the
+  known run: about 36 T/2 samples per probe); the residual of the pair is searched on a 1-sample grid over
+  the window of the receiver (reference +-11 samples, walking with the reference), then by a pattern search
+  to 0.03 sample. The next window starts from the last one and keeps it unless the grid finds a pair that is
+  2 percent better. The delays are interpolated linearly between window centres.
+- **Gains between the probes.** A Gaussian process per path with the Watterson Doppler model (Gaussian
+  Doppler power spectrum of standard deviation sigma_f about a mean shift f0, MIL-STD-188-110B Appendix C section C.6,
+  ITU-R F.520): covariance P exp(-2 pi^2 sigma_f^2 tau^2) exp(j 2 pi f0 tau). The posterior mean given the probe
+  gains is what a Kalman smoother with that process model returns; it is used here because it handles the
+  uneven probe spacing (a gap, the preamble) and gives the posterior variance directly. P is the mean power
+  of the probes' gains less their noise; f0 comes from the phase of the lag-one products between probes;
+  sigma_f (seven values from 0.1 to 2.8 Hz) and a noise scale (1, 2.5, 6) maximise the marginal likelihood of
+  both paths' probe gains, f0 against 0. Nothing is taken from the simulator: the delays, f0, sigma_f and the
+  noise come from the signal. (On the runner channel it finds sigma 0.6 Hz, f0 0.1 to 1.3 Hz and delays 9.5 T/2
+  apart, the 4.8 symbols of Table C-XVII; the estimate of f0 is the receiver's residual frequency offset.)
+- **To the equaliser.** Taps at the centre of every `--turbo-param-seg` symbols (default 8; the equaliser
+  design is per segment), noise variance = the window's residual variance plus the posterior variance of the
+  gains times the symbol power (the interpolation error between probes). The fit's noise estimate is
+  0.0002 to 0.0014 against 0.006 to 0.02 for the 29-tap estimates on the same blocks (their decisions are
+  25 to 30 percent wrong at round 0), the noise floor at 33 dB being about 0.0008.
+- **Fit per block:** over the block's frames and 8 either side, in runs broken at a frame the first pass
+  marked as slipped (a gap in the recording moves n - 2k, so the delays are not carried across it).
+
+### When the model is wrong
+
+- **A third path, or a path outside the window.** The residual of the fit shows it: in `test_param_channel`
+  (33 dB, paths 1 and 0.8) a third path of amplitude 0.6 at 5 T/2 raises the residual variance from 1.1e-3
+  to 0.22, and a second path at 22 T/2 (search range -6..16) to 0.40; the taps are then wrong by 43 and 19
+  percent. The receiver compares the fit's noise estimate with the median of the 29-tap estimates over the
+  same frames and uses the 29-tap channel for the run when the fit's is more than 2 times larger
+  (`turbo_param_nvar_max`; the case needs the 29-tap estimate to be better than that, which on a Poor
+  channel it is not, and it is on a genuine third path). A stretch the model cannot see in the probes (a
+  fade or a path change inside a frame) is caught later: a block whose loop ends with more than 1 percent
+  of its coded bits disagreeing is run again with the 29-tap estimates from the state it started in, and the
+  better of the two is kept (`turbo_param_retry`; the cost is only the second loop on that block). That
+  rule was added after the first 30-run table failed one block (110D 9600 seed 2, block 8: the fit's residual
+  was at the noise floor, round 0 left 7874 bits, the loop stayed at 8.4k; the 29-tap run decodes it).
+- **Paths closer than about one T/2 sample,** or a one-path channel: the two columns are nearly
+  parallel and the gains are solved with a ridge (1e-3 of the mean diagonal), so the sum is right and the
+  split between the paths is not; the taps are still right.
+- **Doppler spread much wider than the model's grid (2.8 Hz)** is fitted with 2.8 Hz, which the probes
+  (8.3 per second) cannot resolve anyway; the 29-tap estimates would not either.
+- **Limits not tested:** more than two paths on air, probes not at the standard spacing, a Doppler shift
+  differing between the paths (one f0 for both).
+
+### Measurement (9600VL Poor 33 dB, runner channel seeds 100-111, 35 s files, 5 blocks each, 60 blocks)
+
+| Receiver | bad blocks | round-0 disagreement of 110592 coded bits (mean, median, max) | after the loop (max) |
+|---|---|---|---|
+| round 4 (29 taps) | 5 of 60 | 6973, 7318, 9382 | 9394 |
+| `--turbo-param`, 8-symbol segments | 0 of 60 | 1379, 1133, 4802 | 237 |
+| `--turbo-param-seg 16` (seeds 100-105 only) | 0 of 30 | about 1.2x of the 8-symbol values | 145 |
+
+The 4.8-symbol-spaced two-path channel is described by 4 real numbers per instant to within the noise:
+round 0 starts from the disagreement the genie measurements gave for the exact channel at 8 symbols
+(2.1 to 3.4k), without any decisions. This is the model the round-3 and round-4 conclusions asked for;
+the limit of that family was the 29-tap estimate, not the equaliser or the decoder. Cost: the equaliser design is
+per segment, so 8-symbol segments are 4 times the designs of 32 (3200 Poor, 120 s file: 6.6 s with the 29-tap
+channel, 9.4 s with the parametric fit at 32-symbol segments, 19.3 s at 8, 12.7 s at 16); the fit itself is
+about 0.02 s per signal second.
+
+## What limited 9600 (rounds 3 and 4; Round 5 above removes it)
 
 Every block has 8 to 9 percent of its coded bits in disagreement after round 0, and the loop converges
 only below about 8.5 percent, so blocks near it succeed or fail by chance (about 10 percent of the

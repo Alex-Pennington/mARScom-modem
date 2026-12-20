@@ -510,6 +510,43 @@ channel-estimator test); zero-impairment pre-check on all App C rows 26 pass, 2 
 110B 4800 Poor and 110D 9600 Poor fail (33617 and 179138 errors). 9600VL Poor, runner seeds 100-111, 35 s
 files: 5 of 60 blocks bad (round 3 receiver on the same files: 7 of 60).
 
+## Appendix C Poor rows with the parametric channel (round 5, 600 s)
+
+Same runner, rows, seeds and method as the table above (`run_line.py ROW --seconds 600 --chan-seed N`, data
+seed 1, `m110d_chan`, seeds 1/2/3 untouched by any tuning; the receiver is the default one with the parametric
+two-path channel, `--turbo-param`, 8-symbol segments, retry with 29 taps at 1 percent; docs/TURBO.md "Round 5").
+x86_64 i5-8600, one row at a time, receiver time in seconds per signal second (rx_s / 605.4 s).
+
+| Row (pass line, errors) | seed 1 | seed 2 | seed 3 | rx s per signal s |
+|---|---|---|---|---|
+| 110B 3200 (19) | 0 pass | 0 pass | 0 pass | 0.13-0.16 |
+| 110B 4800 (28) | 0 pass | 0 pass | 0 pass | 0.11-0.18 |
+| 110B 6400 (38) | 0 pass | 0 pass | 0 pass | 0.15-0.17 |
+| 110B 8000 (48) | 0 pass | 0 pass | 0 pass | 0.19-0.21 |
+| 110B 9600 (57) | 0 pass | 0 pass | 0 pass | 0.23-0.25 |
+| 110D 3200 (19) | 0 pass | 0 pass | 0 pass | 0.16-0.18 |
+| 110D 4800 (28) | 0 pass | 0 pass | 0 pass | 0.15-0.18 |
+| 110D 6400 (38) | 0 pass | 0 pass | 0 pass | 0.16-0.17 |
+| 110D 8000 (48) | 0 pass | 0 pass | 0 pass | 0.22-0.23 |
+| 110D 9600 (57) | 0 pass | 0 pass | 0 pass | 0.30-0.31 |
+
+**30 of 30 pass with 0 bit errors** (round 4: 28 of 30; 110B 9600 seed 1 had 363,732 errors, 110D 9600 seed 1
+420,427, and 110B 8000 seed 1 had 11). Receiver time is 2 to 3 times the round 4 figure (0.04-0.4 s per signal second),
+from the 8-symbol equaliser segments: `--turbo-param-seg 16` halves the added time and also decoded runner seeds 100-105
+without a bad block (docs/TURBO.md); `--no-turbo-param` is the round 4 receiver. A first 30-run table, before the
+retry, had 29 of 30: 110D 9600 seed 2 failed with 36,802 errors in one block (it passed in round 4), which is why the retry exists
+(it re-decodes that block with the 29-tap channel and the 600 s row now gives 0 errors).
+9600VL Poor, runner seeds 100-111, 35 s files: 0 of 60 blocks bad (round 4: 5 of 60); round-0 disagreement
+mean 1379 of 110592 coded bits (round 4: 6973).
+
+Regression (this commit): `appc_test` all pass (31/31 modes, `test_param_channel` on a synthetic two-path channel:
+delay error 0.013 T/2, tap error 1.2 percent rms; a third path or a path outside the window shows as a 200 to 360 times larger
+residual); zero-impairment pre-check on all App C rows 26 pass, 2 gaps (12800), 0 errors;
+110B 3200 and 9600 AWGN at 600 s 0 errors (rx 0.024 and 0.034 s per signal second, unchanged);
+known-bad runs (SNR below the row's, 600 s) fail on 110B 4800 Poor (221,948 errors) and 110D 9600 Poor (1,881,266 errors). The receiver
+spends most time on such garbage: 0.84 and 1.56 s per signal second (each block runs the loop, then the retry), a cost of failure and
+not of a pass.
+
 ### Published performance (Table 17, BER 1e-4, average SNR in 3 kHz)
 | bit/s | AWGN | Rician | Poor |
 |---|---|---|---|
