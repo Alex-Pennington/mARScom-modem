@@ -168,10 +168,15 @@ def host_info():
         mem = int(re.search(r"MemTotal:\s*(\d+)", Path("/proc/meminfo").read_text()).group(1)) // 1024
     except Exception:
         pass
-    import numpy, scipy
+    import numpy
+    try:
+        import scipy
+        scipy_version = scipy.__version__
+    except ImportError:          # the runner needs no scipy
+        scipy_version = None
     return {"cpu_model": cpu, "kernel": platform.release(), "machine": platform.machine(),
             "cores": os.cpu_count(), "mem_total_mb": mem, "python": platform.python_version(),
-            "numpy": numpy.__version__, "scipy": scipy.__version__}
+            "numpy": numpy.__version__, "scipy": scipy_version}
 
 
 # ---------------------------------------------------------------- plan

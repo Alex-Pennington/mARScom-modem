@@ -4,7 +4,7 @@
 
   run_line.py ROW-ID [--seconds S | --bits N] [--data-seed N] [--chan-seed N]
               [--sim m110d_chan|codec2] [--precheck zero|known-bad] [--out DIR] [--max-rss-mb MB]
-              [--progress PATH]
+              [--progress PATH] [--modem-commit SHA] [--no-git-metadata]
 
 Exit 0 pass, 1 fail, 2 run error, 3 gap (no TX/RX path or no channel for the row).
 With --precheck the exit code says whether the pre-check is satisfied (zero: no errors;
@@ -43,6 +43,13 @@ def main(argv=None):
     p.add_argument("--progress", metavar="PATH",
                    help="rewrite this JSON file about every 10 s with the stage, seconds run and bits scored "
                         "so far of the expected total (written atomically)")
+    p.add_argument("--modem-commit", metavar="SHA",
+                   help="full commit id of the modem source being run. Written to modem.commit. In a git "
+                        "checkout it must equal `git rev-parse HEAD` (the run refuses otherwise); a bundle "
+                        "has no .git, so it is the only record of the commit there")
+    p.add_argument("--no-git-metadata", action="store_true",
+                   help="make no git call at all (commit, dirty flag): modem.commit is --modem-commit or "
+                        "\"\", tree_dirty is false. For a host with no git installed")
     a = p.parse_args(argv)
     # a stop from batch.py ends the row cleanly: the work directory goes, the exit code is 143
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
@@ -50,7 +57,8 @@ def main(argv=None):
         rec, code = R.run_line(a.row_id, seconds=a.seconds, bits=a.bits, data_seed=a.data_seed,
                                chan_seed=a.chan_seed, sim=a.sim, precheck=a.precheck, build=a.build,
                                out=a.out, work=a.work, keep=a.keep, snr_offset=a.snr_offset,
-                               scratch=a.scratch, max_rss_mb=a.max_rss_mb, progress=a.progress)
+                               scratch=a.scratch, max_rss_mb=a.max_rss_mb, progress=a.progress,
+                               modem_commit=a.modem_commit, git_metadata=not a.no_git_metadata)
     except R.Gap as e:
         print(f"{a.row_id}: GAP: {e}", file=sys.stderr)
         return R.EXIT_GAP

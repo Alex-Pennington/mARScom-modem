@@ -12,6 +12,7 @@ or the chosen simulator cannot make the row's channel).
 import datetime
 import hashlib
 import json
+import math
 import os
 import platform
 import re
@@ -22,21 +23,35 @@ import subprocess
 import sys
 import threading
 import time
+import wave
 from decimal import Decimal
 from pathlib import Path
 
+
+REPO = Path(__file__).resolve().parents[1]
+
+
+def add_bundled_pylib(root=None):
+    """Put `<bundle root>/pylib` first on sys.path when that directory exists, so a bundle carries
+    its own numpy under `python3 -I` (which ignores PYTHONPATH). The path comes from this file's own
+    location, never from the environment. A git checkout has no such directory and is unchanged.
+    Returns the directory added, or None."""
+    d = Path(root or REPO) / "pylib"
+    if d.is_dir() and str(d) not in sys.path:
+        sys.path.insert(0, str(d))
+        return d
+    return None
+
+
+add_bundled_pylib()
 for _n in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
     os.environ[_n] = "1"
 import numpy as np
-from scipy import fft as sp_fft
-from scipy.io import wavfile
-from scipy.signal import resample_poly
 
 from progress_lib import Progress
 
 EXIT_PASS, EXIT_FAIL, EXIT_ERROR, EXIT_GAP = 0, 1, 2, 3
 SCHEMA = "mARScom-conformance-record/1"
-REPO = Path(__file__).resolve().parents[1]
 TABLES = REPO / "conformance" / "tables"
 SIM_FS = {"m110d_chan": 9600, "codec2": 8000}   # 9600: 110D E.5.1; 8000: codec2 ch is checked at 8 kHz
 CODEC2_COMMIT = "e39d3f90b64ab2273fc292034e23a773ad026355"
@@ -263,10 +278,86 @@ def _error_result(n, got_len, wrong, head_sent, head_got):
 # ---------------------------------------------------------------- signal helpers
 
 def read_wav(path):
-    fs, x = wavfile.read(path)
-    if x.dtype != np.int16 or x.ndim != 1:
-        raise RunError(f"{path}: expected mono 16-bit PCM")
-    return fs, x
+    """(rate, int16 samples) of a mono 16-bit PCM WAV, read whole (stdlib wave)."""
+    try:
+        with wave.open(str(path), "rb") as w:
+            if w.getnchannels() != 1 or w.getsampwidth() != 2:
+                raise RunError(f"{path}: expected mono 16-bit PCM")
+            fs, raw = w.getframerate(), w.readframes(w.getnframes())
+    except (wave.Error, EOFError) as e:
+        raise RunError(f"{path}: not a PCM WAV file ({e})")
+    return fs, np.frombuffer(raw, dtype="<i2").astype(np.int16)
+
+
+# resample_poly: scipy.signal.resample_poly with its default design (Kaiser beta 5 FIR from firwin,
+# half-length 10*max(up, down), gain `up`, zero padding past both ends), reproduced bit for bit so
+# the runner needs no scipy. scipy's upfirdn sums each output sample's taps in the order of
+# decreasing input index, one multiply and one add per tap in float64; the same order, with plain
+# numpy multiplies and adds (no fused multiply-add), gives the same bits on any CPU.
+
+def _resample_filter(up, down):
+    max_rate = max(up, down)
+    half_len = 10 * max_rate
+    numtaps = 2 * half_len + 1
+    m = np.arange(0, numtaps) - 0.5 * (numtaps - 1)
+    f_c = 1.0 / max_rate
+    h = 0 + f_c * np.sinc(f_c * m)          # firwin: band (0, f_c)
+    h -= 0.0 * np.sinc(0.0 * m)
+    n = np.arange(0, numtaps)
+    alpha = (numtaps - 1) / 2.0
+    h *= np.i0(5.0 * np.sqrt(1 - ((n - alpha) / alpha) ** 2.0)) / np.i0(5.0)    # Kaiser, beta 5
+    h /= np.sum(h * np.cos(np.pi * m * 0.0))                                     # unit gain at DC
+    h *= up
+    return half_len, h
+
+
+def resample_poly(x, up, down):
+    """scipy.signal.resample_poly(x, up, down) for a 1-D real signal, same values to the bit."""
+    g = math.gcd(int(up), int(down))
+    up, down = int(up) // g, int(down) // g
+    x = np.asarray(x, dtype=np.float64)
+    if up == down == 1:
+        return x.copy()
+    n_in = len(x)
+    n_out = n_in * up // down + bool(n_in * up % down)
+    half_len, h = _resample_filter(up, down)
+    n_pre_pad = down - half_len % down
+    n_pre_remove = (half_len + n_pre_pad) // down
+    hp = np.concatenate((np.zeros(n_pre_pad), h))
+    per_phase = -(-len(hp) // up)
+    hp = np.concatenate((hp, np.zeros(per_phase * up - len(hp))))
+    y = np.zeros(n_out)
+    if n_out == 0:
+        return y
+    m_lo, m_hi = n_pre_remove, n_pre_remove + n_out
+    padl = per_phase - 1
+    xz = np.concatenate((np.zeros(padl), x, np.zeros(max(0, ((m_hi - 1) * down) // up + 1 - n_in))))
+    for r in range(up):                       # output samples m = r mod up share one filter phase
+        m0 = m_lo + ((r - m_lo) % up)
+        if m0 >= m_hi:
+            continue
+        k = len(range(m0, m_hi, up))
+        phase, xi0 = (m0 * down) % up, (m0 * down) // up
+        acc = np.zeros(k)
+        for j in range(per_phase - 1, -1, -1):
+            s = xi0 - j + padl
+            acc += xz[s:s + down * (k - 1) + 1:down] * hp[phase + j * up]
+        y[m0 - m_lo::up] = acc
+    return y
+
+
+def _fft_full(x):
+    """Forward FFT of a real signal as scipy.fft.fft gives it (a real transform, the upper half
+    filled by conjugate symmetry): numpy 2 and later reproduce scipy's bits this way."""
+    n = len(x)
+    half = np.fft.rfft(x)
+    out = np.empty(n, dtype=np.complex128)
+    out[:len(half)] = half
+    out[len(half):] = np.conj(half[1:n - len(half) + 1][::-1])
+    out.imag[0] = -0.0                     # scipy's signed zeros in the two self-conjugate bins
+    if n % 2 == 0:
+        out.imag[n // 2] = -0.0
+    return out
 
 
 def _i16(x):
@@ -405,7 +496,7 @@ def iq_blocks(path):
         seg = resample_poly(w.read(lo, hi).astype(np.float64) / 32768, up, 1)
         N = len(seg)
         # scipy.signal.hilbert, in place
-        spec = sp_fft.fft(seg, N, overwrite_x=True)
+        spec = _fft_full(seg)
         del seg
         h = np.zeros(N)
         h[0] = 1
@@ -414,7 +505,7 @@ def iq_blocks(path):
             h[N // 2] = 1
         spec *= h
         del h
-        z = sp_fft.ifft(spec, overwrite_x=True)
+        z = np.fft.ifft(spec)
         del spec
         a, m = (s - lo) * up, min(c, n - s) * up
         for t in range(0, m, SUB):
@@ -555,12 +646,32 @@ def _run_to(cmd, out_path, blocks=None):
 
 
 def git(*args):
-    r = _run(["git", "-C", REPO, *args])
+    try:
+        r = _run(["git", "-C", REPO, *args])
+    except OSError:                  # no git installed
+        return ""
     return r.stdout.strip() if r.returncode == 0 else ""
 
 
-def repo_state():
+COMMIT_RE = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
+
+
+def repo_state(modem_commit=None, git_metadata=True):
+    """(commit, tree_dirty) for the record.
+
+    git_metadata False: no git call at all; the commit is the one given, or "", and tree_dirty is
+    False (unknown, as in any checkout git cannot read). Otherwise git is asked; a commit given with
+    --modem-commit must equal `git rev-parse HEAD` when the tree is a git checkout, and is used as
+    is when it is not (a bundle has no .git, or no git is installed)."""
+    if modem_commit is not None and not COMMIT_RE.fullmatch(modem_commit):
+        raise RunError(f"--modem-commit {modem_commit!r}: expected a full lowercase hex commit id (40 digits)")
+    if not git_metadata:
+        return modem_commit or "", False
     commit = git("rev-parse", "HEAD")
+    if modem_commit is not None:
+        if commit and commit != modem_commit:
+            raise RunError(f"--modem-commit {modem_commit} is not this checkout's HEAD {commit}")
+        commit = commit or modem_commit
     dirty = [l for l in git("status", "--porcelain", "--untracked-files=no").splitlines() if l]
     return commit, bool(dirty)
 
@@ -706,7 +817,10 @@ def codec2_exe(scratch):
 def run_codec2(row, snr_db, seed, x, fs, work, scratch):
     """Cross-check path: codec2 ch at 8 kHz, the set SNR raised by 3.01 dB (REPORT.md)."""
     sys.path.insert(0, str(REPO / "conformance" / "simulator"))
-    import adapters
+    try:
+        import adapters
+    except ImportError as e:      # the dev-only codec2 adapter still designs its filters with scipy
+        raise RunError(f"--sim codec2 needs scipy, which the runner itself does not: {e}")
     ch = row["channel"]
     delays = ch["path_delays_ms"]
     if len(delays) == 1 and not isinstance(ch.get("freq_offset_hz"), (dict, int, float)):
@@ -942,7 +1056,7 @@ def known_bad_steps(snr_row, sync, snr_offset=None):
 
 def run_line(row_id, *, seconds=None, bits=None, data_seed=1, chan_seed=1, sim="m110d_chan",
              precheck=None, build=None, out=None, work=None, keep=False, snr_offset=None, scratch=None,
-             max_rss_mb=None, progress=None):
+             max_rss_mb=None, progress=None, modem_commit=None, git_metadata=True):
     """Run one row. precheck is None, 'zero' (no channel) or 'known-bad' (SNR far below the row's).
     Returns (record, exit_code). Raises RunError or Gap."""
     rows = load_rows()
@@ -950,6 +1064,7 @@ def run_line(row_id, *, seconds=None, bits=None, data_seed=1, chan_seed=1, sim="
         raise RunError(f"unknown row id {row_id!r}")
     row = rows[row_id]
     plan = plan_row(row)
+    commit, _ = repo_state(modem_commit, git_metadata)     # before any work: a bad commit fails fast
     build = Path(build or os.environ.get("CONF_BUILD") or REPO / "build")
     tools = Tools(build)
     scratch = Path(scratch or os.environ.get("CONF_SCRATCH") or REPO / ".scratch")
@@ -967,7 +1082,8 @@ def run_line(row_id, *, seconds=None, bits=None, data_seed=1, chan_seed=1, sim="
     try:
         return _run_line(row, plan, tools, scratch, out, work, locals_=dict(
             seconds=seconds, bits=bits, data_seed=data_seed, chan_seed=chan_seed, sim=sim,
-            precheck=precheck, snr_offset=snr_offset, build=build), timing=timing, started=started,
+            precheck=precheck, snr_offset=snr_offset, build=build,
+            commit=commit, modem_commit=modem_commit, git_metadata=git_metadata), timing=timing, started=started,
             t_start=t_start)
     finally:
         if PROG:
@@ -1019,7 +1135,7 @@ def _run_line(row, plan, tools, scratch, out, work, locals_, timing, started, t_
             chan_args, chan_desc = channel_spec(row, snr_used)
             if sim == "m110d_chan":
                 cmd, kv = run_m110d_chan(tools, chan_args, L["chan_seed"], sig, work / "chan_out.wav")
-                sim_rec = {"name": "m110d_chan", "version": chan_version(), "commit": git("rev-parse", "HEAD"),
+                sim_rec = {"name": "m110d_chan", "version": chan_version(), "commit": L["commit"],
                            "exe": str(cmd[0]), "command": [str(c) for c in cmd],
                            "build_flags": " ".join(Tools.CHAN_FLAGS), "sample_rate_hz": sim_fs,
                            "reported": {k: kv.get(k) for k in ("signal_power_dbfs", "out_gain_db", "clipped",
@@ -1030,7 +1146,9 @@ def _run_line(row, plan, tools, scratch, out, work, locals_, timing, started, t_
                 yy, info = run_codec2(row, snr_used, L["chan_seed"], x0, sim_fs, work, scratch)
                 del x0
                 y = work / "chan_out.wav"
-                wavfile.write(y, sim_fs, yy)
+                wr = WavWriter(y, sim_fs)
+                wr.write(yy)
+                wr.close()
                 del yy
                 sim_rec = {"name": "codec2 ch", "version": "drowe67/codec2 src/ch.c", "commit": CODEC2_COMMIT,
                            "exe": info["exe"], "command": "adapters.Codec2Ch (conformance/simulator/adapters.py)",
@@ -1091,7 +1209,7 @@ def _run_line(row, plan, tools, scratch, out, work, locals_, timing, started, t_
         rclass = "conformance" if full else "short-run"
     satisfied = (result == "pass") if precheck != "known-bad" else (result == "fail")
     code = (EXIT_PASS if satisfied else EXIT_FAIL) if precheck else (EXIT_PASS if met else EXIT_FAIL)
-    commit, dirty = repo_state()
+    commit, dirty = repo_state(L["modem_commit"], L["git_metadata"])
     rec = {
         "schema": SCHEMA, "record_class": rclass, "conformance": bool(full),
         "edition": row["edition"], "row_id": row["id"], "table": row["table"], "kind": row["kind"],
