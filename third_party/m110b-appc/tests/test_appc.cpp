@@ -414,76 +414,86 @@ static void test_spline_channel() {
 static void test_param_channel() {
   const int NF = 40, FL = kFrameLen;
   const int N = NF * FL + 64;
-  Rng rg(2024);
-  auto qpsk = [&]() { return cd((rg.next_u32() & 1) ? 0.7071 : -0.7071, (rg.next_u32() & 1) ? 0.7071 : -0.7071); };
-  std::vector<cd> s(static_cast<size_t>(N));
-  for (auto& v : s) v = qpsk();
-  const double D[2] = {0.3, 10.0};  // T/2 samples (n - 2k)
-  const double fs = 2400.0;
-  const int nsin = 48;
-  std::vector<double> fr[2], ph[2];
-  for (int p = 0; p < 2; ++p)
-    for (int i = 0; i < nsin; ++i) {
-      fr[p].push_back(0.5 * rg.gauss());
-      ph[p].push_back(2 * kPi * rg.uniform());
+  double clean_nvar = 0;
+  // case 0: two paths. case 1: a third path of amplitude 0.6 at 5 T/2. case 2: the second path at
+  // 22 T/2, outside the search range (the receiver's window is +-14 T/2 about its timing reference)
+  for (int cs = 0; cs < 3; ++cs) {
+    Rng rg(2024);
+    auto qpsk = [&]() { return cd((rg.next_u32() & 1) ? 0.7071 : -0.7071, (rg.next_u32() & 1) ? 0.7071 : -0.7071); };
+    std::vector<cd> s(static_cast<size_t>(N));
+    for (auto& v : s) v = qpsk();
+    const int NP = cs == 1 ? 3 : 2;
+    const double D[3] = {0.3, cs == 2 ? 22.0 : 10.0, 5.0};
+    const double amp[3] = {1.0, 0.8, 0.6};
+    const double fs = 2400.0;
+    const int nsin = 48;
+    std::vector<double> fr[3], ph[3];
+    for (int p = 0; p < 3; ++p)
+      for (int i = 0; i < nsin; ++i) {
+        fr[p].push_back(0.5 * rg.gauss());
+        ph[p].push_back(2 * kPi * rg.uniform());
+      }
+    auto gain = [&](int p, double k) {
+      cd a(0);
+      for (int i = 0; i < nsin; ++i) a += std::polar(1.0 / std::sqrt(double(nsin)), 2 * kPi * fr[p][size_t(i)] * k / fs + ph[p][size_t(i)]);
+      return amp[p] * a;
+    };
+    std::vector<cf> r(size_t(2 * N + 40), cf(0));
+    for (long n = 30; n < 2 * N - 30; ++n) {
+      cd acc(0);
+      for (int p = 0; p < NP; ++p) {
+        const long kmin = long(std::ceil((n - D[p] - 24) / 2)), kmax = long(std::floor((n - D[p] + 24) / 2));
+        for (long k = std::max(0L, kmin); k <= std::min(long(N - 1), kmax); ++k)
+          acc += gain(p, double(k)) * s[size_t(k)] * rc_pulse(double(n - 2 * k) - D[p]);
+      }
+      r[size_t(n)] = cf(float(acc.real()), float(acc.imag()));
     }
-  const double amp[2] = {1.0, 0.8};
-  auto gain = [&](int p, double k) {
-    cd a(0);
-    for (int i = 0; i < nsin; ++i) a += std::polar(1.0 / std::sqrt(double(nsin)), 2 * kPi * fr[p][size_t(i)] * k / fs + ph[p][size_t(i)]);
-    return amp[p] * a;
-  };
-  std::vector<cf> r(size_t(2 * N + 40), cf(0));
-  for (long n = 30; n < 2 * N - 30; ++n) {
-    cd acc(0);
-    for (int p = 0; p < 2; ++p) {
-      const long kmin = long(std::ceil((n - D[p] - 24) / 2)), kmax = long(std::floor((n - D[p] + 24) / 2));
-      for (long k = std::max(0L, kmin); k <= std::min(long(N - 1), kmax); ++k)
-        acc += gain(p, double(k)) * s[size_t(k)] * rc_pulse(double(n - 2 * k) - D[p]);
+    const double nsd = std::sqrt(1.64 / std::pow(10.0, 3.3) / 2);  // 33 dB against the two main paths
+    for (auto& v : r) v += cf(float(nsd * rg.gauss()), float(nsd * rg.gauss()));
+    std::vector<KnownRun> runs;
+    for (int f = 1; f < NF - 1; ++f) {
+      KnownRun kr;
+      kr.k = long(f) * FL + kDataLen;
+      kr.s.assign(s.begin() + kr.k, s.begin() + kr.k + 31);
+      runs.push_back(kr);
     }
-    r[size_t(n)] = cf(float(acc.real()), float(acc.imag()));
-  }
-  // signal power per T/2 sample ~ amp0^2 + amp1^2 = 1.64; 33 dB SNR
-  const double nsd = std::sqrt(1.64 / std::pow(10.0, 3.3) / 2);
-  for (auto& v : r) v += cf(float(nsd * rg.gauss()), float(nsd * rg.gauss()));
-  std::vector<KnownRun> runs;
-  for (int f = 1; f < NF - 1; ++f) {
-    KnownRun kr;
-    kr.k = long(f) * FL + kDataLen;
-    kr.s.assign(s.begin() + kr.k, s.begin() + kr.k + 31);
-    runs.push_back(kr);
-  }
-  ParamFitOpt opt;
-  opt.dlo = -6;
-  opt.dhi = 16;
-  ParamChannel pc;
-  CHECK(fit_param_channel(r, runs, opt, pc));
-  if (!pc.ok) return;
-  CHECK(!pc.win.empty());
-  double dk = 0;
-  for (auto& w : pc.win) dk = std::max(dk, std::max(std::fabs(w.D[0] - D[0]), std::fabs(w.D[1] - D[1])));
-  double worst = 0, sum = 0;
-  int cnt = 0;
-  std::vector<cd> ge(static_cast<size_t>(kTurboNg));
-  for (int k = 3 * FL; k < (NF - 3) * FL; k += 5) {
-    double ev;
-    pc.eval(double(k), 0, ge.data(), &ev);
-    double e = 0, t = 0;
-    for (int i = 0; i < kTurboNg; ++i) {
-      cd gt(0);
-      for (int p = 0; p < 2; ++p) gt += gain(p, double(k)) * rc_pulse(double(i - kTurboG) - D[p]);
-      e += std::norm(ge[size_t(i)] - gt);
-      t += std::norm(gt);
+    ParamFitOpt opt;
+    opt.dlo = -6;
+    opt.dhi = 16;
+    ParamChannel pc;
+    CHECK(fit_param_channel(r, runs, opt, pc));
+    if (!pc.ok) continue;
+    double dk = 0;
+    for (auto& w : pc.win) dk = std::max(dk, std::max(std::fabs(w.D[0] - D[0]), std::fabs(w.D[1] - D[1])));
+    double sum = 0;
+    int cnt = 0;
+    std::vector<cd> ge(static_cast<size_t>(kTurboNg));
+    for (int k = 3 * FL; k < (NF - 3) * FL; k += 5) {
+      double ev;
+      pc.eval(double(k), 0, ge.data(), &ev);
+      double e = 0, t = 0;
+      for (int i = 0; i < kTurboNg; ++i) {
+        cd gt(0);
+        for (int p = 0; p < NP; ++p) gt += gain(p, double(k)) * rc_pulse(double(i - kTurboG) - D[p]);
+        e += std::norm(ge[size_t(i)] - gt);
+        t += std::norm(gt);
+      }
+      sum += e / t;
+      ++cnt;
     }
-    worst = std::max(worst, std::sqrt(e / t));
-    sum += e / t;
-    ++cnt;
+    std::printf("parametric channel, case %d: delay error %.3f T/2, Doppler sigma %.2f Hz, residual variance %.2e, tap error rms %.3f\n", cs, dk,
+                pc.sigma_hz, pc.nvar, std::sqrt(sum / cnt));
+    if (cs == 0) {
+      clean_nvar = pc.nvar;
+      CHECK(dk < 0.3);
+      CHECK(pc.sigma_hz >= 0.2 && pc.sigma_hz <= 1.0);
+      CHECK(std::sqrt(sum / cnt) < 0.1);
+    } else {
+      // a path the model lacks shows up as residual: the receiver compares it with the 29-tap
+      // estimate's and keeps the 29 taps when it is more than turbo_param_nvar_max times larger
+      CHECK(pc.nvar > 4.0 * clean_nvar);
+    }
   }
-  std::printf("parametric channel: delay error %.3f T/2, Doppler sigma %.2f Hz (kappa %.1f), tap error rms %.3f worst %.3f\n", dk,
-              pc.sigma_hz, pc.kappa, std::sqrt(sum / cnt), worst);
-  CHECK(dk < 0.3);
-  CHECK(pc.sigma_hz >= 0.2 && pc.sigma_hz <= 1.0);
-  CHECK(std::sqrt(sum / cnt) < 0.1);
 }
 
 // A burst of 3 interleaver blocks (3200 L, 108 frames) with the reinserted preamble after frame 72

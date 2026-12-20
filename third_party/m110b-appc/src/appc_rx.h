@@ -52,10 +52,11 @@ struct RxConfig {
   // Parametric two-path channel for the turbo loop's equaliser (src/paramchan.h, docs/TURBO.md
   // "Round 5"): two complex path gains and two delays fitted to the mini-probes, the gains followed
   // between the probes by a Gaussian-spectrum Doppler model, resolved every turbo_param_seg symbols.
-  // Off by default. A block whose fit does not explain the probes (a third path, a delay outside the
+  // On by default (--no-turbo-param: the 29-tap estimates only). A block whose fit does not explain the probes (a third path, a delay outside the
   // window) keeps the 29-tap estimates.
-  bool turbo_param = false;
+  bool turbo_param = true;
   int turbo_param_seg = 8;
+  double turbo_param_retry = 0.01;    // rerun a block with the 29-tap estimates when this fraction of its coded bits still disagrees (<0: never)
   double turbo_param_nvar_max = 2.0;  // fall back when the fit's noise estimate exceeds this times the 29-tap one
   double turbo_ext_scale = 0.5;   // max-log extrinsic scaling (docs/TURBO.md)
   double pll_alpha = 0.01, pll_beta = 0.0002;

@@ -768,7 +768,30 @@ class SecondPass {
   // Turbo equalisation of one interleaver block of this pass's frames (needs their channel
   // estimates, so only after they were equalized here). Returns the decoded block, with the same
   // report fields decode_block gives; `used` says whether any frame was equalized softly.
+  // With the parametric channel (cfg.turbo_param) a block whose loop ends with more than
+  // cfg.turbo_param_retry of its coded bits disagreeing is run again with the 29-tap estimates from the
+  // state it started in, and the run that re-encodes with less disagreement is kept: the model has two
+  // paths, and a stretch it does not describe (docs/TURBO.md, "Round 5") must not cost the block.
   BlockDecode turbo_block(const Mode& m, size_t f0, int variant, const RxConfig& cfg, bool& used) {
+    if (!cfg.turbo_param || cfg.turbo_param_retry < 0) return turbo_block_once(m, f0, variant, cfg, used);
+    const size_t fpb = size_t(intlv_frames(m.intlv));
+    const std::vector<Cir> est_save = est;
+    std::vector<std::vector<cd>> dec_save;
+    for (size_t j = f0; j < f0 + fpb && j < frames.size(); ++j) dec_save.push_back(frames[j].dec);
+    BlockDecode a = turbo_block_once(m, f0, variant, cfg, used);
+    if (!used || a.raw_ber <= cfg.turbo_param_retry) return a;
+    est = est_save;
+    for (size_t j = f0; j < f0 + fpb && j < frames.size(); ++j) frames[j].dec = dec_save[j - f0];
+    RxConfig c2 = cfg;
+    c2.turbo_param = false;
+    bool used2 = false;
+    BlockDecode b = turbo_block_once(m, f0, variant, c2, used2);
+    static const bool dbg = std::getenv("APPC_TURBO_DEBUG") != nullptr;
+    if (dbg) std::fprintf(stderr, "    param retry: parametric left %.4f, 29-tap left %.4f\n", a.raw_ber, b.raw_ber);
+    return (used2 && b.raw_ber < a.raw_ber) ? b : a;
+  }
+
+  BlockDecode turbo_block_once(const Mode& m, size_t f0, int variant, const RxConfig& cfg, bool& used) {
     used = false;
     const int fpb = intlv_frames(m.intlv);
     const int bps = bits_per_symbol(m.rate);
