@@ -467,6 +467,9 @@ constexpr int kD = kG + 2;           // FFE half-span in T/2 samples
 constexpr int kNf = 2 * kD + 1;
 constexpr int kNb = (kG + kD) / 2 + 1;  // feedback taps: every post-cursor the FFE window sees
 constexpr int kSegLen = 32;
+// +-T/2 samples around the first pass's timing within which the end-of-burst checks look for the probes: the
+// reference can walk 10 or more samples off the burst in a fade that wipes out its probes (docs/TURBO.md)
+constexpr int kEndSearch = 20;
 
 struct Cir {
   int base = 0;              // r[n] ~ sum_k s_k g[n - 2k - base + kG]
@@ -695,8 +698,10 @@ std::vector<cd> cir_at(const std::vector<Cir>& est, size_t j, int base, double k
 // for frame j uses the CIR at j+2, which uses decisions from frame j+2.
 class SecondPass {
  public:
-  SecondPass(const std::vector<cf>& r_, const Mode& m, long sync, int base, bool debug, bool cubic)
+  SecondPass(const std::vector<cf>& r_, const Mode& m, long sync, int base, bool debug, bool cubic, int recentre_step)
       : r(r_), rate(m.rate), k_sync(sync), base0(base), dbg(debug), cubic_ok(cubic) {
+    recentre = recentre_step > 0;
+    recentre_min = recentre_step;
     auto sy = psk_seq(std::vector<uint8_t>(kSyncSyms.begin(), kSyncSyms.end()));
     auto mb = psk_seq(mode_block(m));
     pre = sy;
@@ -704,10 +709,43 @@ class SecondPass {
     for (size_t i = 0; i < pre.size(); ++i) hat[k_sync + long(i)] = pre[i];
   }
 
-  void append(const FrameRec& frame) {
+  void append(const FrameRec& frame_in) {
+    FrameRec frame = frame_in;
+    // The first pass's timing reference walks (it follows the stronger path, and drifts when a fade
+    // wipes its probes out). A channel window of +-kG samples around a reference 4 or more samples
+    // off the energy's centre cuts one path off: the fit then explains none of it and the noise
+    // estimate comes out at the received power (docs/TURBO.md). This pass keeps its own reference:
+    // it carries the previous frame's, moved to the centroid of the channel estimate by at most 3
+    // samples a frame. A frame that slipped, or one more than 40 samples from the carried
+    // reference, takes the first pass's.
+    if (recentre && have_b2 && !frame.slipped && !prev_slipped && std::abs(b2 - frame.base) <= 40) {
+      frame.pbase += b2 - frame.base;
+      frame.base = b2;
+    }
     frames.push_back(frame);
     const size_t n = frames.size();
     estimate(n - 1);
+    if (recentre) {
+      if (n >= 2 && est[n - 1].ok && !frame.slipped) {
+        const Cir& c = est[n - 1];
+        double e = 0, m1 = 0;
+        for (int i = 0; i < kNg; ++i) {
+          const double w = std::norm(c.g[size_t(i)]);
+          e += w;
+          m1 += w * double(i - kG);
+        }
+        int sh = e > 0 ? int(std::lround(m1 / e)) : 0;
+        sh = std::max(-3, std::min(3, sh));
+        if (std::abs(sh) >= recentre_min) {
+          frames[n - 1].base += sh;
+          frames[n - 1].pbase += sh;
+          estimate(n - 1, true);
+        }
+      }
+      b2 = frames[n - 1].base;
+      have_b2 = true;
+      prev_slipped = frame.slipped;
+    }
     if (n >= 3) equalize(n - 3);
   }
 
@@ -721,6 +759,10 @@ class SecondPass {
   }
 
   std::vector<FrameRec> frames;
+  bool recentre = false;
+  int recentre_min = 3;
+  int b2 = 0;  // this pass's own timing reference, carried from frame to frame
+  bool have_b2 = false, prev_slipped = false;
 
   // Turbo equalisation of one interleaver block of this pass's frames (needs their channel
   // estimates, so only after they were equalized here). Returns the decoded block, with the same
@@ -748,8 +790,8 @@ class SecondPass {
       const Cir& b = est[j + 1];
       SisoEqIn& q = in[size_t(f)];
       q.seg.clear();
-      for (int s0 = 0; s0 < kDataLen; s0 += kSegLen) {
-        double kcen = double(fr.k0 + s0) + kSegLen / 2.0;
+      for (int s0 = 0; s0 < kDataLen; s0 += kTurboSeg) {
+        double kcen = double(fr.k0 + s0) + kTurboSeg / 2.0;
         double t = (b.kc > a.kc) ? (kcen - a.kc) / (b.kc - a.kc) : 0.5;
         t = std::min(1.0, std::max(0.0, t));
         TurboSeg sg;
@@ -889,10 +931,10 @@ class SecondPass {
           const FrameRec& fr = frames[f0 + size_t(f)];
           SisoEqIn& q = in[size_t(f)];
           q.seg.clear();
-          for (int s0 = 0; s0 < kDataLen; s0 += kSegLen) {
+          for (int s0 = 0; s0 < kDataLen; s0 += kTurboSeg) {
             TurboSeg sg;
             sg.g.assign(size_t(kNg), cd(0));
-            sc.eval(double(fr.k0 + s0) + kSegLen / 2.0, sg.g.data(), fr.base - sc.base);
+            sc.eval(double(fr.k0 + s0) + kTurboSeg / 2.0, sg.g.data(), fr.base - sc.base);
             sg.nvar = sc.nvar;
             q.seg.push_back(std::move(sg));
           }
@@ -1721,7 +1763,7 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
     std::vector<SecondPass> passes;
     if (cfg.two_pass && m.rate != Rate::R12800)
       for (int it = 0; it < std::max(1, cfg.second_pass_iters); ++it)
-        passes.emplace_back(r, m, k_sync, int(ref_off), dbg && it == 0, cfg.cubic_interp);
+        passes.emplace_back(r, m, k_sync, int(ref_off), dbg && it == 0, cfg.cubic_interp, cfg.recentre);
     auto advance_passes = [&](bool finish) {
       const std::vector<FrameRec>* input = &frames;
       size_t available = frames.size();
@@ -2014,7 +2056,7 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
           // within +-10 T/2 samples (a lost equalizer's own timing wanders); if they are still
           // there, go on.
           double fit = 0;
-          for (int db = -10; db <= 10; ++db) {
+          for (int db = -kEndSearch; db <= kEndSearch; ++db) {
             double f2 = 0;
             for (size_t i = frames.size() - 12; i < frames.size(); ++i)
               f2 += probe_fit(r, frames[i].pk, eq.off + db, frames[i].probe) / 12.0;
@@ -2045,7 +2087,7 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
               const long pk = k + long(a) * kFrameLen - kProbeLen;
               if (read) extend_r(start2 + (pk + kProbeLen) * kSps + 2 * std::max(slip_t2, 0L) + 80 * kSps);
               double best = 0;
-              for (int db = -10; db <= 10; ++db) best = std::max(best, probe_fit(r, pk, eq.off + db, p31));
+              for (int db = -kEndSearch; db <= kEndSearch; ++db) best = std::max(best, probe_fit(r, pk, eq.off + db, p31));
               if (best >= 0.55) ++present;
             }
             if (dbg) std::fprintf(stderr, "  fade or end: %d of 3 probes ahead present\n", present);

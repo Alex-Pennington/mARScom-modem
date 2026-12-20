@@ -32,6 +32,9 @@ struct RxConfig {
   double rls_q = 0.01;    // >0: random-walk RLS (lambda = 1, P += rls_q * I per symbol)
   bool two_pass = true;   // second pass: probe-anchored channel estimates + MMSE-DFE
   int second_pass_iters = 3;  // re-estimate the channel from the second pass's own decisions
+  // The second pass keeps its own timing reference, moved to the centroid of the channel estimate by
+  // at least this many T/2 samples (at most 3 a frame); 0 = the first pass's reference (docs/TURBO.md).
+  int recentre = 3;
   bool cubic_interp = true;   // 4-probe cubic channel interpolation (else linear)
   // Turbo equalisation of the second pass (src/turbo.h): SISO MMSE equaliser with soft interference
   // cancellation iterated with a max-log BCJR decoder over each interleaver block (at most

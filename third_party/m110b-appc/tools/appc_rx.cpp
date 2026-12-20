@@ -30,6 +30,7 @@ static void usage() {
                "  --floor X         below the threshold, down to X, take a detection whose probes are there\n"
                "  --presence X      probe match those need (see docs/RESULTS.md)\n"
                "  --lambda X        RLS forgetting factor (default 0.99)\n"
+               "  --recentre N      second pass moves its timing reference to the channel centroid once it is N or more samples off (default 3, 0 = first pass's)\n"
                "  --turbo-reest N   channel re-estimations from the turbo loop's decisions (default 2)\n"
                "  --turbo-block-chan  experimental: re-estimate the channel as one spline over each run of frames\n"
                "  --turbo-min-raw X turbo only blocks whose hard-path raw BER is at least X (default 0.006, negative: every block)\n"
@@ -81,6 +82,7 @@ int main(int argc, char** argv) {
     else if (a == "--floor") cfg.detect_floor = std::atof(need("--floor").c_str());
     else if (a == "--presence") cfg.probe_presence_min = std::atof(need("--presence").c_str());
     else if (a == "--turbo") cfg.turbo_iters = std::atoi(need("--turbo").c_str());
+    else if (a == "--recentre") cfg.recentre = std::atoi(need("--recentre").c_str());
     else if (a == "--turbo-reest") cfg.turbo_reest = std::atoi(need("--turbo-reest").c_str());
     else if (a == "--turbo-block-chan") cfg.turbo_block_chan = true;
     else if (a == "--turbo-min-raw") cfg.turbo_min_raw_ber = std::atof(need("--turbo-min-raw").c_str());

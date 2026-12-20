@@ -57,6 +57,7 @@ int main(int argc, char** argv) {
     else if (a == "--one-pass") rc.two_pass = false;
     else if (a == "--iters") rc.second_pass_iters = std::atoi(need().c_str());
     else if (a == "--turbo") rc.turbo_iters = std::atoi(need().c_str());
+    else if (a == "--recentre") rc.recentre = std::atoi(need().c_str());
     else if (a == "--turbo-reest") rc.turbo_reest = std::atoi(need().c_str());
     else if (a == "--turbo-block-chan") rc.turbo_block_chan = true;
     else if (a == "--turbo-min-raw") rc.turbo_min_raw_ber = std::atof(need().c_str());

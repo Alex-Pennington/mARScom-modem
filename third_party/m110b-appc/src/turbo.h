@@ -19,7 +19,10 @@ constexpr int kTurboD = kTurboG + 2;           // equaliser half-span in T/2 sam
 constexpr int kTurboNf = 2 * kTurboD + 1;
 constexpr int kTurboCols = kTurboNf;           // symbols k-16 .. k+16 reach the window
 constexpr int kTurboGuard = 16;                // symbols either side of the data the equaliser sees
-constexpr int kTurboSeg = 32;
+#ifndef APPC_TURBO_SEG
+#define APPC_TURBO_SEG 32
+#endif
+constexpr int kTurboSeg = APPC_TURBO_SEG;
 
 struct TurboSeg {
   std::vector<cd> g;   // kTurboNg taps
