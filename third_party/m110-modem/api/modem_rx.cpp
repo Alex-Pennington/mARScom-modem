@@ -870,11 +870,11 @@ private:
     /// 600L read by the MMSE equaliser (docs/m110a-poor-channel.md, Quality gate of the MMSE
     /// equaliser). Its worst block of a 600 s message reads as low as 1.3 dB with no bit error, and
     /// a decode with errors reads up to 1.6 dB, so no worst-block threshold parts them; the mean
-    /// of the blocks does (exact decodes at the row's 7 dB: 4.2 dB and up; every decode with errors
-    /// read: 2.1 dB or less). The worst block keeps a floor that a dropout fails.
-    static constexpr float MMSE_600L_QUALITY_DB = 1.0f;
+    /// of the blocks does (exact decodes at the row's 7 dB: 3.8 dB and up; every decode with errors
+    /// read: 2.6 dB or less). The worst block keeps a floor that a dropout fails.
+    static constexpr float MMSE_600L_QUALITY_DB = 0.0f;
     static constexpr float MMSE_600L_BLOCK_DB = 0.5f;
-    static constexpr float MMSE_600L_MEAN_BLOCK_DB = 3.0f;
+    static constexpr float MMSE_600L_MEAN_BLOCK_DB = 3.2f;
     /// 2400L read by the MMSE equaliser: its worst block of a 600 s message reads 8.8 dB at the row's
     /// 18 dB, and the decodes with errors read 6.3 dB or less (at 8 dB, 12 bit errors); the DFE's 8.25
     /// leaves no room for the 0.75 dB margin of a settled front chain (m110a_rx, CORROBORATE_DB).

@@ -101,21 +101,102 @@ Result on 30 s records, channel seeds 100 to 102 (never 1 to 3), through `m110a_
 and 14 dB (seed 100): 0 errors. Cost on those records: the equaliser takes 0.2 s per signal second
 at 15 taps and 0.5 s at 29 taps (the front end takes 0.4).
 
+## Quality gate of the MMSE equaliser (#21)
+
+`--eq MMSE` reads the gate from the equaliser itself. Its filter's gain `mu` of the last pass gives
+each data symbol an output noise `(1 - mu) / mu` (signal power 1); the mean over a frame's data
+symbols is the frame's noise (`mmse::Result::frame_noise`), and `1 / noise` its post-equalisation
+SNR. `ModemRX` hands these to the gate in the form the DFE hands its probe error, so `quality_db`
+and the block qualities (`fill_block_quality`: the flat-channel SNR with the same coded-bit error
+rate, `docs/m110a-quality-gate.md`) are computed as before. The DFE path and its thresholds are
+unchanged.
+
+Why the DFE's thresholds do not carry over: the turbo loop decodes exactly far below them, and its
+worst block of a long message reads low without an error. 600L, 2 ms 1 Hz, row SNR 7 dB, 300 s,
+channel seeds 100, 101, 102: worst block 1.7, 2.3, 1.3 dB, no bit error; the DFE threshold is 3.0.
+
+Where bit errors start (channel seeds 100, 101, 102, 30 s records, SNR stepped down; the reading
+is the worst block, then the quality, of that decode):
+
+| Mode, row SNR | Highest worst block among decodes with errors | Lowest worst block of an exact decode at the row SNR |
+|---|---|---|
+| 600L, 7 dB | 1.6 dB (0 dB, 9 errors) | 1.3 dB (300 s) |
+| 1200L, 11 dB | 4.8 dB (truncated record, below) | 7.7 dB (30 s records) |
+| 2400L, 18 dB | 6.3 dB (8 dB, 12 errors) | 8.8 dB (600 s) |
+
+So 1200L keeps 4.5 dB (its decode with errors at 3.2 dB or less; the 4.8 dB is a truncated record
+that `process_messages` refuses by the corroboration of chains). 2400L's worst block of a 600 s
+message reads 8.8 dB under the MMSE reading (11.1 dB under the DFE's), under the 8.25 + 0.75 dB
+that a settled front chain needs, so every chain was decoded; its block threshold is 7.25 dB, 1.0
+dB over the highest read with errors. 600L has no worst-block threshold that parts the two. The
+mean of the blocks does: exact decodes at 7 dB read 3.8 dB and up (60 s, seeds 100 to 105; 4.3 dB
+for the 600 s of seed 1), every decode with errors 2.5 dB or less (30 s, seeds 100 to 105, at 0
+and 1 dB). The quality does not part them (exact at 7 dB: 0.8 to 8.0 dB; with errors: -2.6 to 5.3
+dB). 600L under MMSE is therefore held to a quality of 0.0 dB, a worst block of 0.5 dB (a dropout
+reads about 0 and fails it) and a mean block quality of 3.2 dB (`judge`). All of this was measured on channel seeds 100 to
+105; seeds 1 to 3 were used for the final 600 s runs only.
+
+False accepts (`success=1` with a wrong byte or an extra byte) of `m110a_rx` with the final
+thresholds, 20 to 30 s records, seeds 100 to 105, no count of a decode that found no message:
+
+| Test | Runs | Messages | With wrong bytes | Accepted | False accepts |
+|---|---|---|---|---|---|
+| Wrong mode (a 600L, 1200L or 2400L record forced as another of the three, or as 2400S, 1200S, 600S) | 21 | 39 | 39 | 0 | 0 |
+| Noise only (signal 30 dB under the noise, AUTO and the forced mode) | 6 | 0 (no preamble found) | 0 | 0 | 0 |
+| Known-bad SNR (10 and 14 dB under the row's) | 18 | 18 | 13 | 0 | 0 |
+| Marginal SNR (every SNR step of the sweeps above that put a bit error in the decode) | 33 | 33 | 33 | 0 | 0 |
+| Truncated (record cut at 40, 70, 85, 90, 95 percent) | 42 | 42 | 1 | 28 | 0 |
+| Total | 120 | 132 | 86 | 28 | 0 |
+
+The 28 accepted truncated decodes are exact prefixes. The one truncated decode with errors (1200L,
+11 dB, cut at 90 percent, 66 bit errors in the last block) reads 10.0 dB and a worst block of
+4.8 dB, over the 1200L thresholds; it is refused by the corroboration of the chains
+(`process_messages`: 3 of 10 chains agree), so the 1200L gate alone is not what stops it. The
+600L marginal decodes were run again with the final binary (12 runs, 0 to 1 dB: all `success=0`).
+The wrong-mode, noise-only and known-bad runs of 600L and 2400L were run before the last change of
+two thresholds (600L quality and mean, 2400L block); their `success` is re-derived here from the
+recorded readings (an upper bound: other refusals are ignored), and the 33 pre-check rows and the
+two 600 s runs below used the final binary.
+
+## Decode cost (#22)
+
+One decode of a window cost 0.55 s per signal second; `BrainDecoder::decode` filtered the whole
+input once per AFC candidate (13 times, twice in AUTO) and `first_preamble_cut` once, to scan the
+front of it. The AFC reads under 500 + 288 symbols, so a candidate is now scored on the head of
+its filtered input and only the winner is filtered over the whole of it (the same samples, the
+same sums); the AUTO mode pass reads the header only; `first_preamble_cut` filters and scans a
+piece at a time. Decoded bytes and every stdout field were identical to 91095e1 on 4800S, 300L,
+150L, 1200L and 600L records; CPU time of 300L (Poor 5 ms 5 Hz, 34 s): 143 s to 35 s. In the
+equaliser (same sums): the BCJR branch metric takes four `exp` per step, not 384; the equaliser
+skips the probes, R's products are formed once per symbol, and the channel fit leaves out the
+terms of a zero soft mean (before the first decode: all but the probes).
+
+2400L, 2 ms 1 Hz, 600 s, channel seed 1, `m110a_rx` default options on Saga, one CPU:
+
+| | CPU s | wall s | decoded bytes |
+|---|---|---|---|
+| 91095e1 | 785 | 1485 (loaded host) | sha 96504bb5a115 |
+| this branch | 235 | 244 | sha 96504bb5a115 |
+
+0.39 s per signal second against the 0.25 of the target (the 600L row below: 0.49 s). The step tests still decode windows of 20,
+80, 161, 322 and 610 s (2.0 decodes of the whole message in all) and the first 30 s; at about 0.19 s
+per signal second per decode that is nearly all of the 235 s. Fewer step decodes would change which windows the
+end rule sees, so they were not cut here.
+
+Tried and left out: the early stop of the passes and no re-equalising of settled symbols
+(`early_stop_freeze.patch` of the equaliser branch). On the 1200L and 2400L records of 20 to 26 s
+the early stop never fired (the fade keeps the decisions moving) and the freeze, which keeps the
+noise of the pass before the symbol settled, read the quality 10 dB low and failed the gate.
+
 ## What is left
 
-- The quality gate (`quality_threshold_db`, `block_quality_threshold_db`) is the DFE's: it reads
-  the SNR of the equalised probes. On the 600L row (7 dB) the worst block of a 600 s message reads
-  below the 3.0 dB block threshold with no bit error, so `success` is 0 and #22's settled front
-  chain does not apply (every chain is decoded, 1660 s for 600 s of signal). A gate that reads the
-  equaliser's own per-frame post-equalisation SNR (the gain of its filter) into `block_quality`
-  would be the next step; it must be checked against wrong decodes (low SNR AWGN, false preambles)
-  before the thresholds are trusted.
-- #22: with 2400L and 1200L clearing the gate, the settled front chain decodes once, but a decode
-  costs 0.55 s per signal second (front end 0.35, this equaliser 0.2) and the step tests decode
-  windows of 20, 80 and 130 s and more first. 0.25 s per signal second needs a cheaper front end
-  and fewer step decodes, not a faster equaliser. An early stop of the passes and no re-equalising
-  of settled symbols after the second pass cut the equaliser by a quarter on the records above
-  (same errors); not applied.
+- #22: the step tests of the front chain (windows of 20, 80, 161, 322 and 610 s) and the decode of
+  its first 30 s are most of the 235 s. 0.25 s per signal second needs them cut or answered from
+  the decode that follows; each is a change of which windows the end rule sees, so each needs its
+  own proof on the end of the message.
+- 600L, 2 ms 1 Hz, 600 s, channel seed 1: `success=1`, no bit error, 301 s CPU (386 s wall; 1661 s
+  before), but all four chains were decoded, none settled. A settled front chain (worst block 0.75
+  dB over the 0.5 dB floor) would save three decodes of the whole message.
 - The short-interleaver modes (2400S, 1200S, 600S) and 4800 keep the DFE: the zero-interleave
   detection reads the demapper's soft bits.
 - The 110A known-bad pre-check (10 dB under the row's SNR) no longer fails on 2400L 2 ms 5 Hz and
