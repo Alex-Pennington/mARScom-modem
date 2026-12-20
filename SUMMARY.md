@@ -5,7 +5,7 @@
 - Seeds: data 1, channel 1
 - Full length: every record is a conformance record
 
-Rows: 116. Runnable 91: pass 21, fail 9, not yet run 61. Gaps (no TX/RX path, not run): 25.
+Rows: 116. Runnable 91: pass 21, fail 10, not yet run 60. Gaps (no TX/RX path, not run): 25.
 
 | Row | Table row | Rate | Signal | Result | Errors / allowed | Record |
 |---|---|---|---|---|---|---|
@@ -54,7 +54,7 @@ Rows: 116. Runnable 91: pass 21, fail 9, not yet run 61. Gaps (no TX/RX path, no
 | 110D-1200L-2f-2ms-1hz | Table XVI | 1200 | 3600 s | **PASS** | 0 / 43 | [110D-1200L-2f-2ms-1hz__conformance__d1c1.json](records/110D-1200L-2f-2ms-1hz__conformance__d1c1.json) |
 | 110D-600L-2f-2ms-1hz | Table XVI | 600 | 3600 s | not run yet | | |
 | 110D-300L-2f-5ms-5hz | Table XVI | 300 | 3600 s | not run yet | | |
-| 110D-150L-2f-5ms-5hz | Table XVI | 150 | 3600 s | not run yet | | |
+| 110D-150L-2f-5ms-5hz | Table XVI | 150 | 3600 s | **FAIL** | 17038947 / 5 | [110D-150L-2f-5ms-5hz__conformance__d1c1.json](records/110D-150L-2f-5ms-5hz__conformance__d1c1.json) |
 | 110D-75L-2f-5ms-5hz | Table XVI | 75 | 3600 s | not run yet | | |
 | 110D-C-12800VL-awgn | Table C-XVII | 12800 | | GAP | | not run: Appendix C 12800 bps has only the ultra-short setting in third_party/m110b-appc (src/tables.cpp: 12800 is allowed with US only); the row needs the very-long interleaver |
 | 110D-C-9600VL-awgn | Table C-XVII | 9600 | 3600 s | not run yet | | |
