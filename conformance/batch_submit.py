@@ -94,6 +94,10 @@ def _submit(S, st, remote, branch, co, author):
         write_status(S, last_attempt=t, result="verify-failed", detail="; ".join(probs[:3]), queued=True)
         print("verify failed:", *probs[:10], sep="\n  ")
         return 4
+    if not n:
+        write_status(S, last_attempt=t, result="nothing-to-submit", detail="no finished row yet", queued=False)
+        print("no finished row yet: nothing to submit")
+        return 0
     co.mkdir(parents=True, exist_ok=True)
     if not (co / ".git").exists():
         git(co, "init", "-q", check=True)
@@ -173,7 +177,7 @@ def watch(S, st, remote, branch, checkout, poll=5.0, min_gap=20.0):
         except (OSError, ValueError, IndexError):
             batch_alive = False
         final = ctl.exists() or not batch_alive
-        sig = sum(1 for e in S.ledger() if e.get("ev") == "end")      # a row finished or was interrupted
+        sig = sum(1 for e in S.ledger() if e.get("ev") == "end" and e.get("outcome") == "done")
         now = time.time()
         due = (sig != last_sig and now - last_try >= min_gap) or (backoff and now >= next_try)
         if due or final:

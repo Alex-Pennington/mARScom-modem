@@ -148,6 +148,10 @@ def frame(path, ascii_only=False):
     sz = shutil.get_terminal_size((80, 25))
     width, height = max(80, min(sz.columns, 120)), max(25, sz.lines)
     s = load(path)
+    if s is not None:                    # the submitter keeps running (and is run by hand) after status.json is written
+        sub = load(os.path.join(os.path.dirname(path), "submit_status.json"))
+        if sub:
+            s["submit"] = sub
     age = None
     if s is not None:
         try:

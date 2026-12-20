@@ -468,6 +468,12 @@ class Submit(Base):
         (self.S.records / "audio.wav").write_bytes(b"RIFF")
         self.assertEqual(self.once(), 4)
 
+    def test_nothing_done_pushes_nothing(self):
+        st2 = B.make_plan(self.tmp / "empty", self.build, [ROWS], 30, allow_dirty=True)
+        rc = batch_submit.submit_once(B.State(self.tmp / "empty"), st2, str(self.remote), "records", self.tmp / "co3")
+        self.assertEqual(rc, 0)
+        self.assertEqual(g("branch", "--list", cwd=self.remote), "")
+
     def test_cli_submit(self):
         r = cli("submit", self.state, "--remote", self.remote, "--branch", "records", "--checkout", self.co)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
