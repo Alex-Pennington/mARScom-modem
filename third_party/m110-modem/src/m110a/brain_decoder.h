@@ -225,76 +225,61 @@ public:
     /**
      * Decode RF samples
      */
-    BrainDecodeResult decode(const std::vector<float>& rf_samples) {
+    BrainDecodeResult decode(const std::vector<float>& rf_samples, bool header_only = false) {
         BrainDecodeResult result;
         
-        // Step 1: Two-stage AFC (if enabled)
+        // Step 1: Two-stage AFC (if enabled). A candidate offset is scored on the head of its
+        // filtered input (afc_head): what the scores read is the same there as in the whole
+        // input, so the winner is the same; only the winner is filtered over the whole input.
         float best_freq_offset = 0.0f;
         float best_preamble_corr = 0.0f;
+        bool found = false;
         std::vector<complex_t> best_filtered;
         
-        if (config_.use_fft_coarse_afc && config_.coarse_search_range > 0.0f) {
-            // STAGE 1: coarse frequency from the common preamble (coarse_afc)
-            const float coarse_freq_offset = coarse_afc(downconvert_and_filter(rf_samples));
-            
-            // STAGE 2: Fine preamble-based search around coarse estimate
-            // Search Â±fine_search_range around the coarse estimate
-            for (float freq_off : fine_offsets(coarse_freq_offset)) {
-                auto filtered = downconvert_and_filter_with_offset(rf_samples, freq_off);
-                if (filtered.size() < 288 * sps_) continue;
+        // The candidates freq_offs, scored; the best sets best_freq_offset
+        auto search = [&](const std::vector<float>& freq_offs) {
+            for (float freq_off : freq_offs) {
+                const auto head = afc_head(rf_samples, freq_off);
+                if (head.size() < 288 * sps_) continue;
                 
-                float corr = quick_preamble_correlation(filtered, freq_off);
+                float corr = quick_preamble_correlation(head, freq_off);
                 
                 if (corr > best_preamble_corr) {
                     best_preamble_corr = corr;
                     best_freq_offset = freq_off;
-                    best_filtered = std::move(filtered);
+                    found = true;
                 }
             }
+        };
+        auto range = [&](float lo, float hi, float step) {
+            std::vector<float> v;
+            for (float freq_off = lo; freq_off <= hi; freq_off += step) v.push_back(freq_off);
+            return v;
+        };
+        
+        if (config_.use_fft_coarse_afc && config_.coarse_search_range > 0.0f) {
+            // STAGE 1: coarse frequency from the common preamble (coarse_afc)
+            const float coarse_freq_offset = coarse_afc(afc_head(rf_samples, 0.0f));
             
-            if (best_filtered.empty()) {
+            // STAGE 2: Fine preamble-based search around coarse estimate
+            // Search Â±fine_search_range around the coarse estimate
+            search(fine_offsets(coarse_freq_offset));
+            
+            if (!found) {
                 // Fine search failed, try full range fallback
                 if (config_.verbose) {
                     printf("Fine AFC failed, trying full range search\n");
                 }
-                for (float freq_off = -config_.freq_search_range; 
-                     freq_off <= config_.freq_search_range; 
-                     freq_off += config_.freq_search_step) {
-                    
-                    auto filtered = downconvert_and_filter_with_offset(rf_samples, freq_off);
-                    if (filtered.size() < 288 * sps_) continue;
-                    
-                    float corr = quick_preamble_correlation(filtered, freq_off);
-                    
-                    if (corr > best_preamble_corr) {
-                        best_preamble_corr = corr;
-                        best_freq_offset = freq_off;
-                        best_filtered = std::move(filtered);
-                    }
-                }
+                search(range(-config_.freq_search_range, config_.freq_search_range, config_.freq_search_step));
             }
             
             result.freq_offset_hz = best_freq_offset;
             
         } else if (config_.freq_search_range > 0.0f) {
             // Legacy single-stage preamble-only AFC
-            for (float freq_off = -config_.freq_search_range; 
-                 freq_off <= config_.freq_search_range; 
-                 freq_off += config_.freq_search_step) {
-                
-                auto filtered = downconvert_and_filter_with_offset(rf_samples, freq_off);
-                if (filtered.size() < 288 * sps_) continue;
-                
-                float corr = quick_preamble_correlation(filtered, freq_off);
-                
-                if (corr > best_preamble_corr) {
-                    best_preamble_corr = corr;
-                    best_freq_offset = freq_off;
-                    best_filtered = std::move(filtered);
-                }
-            }
+            search(range(-config_.freq_search_range, config_.freq_search_range, config_.freq_search_step));
             
-            if (best_filtered.empty()) {
+            if (!found) {
                 return result;  // No valid frequency found
             }
             
@@ -305,10 +290,23 @@ public:
             if (best_filtered.empty() || best_filtered.size() < 288 * sps_) {
                 return result;  // Signal too short
             }
+            found = true;
         }
 
-        if (best_filtered.empty()) {
+        if (!found) {
             return result;  // AFC failed
+        }
+        if (best_filtered.empty()) {
+            // The header is read from the first frames; the whole input is filtered for the data
+            size_t n = rf_samples.size();
+            if (header_only) {
+                const size_t frames = static_cast<size_t>(brain::P_FRAME_LENGTH) * 25;  // the longest preamble and a frame
+                n = std::min(n, (config_.max_search_symbols + 288 + frames) * sps_ + rrc_taps_.size() + 16);
+            }
+            BasebandFilter f = baseband_filter(best_freq_offset);
+            f.push(rf_samples.data(), n);
+            f.run(true);
+            best_filtered = std::move(f.out());
         }
 
         auto& filtered = best_filtered;
@@ -317,8 +315,8 @@ public:
             return result;
         }
 
-        // Step 5: Extract data symbols
-        extract_data_symbols(filtered, result);
+        // Step 5: Extract data symbols (the mode detection of ModemRX needs the header only)
+        if (!header_only) extract_data_symbols(filtered, result);
         
         return result;
     }
@@ -443,10 +441,21 @@ public:
      */
     size_t first_preamble_cut(const std::vector<float>& rf_samples, float threshold = 0.45f,
                               int margin_symbols = 96) {
-        const auto bb = downconvert_and_filter(rf_samples);
+        // The scan stops at the first start reaching threshold, which is near the front of any
+        // input with a preamble: filter the input a piece at a time (the same outputs as all at
+        // once, BasebandFilter) and scan each piece as it arrives.
+        BasebandFilter f = baseband_filter();
+        constexpr size_t PIECE = 65536;
         size_t t = 0;
-        const long cut = scan_first_preamble(bb, t, threshold, margin_symbols);
-        return cut < 0 ? 0 : static_cast<size_t>(cut);
+        for (size_t at = 0; at < rf_samples.size();) {
+            const size_t n = std::min(PIECE, rf_samples.size() - at);
+            f.push(rf_samples.data() + at, n);
+            at += n;
+            f.run(at == rf_samples.size());
+            const long cut = scan_first_preamble(f.out(), t, threshold, margin_symbols);
+            if (cut >= 0) return static_cast<size_t>(cut);
+        }
+        return 0;
     }
 
     /**
@@ -503,6 +512,17 @@ private:
         }
     }
     
+    /// The first samples of rf_samples downconverted by freq_offset_hz and filtered, enough for
+    /// everything the AFC reads (coarse_afc_need(), fine_afc_need()) with the filter's own reach
+    /// to spare: its outputs are those of the whole input, which it is when that is shorter.
+    std::vector<complex_t> afc_head(const std::vector<float>& rf_samples, float freq_offset_hz) {
+        const size_t need = std::max(coarse_afc_need(), fine_afc_need()) + rrc_taps_.size() + 16;
+        BasebandFilter f = baseband_filter(freq_offset_hz);
+        f.push(rf_samples.data(), std::min(rf_samples.size(), need));
+        f.run(true);
+        return std::move(f.out());
+    }
+
     /**
      * Downconvert to baseband and apply RRC matched filter
      */

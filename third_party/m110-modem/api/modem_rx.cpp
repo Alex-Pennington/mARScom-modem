@@ -117,7 +117,7 @@ public:
             detect_cfg.fine_search_range = config_.fine_search_range;  // 2 Hz steps
             
             BrainDecoder detector(detect_cfg);
-            auto detect_result = detector.decode(samples);
+            auto detect_result = detector.decode(samples, true);  // the header only: the mode is all this pass is for
             record_preamble(detect_result, result);
 
             // A 75 bps preamble below this pass's reach, found by integrating whole frames

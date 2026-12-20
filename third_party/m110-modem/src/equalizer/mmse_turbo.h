@@ -36,6 +36,7 @@
 namespace m110a {
 namespace mmse {
 
+
 using cf = std::complex<float>;
 using cd = std::complex<double>;
 
@@ -62,6 +63,10 @@ struct Result {
     std::vector<soft_bit_t> soft;        // bit LLRs of the last pass, in demap_frames order, +/-127
     std::vector<uint8_t> bits;           // BCJR decisions of the last pass (info bits)
     double noise_var = 0;
+    // The equaliser's own noise estimate per frame, from the last pass: the mean over the frame's
+    // data symbols of the residual variance (1 - mu) / mu of the unit-gain output (signal power 1).
+    // 1 / frame_noise is the frame's post-equalisation SNR, linear.
+    std::vector<double> frame_noise;
     std::vector<double> tap_power;       // mean |h|^2 per tap of the last fit
 };
 
@@ -100,15 +105,25 @@ inline void bcjr(const std::vector<float>& L, std::vector<float>& ext, std::vect
     ext.assign(L.size(), 0.0f);
     if (app) app->assign(nb, 0.0f);
     std::vector<float> alpha, beta;
+    // The branch metric depends on the two coded bits of the branch only: four values per step
+    std::vector<float> gtab;
+    size_t gbase = 0;
     auto gam = [&](size_t i, int M, int u) {
-        const float a = 0.5f * ((1 - 2 * T.g1[M][u]) * L[2 * i] + (1 - 2 * T.g2[M][u]) * L[2 * i + 1]);
-        return std::exp(std::max(-30.0f, std::min(30.0f, a)));
+        return gtab[(i - gbase) * 4 + static_cast<size_t>(2 * T.g1[M][u] + T.g2[M][u])];
     };
     for (size_t a = 0; a < nb; a += chunk) {
         const size_t b = std::min(nb, a + chunk);
         const size_t s0 = a > guard ? a - guard : 0;
         const size_t s1 = std::min(nb, b + guard);
         const size_t n = s1 - s0;
+        gbase = s0;
+        gtab.resize(n * 4);
+        for (size_t i = 0; i < n; i++)
+            for (int c1 = 0; c1 < 2; c1++)
+                for (int c2 = 0; c2 < 2; c2++) {
+                    const float a = 0.5f * ((1 - 2 * c1) * L[2 * (s0 + i)] + (1 - 2 * c2) * L[2 * (s0 + i) + 1]);
+                    gtab[i * 4 + static_cast<size_t>(2 * c1 + c2)] = std::exp(std::max(-30.0f, std::min(30.0f, a)));
+                }
         alpha.assign((n + 1) * 64, 0.0f);
         beta.assign((n + 1) * 64, 0.0f);
         if (s0 == 0) alpha[0] = 1.0f; else std::fill(alpha.begin(), alpha.begin() + 64, 1.0f / 64);
@@ -295,6 +310,7 @@ public:
         }
         out.noise_var = sigma2_;
         out.tap_power = pw_;
+        out.frame_noise = fnoise_;
         return true;
     }
 
@@ -530,6 +546,7 @@ private:
         std::vector<cd> mean(K);
         std::fill(chan.begin(), chan.end(), 0.0f);
         double mu_sum = 0, mu_cnt = 0;
+        fnoise_.assign(Nf_, 0.0);
         for (size_t n = 0; n < N_; n++) {
             for (int t = 0; t < T; t++) g[t] = interp_tap(n, T - 1 - t);   // g[t] = h_{Q-t}
             for (int c = 0; c < K; c++) {
@@ -559,7 +576,11 @@ private:
                     R[i2 * Nw + i] = std::conj(acc);
                 }
             }
-            if (!chol_solve(R, hc, Nw, x)) { eq[n] = cf(0, 0); continue; }
+            if (!chol_solve(R, hc, Nw, x)) {
+                eq[n] = cf(0, 0);
+                if (n % P_ < size_t(u_)) fnoise_[n / P_] += 1.0 / double(u_);
+                continue;
+            }
             cd mu_c = 0, z = 0;
             for (int i = 0; i < Nw; i++) { mu_c += std::conj(hc[i]) * x[i]; z += std::conj(x[i]) * y[i]; }
             double mu = mu_c.real();
@@ -570,6 +591,7 @@ private:
             const size_t pos = n % P_;
             if (pos >= size_t(u_)) continue;
             const double var = std::max(1e-3, (1.0 - mu) / mu);
+            fnoise_[n / P_] += var / double(u_);
             const size_t d = (n / P_) * u_ + pos;
             const int sc = scr_[n];
             double lp[8];
@@ -590,6 +612,7 @@ private:
     }
 public:
     double mu_mean_ = 0;
+    std::vector<double> fnoise_;
     double cfo_hz_ = 0;
 private:
 
