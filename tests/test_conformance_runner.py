@@ -1,9 +1,12 @@
 """Conformance runner: pass-line maths, data patterns, bit counting and alignment, plans, exit codes,
 and the record schema (plan Step 3). The end-to-end cases need a build (CONF_BUILD or ./build)
 and skip without one."""
+import hashlib
 import io
 import json
+import math
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -20,6 +23,12 @@ import runner_lib as R
 
 BUILD = Path(os.environ.get("CONF_BUILD") or ROOT / "build")
 HAVE_BUILD = (BUILD / "bM/bin/m110a_rx").exists() and (BUILD / "dsp/appc_rx").exists()
+
+# numpy 2 and later reproduce scipy.fft.fft bit for bit (real input: r2c transform, conjugate fill);
+# numpy 1.x has the older C pocketfft, which differs in the last bits
+NUMPY_OLD = int(np.__version__.split(".")[0]) < 2
+NUMPY_OLD_WHY = "needs numpy 2 or later: the FFT matches scipy's bit for bit only there"
+IQ_SCIPY_SHA256 = "c78a23a1a5af1e3a72b210b960bb786306dc52309d130f9282390e05387cc518"
 
 # plan section 5: every field a record carries
 SECTION5 = ("edition", "row_id", "rate_bps", "interleaver", "channel", "simulator", "modem", "seeds",
@@ -220,7 +229,9 @@ class KnownBadRule(unittest.TestCase):
         def fake_tx(plan, tools, row, nbits, seed, work, fs, timing):
             import numpy as np
             sig = work / "sig.wav"
-            R.wavfile.write(sig, fs, np.zeros(9600, dtype="int16"))
+            wr = R.WavWriter(sig, fs)
+            wr.write(np.zeros(9600, dtype="int16"))
+            wr.close()
             return sig, [], "mock"
 
         def fake_channel(tools, args, seed, src, dst):
@@ -313,10 +324,23 @@ class Streaming(unittest.TestCase):
                 self.assertEqual(fs2, fo)
                 self.assertTrue(np.array_equal(z, R.resample_i16(x, 9600, fo)), fo)
 
+    @unittest.skipIf(NUMPY_OLD, NUMPY_OLD_WHY)
     def test_iq_front_end_equals_the_one_pass_form(self):
-        from scipy.signal import hilbert, resample_poly
         x = (np.random.default_rng(4).normal(size=9600 * 50) * 3000).astype(np.int16)
         up, fs = 10, 9600
+        with tempfile.TemporaryDirectory() as d:
+            a = Path(d) / "a.wav"
+            w = R.WavWriter(a, fs)
+            w.write(x)
+            w.close()
+            got = b"".join(R.iq_blocks(a))
+        # sha256 of the stream the scipy front end (hilbert(resample_poly(...)), 20 s pieces, 1 s pad)
+        # produced, taken before scipy was dropped
+        self.assertEqual(hashlib.sha256(got).hexdigest(), IQ_SCIPY_SHA256)
+        try:
+            from scipy.signal import hilbert, resample_poly
+        except ImportError:
+            return                                   # the runner needs no scipy; this is only a cross-check
         cyc = np.exp(2j * np.pi * (np.arange(48) * 5 % 48) / 48)
         ref = []
         n, c, p = len(x), fs * 20, fs
@@ -325,12 +349,7 @@ class Streaming(unittest.TestCase):
             z = hilbert(resample_poly(x[lo:hi].astype(np.float64) / 32768, up, 1))
             a, m = (s - lo) * up, min(c, n - s) * up
             ref.append((z[a:a + m] * cyc[np.arange(s * up, s * up + m) % 48]).astype("<c8").tobytes())
-        with tempfile.TemporaryDirectory() as d:
-            a = Path(d) / "a.wav"
-            w = R.WavWriter(a, fs)
-            w.write(x)
-            w.close()
-            self.assertEqual(b"".join(R.iq_blocks(a)), b"".join(ref))
+        self.assertEqual(got, b"".join(ref))
 
     def test_receiver_output_parsers(self):
         text = ('msg=1 start_s=0.5 mode=2400L success=0 eom=0 bytes=2 err="x y"\n  text="ab"\n  hex=0102\n'
@@ -354,6 +373,279 @@ class Streaming(unittest.TestCase):
                     self.assertEqual((kv, have, (w / "t").read_bytes()), ({"acquired": "1", "payload": "decoded"}, True, raw), lim)
             finally:
                 R.LINE_LIMIT = old
+
+
+# Reference values taken from scipy 1.11.4 (numpy 1.26.4) before the runner dropped scipy.
+# Input: PCG64(7) normal samples * 3000, rounded to int16, 3001 of them, as float64.
+RESAMPLE_SHA256 = {
+    (5, 1): "f440c452b79efdccded2b5b55576a6c4c96970c2f35dc49b15585910d7696f49",
+    (1, 5): "cd1cda407602c816c0731b6244eadcfea57959f4f8e7af9c0ff45c1c0b85386f",
+    (5, 6): "a86cabde130cb6b18ea171736319a002d4a56ba3938e017903b11ae0dc751abb",
+    (1, 6): "f8c484eb6ffa526d3cfc2f65137a5d5c25ef3f6ce800b6ccf45f300df8ac48e1",
+    (6, 5): "fd7bc97fe760257051455d931f94e545fd46008be710370464ce076d73c59b19",
+    (10, 1): "b750ab0b0e6a8db6d257626f70efcec62837692a95ad8811b328376761d76e22",
+    (12, 1): "1e3f6884ded06b4ca28a68cd910018c9c49cb37a47f1a9d54cc2fd4319b69159",
+    (2, 1): "3dc900f37f094af58d1c9818986447a05f896ee9084a83b10935942289d6d3e7",
+    (5, 2): "1eaf5b1c81bc8dbe6bfd215d20d1e4b83302c2a7b67dfb41a03964c49db29239",
+    (1, 2): "45e6ca23a30c0da6f70e5c451f348ed71bb1fb2721e0fda4743c6d70b97a56c5",
+}
+# (7, 3) is not here: two of its 141 taps need sin(+-12.117571663846343), a near-tie that glibc rounds
+# up (0.4338837391175602) and the correct rounding, which the runner uses, rounds down (...601).
+# No runner ratio hits a case like it; every ratio above agrees with scipy on glibc to the bit.
+RESAMPLE_IQ_SHA256 = "685922ecd8f4a812ee1295bbdf33c5d013772fe60eef64839ddafd2ddefd180a"   # (x / 32768, 10, 1)
+# scipy.io.wavfile.write(9600 Hz, int16 (arange(64) * 37 - 1000)): the canonical 44-byte header
+WAV_SCIPY_HEX = (
+    "52494646a400000057415645666d7420100000000100010080250000004b000002001000646174618000000018fc3dfc62fc87fcacfc"
+    "d1fcf6fc1bfd40fd65fd8afdaffdd4fdf9fd1efe43fe68fe8dfeb2fed7fefcfe21ff46ff6bff90ffb5ffdaffffff240049006e009300"
+    "b800dd00020127014c0171019601bb01e00105022a024f0274029902be02e30208032d03520377039c03c103e6030b04300455047a04"
+    "9f04c404e9040e053305")
+FFT_SCIPY_SHA256 = {    # scipy.fft.fft of numpy default_rng(5).normal, drawn 1000, 2001, 4096 long in turn
+    1000: "8038f5ee38c6934d618f719f790a813ea6d58243ab03cddb02e92e0fa4f32066",
+    2001: "00d71a91598f88d83ef7cf699ada1eb9e78aaf85e673e49d73ddc80a3b621c08",
+    4096: "8ef9e7adab222362eddded57d469796eab0113ee976ee6224a1f5530a716ca97",
+}
+PCG64_SHA256 = "23b1359f510ded78f15cabfa0d77497883f0b5b17d48c32a8daf69fc4c0cb25e"   # PCG64(7): 3001 normals, then 100000 bytes
+
+
+def sha256(b):
+    return hashlib.sha256(b).hexdigest()
+
+
+class NoScipy(unittest.TestCase):
+    """The runner needs numpy and the standard library only. Its WAV reader and writer, resampler
+    and FFT step reproduce the scipy results bit for bit."""
+
+    def test_runner_lib_imports_with_scipy_blocked(self):
+        code = ("import sys; sys.modules['scipy'] = None; sys.path.insert(0, %r); "
+                "import runner_lib, run_line; print(sorted(m for m in sys.modules if m.startswith('scipy')))"
+                % str(ROOT / "conformance"))
+        r = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True)
+        self.assertEqual((r.returncode, r.stdout.strip()), (0, "['scipy']"), r.stderr[-400:])   # only the None blocker
+
+    def test_wav_writer_and_reader_match_scipy_bytes(self):
+        fixture = bytes.fromhex(WAV_SCIPY_HEX)
+        x = (np.arange(64) * 37 - 1000).astype(np.int16)
+        with tempfile.TemporaryDirectory() as d:
+            a = Path(d) / "a.wav"
+            w = R.WavWriter(a, 9600)
+            w.write(x[:10])
+            w.write(x[10:])
+            w.close()
+            self.assertEqual(a.read_bytes(), fixture)
+            fs, y = R.read_wav(a)
+            self.assertEqual((fs, y.dtype, y.tolist()), (9600, np.dtype(np.int16), x.tolist()))
+            b = Path(d) / "b.wav"
+            b.write_bytes(fixture)                    # the scipy-written bytes read back the same
+            fs, y = R.read_wav(b)
+            self.assertEqual((fs, y.tolist()), (9600, x.tolist()))
+            self.assertEqual((R.Wav(b).fs, R.Wav(b).n), (9600, 64))
+            self.assertEqual(R.Wav(b).read(3, 9).tolist(), x[3:9].tolist())
+
+    def test_wav_reader_refuses_what_it_cannot_score(self):
+        import wave
+        with tempfile.TemporaryDirectory() as d:
+            for name, ch, width in (("stereo", 2, 2), ("eight", 1, 1)):
+                f = Path(d) / f"{name}.wav"
+                with wave.open(str(f), "wb") as w:
+                    w.setnchannels(ch)
+                    w.setsampwidth(width)
+                    w.setframerate(8000)
+                    w.writeframes(bytes(16))
+                with self.assertRaises(R.RunError):
+                    R.read_wav(f)
+            junk = Path(d) / "junk.wav"
+            junk.write_bytes(b"not a wav file at all")
+            with self.assertRaises(R.RunError):
+                R.read_wav(junk)
+
+    def test_resample_poly_equals_the_scipy_outputs(self):
+        g = np.random.Generator(np.random.PCG64(7))
+        x = np.rint(g.normal(size=3001) * 3000).astype(np.int16).astype(np.float64)
+        for (up, down), want in RESAMPLE_SHA256.items():
+            y = R.resample_poly(x, up, down)
+            self.assertEqual(len(y), -(-3001 * up // down), (up, down))
+            self.assertEqual(sha256(y.tobytes()), want, (up, down))
+        self.assertEqual(sha256(R.resample_poly(x / 32768, 10, 1).tobytes()), RESAMPLE_IQ_SHA256)
+        self.assertEqual(sha256(g.bytes(100000)), PCG64_SHA256)       # the data stream the records are made from
+        # gcd reduction, the identity ratio, and the empty signal behave as scipy's do
+        self.assertEqual(R.resample_poly(x, 10, 2).tobytes(), R.resample_poly(x, 5, 1).tobytes())
+        self.assertEqual(R.resample_poly(x, 3, 3).tobytes(), x.tobytes())
+        self.assertEqual(len(R.resample_poly(x[:0], 5, 6)), 0)
+
+    def test_filter_design_does_not_use_numpy_transcendentals(self):
+        # numpy's sin and exp round differently on AVX-512 CPUs (SVML / AVX512F loops), so the design
+        # is built from correctly rounded sin and exp and numpy's pairwise sum written out
+        with mock.patch.object(np, "sin", side_effect=AssertionError), mock.patch.object(np, "exp", side_effect=AssertionError), \
+                mock.patch.object(np, "cos", side_effect=AssertionError), mock.patch.object(np, "sinc", side_effect=AssertionError), \
+                mock.patch.object(np, "i0", side_effect=AssertionError), mock.patch.object(np, "sum", side_effect=AssertionError):
+            R._FILTERS.clear()
+            R._resample_filter(5, 6)
+            R._cyc48()
+        R._FILTERS.clear()
+
+    def test_correct_rounding_and_numpy_pairwise_sum(self):
+        self.assertEqual(R._cr_sincos(12.117571663846343)[0], -0.4338837391175601)    # exact: ...60146503 rounds down
+        self.assertEqual(R._cr_sincos(0.5), (math.sin(0.5), math.cos(0.5)))
+        self.assertEqual(R._cr_exp(1.0), math.e)
+        rng = np.random.default_rng(2)
+        for n in list(range(1, 400)) + [1001, 2401]:
+            a = rng.normal(size=n)
+            self.assertEqual(R._np_sum(list(a)), float(np.sum(a)), n)
+
+    def test_cyc48_is_the_numpy_exp_table(self):
+        old = np.exp(2j * np.pi * (np.arange(48) * 5 % 48) / 48)
+        self.assertEqual(R._cyc48().tobytes(), old.tobytes())
+
+    def test_resample_poly_equals_scipy_when_scipy_is_there(self):
+        try:
+            from scipy.signal import resample_poly
+        except ImportError:
+            self.skipTest("scipy is not installed (which is the point)")
+        rng = np.random.default_rng(11)
+        for up, down in ((5, 1), (1, 5), (5, 6), (6, 5), (1, 6), (10, 1), (12, 1)):
+            for n in (1, 2, 40, 4999):
+                x = rng.normal(size=n) * 10.0 ** rng.integers(-3, 5, size=n)
+                self.assertEqual(R.resample_poly(x, up, down).tobytes(), resample_poly(x, up, down).tobytes(),
+                                 (up, down, n))
+
+    @unittest.skipIf(NUMPY_OLD, NUMPY_OLD_WHY)
+    def test_fft_equals_the_scipy_outputs(self):
+        g = np.random.default_rng(5)
+        for n, want in FFT_SCIPY_SHA256.items():
+            v = g.normal(size=n)
+            f = R._fft_full(v)
+            self.assertEqual(sha256(f.tobytes()), want, n)
+            self.assertTrue(np.allclose(f, np.fft.fft(v), atol=1e-9))
+            self.assertTrue(np.allclose(np.fft.ifft(f).real, v, atol=1e-12))
+
+
+class SelfCheck(unittest.TestCase):
+    """conformance/selfcheck.py: the stored-vector check a board runs before its records are trusted."""
+
+    @unittest.skipIf(NUMPY_OLD, NUMPY_OLD_WHY)
+    def test_passes_under_isolated_mode_and_writes_nothing(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d) / "b"
+            import shutil
+            shutil.copytree(ROOT / "conformance", root / "conformance",
+                            ignore=shutil.ignore_patterns("records", "findings", "tables", "simulator", "__pycache__"))
+            before = sorted(str(p) for p in root.rglob("*"))
+            r = subprocess.run([sys.executable, "-I", str(root / "conformance" / "selfcheck.py")], capture_output=True,
+                               text=True, cwd=d)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertEqual(r.stdout.count("PASS "), 10, r.stdout)
+            self.assertIn("selfcheck OK numpy=", r.stdout)
+            self.assertEqual(sorted(str(p) for p in root.rglob("*")), before)       # no __pycache__, nothing
+
+    def test_a_wrong_digest_fails_with_exit_1(self):
+        sys.path.insert(0, str(ROOT / "conformance"))
+        import selfcheck
+        with mock.patch.dict(selfcheck.RESAMPLE, {(5, 1): "0" * 64}), redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(selfcheck.main(), 1)
+        self.assertIn("FAIL resample 5/1", out.getvalue())
+        self.assertIn("selfcheck FAILED", out.getvalue())
+
+    def test_iq_digest_is_per_architecture(self):
+        sys.path.insert(0, str(ROOT / "conformance"))
+        import selfcheck
+        self.assertEqual(set(selfcheck.IQ_SERIAL), {"x86_64", "aarch64"})
+        with mock.patch("platform.machine", return_value="riscv64"), redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(selfcheck.main(), 1)                       # no digest for it: not a pass
+        self.assertIn("no stored digest for riscv64", out.getvalue())
+        with mock.patch("platform.machine", return_value="AMD64"), redirect_stdout(io.StringIO()) as out:
+            if not NUMPY_OLD:
+                self.assertEqual(selfcheck.main(), 0, out.getvalue())
+
+
+class Provenance(unittest.TestCase):
+    """modem.commit without git (mARScom-modem#29): --modem-commit and --no-git-metadata."""
+    SHA = "0123456789abcdef0123456789abcdef01234567"
+
+    def test_no_git_metadata_makes_no_git_call(self):
+        def boom(*a, **k):
+            raise AssertionError("git was called")
+        with mock.patch.object(R, "git", boom), mock.patch.object(R, "_run", boom):
+            self.assertEqual(R.repo_state(None, False), ("", False))
+            self.assertEqual(R.repo_state(self.SHA, False), (self.SHA, False))
+
+    def test_given_commit_is_the_record_when_there_is_no_git_metadata(self):
+        with mock.patch.object(R, "git", return_value=""):          # a bundle: no .git
+            self.assertEqual(R.repo_state(self.SHA), (self.SHA, False))
+            self.assertEqual(R.repo_state(None), ("", False))       # as before: empty commit
+        with mock.patch.object(R, "_run", side_effect=FileNotFoundError("git")):    # git not installed
+            self.assertEqual(R.repo_state(self.SHA), (self.SHA, False))
+            self.assertEqual(R.repo_state(None), ("", False))
+
+    def test_checkout_refuses_a_commit_that_is_not_head(self):
+        head = R.git("rev-parse", "HEAD")
+        if not head:
+            self.skipTest("not a git checkout")
+        other = self.SHA if head != self.SHA else "f" * 40
+        with self.assertRaises(R.RunError):
+            R.repo_state(other)
+        self.assertEqual(R.repo_state(head)[0], head)
+        self.assertEqual(R.repo_state(None)[0], head)
+        self.assertEqual(R.repo_state(other, False)[0], other)      # no git metadata: nothing to compare with
+
+    def test_commit_must_be_a_full_lowercase_id(self):
+        for bad in ("", "abc123", self.SHA.upper(), self.SHA[:-1], self.SHA + "0", "g" * 40, "HEAD"):
+            with self.assertRaises(R.RunError, msg=bad):
+                R.repo_state(bad, False)
+
+    def test_command_line_flags(self):
+        out = io.StringIO()
+        with tempfile.TemporaryDirectory() as d, redirect_stdout(out), redirect_stderr(out):
+            with mock.patch.object(R, "git", return_value=""):
+                code = run_line.main(["110B-C-3200VL-awgn", "--out", d, "--modem-commit", "abc"])
+            self.assertEqual(code, R.EXIT_ERROR)                    # refused before any work
+            head = R.git("rev-parse", "HEAD")
+            if head:
+                code = run_line.main(["110B-C-3200VL-awgn", "--out", d, "--modem-commit", self.SHA
+                                      if head != self.SHA else "f" * 40])
+                self.assertEqual(code, R.EXIT_ERROR)
+            self.assertEqual(list(Path(d).glob("*.json")), [])
+        self.assertIn("RUN ERROR", out.getvalue())
+
+
+class BundledPylib(unittest.TestCase):
+    def test_directory_is_added_only_when_it_exists(self):
+        with tempfile.TemporaryDirectory() as d:
+            saved = list(sys.path)
+            try:
+                self.assertIsNone(R.add_bundled_pylib(d))               # a git checkout: nothing happens
+                self.assertEqual(sys.path, saved)
+                (Path(d) / "pylib").mkdir()
+                self.assertEqual(R.add_bundled_pylib(d), Path(d) / "pylib")
+                self.assertEqual(sys.path[0], str(Path(d) / "pylib"))
+                self.assertIsNone(R.add_bundled_pylib(d))               # not added twice
+                self.assertEqual(sys.path.count(str(Path(d) / "pylib")), 1)
+            finally:
+                sys.path[:] = saved
+
+    def test_default_is_pylib_beside_the_conformance_directory(self):
+        self.assertEqual(R.REPO / "pylib", Path(R.__file__).resolve().parents[1] / "pylib")
+
+    def test_a_bundle_run_under_isolated_mode_imports_numpy_from_pylib(self):
+        import shutil
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d) / "bundle"
+            shutil.copytree(ROOT / "conformance", root / "conformance",
+                            ignore=shutil.ignore_patterns("records", "findings", "tables", "simulator", "__pycache__"))
+            (root / "pylib").mkdir()
+            real = Path(np.__file__).resolve().parent
+            try:
+                (root / "pylib" / "numpy").symlink_to(real)
+                libs = real.parent / "numpy.libs"
+                if libs.is_dir():
+                    (root / "pylib" / "numpy.libs").symlink_to(libs)
+            except OSError:
+                self.skipTest("cannot symlink")
+            code = ("import sys; sys.path.insert(0, %r); import runner_lib, numpy; print(numpy.__file__)"
+                    % str(root / "conformance"))
+            env = dict(os.environ, PYTHONPATH=str(Path(d) / "decoy"))     # -I must ignore this
+            r = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True, env=env)
+            self.assertEqual(r.returncode, 0, r.stderr[-400:])
+            self.assertTrue(r.stdout.strip().startswith(str(root / "pylib")), r.stdout)
 
 
 class MemoryGuard(unittest.TestCase):
@@ -427,6 +719,25 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual(rec["precheck"]["snr_used_db"], 9 - 10)
         self.assertEqual(rec["precheck"]["offset_db"], 10)
         self.assertEqual(len(rec["precheck"]["steps"]), 1)
+
+    def test_modem_commit_and_no_git_metadata_run_without_git(self):
+        sha = "ab" * 20
+        calls = []
+        real_run = R._run
+
+        def watch(cmd, **kw):
+            calls.append(str(cmd[0]))
+            return real_run(cmd, **kw)
+
+        def boom(*a, **k):
+            raise AssertionError("git was called")
+        with mock.patch.object(R, "_run", watch), mock.patch.object(R, "git", boom):
+            code, rec = self.run_row("110B-C-3200VL-awgn", "--seconds", "10",
+                                     "--modem-commit", sha, "--no-git-metadata")
+        self.assertEqual(rec["precheck"] if "precheck" in rec else None, None)
+        self.assertEqual((rec["modem"]["commit"], rec["modem"]["tree_dirty"], rec["simulator"]["commit"]),
+                         (sha, False, sha))
+        self.assertFalse([c for c in calls if Path(c).name == "git"], calls)
 
     def test_same_seeds_same_error_count(self):
         out = []

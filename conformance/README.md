@@ -6,7 +6,7 @@ channel simulator and our receiver, counts bit errors and writes the section 5 r
 the repo's TX and RX tools as they are and changes no modem source. No MIL-STD clause governs
 the runner layout; the pass lines come from the tables, which cite their sections.
 
-Python 3.12, NumPy and SciPy. Build the modem once (the runner builds the simulator itself,
+Python 3.12, NumPy 2.1 or later (no SciPy). Build the modem once (the runner builds the simulator itself,
 into `<build>/conformance/`):
 
     JOBS=4 sh build.sh build          # or any directory; pass it with --build or CONF_BUILD
