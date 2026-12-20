@@ -591,7 +591,11 @@ def iq_blocks(path):
     """The 96 kHz complex64 IQ the receiver is fed, as pieces of bytes: the audio WAV carried
     10 kHz up, the form tools/air.py feeds m110a_rx (analytic signal, then a 10 kHz shift;
     `--offset 10000 --dial 0`). Pieces of BLOCK_S seconds of audio with a 1 s pad, as before."""
-    w = Wav(path)
+    return iq_pieces(Wav(path))
+
+
+def iq_pieces(w):
+    """iq_blocks for any source with .fs, .n and .read(lo, hi) (int16 samples), such as Wav."""
     fs = w.fs
     if IQ_RATE % fs:
         raise RunError(f"cannot form {IQ_RATE} Hz IQ from {fs} Hz")
@@ -617,8 +621,14 @@ def iq_blocks(path):
         a, m = (s - lo) * up, min(c, n - s) * up
         for t in range(0, m, SUB):
             k = min(SUB, m - t)
-            idx = np.arange(s * up + t, s * up + t + k)
-            yield (z[a + t:a + t + k] * cyc[idx % 48]).astype("<c8").tobytes()
+            rot = cyc[np.arange(s * up + t, s * up + t + k) % 48]
+            zz = z[a + t:a + t + k]
+            # the complex product as separate real multiplies and adds: numpy's complex multiply loop
+            # may fuse them (FMA) on some CPUs, and two roundings is what the IQ digests were made with
+            o = np.empty(k, dtype="<c8")
+            o.real = zz.real * rot.real - zz.imag * rot.imag
+            o.imag = zz.real * rot.imag + zz.imag * rot.real
+            yield o.tobytes()
         del z
 
 

@@ -519,6 +519,33 @@ class NoScipy(unittest.TestCase):
             self.assertTrue(np.allclose(np.fft.ifft(f).real, v, atol=1e-12))
 
 
+class SelfCheck(unittest.TestCase):
+    """conformance/selfcheck.py: the stored-vector check a board runs before its records are trusted."""
+
+    @unittest.skipIf(NUMPY_OLD, NUMPY_OLD_WHY)
+    def test_passes_under_isolated_mode_and_writes_nothing(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d) / "b"
+            import shutil
+            shutil.copytree(ROOT / "conformance", root / "conformance",
+                            ignore=shutil.ignore_patterns("records", "findings", "tables", "simulator", "__pycache__"))
+            before = sorted(str(p) for p in root.rglob("*"))
+            r = subprocess.run([sys.executable, "-I", str(root / "conformance" / "selfcheck.py")], capture_output=True,
+                               text=True, cwd=d)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertEqual(r.stdout.count("PASS "), 10, r.stdout)
+            self.assertIn("selfcheck OK numpy=", r.stdout)
+            self.assertEqual(sorted(str(p) for p in root.rglob("*")), before)       # no __pycache__, nothing
+
+    def test_a_wrong_digest_fails_with_exit_1(self):
+        sys.path.insert(0, str(ROOT / "conformance"))
+        import selfcheck
+        with mock.patch.dict(selfcheck.RESAMPLE, {(5, 1): "0" * 64}), redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(selfcheck.main(), 1)
+        self.assertIn("FAIL resample 5/1", out.getvalue())
+        self.assertIn("selfcheck FAILED", out.getvalue())
+
+
 class Provenance(unittest.TestCase):
     """modem.commit without git (mARScom-modem#29): --modem-commit and --no-git-metadata."""
     SHA = "0123456789abcdef0123456789abcdef01234567"
