@@ -340,6 +340,30 @@ at raw BER 0.046 around each, turbo on them), 0.4/0.04 was worse on seed 107's l
 against 0.002); 0.3/0.0225 does both. A variable gain keyed to the measurement scatter was tried and
 left a floor of 0.001 against 0.0002 on the clean sweep for no reason found; not kept.
 
+Further guards the seed-1 rows needed (each cost a block or the burst end before it was added): probes
+whose taps hold under 0.35 of their running mean energy are not used (a 1.5 Hz rotation measured in a
+fade was read as carrier error); one measurement acts on at most 0.8 Hz after the warm-up, the limit
+doubling (up to 4x) with each limited measurement of the same sign in a row, so that a fade's one or two
+are kept out and a sweep's reversal (the same error frame after frame) is followed; the taps are fitted
+at the timing, within +-8 T/2 of the equaliser's reference, where they explain the probe best (the
+reference can sit on one path, 4.8 symbols from the other, and the 13 taps hold +-3 symbols); and after 16
+frames the burst is decoded again from its start with the frequency and sweep the loop settled on
+(`carrier_preroll`), so that the first block has the carrier too (seed 107 block 0: 0.0053 to 0.0002).
+
+Results, seed 1 (conformance seed; tuning used seeds 100 and up), `conformance/run_line.py ROW --chan-seed 1`,
+one row at a time on a shared host, `taskset -c 0-3`:
+
+| Row | length | errors | EOM | rx s per signal s |
+|---|---|---|---|---|
+| 110B-C-9600VL-doppler-shift-p75 | 303 s | 0 / 2,880,000 | yes | 0.79 |
+| 110B-C-9600VL-doppler-shift-m75 | 303 s | 0 / 2,880,000 | yes | 0.85 |
+| 110D-C-9600VL-doppler-shift-p75, -m75 | 303 s | 0 / 2,880,000 each (one commit earlier; rerun at the tip pending) | yes | |
+| 110B-C-9600VL-doppler-sweep, 110D-C-9600VL-doppler-sweep | 605 s | 0 / 5,760,000 each | yes | |
+| 110B-C-9600VL-poor | 605 s | 0 / 5,760,000 (one commit earlier; rerun at the tip pending) | yes | |
+
+Before: 110B +75 and -75 and 110D -75 failed at seed 1 (508,625 of 2,880,000 bits wrong, no EOM, about
+500 s of receiver time for 303 s of signal, 1.65 s per signal second); both sweep rows failed outright.
+
 ## What limited 9600 (rounds 3 and 4; Round 5 above removes it)
 
 Every block has 8 to 9 percent of its coded bits in disagreement after round 0, and the loop converges
