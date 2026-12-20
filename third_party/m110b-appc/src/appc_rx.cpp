@@ -9,10 +9,11 @@
 #include <sstream>
 
 #include "appc_tx.h"
+#include "turbo.h"
 #include <cstdlib>
 
 namespace appc {
-
+std::vector<cf>* g_oracle_syms = nullptr;  // DEBUG
 namespace {
 
 constexpr double kFs = 9600.0;
@@ -721,6 +722,235 @@ class SecondPass {
 
   std::vector<FrameRec> frames;
 
+  // Turbo equalisation of one interleaver block of this pass's frames (needs their channel
+  // estimates, so only after they were equalized here). Returns the decoded block, with the same
+  // report fields decode_block gives; `used` says whether any frame was equalized softly.
+  BlockDecode turbo_block(const Mode& m, size_t f0, int variant, const RxConfig& cfg, bool& used) {
+    used = false;
+    const int fpb = intlv_frames(m.intlv);
+    const int bps = bits_per_symbol(m.rate);
+    const int N = intlv_size(m);
+    const int nb = info_bits_per_block(m);
+    const int inc = intlv_increment(m);
+    const int scr_bits = (m.rate == Rate::R3200 || m.rate == Rate::R4800) ? 3 : bps;
+    const auto scr = scrambler_frame(scr_bits, variant_scram(variant));
+    const FecOpts fo = variant_fec(variant);
+    SymbolMap sm(m.rate);
+    // the hard path's LLRs: first round input, and the fixed input of frames the soft equaliser skips
+    std::vector<float> dfe(size_t(N), 0.f);
+    std::vector<char> act(size_t(fpb), 0);
+    std::vector<SisoEqIn> in(static_cast<size_t>(fpb));
+    for (int f = 0; f < fpb; ++f) {
+      const size_t j = f0 + size_t(f);
+      const FrameRec& fr = frames[j];
+      for (int s = 0; s < kDataLen; ++s)
+        if (fr.erased.empty() || !fr.erased[size_t(s)])
+          symbol_llrs(m.rate, fr.y[size_t(s)], scr[size_t(s)], fr.s2.empty() ? fr.sigma2 : double(fr.s2[size_t(s)]),
+                      &dfe[(size_t(f) * kDataLen + size_t(s)) * size_t(bps)]);
+      if (j + 1 >= est.size() || !est[j].ok || !est[j + 1].ok || fr.slipped) continue;
+      SisoEqIn& q = in[size_t(f)];
+      q.r = &r;
+      q.k0 = fr.k0;
+      q.base = fr.base;
+      q.nsym = kDataLen;
+      q.mean.assign(size_t(kDataLen + 2 * kTurboGuard), cd(0));
+      q.var.assign(size_t(kDataLen + 2 * kTurboGuard), 1.f);
+      auto known = [&](long kk, cd& v) {
+        if (j == 0) {
+          long i = kk - k_sync;
+          if (i >= 0 && i < long(pre.size())) {
+            v = pre[size_t(i)];
+            return true;
+          }
+        } else {
+          const FrameRec& pf = frames[j - 1];
+          long i = kk - pf.pk;
+          if (i >= 0 && i < long(pf.probe.size())) {
+            v = pf.probe[size_t(i)];
+            return true;
+          }
+        }
+        long i = kk - fr.pk;
+        if (i >= 0 && i < long(fr.probe.size())) {
+          v = fr.probe[size_t(i)];
+          return true;
+        }
+        return false;
+      };
+      for (int i = 0; i < kTurboGuard; ++i) {
+        cd v;
+        if (known(fr.k0 - kTurboGuard + i, v)) {
+          q.mean[size_t(i)] = v;
+          q.var[size_t(i)] = 0;
+        }
+        if (known(fr.k0 + kDataLen + i, v)) {
+          q.mean[size_t(kTurboGuard + kDataLen + i)] = v;
+          q.var[size_t(kTurboGuard + kDataLen + i)] = 0;
+        }
+      }
+      const Cir& a = est[j];
+      const Cir& b = est[j + 1];
+      for (int s0 = 0; s0 < kDataLen; s0 += kSegLen) {
+        double kcen = double(fr.k0 + s0) + kSegLen / 2.0;
+        double t = (b.kc > a.kc) ? (kcen - a.kc) / (b.kc - a.kc) : 0.5;
+        t = std::min(1.0, std::max(0.0, t));
+        TurboSeg sg;
+        sg.g = cubic_ok ? cir_at(est, j, fr.base, kcen) : cir_interp(a, b, fr.base, t);
+        sg.nvar = (1 - t) * a.nvar + t * b.nvar;
+        if (g_oracle_syms && std::getenv("APPC_ORACLE_CIR")) {  // DEBUG: channel from the true symbols around
+          const long W = std::atol(std::getenv("APPC_ORACLE_CIR"));
+          long ka = long(kcen) - W, kb = long(kcen) + W;
+          std::vector<cd> sy(size_t(kb - ka));
+          std::vector<uint8_t> vl(size_t(kb - ka), 1);
+          for (long kk = ka; kk < kb; ++kk) {
+            long ti = kk - k_sync;
+            if (ti < 0 || ti >= long(g_oracle_syms->size())) vl[size_t(kk - ka)] = 0;
+            else sy[size_t(kk - ka)] = cd((*g_oracle_syms)[size_t(ti)]);
+          }
+          Cir oc = estimate_cir(r, fr.base, ka, sy, vl, nullptr, kcen);
+          if (oc.ok) {
+            if (std::getenv("APPC_SINR_DEBUG") && j % 6 == 0 && s0 == 64) {
+              double e = 0;
+              for (auto& v : oc.g) e += std::norm(v);
+              std::fprintf(stderr, "    oracle CIR frame %zu: energy %.3f nvar %.6f (probe-based nvar %.6f)\n", j, e, oc.nvar, sg.nvar);
+            }
+            sg.g = oc.g;
+            sg.nvar = oc.nvar;
+          }
+        }
+        q.seg.push_back(std::move(sg));
+      }
+      act[size_t(f)] = 1;
+      used = true;
+    }
+    BlockDecode out;
+    if (!used) return out;
+    std::vector<float> le(dfe), la(size_t(N), 0.f);
+    std::vector<float> dl, ext_il(static_cast<size_t>(N));
+    SisoEqOut eo;
+    auto equalize_all = [&](bool with_prior) {
+      for (int f = 0; f < fpb; ++f) {
+        if (!act[size_t(f)]) continue;
+        SisoEqIn& q = in[size_t(f)];
+        for (int s = 0; s < kDataLen; ++s) {
+          cd mean(0);
+          float var = 1.f;
+          if (with_prior) sm.prior(&la[(size_t(f) * kDataLen + size_t(s)) * size_t(bps)], scr[size_t(s)], mean, var);
+          q.mean[size_t(kTurboGuard + s)] = mean;
+          q.var[size_t(kTurboGuard + s)] = var;
+        }
+        if (cfg.turbo_init == 2) siso_dfe_soft(q, sm, scr.data(), with_prior ? &la[size_t(f) * kDataLen * size_t(bps)] : nullptr, eo);
+        else siso_mmse(q, eo);
+        if (std::getenv("APPC_SINR_DEBUG") && f % 6 == 0) {
+          std::fprintf(stderr, "    frame %d prior=%d SINR dB per segment:", f, int(with_prior));
+          for (int s0 = 0; s0 < kDataLen; s0 += kSegLen) {
+            double mu = eo.mu[size_t(s0)];
+            std::fprintf(stderr, " %.1f", 10 * std::log10(mu / (1 - mu)));
+          }
+          std::fprintf(stderr, "\n");
+        }
+        for (int s = 0; s < kDataLen; ++s)
+          sm.llrs(eo.shat[size_t(s)], eo.mu[size_t(s)], eo.sig2[size_t(s)], scr[size_t(s)],
+                  &le[(size_t(f) * kDataLen + size_t(s)) * size_t(bps)]);
+      }
+    };
+    if (cfg.turbo_init == 1) {
+      for (size_t i = 0; i < le.size(); ++i) le[i] = float(dfe[i] * cfg.turbo_init_scale);
+    } else {
+      equalize_all(false);
+    }
+    std::vector<float> tb(static_cast<size_t>(N), 0.f);
+    if (g_oracle_syms) {
+      for (int f = 0; f < fpb; ++f)
+        for (int s = 0; s < kDataLen; ++s) {
+          long ti = frames[f0 + size_t(f)].k0 + s - k_sync;
+          cf ts = (*g_oracle_syms)[size_t(ti)];
+          int bv = 0;
+          double bd2 = 1e9;
+          for (int v = 0; v < sm.size(); ++v) {
+            double d2 = std::norm(cd(ts) - sm.point(v, scr[size_t(s)]));
+            if (d2 < bd2) { bd2 = d2; bv = v; }
+          }
+          for (int b = 0; b < bps; ++b) {
+            int bit = (bv >> (bps - 1 - b)) & 1;
+            size_t ix = (size_t(f) * kDataLen + size_t(s)) * size_t(bps) + size_t(b);
+            tb[ix] = bit ? -1.f : 1.f;
+          }
+        }
+    }
+    auto report = [&](const char* what, const std::vector<float>& v) {
+      if (!g_oracle_syms) return;
+      long ber = 0, cnt = 0;
+      double pred = 0;
+      for (int f = 0; f < fpb; ++f)
+        if (act[size_t(f)])
+          for (int i = 0; i < kDataLen * bps; ++i) {
+            size_t ix = size_t(f) * kDataLen * size_t(bps) + size_t(i);
+            ++cnt;
+            ber += (v[ix] < 0) != (tb[ix] < 0);
+            pred += 1.0 / (1.0 + std::exp(std::min(30.0, double(std::fabs(v[ix])))));
+          }
+      std::fprintf(stderr, "  %s: true bit error rate %.5f, predicted by |LLR| %.5f\n", what, double(ber) / cnt, pred / cnt);
+    };
+    report("init Le", le);
+    if (g_oracle_syms && std::getenv("APPC_ORACLE_P")) {  // DEBUG: equaliser with calibrated noisy true priors
+      const double pf = std::atof(std::getenv("APPC_ORACLE_P"));
+      Rng rg(5);
+      const float mag = float(std::log((1 - pf) / pf));
+      for (size_t ix = 0; ix < la.size(); ++ix) la[ix] = ((rg.uniform() < pf) ? -1.f : 1.f) * tb[ix] * mag;
+      equalize_all(true);
+      report("equaliser with calibrated noisy true priors", le);
+      la.assign(la.size(), 0.f);
+      le = dfe;
+    }
+    SisoOut dec;
+    std::vector<uint8_t> prev;
+    const int iters = std::max(1, cfg.turbo_iters);
+    for (int it = 0; it < iters; ++it) {
+      dl = deinterleave(le, inc);
+      dec = conv_bcjr_tb_r34(dl, nb, fo, float(cfg.turbo_ext_scale));
+      if (std::getenv("APPC_TURBO_DEBUG")) {
+        long flips = 0;
+        double ma = 0;
+        for (size_t i = 0; i < dec.bits.size() && !prev.empty(); ++i) flips += dec.bits[i] != prev[i];
+        for (float v : dl) ma += std::fabs(v);
+        std::fprintf(stderr, "  it %d: bit flips %ld, mean|Le| %.2f\n", it, flips, ma / double(dl.size()));
+      }
+      const bool same = it > 0 && dec.bits == prev;
+      prev = dec.bits;
+      if (g_oracle_syms) {
+        std::vector<float> ex(static_cast<size_t>(N));
+        for (int n = 0; n < N; ++n) ex[size_t(((long long)n * inc) % N)] = dec.ext[size_t(n)];
+        report("decoder ext", ex);
+      }
+      if (same || it + 1 == iters) break;
+      for (int n = 0; n < N; ++n) la[size_t((long long)n * inc % N)] = dec.ext[size_t(n)];
+      equalize_all(true);
+      report("Le", le);
+    }
+    // the report: how well the decoded word explains the equaliser's last LLRs
+    dl = deinterleave(le, inc);
+    out.bits = dec.bits;
+    auto re = conv_encode_tb_r34(out.bits, fo);
+    long bad = 0, tot = 0;
+    double sbad = 0, stot = 0;
+    for (size_t i = 0; i < re.size() && i < dl.size(); ++i) {
+      if (dl[i] == 0) continue;
+      ++tot;
+      double a2 = std::fabs(dl[i]);
+      stot += a2;
+      if ((dl[i] < 0) != (re[i] != 0)) {
+        ++bad;
+        sbad += a2;
+      }
+    }
+    out.raw_ber = tot ? double(bad) / tot : 1.0;
+    out.errors = bad;
+    out.nbits = tot;
+    out.soft_ber = stot > 0 ? sbad / stot : 1.0;
+    return out;
+  }
+
  private:
   void estimate(size_t p) {
     const size_t F = frames.size();
@@ -854,6 +1084,19 @@ class SecondPass {
       }
     }
     fr.sigma2 = s2sum / kDataLen;
+    if (const char* lw = std::getenv("APPC_LOCAL_VAR")) {  // EXPERIMENT: local noise variance from decision residuals
+      const int W = std::atoi(lw);
+      std::vector<double> res(kDataLen), cs(kDataLen + 1, 0.0);
+      for (int s = 0; s < kDataLen; ++s) {
+        res[size_t(s)] = std::norm(fr.y[size_t(s)] - fr.dec[size_t(s)]);
+        cs[size_t(s + 1)] = cs[size_t(s)] + res[size_t(s)];
+      }
+      for (int s = 0; s < kDataLen; ++s) {
+        int lo = std::max(0, s - W), hi = std::min(kDataLen, s + W + 1);
+        double loc = (cs[size_t(hi)] - cs[size_t(lo)]) / double(hi - lo);
+        fr.s2[size_t(s)] = float(std::max<double>(fr.s2[size_t(s)], loc));
+      }
+    }
     fr.lost = fr.sigma2 > 0.5;
     if (dbg && j == 0) {
       std::fprintf(stderr, "B frame 0 segment mse:");
@@ -1478,6 +1721,7 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
     std::vector<uint8_t> bitsB;
     long eomB = -1;
     int vB = cfg.variant;
+    static const bool dbg_turbo = std::getenv("APPC_TURBO_DEBUG") != nullptr;
     auto decode_second_blocks = [&] {
       if (passes.empty()) return;
       auto& fb = passes.back().frames;
@@ -1498,6 +1742,16 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
           bd = std::move(all[size_t(vB >= 0 ? vB : 0)]);
         } else {
           bd = decode_block(m, fb, f0, vB);
+        }
+        if (cfg.turbo_iters > 0 && vB >= 0 && m.rate != Rate::R12800 && bd.raw_ber >= cfg.turbo_min_raw_ber) {
+          bool used = false;
+          BlockDecode tb = passes.back().turbo_block(m, f0, vB, cfg, used);
+          if (used) {
+            if (dbg_turbo)
+              std::fprintf(stderr, "turbo block %zu: hard raw %.4f soft %.5f -> turbo raw %.4f soft %.5f\n", bi,
+                           bd.raw_ber, bd.soft_ber, tb.raw_ber, tb.soft_ber);
+            bd = std::move(tb);
+          }
         }
         BlockReport br;
         br.index = int(bi);

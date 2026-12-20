@@ -27,6 +27,21 @@ std::vector<uint8_t> viterbi_tb_r12(const std::vector<float>& llr2, int nbits, b
 
 int coded_len_r34(int nbits);
 
+// Soft-in soft-out decoder for the tail-biting punctured code (max-log BCJR over a circular trellis,
+// the wrap handled by running W steps of warm-up either side of the block as viterbi_tb_r12 does).
+// `llr` is the channel plus a priori LLR of every transmitted coded bit (llr > 0 means bit 0), in
+// the order conv_encode_tb_r34 sends them. Output:
+//   ext   extrinsic LLR of every transmitted coded bit (the decoder's posterior minus its input),
+//         scaled by ext_scale (max-log overestimates; 0.7-0.8 is the usual correction);
+//   post  posterior LLR of every information bit;
+//   bits  the information bits' hard decisions (post < 0 is a one).
+struct SisoOut {
+  std::vector<float> ext;
+  std::vector<float> post;
+  std::vector<uint8_t> bits;
+};
+SisoOut conv_bcjr_tb_r34(const std::vector<float>& llr, int nbits, FecOpts o = {}, float ext_scale = 0.75f);
+
 // Interleaver: position of input bit n in the interleaver array.
 std::vector<int> interleave_map(int size, int increment);
 template <typename T>
