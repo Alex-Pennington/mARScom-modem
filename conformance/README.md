@@ -97,11 +97,21 @@ Both are runnable modes of either script and both run before any full run (plan 
     python3 -I conformance/run_table.py --precheck known-bad --rows '<globs>'
 
 - `zero`: no channel, 30 s of data, zero errors required on every row.
-- `known-bad`: the row's channel at a far lower SNR: 10 dB below the row's, or -10 dB where the
-  row is a `sync` row or is at 40 dB or more (static-multipath rows at 50 dB; 10 dB below those
-  still decodes, and a sync row that keeps sync with errors at 20 dB is not bad enough). The
-  line must fail. The exit
-  code of a pre-check says whether the pre-check is satisfied, so a failing line exits 0.
+- `known-bad`: a negative control. It shows that a degraded channel makes the row fail, so the
+  scoring can detect failure. The pre-check steps the SNR down from the row's: 10, then 20, then
+  30 dB below, and stops at the first step that fails the row. A strong receiver can still pass
+  at 10 dB under (the 110A MMSE equaliser passes the 2400L 2 ms 5 Hz and 5 ms 1 Hz rows there), and
+  a fixed 10 dB offset would then call the control unsatisfied although the row does fail with
+  enough noise. A `sync` row, or a row at 40 dB or more (static-multipath rows at 50 dB; 10 dB below
+  those still decodes, and a sync row that keeps sync with errors at 20 dB is not bad enough),
+  steps through -10, -20 and -30 dB instead. The pre-check is satisfied when some step fails the
+  row. If no step fails it, the pre-check is unsatisfied and the record says so. `--snr-offset N`
+  runs the single fixed step N dB below the row's. The record's `precheck` block carries
+  `snr_used_db` and `offset_db` (the failing step, or the last step tried), `steps` (offset, SNR,
+  bit errors and result of each step) and, when unsatisfied, a `note`. The exit code of a
+  pre-check says whether the pre-check is satisfied, so a failing line exits 0. Records committed
+  before the stepped rule have no `offset_db` or `steps`: they are single-step records at 10 dB
+  (or -10 dB).
 
 Committed pre-check records are in `records/` (`precheck-zero/`, `precheck-known-bad/`). Full
 runs go to `conformance/runs/` and are not committed in this task.
@@ -117,11 +127,146 @@ first use; nothing from codec2 is committed. It makes AWGN and two-path Rayleigh
 the other rows), its noise is unseeded (so error counts differ run to run), and its records are
 `cross-check` records with `"conformance": false`. It is for spot lines against `m110d_chan`.
 
+## Full-length batch: preservable, resumable, submitted (plan Step 4)
+
+`batch.py` runs the 91 runnable rows (33 serial, 26 Appendix C, 32 Appendix D; 25 gap rows are
+listed, not run) as one durable batch, one record each at data and channel seed 1 and the row's full
+length (`default_duration_s`; `min_bits` is checked equal to rate x duration, and the plan refuses
+a row where it is not). 171.0 signal hours in all. Each row is one `run_line.py` process in its own
+process group. Python 3 with the standard library, plus what the runner needs.
+
+    python3 -I conformance/batch.py plan   STATE --build BUILD      # once; commit first (a dirty tree is refused)
+    python3 -I conformance/batch.py run    STATE [--cpus N] [--mem-budget-mb MB] \
+        [--submit-remote URL --submit-branch BRANCH]                # also the way to resume
+    python3 -I conformance/batch.py drain  STATE                    # start nothing new, let running rows finish
+    python3 -I conformance/batch.py stop   STATE [--wait]           # end the running rows now
+    python3 -I conformance/batch.py status STATE                    # text report; or the screen below
+    python3 -I conformance/batch.py verify STATE
+    python3 -I conformance/batch.py summary STATE                   # writes STATE/SUMMARY.md
+    python3 -I conformance/batch.py submit STATE --remote URL --branch BRANCH   # on demand
+    python3 -I conformance/batch_status.py STATE                    # full-screen display, redraws every 5 s
+
+Use `taskset -c ...` before `python3` to keep it to chosen CPUs; `--cpus` defaults to the CPUs the
+process may use, `--mem-budget-mb` to 85 percent of the host's memory. `run` exits 0 when every
+row is done, 1 when rows are left (drained, stopped, run errors), 2 when it refuses.
+
+**State directory** (`STATE`): `state.json` (the plan: rows longest first, gaps with reasons, modem
+commit, runner commit and a hash of `conformance/*.py`, SHA-256 of the seven binaries, the build
+dir, the host, the model), `ledger.jsonl` (append-only, fsynced: a `start` and an `end` event for
+every attempt), `records/` (verified records), `attempts/<row>.aN/` (log, progress, record, kept for
+ever), `status.json`, `SUMMARY.md`, `control/`, `lock`. **One state directory never mixes
+commits:** `plan` on an existing directory with other commits or binaries, and `run` from a
+checkout or build that differs from the plan, are refused; use a new directory.
+
+**Done.** A row is done only when its record is written to `records/` by temp file and rename and
+the ledger holds its SHA-256. On restart a row is skipped only if that record still exists with that
+hash, passes the strict record check (`batch_lib.check_record`: schema, row, rate, seeds, bits,
+pass line, result follows from the errors, pinned modem commit, clean tree, `m110d_chan`, no home
+paths) and was made under the same modem commit, runner commit and binary hashes. Anything else
+runs again.
+
+**Stop without losing work.** `drain` starts no new row and lets the running rows finish; `run`
+exits with the rows left. `stop` sends SIGTERM to every row (it removes its work directory and
+exits 143), waits 8 s, then kills the whole process group, tools included, and records the attempt
+as `interrupted`. A row is the unit of work: **an interrupted row restarts from its beginning**, and
+every finished row stays. The longest row costs, predicted from the fit below, about 75 minutes of
+one CPU (a 3600 s serial row at up to 6.6 GB), so a `stop` loses at most that per running row;
+`drain` loses nothing but waits that long. If the batch itself is killed (power, `kill -9`), the
+next `run` finds attempts with no `end`, kills any process group still alive, records them as
+interrupted and moves any record the ledger does not name into `attempts/orphaned-records/`.
+A run error (exit 2) is retried twice in the same `run`; a row whose memory guard trips is retried
+with 1.5 times the limit. Every attempt, failed or not, keeps its `attempts/<row>.aN/` directory.
+
+**Using the host.** Rows start in order, longest predicted time first, whenever a CPU and the
+predicted memory fit (the memory of a running row is the larger of the prediction and the peak its
+progress file reports). If the first waiting row is held back by memory, a later row starts only if
+it is predicted to end before the first could start, so the big rows are not starved; a row bigger
+than the whole budget runs alone. Each row gets `--max-rss-mb` of 1.6 times its prediction (at
+least 500 MB more), never above the budget. Scratch and `TMPDIR` are under `STATE`: keep `STATE`
+on a disk with 1 GB free per running row, 5 GB or more with five-hour rows running.
+
+### Memory and time model
+
+Measured on Saga (shared, load average 6 to 9 while it ran, `taskset -c 0-3`, two rows at a time),
+`batch_fit.py`, rows run at 300 s and 600 s with this branch's streaming runner. Peak MB of the row,
+sum of its processes, and the tx + channel + rx wall seconds:
+
+| Row | 300 s: MB, s | 600 s: MB, s |
+|---|---|---|
+| 110A-2400L-1fixed | 842, 267 | 1371, 527 |
+| 110A-75L-2f-5ms-5hz | 777, 101 | 1235, 157 |
+| 110A-4800Z-1fixed | 822, 284 | 1311, 742 |
+| 110B-C-9600VL-awgn | 248, 20 | 394, 57 |
+| 110B-C-3200VL-poor (fails: receiver loses sync) | 289, 7 | 485, 23 |
+| 110B-C-9600VL-doppler-sweep (fails) | 264, 7 | 482, 16 |
+| 110D-D-wid10L-awgn | 202, 34 | 310, 71 |
+| 110D-D-wid10L-poor | 290, 37 | 485, 77 |
+| 110D-D-wid13L-poor | 290, 25 | 485, 54 |
+
+The raw figures, with per-stage times and CPU seconds, are in `batch-fit-data.json`. The fit is a
+line `a + b x signal_s` per family, through the 300 s and 600 s points of the worst row, then
+rounded up:
+
+| Family | Peak MB | Wall s | Notes |
+|---|---|---|---|
+| serial | 300 + 1.75 s | 15 + 1.25 s | `m110a_rx` holds the signal: 6.6 GB at 3600 s; 95 percent of the time is `rx` |
+| Appendix C | 100 + 0.65 s | 10 + 0.15 s | 11.8 GB at 18000 s (fading `m110d_chan`/`appc_rx`) |
+| Appendix D | 90 + 0.65 s | 10 + 0.20 s | 11.8 GB at 18000 s |
+
+Check against `cluster.md`: `appc` 3200VL awgn at 3603 s measured 1830 MB (fit: 2440 MB); that page's
+estimate for five-hour rows (9 to 12 GB) agrees with 11.8 GB. The fit is extrapolated 6 to 60 times
+past the data (no run over 600 s was made on Saga), so the guard and the 1.5 times retry stand
+behind it; the wall figures are what the ETA starts from, and the ETA replaces them with measured
+throughput after two minutes. The two Appendix C rows that failed ended early (the receiver lost the
+signal), so the Appendix C and D wall figures are the passing rows' times rounded up by half. The
+prediction for the whole batch is 66 lane-hours (serial 41, Appendix C 9, Appendix D 15); memory
+(two 3600 s serial rows fill a 20 GB budget) sets the real pace, about a day on a 6-CPU, 23 GB host.
+
+### Progress, status and the screen
+
+`run_line.py --progress PATH` rewrites `PATH` atomically every 10 s, and at once when the stage
+changes, with the stage (`tx`, `channel`, `rx`, `score`), seconds run, peak MB, and `bits_scored` of
+`bits_total` from the streaming scorer. Only the scoring stage counts bits; before it the percentage
+is the finished stages' shares plus the current stage's time against its prediction (capped at 98
+percent of that stage), so a row that runs past its prediction waits at the end of its stage rather
+than showing 100. `batch.py run` rewrites `status.json` every 2 s: rows done, failed (a failed row
+is a result, not an error), gap, remaining, running, errors; signal seconds done of total;
+per-running-row percent and ETA; the last eight attempts; the last submit. The overall ETA is the
+remaining predicted lane-seconds divided by the lane-seconds finished per wall second since this
+`run` began, measured once two minutes have passed.
+
+`batch_status.py STATE` is the screen for a text console: 80 x 25 or larger, ANSI and box-drawing
+characters only, no `curses`; `--ascii` swaps in `+-|#.`, `--once` prints one frame. It shows the
+overall bar with percent and ETA (UTC), one bar per running row, counts, the last finished rows,
+the modem commit and the last submit. A missing, partial or stale `status.json` shows a message.
+
+### Submit the work and the proof
+
+`batch_submit.py` (started by `run --submit-remote URL --submit-branch BRANCH`, or by
+`batch.py submit`) runs after every finished row. It first runs `verify` and stops if a record does not
+verify (exit 4, nothing pushed). It copies the records, `manifest.json` (record SHA-256s, binary
+SHA-256s, modem and runner commits, host CPU model, kernel, Python, NumPy, SciPy, the model),
+`SUMMARY.md`, `ledger.jsonl` and `SHA256SUMS` into a git checkout (`STATE/submit-checkout`, or
+`--submit-checkout`), stages those paths by name, commits, and pushes `HEAD:refs/heads/BRANCH`: never a
+`+` refspec, never another branch (`main` and `master` are refused). It starts from the remote's tip
+if the remote has moved. Only `records/<row>__<class>__d1c1.json` and the four top-level files can be
+committed: no audio, no logs. Offline or refused, the commit waits in the checkout and the next try
+(30 s, doubling to 30 min, never blocking the rows) pushes it; the final try is when the batch ends.
+`SUMMARY.md` has one line per table row (result, errors against the allowed count, a relative link to
+its record), the gap rows with their reasons, the partial gaps, and the counts (plan section 7).
+Check a submitted branch with `sha256sum -c SHA256SUMS`.
+
+Tests: `python3 -I tests/test_conformance_batch.py` (state and resume, kill in the middle of a row,
+drain, stop, packing, progress, verify, submit to a local bare repo, offline queue, the renderer; the
+rows run through `tests/batch_fake_run_line.py`, so no build is needed).
+
 ## Files
 
 | File | Purpose |
 |---|---|
 | `run_line.py`, `run_table.py` | command lines |
+| `batch.py`, `batch_lib.py`, `batch_status.py`, `batch_submit.py`, `progress_lib.py` | the durable batch, its screen and its submitter |
+| `batch_fit.py`, `batch-fit-data.json` | the memory and time measurements behind the batch model |
 | `runner_lib.py` | row plans, data, TX/channel/RX, error counting, records |
 | `cluster.md` | what a cluster node needs, how a row is handed to it, memory per tool |
 | `gaps.json` | rows and bandwidths the repo cannot run, with the reason |
