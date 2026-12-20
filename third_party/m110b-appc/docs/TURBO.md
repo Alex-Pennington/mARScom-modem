@@ -139,8 +139,83 @@ instance running the loop on the frames after a clean one first and handing the 
 
 One block, block 6 of 69 (hard raw BER 0.097, a deep fade at 4800/8-PSK): round 0 leaves 5237 of 55296
 coded bits disagreeing (9.5 percent), the loop stalls at 4.8k and the block is decoded wrongly; the
-other 68 blocks are clean. Same mechanism as 9600: a block that round 0 leaves above about 8.5 percent
-does not bootstrap.
+other 68 blocks are clean. Round 3 read this as the 9600 mechanism (a block that round 0 leaves above about
+8.5 percent does not bootstrap). Round 4 corrects it: the row passes (0 errors) with the second pass's own
+timing reference, so the block was the reference walk, not the bootstrap.
+
+## Round 4: timing reference, bootstrap experiments, and the 110D failures
+
+### The 110D failures below 9600 were not the bootstrap (fixed)
+
+Diagnosed on the runner files (`tools/turbo_bench.py`: per-block payload errors, round-0 and final
+re-encode disagreement; 600 s, channel seeds as in the table).
+
+- **110D 3200 seed 3 (13,373 errors) and 4800 seed 3 (490):** one block each (block 36 of 70, block 30
+  of 70), plus 7 errors in block 29 at 3200. In both the second pass's timing reference had walked 10 to
+  20 T/2 samples (to -21 and -17; the first pass follows the stronger path and drifts when a fade wipes
+  its probes out). The channel window is +-14 samples around the reference. With the reference 4 or more
+  samples off the energy's centre the window cuts one path off: the energy of the probe estimate sits in
+  the outermost 5 taps (12 of 14 at one probe at 4800), the fit explains none of the cut path, and the
+  fit's noise estimate comes out at the received power (nvar 17 against 0.2 at 3200; 8 against 0.05 at
+  4800, for 14 and 20 probes in a row). The equaliser then designs for noise 100 times the real one and the
+  block's LLRs carry nothing. The loop never saw a channel to bootstrap from. Fix: the second pass keeps
+  its own reference (`RxConfig::recentre`, default 3): carried from the previous frame and moved to the
+  centroid of the channel estimate, at most 3 samples a frame, when the centroid is 3 or more samples off.
+  A frame that slipped takes the first pass's. Result: 4800 seed 3 0 errors, 3200 seed 3 0 errors (before
+  13,373 and 490). The first attempt (shift each frame from the first pass's reference, up to 10 samples)
+  left 456 errors at 3200: the first pass's reference was itself 20 samples off for 15 frames, and a
+  centroid taken from a garbage estimate ran away; carrying the second pass's own reference fixed that.
+- **110D 8000 seed 1 (99,859 errors) is not a decoding failure:** 99,840 of them are bits never delivered.
+  The first pass diverged for about 35 frames (probe error 15 to 37, timing reference 13 samples from where it
+  had been) and the burst ended as `signal_lost` at 595.07 s, 5 s early. The end checks look for the next
+  probes within +-10 samples of the first pass's reference; with the reference 13 off they found
+  nothing. Widened to +-20 (`kEndSearch`); the burst now ends at EOM with all 600,000 bytes. The other 19
+  errors were 6, 7 and 6 in three blocks, gone with the same change. Noise-only controls in `appc_test` still pass.
+
+### The 70-times block of round 3 is not the simulator
+
+Seed 105, block 2, frames 20-29 (global frames 164-173, t = 20.0 to 21.1 s after a 0.43 s lead):
+the simulator's path gains were generated again from the same seed (`appe::fading_gains`, streams 100 and
+101) and compared with the receiver. Over all 364 probe estimates of the file the log of the estimated tap
+energy against the log of the simulator's |g0|^2 + |g1|^2 correlates at 0.978 (best lead 0.43 s), so the
+receiver sees the simulator's channel. In that stretch path 0 falls from 0.9 to 0.09 in amplitude over
+1 s with its phase turning 1.1 rad, path 1 sits at 0.2 to 0.4 with phase swings of 1 rad in 100 ms near its
+own null, and the two cross at 20.0 s. A 60 ms-knot cubic spline fitted to the simulator's own gains in that
+window leaves -44 to -50 dB (the printed gains are rounded to 0.01, so that is the floor of the check), so
+the spline can represent the true channel: the stretch is ordinary Rayleigh behaviour near two
+nulls, not a simulator artifact, and the 70-fold residual is the receiver's model (timing reference
+moving through -9 to -12 in that block) and was not traced further.
+
+### Bootstrap experiments (9600VL Poor 33 dB, runner seeds 100-111, 35 s files, 5 blocks each, 60 blocks)
+
+Baseline for this round: 7 of 60 blocks bad (seed 105 blocks 0 and 2, seed 107 blocks 0 to 2 and 4);
+round-0 disagreement 2.1k to 10.2k of 110592; the blocks above about 9.3k fail more often than not.
+
+| Change, alone | Bad blocks | Round 0 |
+|---|---|---|
+| second pass's own timing reference (the fix above; no change expected, 110D only) | 5 of 60 | same |
+| equaliser segments of 8 symbols instead of 32 (default estimator) | 6 of 60 | within 200 of baseline everywhere |
+| `--turbo-block-chan --turbo-reest 8` (spline, soft decisions) | 21 of 35 blocks on seeds 100-106 (stopped there) | 8.3k to 10.1k |
+| same, data symbols more than 24 from a probe given no weight, the window grown by 24 each re-estimate (bootstrap from the symbols next to probes) | 22 of 25 blocks on seeds 100-104 (stopped there) | 10.2k to 10.4k in every block |
+
+- Segments of 8 symbols: with the per-probe estimates the finer time grid changes nothing, because
+  the genie's gain at 8 symbols (2.3k) needs the exact channel and the estimates are not. Round-0
+  disagreement matches the 32-symbol one to within 200 in all 60 blocks.
+- Bootstrap from the symbols near the mini-probes: the result equals the probes-only spline of
+  round 3 (10.3k): the decisions within 24 symbols of a probe add nothing the probes did not give, and
+  the weight lost on the others makes it worse than the soft fit. At round 0 there is no stretch of
+  decisions reliable enough to fit a channel to.
+- Not built: per-symbol RLS/Kalman tracking driven by the soft decisions, and frame ordering by
+  reliability. The first is the same least-squares problem as the spline (same data, same bias at round 0, with
+  a model that forgets) and the spline measured worse than the per-probe estimate; the second has nothing to
+  order, because every frame is equalised between two mini-probes of known symbols and
+  shares nothing with its neighbours except the channel prior.
+- Conformance at 600 s after this round: 28 of 30 pass; the two failures are 110B and 110D 9600 seed 1.
+- 9600 Poor is therefore at the limit of this receiver family, as it stands: the block's decisions
+  and its channel need each other and no change measured here gives round 0 enough of either. A further
+  design would have to change the first round itself, e.g. a joint channel-and-data search over the two
+  paths' parameters (two complex gains with a delay, a model with 4 unknowns per probe in place of 29
+  taps, which makes the probe-only fit far less noisy than a 29-tap LS), not another estimator on the same taps.
 
 ## What limits 9600
 

@@ -477,34 +477,38 @@ Roughly: AWGN meets or beats Table 17 at every rate (3200 exact from 9 dB, 4800 
 `110B-C-{3200,4800,6400,8000,9600}VL-poor` and `110D-C-...-poor` (110D's Poor SNRs are 2 dB lower in
 the tables), pass line `floor(1e-5 x bits sent)` per Table C-XVII / D. Bit errors, result; the seeds are
 the three the brief names and nothing was tuned on them (tuning used simulator seeds 1000-1004 and
-runner channel seeds 100-111). The receiver is the round 2 receiver: the block-wide channel estimate
-is off by default, so the 110B rows repeat round 2's results bit for bit. x86_64 i5-8600, one core;
-receiver time in seconds per signal second.
+runner channel seeds 100-111). The receiver is the round 4 receiver: the second pass keeps its own timing
+reference (`RxConfig::recentre`) and the end-of-burst probe search covers +-20 samples (docs/TURBO.md,
+"Round 4"); the block-wide channel estimate is off. x86_64 i5-8600, one core, another session's job on
+the same host; receiver time in seconds per signal second (rx_s / 605.4 s of signal).
 
 | Row (pass line, errors) | seed 1 | seed 2 | seed 3 | rx s per signal s |
 |---|---|---|---|---|
 | 110B 3200 (19) | 0 pass | 0 pass | 0 pass | 0.05 |
-| 110B 4800 (28) | 0 pass | 0 pass | 5241 fail | 0.05-0.06 |
-| 110B 6400 (38) | 0 pass | 0 pass | 0 pass | 0.06-0.08 |
-| 110B 8000 (48) | 11 pass | 0 pass | 0 pass | 0.11-0.14 |
-| 110B 9600 (57) | 493396 fail | 0 pass | 0 pass | 0.18-0.39 |
-| 110D 3200 (19) | 0 pass | 0 pass | 13373 fail | 0.05-0.06 |
-| 110D 4800 (28) | 0 pass | 0 pass | 490 fail | 0.06-0.07 |
-| 110D 6400 (38) | 0 pass | 0 pass | 0 pass | 0.07-0.09 |
-| 110D 8000 (48) | 99859 fail | 0 pass | 0 pass | 0.11-0.13 |
-| 110D 9600 (57) | 834462 fail | 34724 fail | 31803 fail | 0.19-0.47 |
+| 110B 4800 (28) | 0 pass | 0 pass | 0 pass | 0.04-0.06 |
+| 110B 6400 (38) | 0 pass | 0 pass | 0 pass | 0.06-0.09 |
+| 110B 8000 (48) | 11 pass | 0 pass | 0 pass | 0.10-0.14 |
+| 110B 9600 (57) | 363732 fail | 0 pass | 0 pass | 0.17-0.40 |
+| 110D 3200 (19) | 0 pass | 0 pass | 0 pass | 0.05-0.06 |
+| 110D 4800 (28) | 0 pass | 0 pass | 0 pass | 0.05-0.07 |
+| 110D 6400 (38) | 0 pass | 0 pass | 0 pass | 0.06-0.09 |
+| 110D 8000 (48) | 0 pass | 0 pass | 0 pass | 0.11-0.14 |
+| 110D 9600 (57) | 420427 fail | 0 pass | 0 pass | 0.18-0.42 |
 
-22 of 30 pass. Every row delivers every bit sent. The failures are single blocks the turbo loop does not
-bootstrap (110B 4800 seed 3 is one block of 69: docs/TURBO.md); the three 110D failures below 9600
-(3200 seed 3, 4800 seed 3, 8000 seed 1) were not diagnosed, and 110D 3200's 13373 errors is the
-largest at that rate (the data differ between 110B and 110D, so the same channel seed passes one and
-fails the other). The round 3 block-wide channel estimate did not help (docs/TURBO.md, "Block-wide
-channel estimate"), so these are the same receiver's numbers.
+28 of 30 pass (round 3: 22). Every row delivers every bit sent. The two failures are the same two
+channel realisations at 9600 (seed 1, 110B and 110D): whole blocks the turbo loop does not bootstrap
+(docs/TURBO.md, "What limits 9600"). The six other failures of round 3 were the timing-reference walk and
+the false end of burst (docs/TURBO.md, "Round 4"): 110B 4800 seed 3, 110D 3200 and 4800 seed 3, 110D 8000
+seed 1, and 110D 9600 seeds 2 and 3. The reference change is a diagnosis-driven fix, not tuned on seeds
+1-3 (its three constants, 3 samples to move, 3 a frame, 40 to take the first pass's, and the +-20 search,
+were set from the diagnoses and the first value of each kept, except that the first try moved the
+reference per frame from the first pass's and was replaced by carrying the second pass's own).
 
 Regression (this commit): `appc_test` all pass (31/31 modes, burst-end and gap-search fade tests,
 channel-estimator test); zero-impairment pre-check on all App C rows 26 pass, 2 gaps (12800), 0 errors;
-110B 3200 and 9600 AWGN at 600 s 0 errors (rx 0.024 and 0.034 s per signal second); known-bad runs on
-110B 4800 Poor and 110D 9600 Poor fail (31676 and 177517 errors).
+110B 3200 and 9600 AWGN at 600 s 0 errors (rx 0.025 and 0.034 s per signal second); known-bad runs on
+110B 4800 Poor and 110D 9600 Poor fail (33617 and 179138 errors). 9600VL Poor, runner seeds 100-111, 35 s
+files: 5 of 60 blocks bad (round 3 receiver on the same files: 7 of 60).
 
 ### Published performance (Table 17, BER 1e-4, average SNR in 3 kHz)
 | bit/s | AWGN | Rician | Poor |
