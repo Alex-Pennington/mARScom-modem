@@ -739,6 +739,24 @@ class SecondPass {
     std::vector<float> dfe(size_t(N), 0.f);
     std::vector<char> act(size_t(fpb), 0);
     std::vector<SisoEqIn> in(static_cast<size_t>(fpb));
+    // channel of every 32-symbol segment of frame f, from the (re-estimated) probe estimates
+    auto segs_of = [&](int f) {
+      const size_t j = f0 + size_t(f);
+      const FrameRec& fr = frames[j];
+      const Cir& a = est[j];
+      const Cir& b = est[j + 1];
+      SisoEqIn& q = in[size_t(f)];
+      q.seg.clear();
+      for (int s0 = 0; s0 < kDataLen; s0 += kSegLen) {
+        double kcen = double(fr.k0 + s0) + kSegLen / 2.0;
+        double t = (b.kc > a.kc) ? (kcen - a.kc) / (b.kc - a.kc) : 0.5;
+        t = std::min(1.0, std::max(0.0, t));
+        TurboSeg sg;
+        sg.g = cubic_ok ? cir_at(est, j, fr.base, kcen) : cir_interp(a, b, fr.base, t);
+        sg.nvar = (1 - t) * a.nvar + t * b.nvar;
+        q.seg.push_back(std::move(sg));
+      }
+    };
     for (int f = 0; f < fpb; ++f) {
       const size_t j = f0 + size_t(f);
       const FrameRec& fr = frames[j];
@@ -787,19 +805,9 @@ class SecondPass {
           q.var[size_t(kTurboGuard + kDataLen + i)] = 0;
         }
       }
-      const Cir& a = est[j];
-      const Cir& b = est[j + 1];
-      for (int s0 = 0; s0 < kDataLen; s0 += kSegLen) {
-        double kcen = double(fr.k0 + s0) + kSegLen / 2.0;
-        double t = (b.kc > a.kc) ? (kcen - a.kc) / (b.kc - a.kc) : 0.5;
-        t = std::min(1.0, std::max(0.0, t));
-        TurboSeg sg;
-        sg.g = cubic_ok ? cir_at(est, j, fr.base, kcen) : cir_interp(a, b, fr.base, t);
-        sg.nvar = (1 - t) * a.nvar + t * b.nvar;
-        q.seg.push_back(std::move(sg));
-      }
       act[size_t(f)] = 1;
       used = true;
+      segs_of(f);
     }
     BlockDecode out;
     if (!used) return out;
@@ -823,18 +831,55 @@ class SecondPass {
                   &le[(size_t(f) * kDataLen + size_t(s)) * size_t(bps)]);
       }
     };
+    auto reestimate = [&]() {
+        for (int f = 0; f < fpb; ++f) {
+          if (!act[size_t(f)]) continue;
+          FrameRec& fr = frames[f0 + size_t(f)];
+          for (int s = 0; s < kDataLen; ++s) {
+            int v = 0;
+            for (int b = 0; b < bps; ++b) {
+              const size_t ix = (size_t(f) * kDataLen + size_t(s)) * size_t(bps) + size_t(b);
+              v = (v << 1) | ((le[ix] + la[ix]) < 0 ? 1 : 0);
+            }
+            fr.dec[size_t(s)] = sm.point(v, scr[size_t(s)]);
+          }
+        }
+        for (size_t p = f0; p <= f0 + size_t(fpb) && p < est.size(); ++p) estimate(p, true);
+        for (int f = 0; f < fpb; ++f)
+          if (act[size_t(f)] && est[f0 + size_t(f)].ok && est[f0 + size_t(f) + 1].ok) segs_of(f);
+    };
     equalize_all(false);
+    if (cfg.turbo_reest > 0) {  // the DFE round's own decisions already beat the hard path's
+      reestimate();
+      equalize_all(false);
+    }
+    static const bool dbg_turbo_it = std::getenv("APPC_TURBO_DEBUG") != nullptr;
     SisoOut dec;
     std::vector<uint8_t> prev;
     const int iters = std::max(1, cfg.turbo_iters);
     for (int it = 0; it < iters; ++it) {
       dl = deinterleave(le, inc);
       dec = conv_bcjr_tb_r34(dl, nb, fo, float(cfg.turbo_ext_scale));
+      if (dbg_turbo_it) {
+        long flips = 0, neg = 0;
+        for (size_t i = 0; i < dec.bits.size() && !prev.empty(); ++i) flips += dec.bits[i] != prev[i];
+        auto re0 = conv_encode_tb_r34(dec.bits, fo);
+        for (size_t i = 0; i < re0.size(); ++i) neg += (dl[i] < 0) != (re0[i] != 0);
+        std::fprintf(stderr, "    round %d: %ld decoded bits changed, %ld of %zu coded bits disagree with the decoded word\n", it,
+                     flips, neg, re0.size());
+      }
       const bool same = it > 0 && dec.bits == prev;
       prev = dec.bits;
       if (same || it + 1 == iters) break;
       for (int n = 0; n < N; ++n) la[size_t((long long)n * inc % N)] = dec.ext[size_t(n)];
       equalize_all(true);
+      // channel re-estimation from the decisions the loop has so far (every second round, a few
+      // times): the first estimates were fitted to the hard path's decisions, 25-30 percent of them
+      // wrong on a two-path fade, and so carry model error the SISO equaliser would take for noise
+      if (it < 2 * cfg.turbo_reest && it % 2 == 1) {
+        reestimate();
+        equalize_all(true);
+      }
     }
     // the report: how well the decoded word explains the equaliser's last LLRs
     dl = deinterleave(le, inc);
@@ -860,7 +905,7 @@ class SecondPass {
   }
 
  private:
-  void estimate(size_t p) {
+  void estimate(size_t p, bool redo = false) {
     const size_t F = frames.size();
     const long ext = 32;
     auto window = [&](long ka, long kb, const std::vector<std::pair<long, const std::vector<cd>*>>& known,
@@ -877,7 +922,7 @@ class SecondPass {
         }
       }
     };
-    est.emplace_back();
+    if (!redo) est.emplace_back();
     long ka, kb;
     std::vector<std::pair<long, const std::vector<cd>*>> known;
     int base;
