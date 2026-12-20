@@ -10,6 +10,7 @@
 #include "chanest.h"
 #include "channel.h"
 #include "fec.h"
+#include "paramchan.h"
 #include "tables.h"
 #include "turbo.h"
 
@@ -403,6 +404,86 @@ static void test_spline_channel() {
     std::printf("spline channel, %s: worst relative tap error %.4f\n", variant ? "tenth known, the rest soft decisions 2 percent wrong" : "all known", worst);
     CHECK(worst < (variant ? 0.15 : 0.03));
   }
+}
+
+
+// Parametric two-path fit (src/paramchan.h) on a synthetic channel built from the same pulse model:
+// paths 4.85 symbols apart with fractional delays, Rayleigh-like gains with a Gaussian Doppler
+// spectrum (sigma 0.5 Hz), 33 dB SNR, only the mini-probes known. The delays, the Doppler spread and
+// the per-symbol taps must come out of the signal alone, with the search range as the only input.
+static void test_param_channel() {
+  const int NF = 40, FL = kFrameLen;
+  const int N = NF * FL + 64;
+  Rng rg(2024);
+  auto qpsk = [&]() { return cd((rg.next_u32() & 1) ? 0.7071 : -0.7071, (rg.next_u32() & 1) ? 0.7071 : -0.7071); };
+  std::vector<cd> s(static_cast<size_t>(N));
+  for (auto& v : s) v = qpsk();
+  const double D[2] = {0.3, 10.0};  // T/2 samples (n - 2k)
+  const double fs = 2400.0;
+  const int nsin = 48;
+  std::vector<double> fr[2], ph[2];
+  for (int p = 0; p < 2; ++p)
+    for (int i = 0; i < nsin; ++i) {
+      fr[p].push_back(0.5 * rg.gauss());
+      ph[p].push_back(2 * kPi * rg.uniform());
+    }
+  const double amp[2] = {1.0, 0.8};
+  auto gain = [&](int p, double k) {
+    cd a(0);
+    for (int i = 0; i < nsin; ++i) a += std::polar(1.0 / std::sqrt(double(nsin)), 2 * kPi * fr[p][size_t(i)] * k / fs + ph[p][size_t(i)]);
+    return amp[p] * a;
+  };
+  std::vector<cf> r(size_t(2 * N + 40), cf(0));
+  for (long n = 30; n < 2 * N - 30; ++n) {
+    cd acc(0);
+    for (int p = 0; p < 2; ++p) {
+      const long kmin = long(std::ceil((n - D[p] - 24) / 2)), kmax = long(std::floor((n - D[p] + 24) / 2));
+      for (long k = std::max(0L, kmin); k <= std::min(long(N - 1), kmax); ++k)
+        acc += gain(p, double(k)) * s[size_t(k)] * rc_pulse(double(n - 2 * k) - D[p]);
+    }
+    r[size_t(n)] = cf(float(acc.real()), float(acc.imag()));
+  }
+  // signal power per T/2 sample ~ amp0^2 + amp1^2 = 1.64; 33 dB SNR
+  const double nsd = std::sqrt(1.64 / std::pow(10.0, 3.3) / 2);
+  for (auto& v : r) v += cf(float(nsd * rg.gauss()), float(nsd * rg.gauss()));
+  std::vector<KnownRun> runs;
+  for (int f = 1; f < NF - 1; ++f) {
+    KnownRun kr;
+    kr.k = long(f) * FL + kDataLen;
+    kr.s.assign(s.begin() + kr.k, s.begin() + kr.k + 31);
+    runs.push_back(kr);
+  }
+  ParamFitOpt opt;
+  opt.dlo = -6;
+  opt.dhi = 16;
+  ParamChannel pc;
+  CHECK(fit_param_channel(r, runs, opt, pc));
+  if (!pc.ok) return;
+  CHECK(!pc.win.empty());
+  double dk = 0;
+  for (auto& w : pc.win) dk = std::max(dk, std::max(std::fabs(w.D[0] - D[0]), std::fabs(w.D[1] - D[1])));
+  double worst = 0, sum = 0;
+  int cnt = 0;
+  std::vector<cd> ge(static_cast<size_t>(kTurboNg));
+  for (int k = 3 * FL; k < (NF - 3) * FL; k += 5) {
+    double ev;
+    pc.eval(double(k), 0, ge.data(), &ev);
+    double e = 0, t = 0;
+    for (int i = 0; i < kTurboNg; ++i) {
+      cd gt(0);
+      for (int p = 0; p < 2; ++p) gt += gain(p, double(k)) * rc_pulse(double(i - kTurboG) - D[p]);
+      e += std::norm(ge[size_t(i)] - gt);
+      t += std::norm(gt);
+    }
+    worst = std::max(worst, std::sqrt(e / t));
+    sum += e / t;
+    ++cnt;
+  }
+  std::printf("parametric channel: delay error %.3f T/2, Doppler sigma %.2f Hz (kappa %.1f), tap error rms %.3f worst %.3f\n", dk,
+              pc.sigma_hz, pc.kappa, std::sqrt(sum / cnt), worst);
+  CHECK(dk < 0.3);
+  CHECK(pc.sigma_hz >= 0.2 && pc.sigma_hz <= 1.0);
+  CHECK(std::sqrt(sum / cnt) < 0.1);
 }
 
 // A burst of 3 interleaver blocks (3200 L, 108 frames) with the reinserted preamble after frame 72
@@ -864,6 +945,7 @@ int main(int argc, char** argv) {
   test_siso_equaliser();
   test_turbo_poor_channel();
   test_spline_channel();
+  test_param_channel();
   test_fade_is_not_end_or_gap();
   test_low_snr_burst_followed_to_its_end();
   test_gap_in_recording();

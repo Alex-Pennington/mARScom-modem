@@ -11,6 +11,7 @@
 #include "appc_tx.h"
 #include "turbo.h"
 #include "chanest.h"
+#include "paramchan.h"
 #include <cstdlib>
 
 namespace appc {
@@ -854,6 +855,91 @@ class SecondPass {
     }
     BlockDecode out;
     if (!used) return out;
+    // Parametric channel (cfg.turbo_param): fit over the frames of this block and a margin either
+    // side, in runs that a gap in the recording does not break; frames the fit does not cover, or
+    // that it does not explain, keep the 29-tap estimates.
+    std::vector<ParamChannel> pcs;
+    std::vector<int> pc_of(static_cast<size_t>(fpb), -1);
+    auto set_param_segs = [&](int f, const ParamChannel& pc) {
+      const FrameRec& fr = frames[f0 + size_t(f)];
+      SisoEqIn& q = in[size_t(f)];
+      q.seglen = std::max(1, cfg.turbo_param_seg);
+      q.seg.clear();
+      for (int s0 = 0; s0 < kDataLen; s0 += q.seglen) {
+        TurboSeg sg;
+        sg.g.assign(size_t(kNg), cd(0));
+        double ev = 0, nvh = 0;
+        pc.eval(double(fr.k0 + s0) + q.seglen / 2.0, fr.base, sg.g.data(), &ev, &nvh);
+        sg.nvar = std::max(nvh, 1e-5) + ev * sm.power();
+        q.seg.push_back(std::move(sg));
+      }
+    };
+    if (cfg.turbo_param) {
+      static const bool dbg_param = std::getenv("APPC_TURBO_DEBUG") != nullptr;
+      constexpr size_t kMargin = 8;
+      const size_t ja = f0 > kMargin ? f0 - kMargin : 0;
+      const size_t jb = std::min(frames.size(), f0 + size_t(fpb) + kMargin);
+      size_t ja2 = ja;
+      while (ja2 < jb) {
+        if (frames[ja2].slipped) {
+          ++ja2;
+          continue;
+        }
+        size_t jz = ja2;
+        while (jz < jb && !frames[jz].slipped) ++jz;
+        std::vector<KnownRun> runs;
+        if (ja2 == 0) {
+          KnownRun kr;
+          const size_t nk = std::min<size_t>(40, pre.size());
+          kr.k = k_sync + long(pre.size() - nk);
+          kr.s.assign(pre.end() - long(nk), pre.end());
+          runs.push_back(kr);
+        } else if (frames[ja2 - 1].probe.size() >= size_t(kProbeLen)) {
+          KnownRun kr;
+          kr.k = frames[ja2 - 1].pk;
+          kr.s.assign(frames[ja2 - 1].probe.begin(), frames[ja2 - 1].probe.begin() + kProbeLen);
+          runs.push_back(kr);
+        }
+        int bmin = frames[ja2].base, bmax = bmin;
+        for (size_t j = ja2; j < jz; ++j) {
+          if (frames[j].probe.size() >= size_t(kProbeLen)) {
+            KnownRun kr;
+            kr.k = frames[j].pk;
+            kr.s.assign(frames[j].probe.begin(), frames[j].probe.begin() + kProbeLen);
+            runs.push_back(kr);
+          }
+          bmin = std::min({bmin, frames[j].base, frames[j].pbase});
+          bmax = std::max({bmax, frames[j].base, frames[j].pbase});
+        }
+        ParamFitOpt po;
+        po.dlo = bmin - (kG - 3);
+        po.dhi = bmax + (kG - 3);
+        ParamChannel pc;
+        bool good = jz - ja2 >= 3 && fit_param_channel(r, runs, po, pc);
+        if (good) {
+          std::vector<double> lnv;
+          for (size_t j = ja2; j < jz && j < est.size(); ++j)
+            if (est[j].ok) lnv.push_back(est[j].nvar);
+          std::sort(lnv.begin(), lnv.end());
+          const double med = lnv.empty() ? 1e9 : lnv[lnv.size() / 2];
+          if (dbg_param)
+            std::fprintf(stderr, "    param frames %zu-%zu: sigma %.2f Hz f0 %.2f kappa %.1f nvar %.5f (29-tap median %.5f) D0 %.2f D1 %.2f%s\n",
+                         ja2, jz, pc.sigma_hz, pc.f0_hz, pc.kappa, pc.nvar, med, pc.win[0].D[0], pc.win[0].D[1],
+                         pc.nvar > cfg.turbo_param_nvar_max * med ? " REJECT" : "");
+          if (pc.nvar > cfg.turbo_param_nvar_max * med) good = false;
+        }
+        if (good) {
+          pcs.push_back(std::move(pc));
+          for (size_t j = std::max(ja2, f0); j < jz && j < f0 + size_t(fpb); ++j) {
+            const int f = int(j - f0);
+            if (!act[size_t(f)]) continue;
+            pc_of[size_t(f)] = int(pcs.size()) - 1;
+            set_param_segs(f, pcs.back());
+          }
+        }
+        ja2 = jz;
+      }
+    }
     std::vector<float> le(dfe), la(static_cast<size_t>(N), 0.f);
     std::vector<float> dl;
     SisoEqOut eo;
@@ -957,7 +1043,7 @@ class SecondPass {
         }
         for (size_t p = f0; p <= f0 + size_t(fpb) && p < est.size(); ++p) estimate(p, true);
         for (int f = 0; f < fpb; ++f)
-          if (act[size_t(f)] && est[f0 + size_t(f)].ok && est[f0 + size_t(f) + 1].ok) segs_of(f);
+          if (act[size_t(f)] && pc_of[size_t(f)] < 0 && est[f0 + size_t(f)].ok && est[f0 + size_t(f) + 1].ok) segs_of(f);
         if (cfg.turbo_block_chan) fit_block();
     };
     equalize_all(false);

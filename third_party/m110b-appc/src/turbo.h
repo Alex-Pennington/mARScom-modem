@@ -38,7 +38,8 @@ struct SisoEqIn {
   // known symbols carry var 0
   std::vector<cd> mean;
   std::vector<float> var;
-  std::vector<TurboSeg> seg;           // one per kTurboSeg symbols
+  int seglen = kTurboSeg;              // symbols per segment (one channel and filter each)
+  std::vector<TurboSeg> seg;           // one per seglen symbols
 };
 
 struct SisoEqOut {

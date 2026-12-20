@@ -12,7 +12,7 @@ find_package(Threads REQUIRED)
 set(APPC_DIR ${CMAKE_CURRENT_SOURCE_DIR}/third_party/m110b-appc)
 add_library(appc STATIC
   ${APPC_DIR}/src/appc_rx.cpp ${APPC_DIR}/src/appc_tx.cpp ${APPC_DIR}/src/dsp.cpp
-  ${APPC_DIR}/src/fec.cpp ${APPC_DIR}/src/turbo.cpp ${APPC_DIR}/src/chanest.cpp ${APPC_DIR}/src/tables.cpp ${APPC_DIR}/src/wav.cpp)
+  ${APPC_DIR}/src/fec.cpp ${APPC_DIR}/src/turbo.cpp ${APPC_DIR}/src/chanest.cpp ${APPC_DIR}/src/paramchan.cpp ${APPC_DIR}/src/tables.cpp ${APPC_DIR}/src/wav.cpp)
 target_include_directories(appc PUBLIC ${APPC_DIR}/src)
 target_compile_options(appc PRIVATE -Wall -Wextra)
 add_executable(appc_rx ${APPC_DIR}/tools/appc_rx.cpp)

@@ -118,9 +118,10 @@ void siso_dfe_soft(const SisoEqIn& in, const SymbolMap& sm, const uint8_t* scr, 
   // is replaced by its posterior (this pass's observation together with the prior).
   if (!la)
     for (int s = 0; s < n; ++s) mean[size_t(H + s)] = cd(0);
-  for (int s0 = 0; s0 < n; s0 += kTurboSeg) {
-    const int s1 = std::min(n, s0 + kTurboSeg);
-    const size_t sg = size_t(s0 / kTurboSeg);
+  const int SL = std::max(1, in.seglen);
+  for (int s0 = 0; s0 < n; s0 += SL) {
+    const int s1 = std::min(n, s0 + SL);
+    const size_t sg = size_t(s0 / SL);
     if (sg >= in.seg.size() || in.seg[sg].g.size() != size_t(kTurboNg)) continue;
     seg_columns(in.seg[sg], cols);
     double vfb = 0.0, mu = 0.5;
