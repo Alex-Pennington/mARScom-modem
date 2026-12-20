@@ -43,6 +43,9 @@ struct Options {
     int pre = 3;            // taps before the cursor
     int post = 9;           // taps after it
     int e1 = 2, e2 = 2;     // equaliser window beyond the tap span
+    bool adapt = true;      // choose the tap span from a wide fit of the first frames
+    int wide_pre = 14, wide_post = 16, prefix_syms = 48000, margin = 2;
+    double span_floor = 0.003;  // taps below this share of the total power do not set the span
     int profile_passes = 3; // first-pass fits that refine the tap power profile and noise
     int iterations = 4;     // equalise + decode passes
     int half_win = 4;       // channel fit: frames either side
@@ -201,8 +204,8 @@ public:
         Nf_ = rx.size() / P_;
         N_ = Nf_ * P_;
         if (Nf_ < 4) return false;
-        pre_ = o_.pre;
-        post_ = o_.post;
+        pre_ = o_.adapt ? o_.wide_pre : o_.pre;
+        post_ = o_.adapt ? o_.wide_post : o_.post;
         T_ = pre_ + post_ + 1;
         setup(rx, truth);
         sm_.assign(N_, cd(0, 0));
@@ -222,6 +225,7 @@ public:
         pw_.assign(T_, rxpow_ / T_);
         sigma2_ = 0.02 * rxpow_;
         cfo_hz_ = 0;
+        if (o_.adapt) choose_span();
         if (o_.derotate) {
             for (int pass = 0; pass < 2; pass++) {
                 const int hw = o_.half_win;
@@ -351,100 +355,144 @@ private:
 
     // ---- channel fit -------------------------------------------------------------------
     // Row n: r[n] = sum_k hf[k] * s[n - (k - pre)],  k = 0..T-1.
-    void fit_channel() {
+    // Each frame's rows are summed into moments (about the frame centre, tau in frames); a
+    // window of frames is then solved for the taps at its centre frame and their slope.
+    struct Moments {
+        std::vector<cd> M0, M1, M2, b0, b1;
+    };
+
+    void frame_moments(size_t f, Moments& m, bool lin) const {
         const int T = T_, P = P_;
-        const int nu = o_.linear ? 2 : 1;
-        // per-frame moments about the frame centre
         const size_t TT = static_cast<size_t>(T) * T;
-        std::vector<std::vector<cd>> M0(Nf_, std::vector<cd>(TT)), M1, M2;
-        std::vector<std::vector<cd>> b0(Nf_, std::vector<cd>(T)), b1;
-        if (nu == 2) {
-            M1.assign(Nf_, std::vector<cd>(TT));
-            M2.assign(Nf_, std::vector<cd>(TT));
-            b1.assign(Nf_, std::vector<cd>(T));
-        }
+        m.M0.assign(TT, cd(0, 0));
+        m.b0.assign(T, cd(0, 0));
+        if (lin) { m.M1.assign(TT, cd(0, 0)); m.M2.assign(TT, cd(0, 0)); m.b1.assign(T, cd(0, 0)); }
         std::vector<cd> x(T);
         std::vector<double> vv(T);
-        for (size_t f = 0; f < Nf_; f++) {
-            const double cen = f * P + (P - 1) * 0.5;
-            for (int p = 0; p < P; p++) {
-                const long n = static_cast<long>(f) * P + p;
-                double vs = 0;
-                for (int k = 0; k < T; k++) {
-                    const long m = n - (k - pre_);
-                    if (m < 0 || m >= static_cast<long>(N_)) { x[k] = 0; vv[k] = 0; }
-                    else { x[k] = sm_[m]; vv[k] = sv_[m]; }
-                    vs += vv[k] * pw_[k];
+        const double cen = f * P + (P - 1) * 0.5;
+        for (int p = 0; p < P; p++) {
+            const long n = static_cast<long>(f) * P + p;
+            double vs = 0;
+            for (int k = 0; k < T; k++) {
+                const long mm = n - (k - pre_);
+                if (mm < 0 || mm >= static_cast<long>(N_)) { x[k] = 0; vv[k] = 0; }
+                else { x[k] = sm_[mm]; vv[k] = sv_[mm]; }
+                vs += vv[k] * pw_[k];
+            }
+            const double w = 1.0 / (sigma2_ + vs);
+            const double tau = (n - cen) / P;     // in frames
+            for (int a = 0; a < T; a++) {
+                const cd xa = std::conj(x[a]) * w;
+                const cd xr = xa * r_[n];
+                m.b0[a] += xr;
+                if (lin) m.b1[a] += xr * tau;
+                cd* r0 = &m.M0[a * T];
+                for (int b = 0; b < T; b++) r0[b] += xa * x[b];
+                if (lin) {
+                    cd* r1 = &m.M1[a * T];
+                    cd* r2 = &m.M2[a * T];
+                    for (int b = 0; b < T; b++) { const cd t = xa * x[b] * tau; r1[b] += t; r2[b] += t * tau; }
                 }
-                const double w = 1.0 / (sigma2_ + vs);
-                const double tau = (n - cen) / P;     // in frames
-                for (int a = 0; a < T; a++) {
-                    const cd xa = std::conj(x[a]) * w;
-                    b0[f][a] += xa * r_[n];
-                    if (nu == 2) b1[f][a] += xa * r_[n] * tau;
-                    for (int b = 0; b < T; b++) {
-                        const cd t = xa * x[b];
-                        M0[f][a * T + b] += t;
-                        if (nu == 2) { M1[f][a * T + b] += t * tau; M2[f][a * T + b] += t * (tau * tau); }
-                    }
-                    const cd dv = (a == 0 ? 0 : 0);
-                    (void)dv;
-                    M0[f][a * T + a] += w * vv[a];
-                    if (nu == 2) { M1[f][a * T + a] += w * vv[a] * tau; M2[f][a * T + a] += w * vv[a] * tau * tau; }
-                }
+                const double dv = w * vv[a];
+                m.M0[a * T + a] += dv;
+                if (lin) { m.M1[a * T + a] += dv * tau; m.M2[a * T + a] += dv * tau * tau; }
             }
         }
-        hf_.assign(Nf_, std::vector<cd>(T));
+    }
+
+    /// Fit frames [fa, fb) (the window reaches beyond them where the record does).
+    void fit_channel(size_t fa = 0, size_t fb = 0) {
+        if (fb == 0 || fb > Nf_) fb = Nf_;
+        const int T = T_;
+        const bool lin = o_.linear;
+        const int nu = lin ? 2 : 1;
         const int W = o_.half_win;
-        std::vector<cd> A(static_cast<size_t>(nu * T) * (nu * T)), bb(nu * T);
-        for (size_t f0 = 0; f0 < Nf_; f0++) {
+        const size_t ring = static_cast<size_t>(2 * W + 1);
+        std::vector<Moments> mo(ring);
+        std::vector<long> have(ring, -1);
+        if (hf_.size() != Nf_) hf_.assign(Nf_, std::vector<cd>(T));
+        for (size_t f = fa; f < fb; f++) hf_[f].assign(T, cd(0, 0));
+        const int NT = nu * T;
+        std::vector<cd> A(static_cast<size_t>(NT) * NT), bb(NT), sol;
+        for (size_t f0 = fa; f0 < fb; f0++) {
             std::fill(A.begin(), A.end(), cd(0, 0));
             std::fill(bb.begin(), bb.end(), cd(0, 0));
             const long lo = std::max<long>(0, long(f0) - W), hi = std::min<long>(long(Nf_) - 1, long(f0) + W);
             for (long f = lo; f <= hi; f++) {
-                const double d = double(f - long(f0));            // frame offset of the contribution
-                const double om = 1.0 - std::fabs(d) / (W + 1.0); // triangular
+                const size_t slot = static_cast<size_t>(f) % ring;
+                if (have[slot] != f) { frame_moments(static_cast<size_t>(f), mo[slot], lin); have[slot] = f; }
+                const Moments& m = mo[slot];
+                const double d = double(f - long(f0));
+                const double om = 1.0 - std::fabs(d) / (W + 1.0);
                 for (int a = 0; a < T; a++) {
                     for (int b = 0; b < T; b++) {
-                        const cd m0 = M0[f][a * T + b];
-                        A[a * (nu * T) + b] += om * m0;
-                        if (nu == 2) {
-                            const cd m1 = M1[f][a * T + b] + d * m0;
-                            const cd m2 = M2[f][a * T + b] + 2.0 * d * M1[f][a * T + b] + d * d * m0;
-                            A[a * (nu * T) + T + b] += om * m1;
-                            A[(T + a) * (nu * T) + b] += om * m1;
-                            A[(T + a) * (nu * T) + T + b] += om * m2;
+                        const cd m0 = m.M0[a * T + b];
+                        A[a * NT + b] += om * m0;
+                        if (lin) {
+                            const cd m1 = m.M1[a * T + b] + d * m0;
+                            const cd m2 = m.M2[a * T + b] + 2.0 * d * m.M1[a * T + b] + d * d * m0;
+                            A[a * NT + T + b] += om * m1;
+                            A[(T + a) * NT + b] += om * m1;
+                            A[(T + a) * NT + T + b] += om * m2;
                         }
                     }
-                    bb[a] += om * b0[f][a];
-                    if (nu == 2) bb[T + a] += om * (b1[f][a] + d * b0[f][a]);
+                    bb[a] += om * m.b0[a];
+                    if (lin) bb[T + a] += om * (m.b1[a] + d * m.b0[a]);
                 }
             }
             // prior: tap k ~ CN(0, pw_k); its slope per frame ~ CN(0, pw_k slope_std^2)
             for (int a = 0; a < T; a++) {
-                A[a * (nu * T) + a] += 1.0 / pw_[a];
-                if (nu == 2) A[(T + a) * (nu * T) + T + a] += 1.0 / (pw_[a] * o_.slope_std * o_.slope_std);
+                A[a * NT + a] += 1.0 / pw_[a];
+                if (lin) A[(T + a) * NT + T + a] += 1.0 / (pw_[a] * o_.slope_std * o_.slope_std);
             }
-            std::vector<cd> sol;
-            if (!solve_hpd(A, bb, nu * T, sol)) { for (int a = 0; a < T; a++) hf_[f0][a] = 0; continue; }
-            // the fit is about the window centre frame: its taps at tau = 0 are sol[0..T)
-            // (tau is measured from the centre of the frame f0, in frames, per row)
+            if (!solve_hpd(A, bb, NT, sol)) continue;
             for (int a = 0; a < T; a++) hf_[f0][a] = sol[a];
         }
     }
 
-    void update_profile() {
-        std::vector<double> p(T_, 0.0);
-        for (size_t f = 0; f < Nf_; f++) for (int k = 0; k < T_; k++) p[k] += std::norm(hf_[f][k]);
+    // Fit the first frames over a wide span and keep the span that holds the taps with power.
+    void choose_span() {
+        const size_t fb = std::min(Nf_, static_cast<size_t>(o_.prefix_syms / P_ + 1));
+        hf_.assign(Nf_, std::vector<cd>(T_));
+        fit_channel(0, fb);
+        for (int p = 0; p < o_.profile_passes; p++) {
+            update_noise(0, fb * P_);
+            update_profile(0, fb);
+            fit_channel(0, fb);
+        }
+        update_profile(0, fb);
         double tot = 0;
-        for (int k = 0; k < T_; k++) { p[k] /= Nf_; tot += p[k]; }
+        for (double p : pw_) tot += p;
+        int kmin = T_, kmax = -1;
+        for (int k = 0; k < T_; k++)
+            if (pw_[k] >= o_.span_floor * tot) { kmin = std::min(kmin, k); kmax = std::max(kmax, k); }
+        if (kmax < 0) { kmin = pre_; kmax = pre_; }
+        const int old_pre = pre_;
+        const int lmin = std::max(-pre_, kmin - old_pre - o_.margin), lmax = std::min(post_, kmax - old_pre + o_.margin);
+        const int npre = std::max(0, -lmin), npost = std::max(0, lmax);
+        std::vector<double> npw(npre + npost + 1);
+        for (int k = 0; k < static_cast<int>(npw.size()); k++) npw[k] = pw_[k - npre + old_pre];
+        pre_ = npre;
+        post_ = npost;
+        T_ = npre + npost + 1;
+        pw_ = npw;
+        hf_.clear();
+    }
+
+    void update_profile(size_t fa = 0, size_t fb = 0) {
+        if (fb == 0 || fb > Nf_) fb = Nf_;
+        std::vector<double> p(T_, 0.0);
+        for (size_t f = fa; f < fb; f++) for (int k = 0; k < T_; k++) p[k] += std::norm(hf_[f][k]);
+        double tot = 0;
+        for (int k = 0; k < T_; k++) { p[k] /= (fb - fa); tot += p[k]; }
         for (int k = 0; k < T_; k++) pw_[k] = std::max(p[k], 1e-3 * tot + 1e-9);
     }
 
     // noise variance from the rows whose symbols are all known (or nearly so)
-    void update_noise() {
+    void update_noise(size_t na = 0, size_t nb = 0) {
+        if (nb == 0 || nb > N_) nb = N_;
         double acc = 0, cnt = 0;
-        for (size_t n = 0; n < N_; n++) {
+        for (size_t n = na; n < nb; n++) {
             const size_t f = n / P_;
             cd y = 0;
             double vs = 0;
@@ -458,7 +506,6 @@ private:
             const double e = std::norm(r_[n] - y);
             // expected residual = sigma2 + vs: use rows where vs is small
             acc += e - vs; cnt += 1;
-            if (dbg_) { static double ea = 0, pa = 0; ea += e; pa += std::norm(r_[n]); if (n % 4800 == 4799) { fprintf(stderr, "[dbg] n %zu res %.4f rx %.4f\n", n, ea / 4800, pa / 4800); ea = pa = 0; } }
         }
         if (cnt > 100) sigma2_ = std::max(0.002 * rxpow_, std::min(0.2 * rxpow_, acc / cnt));
     }
@@ -548,7 +595,6 @@ private:
 public:
     double mu_mean_ = 0;
     double cfo_hz_ = 0;
-    bool dbg_ = false;
 private:
 
     void update_priors(const std::vector<float>& ext_il) {

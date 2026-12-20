@@ -45,7 +45,7 @@
  *                    clock only: the sender's symbol clock is followed by the data
  *                    grid's drift tracking (docs/m110a-timing-steps.md), not by --ppm.
  *   --format F       cs16 | cf32 (default: by extension, else cs16)
- *   --eq E           NONE DFE DFE_RLS MLSE_L2 MLSE_L3 MLSE_ADAPTIVE TURBO (DFE)
+ *   --eq E           NONE DFE DFE_RLS MLSE_L2 MLSE_L3 MLSE_ADAPTIVE TURBO MMSE (MMSE)
  *   --threshold T    preamble detection metric, 0..1 (default 0.45)
  *   --max-secs S     longest message to decode, seconds (default 120)
  *   --expect TEXT    exit 0 only if a message decodes to exactly TEXT with EOM
@@ -125,7 +125,7 @@ constexpr long M75_FRAME = 480L * SPS_AUDIO;
 constexpr long M75_SAME = M75_FRAME;
 
 struct Options {
-    std::string input, mode_s = "AUTO", eq_s = "DFE", format, expect, dump_audio;
+    std::string input, mode_s = "AUTO", eq_s = "MMSE", format, expect, dump_audio;
     double rate = 0, offset = NAN, dial = NAN, ppm = 0;
     double threshold = 0.45, max_secs = 120;
     bool have_expect = false, verbose = false, single_decode = true;
@@ -160,8 +160,8 @@ bool parse_mode(const std::string& s, Mode& m) {
 }
 
 bool parse_eq(const std::string& s, Equalizer& e) {
-    const char* n[] = {"NONE", "DFE", "DFE_RLS", "MLSE_L2", "MLSE_L3", "MLSE_ADAPTIVE", "TURBO"};
-    for (int i = 0; i < 7; i++)
+    const char* n[] = {"NONE", "DFE", "DFE_RLS", "MLSE_L2", "MLSE_L3", "MLSE_ADAPTIVE", "TURBO", "MMSE"};
+    for (int i = 0; i < 8; i++)
         if (s == n[i]) { e = static_cast<Equalizer>(i); return true; }
     return false;
 }

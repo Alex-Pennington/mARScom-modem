@@ -15,6 +15,7 @@
 #include "m110a/m75_rx.h"
 #include "equalizer/dfe.h"
 #include "equalizer/frame_dfe.h"
+#include "equalizer/mmse_turbo.h"
 #include "dsp/mlse_equalizer.h"
 #include "dsp/mlse_adaptive.h"
 #include "dsp/turbo_equalizer.h"
@@ -260,6 +261,14 @@ public:
         normalize_symbol_level(brain_result);
         dfe_probe_frames_.clear();
         
+        // The MMSE turbo equaliser (src/equalizer/mmse_turbo.h) fits the channel to the probes and
+        // the decoded data over the whole record and brings its own soft bits. It decodes the
+        // coded modes with the long interleaver; another mode takes the DFE.
+        const bool use_mmse = config_.equalizer == Equalizer::MMSE &&
+                              mode_cfg.interleave_type == InterleaveType::LONG &&
+                              m110a::mmse::MmseTurbo(mode_id, block_frames_, m110a::mmse::Options()).supported();
+        const Equalizer eq_kind = (config_.equalizer == Equalizer::MMSE && !use_mmse) ? Equalizer::DFE : config_.equalizer;
+
         // Step 3: Apply phase tracking if enabled
         // Phase tracking corrects frequency offsets - only useful when no equalizer
         // (DFE/MLSE can handle small freq offsets via their adaptation)
@@ -273,10 +282,10 @@ public:
         //   (tracking_dfe_step()); the
         //   probe-only tracker in front of it cost the net's 300L burst of 2026-11-25 (01:04:15Z)
         //   its second block, 74 % of the data symbols right with the tracker and 86 % without.
-        if (config_.phase_tracking && !(config_.equalizer == Equalizer::DFE && tracking_dfe_step(mode_cfg) > 0) &&
+        if (config_.phase_tracking && !use_mmse && !(eq_kind == Equalizer::DFE && tracking_dfe_step(mode_cfg) > 0) &&
             mode_cfg.unknown_data_len > 0 && mode_cfg.known_data_len > 0) {
             
-            bool probe_only = (config_.equalizer != Equalizer::NONE);
+            bool probe_only = (eq_kind != Equalizer::NONE);
             auto [corrected, freq_off] = apply_phase_tracking(
                 brain_result.data_symbols,
                 mode_cfg.unknown_data_len,
@@ -290,7 +299,15 @@ public:
         // Step 4: Apply equalizer if enabled
         std::vector<complex_t> equalized_symbols = phase_corrected;
         
-        if (config_.equalizer == Equalizer::DFE && 
+        std::vector<soft_bit_t> mmse_soft;  // the MMSE turbo equaliser's soft bits (whole record)
+        if (use_mmse) {
+            m110a::mmse::Result mr;
+            m110a::mmse::MmseTurbo eq(mode_id, block_frames_, m110a::mmse::Options());
+            if (eq.run(phase_corrected, mr)) {
+                equalized_symbols.assign(mr.eq.begin(), mr.eq.end());
+                mmse_soft = std::move(mr.soft);
+            }
+        } else if (eq_kind == Equalizer::DFE &&
             mode_cfg.unknown_data_len > 0 && mode_cfg.known_data_len > 0) {
             
             // Apply frame-by-frame DFE with preamble pretraining
@@ -302,12 +319,12 @@ public:
                 config_.use_nlms,                // Use NLMS if enabled
                 brain_result.pre_data_symbols    // Delay-line context at the data start
             );
-        } else if ((config_.equalizer == Equalizer::MLSE_L2 || 
-                    config_.equalizer == Equalizer::MLSE_L3) &&
+        } else if ((eq_kind == Equalizer::MLSE_L2 || 
+                    eq_kind == Equalizer::MLSE_L3) &&
                    mode_cfg.unknown_data_len > 0 && mode_cfg.known_data_len > 0) {
             
             // Apply MLSE equalization with preamble pretraining
-            int channel_memory = (config_.equalizer == Equalizer::MLSE_L2) ? 2 : 3;
+            int channel_memory = (eq_kind == Equalizer::MLSE_L2) ? 2 : 3;
             equalized_symbols = apply_mlse_equalization(
                 phase_corrected,
                 mode_cfg.unknown_data_len,
@@ -315,7 +332,7 @@ public:
                 channel_memory,
                 brain_result.preamble_symbols
             );
-        } else if (config_.equalizer == Equalizer::MLSE_ADAPTIVE &&
+        } else if (eq_kind == Equalizer::MLSE_ADAPTIVE &&
                    mode_cfg.unknown_data_len > 0 && mode_cfg.known_data_len > 0) {
             
             // Apply Adaptive MLSE with continuous tracking (100x better on fast fading)
@@ -325,7 +342,7 @@ public:
                 mode_cfg.known_data_len,
                 brain_result.preamble_symbols
             );
-        } else if (config_.equalizer == Equalizer::TURBO &&
+        } else if (eq_kind == Equalizer::TURBO &&
                    mode_cfg.unknown_data_len > 0 && mode_cfg.known_data_len > 0) {
             
             // Full turbo equalization with mode-aware SISO decoder
@@ -403,6 +420,14 @@ public:
         // Step 5: Decode using M110ACodec
         M110ACodec codec(mode_id);
         auto run_codec = [&](const std::vector<complex_t>& syms) {
+            if (!mmse_soft.empty()) {
+                // the frames of syms, from the record's soft bits (decode_soft_bits pads the block)
+                const size_t frames = syms.size() / static_cast<size_t>(mode_cfg.unknown_data_len + mode_cfg.known_data_len);
+                std::vector<soft_bit_t> soft(mmse_soft.begin(),
+                    mmse_soft.begin() + static_cast<long>(std::min(mmse_soft.size(),
+                        frames * static_cast<size_t>(mode_cfg.unknown_data_len * mode_cfg.bits_per_symbol))));
+                return codec.decode_soft_bits(soft, &result.block_fec_mismatches);
+            }
             // Use SNR-weighted demapper if enabled
             if (config_.use_snr_weighted_demapper) {
                 float snr_db = config_.assumed_snr_db;
@@ -448,7 +473,7 @@ public:
         }
         const std::string other = config_.mode == Mode::AUTO ? "" : preamble_contradicts(brain_result, mode_id);
         // The DFE and the adaptive MLSE report their own a-priori probe error per frame
-        const bool eq_probes = config_.equalizer == Equalizer::DFE || config_.equalizer == Equalizer::MLSE_ADAPTIVE;
+        const bool eq_probes = eq_kind == Equalizer::DFE || eq_kind == Equalizer::MLSE_ADAPTIVE;
         judge(result, decoded, eom_bit, mode_cfg, mode_id, block_frames_, sig, whole, blocks_seen,
               equalized_symbols, dfe_probe_frames_, eq_probes, other);
         result.snr_db = estimate_snr_from_symbols(brain_result.data_symbols);
