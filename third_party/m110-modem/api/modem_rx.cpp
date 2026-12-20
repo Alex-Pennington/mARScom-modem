@@ -12,6 +12,7 @@
 #include "m110a/brain_decoder.h"
 #include "modem/m110a_codec.h"
 #include "m110a/mode_config.h"
+#include "m110a/mode_read.h"
 #include "m110a/m75_rx.h"
 #include "equalizer/dfe.h"
 #include "equalizer/frame_dfe.h"
@@ -120,6 +121,53 @@ public:
             auto detect_result = detector.decode(samples, true);  // the header only: the mode is all this pass is for
             record_preamble(detect_result, result);
 
+            // Every later frame of the longest preamble read on its own (LATER_WINDOW_S of input from
+            // it), as far as the input goes: the frames that read a mode other than 75 bps. Read once,
+            // when the weak-read test below or the later-frame search needs them.
+            struct Read { int j; BrainDecodeResult r; };
+            std::vector<Read> later;
+            bool later_done = false;
+            auto later_reads = [&]() -> const std::vector<Read>& {
+                if (later_done) return later;
+                later_done = true;
+                const size_t frame = static_cast<size_t>(std::lround(0.2 * config_.sample_rate));
+                const size_t need = static_cast<size_t>(std::lround(0.5 * config_.sample_rate));
+                const size_t window = static_cast<size_t>(std::lround(LATER_WINDOW_S * config_.sample_rate));
+                for (int j = 1; j < LATER_FRAMES_MAX; j++) {
+                    const size_t at = cut + static_cast<size_t>(j) * frame;
+                    if (at + need > buffer.size()) break;
+                    const size_t end = std::min(buffer.size(), at + window);
+                    Samples w(buffer.begin() + static_cast<long>(at), buffer.begin() + static_cast<long>(end));
+                    BrainDecoder d(detect_cfg);
+                    auto r = d.decode(w);
+                    if (r.mode_name == "UNKNOWN" || r.correlation < 0.5f) continue;
+                    // 75 bps has no probes and its own acquisition (below); not taken here
+                    if (m75::is_m75(string_to_mode_id(r.mode_name))) continue;
+                    later.push_back({j, r});
+                }
+                return later;
+            };
+
+            // A weak D1/D2 read (mode_read.h) names the mode only when a later frame of the same
+            // preamble repeats it; otherwise it is no read, and the search below for a later frame
+            // and the 75 bps acquisition go on as for a preamble that reads no mode. Over a 5 ms,
+            // 5 Hz channel a faded frame read a pair of the table (4800S, 1200H) in the middle of
+            // a 150L preamble and the chain decoded the whole record as that mode.
+            if (detect_result.mode_name != "UNKNOWN" && detect_result.correlation >= 0.5f &&
+                !m75::is_m75(string_to_mode_id(detect_result.mode_name)) &&
+                m110a::mode_read_weak(detect_result.d1_corr, detect_result.d2_corr)) {
+                bool confirmed = false;
+                for (const Read& rd : later_reads())
+                    confirmed = confirmed || m110a::mode_read_confirms(detect_result.d1, detect_result.d2, rd.r.d1, rd.r.d2,
+                                                                rd.r.d1_corr, rd.r.d2_corr);
+                if (!confirmed) {
+                    std::cout << "[RX PREAMBLE] D1/D2 read " << detect_result.d1 << "," << detect_result.d2
+                              << " (" << detect_result.d1_corr << ", " << detect_result.d2_corr
+                              << ") is weak and no later frame repeats it: no mode read" << std::endl;
+                    detect_result.mode_name = "UNKNOWN";
+                }
+            }
+
             // A 75 bps preamble below this pass's reach, found by integrating whole frames
             // (src/m110a/m75_acq.h): decode it as the mode its D1/D2 name
             ModeId low_snr_mode;
@@ -147,22 +195,7 @@ public:
             // Written here from that description; no MS-DMT code.
             if (detect_result.mode_name == "UNKNOWN" || detect_result.correlation < 0.5f) {
                 const size_t frame = static_cast<size_t>(std::lround(0.2 * config_.sample_rate));
-                const size_t need = static_cast<size_t>(std::lround(0.5 * config_.sample_rate));
-                const size_t window = static_cast<size_t>(std::lround(LATER_WINDOW_S * config_.sample_rate));
-                struct Read { int j; BrainDecodeResult r; };
-                std::vector<Read> reads;
-                for (int j = 1; j < LATER_FRAMES_MAX; j++) {
-                    const size_t at = cut + static_cast<size_t>(j) * frame;
-                    if (at + need > buffer.size()) break;
-                    const size_t end = std::min(buffer.size(), at + window);
-                    Samples w(buffer.begin() + static_cast<long>(at), buffer.begin() + static_cast<long>(end));
-                    BrainDecoder d(detect_cfg);
-                    auto r = d.decode(w);
-                    if (r.mode_name == "UNKNOWN" || r.correlation < 0.5f) continue;
-                    // 75 bps has no probes and its own acquisition (above); not taken here
-                    if (m75::is_m75(string_to_mode_id(r.mode_name))) continue;
-                    reads.push_back({j, r});
-                }
+                const std::vector<Read>& reads = later_reads();
                 const Read* best = nullptr;
                 for (const Read& a : reads) {
                     int agree = 0;
