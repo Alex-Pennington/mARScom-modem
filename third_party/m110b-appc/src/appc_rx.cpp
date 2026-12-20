@@ -1767,7 +1767,10 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
       // probe (or mode block at the superframe boundary)
       std::vector<cd> known;
       bool is_super = (frame_in_super == kFramesPerSuper);
-      if (cfg.slip_search_syms > 0) {
+      // A gap in the recording leaves the power where it was; a probe missing in a deep fade (input
+      // power under a fifth of the preamble's over this frame) is a fade, and the search takes noise
+      // that fits a probe for a move of the timing.
+      if (cfg.slip_search_syms > 0 && span_pow(k + kProbeLen - kFrameLen, k + kProbeLen) >= 0.2 * ref_pow) {
         int slip = find_slip(r, k, eq.off, is_super, cfg.slip_search_syms);
         if (slip != 0) {
           if (dbg) std::fprintf(stderr, "frame %d: gap in the recording, timing moves %d T/2\n", bu.frames + 1, slip);
