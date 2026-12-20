@@ -55,7 +55,6 @@ struct Options {
     bool derotate = true;   // remove the residual carrier offset before the fit
     bool genie_est = false; // channel fit from the true symbols
     bool genie_fb = false;  // feedback of the true symbols
-    int genie_iters = 0;
 };
 
 struct Result {
@@ -167,7 +166,7 @@ inline void bcjr(const std::vector<float>& L, std::vector<float>& ext, std::vect
 class MmseTurbo {
 public:
     MmseTurbo(ModeId mode, int block_frames, const Options& o)
-        : mode_(mode), cfg_(ModeDatabase::get(mode)), il_(cfg_.interleaver), o_(o), bf_(block_frames) {
+        : cfg_(ModeDatabase::get(mode)), il_(cfg_.interleaver), o_(o), bf_(block_frames) {
         u_ = cfg_.unknown_data_len;
         k_ = cfg_.known_data_len;
         P_ = u_ + k_;
@@ -303,7 +302,6 @@ public:
     const std::vector<std::vector<cd>>& frame_taps() const { return hf_; }
 
 private:
-    ModeId mode_;
     ModeConfig cfg_;
     MultiModeInterleaver il_;
     Options o_;
@@ -488,12 +486,11 @@ private:
         for (int k = 0; k < T_; k++) pw_[k] = std::max(p[k], 1e-3 * tot + 1e-9);
     }
 
-    // noise variance from the rows whose symbols are all known (or nearly so)
+    // noise variance: the residual of the fit, less what the uncertain symbols contribute
     void update_noise(size_t na = 0, size_t nb = 0) {
         if (nb == 0 || nb > N_) nb = N_;
         double acc = 0, cnt = 0;
         for (size_t n = na; n < nb; n++) {
-            const size_t f = n / P_;
             cd y = 0;
             double vs = 0;
             for (int k = 0; k < T_; k++) {
@@ -502,9 +499,8 @@ private:
                 y += interp_tap(n, k) * sm_[m];
                 vs += sv_[m] * pw_[k];
             }
-            (void)f;
             const double e = std::norm(r_[n] - y);
-            // expected residual = sigma2 + vs: use rows where vs is small
+            // the expected residual is sigma2 plus what the symbols still uncertain contribute
             acc += e - vs; cnt += 1;
         }
         if (cnt > 100) sigma2_ = std::max(0.002 * rxpow_, std::min(0.2 * rxpow_, acc / cnt));

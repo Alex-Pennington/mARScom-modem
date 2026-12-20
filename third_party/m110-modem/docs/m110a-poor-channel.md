@@ -54,13 +54,70 @@ Reading:
    is 0: a fade in the preamble biases the offset estimate. Seeds 101 and 102 read -0.8 and
    0.0 Hz. Untested whether it alone explains the seed 100 failure.
 
-## What is left (not done)
+## The fix (#21): probe-fitted channel, MMSE equaliser, BCJR turbo loop
 
-The App C fix, in this order: a probe-driven channel estimate (the probes every frame, spline or
-linear interpolation of the taps between them, as TURBO.md's genie table) with a linear MMSE
-equaliser, genie-tested first (true symbols fed back, true channel) on the one-path rows above;
-then soft decision feedback from a K=7 rate-1/2 BCJR (the 110A code) and a re-estimation loop, kept
-selectable beside the existing path. `third_party/m110-modem` has no dependency on
-`third_party/m110b-appc`; the turbo pieces would be ported into `src/equalizer/` (self-contained)
-rather than linked. The one-path 1 Hz rows above are the quick test bed: no multipath, no 5 ms
-window, and the cause is isolated.
+`src/equalizer/mmse_turbo.h`, selected with `--eq MMSE` and the default of `m110a_rx` for the coded
+long-interleaver modes (2400L, 1200L, 600L); the other modes and `--eq DFE` take the LMS DFE as
+before. It is the approach that fixed 110B Appendix C on the Poor channel (#16), written again here
+because `m110a_rx` does not depend on `m110b-appc`. It works on the whole record of data and probe
+symbols and runs four passes of:
+
+1. a channel fit per frame: weighted least squares over a triangular window of 9 frames (a tap and
+   its slope per frame) from the known probes (5.3.2) and the soft symbols (mean and variance) the
+   decoder has so far, with a prior on each tap from the long-term power profile (the profile and
+   the noise variance are refined by three fits before the first pass);
+2. the MMSE filter of each symbol, which cancels the soft estimates of the other symbols
+   (Tuchler, Singer and Koetter 2002) and gives bit LLRs from the filter's output and its gain;
+3. the deinterleave per block, the BCJR of the K=7 rate-1/2 code (Table C-III polynomials, the
+   trellis of `ConvEncoder`) and the interleave of its extrinsic LLRs, which become the soft
+   symbols of the next pass.
+
+The last pass's LLRs go to the ordinary `decode_soft_bits` (deinterleave, Viterbi).
+
+What the diagnosis above missed, found with the genie test (true symbols fed to the fit, then to
+the feedback):
+
+- The receiver's symbol timing hops between the two paths (the `grid step` lines of the verbose
+  output: plus and minus 4.75 symbols for a 2 ms path), so the strong path sits 5 symbols before
+  the cursor for seconds at a time. A fit with taps only after the cursor leaves that energy
+  unexplained (residual 0.055 against 0.003 noise at 18 dB) and no equaliser can recover it. The
+  fit now spans the taps with power: a wide fit of the first 20 s (14 before, 16 after the
+  cursor) sets the span, two symbols of margin beyond the taps above 0.3 percent of the power
+  (15 taps for 2 ms, 29 for 5 ms).
+- With the span right and the true symbols fed back the fit decodes with no errors; the fit from
+  the probes alone, without the prior on the taps, stalls (5,500 errors in 72,000) and with a
+  poor noise estimate collapses (11,000). The prior and a starting noise level of 2 percent of
+  the received power fix both; the turbo passes then take the fit to the noise floor (0.004 against
+  0.003 for the genie).
+- The carrier offset: the fit removes the mean rotation of the taps from frame to frame two
+  apart before it starts (under 2 Hz on every record here). The +5.6 Hz read of seed 100 in the
+  table above did not recur on the 30 s records of this branch (the front end reads -0.2 Hz on
+  seeds 100 to 102), so the bias of a fade in the preamble was not tested against the new path;
+  the fit would absorb a rotation of a few Hz in any case.
+
+Result on 30 s records, channel seeds 100 to 102 (never 1 to 3), through `m110a_rx`:
+2400L 2 ms 1 Hz 18 dB 0, 0, 0 errors in 72,000 (DFE 19,831; 21,425; 36,984); 2400L 5 ms 1 Hz 30 dB,
+2400L 2 ms 5 Hz 30 dB, 1200L 2 ms 1 Hz 11 dB and 600L 2 ms 1 Hz 7 dB, 0 errors each. 2400L at 16
+and 14 dB (seed 100): 0 errors. Cost on those records: the equaliser takes 0.2 s per signal second
+at 15 taps and 0.5 s at 29 taps (the front end takes 0.4).
+
+## What is left
+
+- The quality gate (`quality_threshold_db`, `block_quality_threshold_db`) is the DFE's: it reads
+  the SNR of the equalised probes. On the 600L row (7 dB) the worst block of a 600 s message reads
+  below the 3.0 dB block threshold with no bit error, so `success` is 0 and #22's settled front
+  chain does not apply (every chain is decoded, 1660 s for 600 s of signal). A gate that reads the
+  equaliser's own per-frame post-equalisation SNR (the gain of its filter) into `block_quality`
+  would be the next step; it must be checked against wrong decodes (low SNR AWGN, false preambles)
+  before the thresholds are trusted.
+- #22: with 2400L and 1200L clearing the gate, the settled front chain decodes once, but a decode
+  costs 0.55 s per signal second (front end 0.35, this equaliser 0.2) and the step tests decode
+  windows of 20, 80 and 130 s and more first. 0.25 s per signal second needs a cheaper front end
+  and fewer step decodes, not a faster equaliser. An early stop of the passes and no re-equalising
+  of settled symbols after the second pass cut the equaliser by a quarter on the records above
+  (same errors); not applied.
+- The short-interleaver modes (2400S, 1200S, 600S) and 4800 keep the DFE: the zero-interleave
+  detection reads the demapper's soft bits.
+- The 110A known-bad pre-check (10 dB under the row's SNR) no longer fails on 2400L 2 ms 5 Hz and
+  2400L 5 ms 1 Hz (and their 110B and 110D twins): they decode with no error at 20 dB. At 20 dB
+  under the row's SNR they fail (3,041 errors for the 5 Hz row, 3 for the 5 ms row, which allows none in 40 s).
