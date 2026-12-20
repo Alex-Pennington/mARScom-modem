@@ -2192,8 +2192,12 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
           if (lost) {
             static const std::vector<cd> p31 = probe_seq(+1);
             int present = 0;
+            // frame_in_super frames have gone since the last reinserted mode block: the next one
+            // ends in one (72 more symbols than a mini-probe), and every probe after it sits that
+            // much later
+            const int to_super = kFramesPerSuper - frame_in_super;
             for (int a = 1; a <= 3; ++a) {
-              const long pk = k + long(a) * kFrameLen - kProbeLen;
+              const long pk = k + long(a) * kFrameLen - kProbeLen + (a >= to_super ? kModeBlockLen - kProbeLen : 0);
               if (read) extend_r(start2 + (pk + kProbeLen) * kSps + 2 * std::max(slip_t2, 0L) + 80 * kSps);
               double best = 0;
               for (int db = -kEndSearch; db <= kEndSearch; ++db) best = std::max(best, probe_fit(r, pk, eq.off + db, p31));
