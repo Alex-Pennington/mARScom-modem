@@ -1969,7 +1969,7 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
     // Carrier tracker state: the previous mini-probe
     std::vector<cd> trk_known = probe_seq(-1);  // starts with the probe that ends the preamble's mode block
     long trk_pk = k_sync + kSyncLen + kModeBlockLen - kProbeLen;
-    int trk_n = 0;
+    int trk_n = 0, trk_sat = 0;  // trk_sat: run of limited measurements (signed)
     double trk_energy = 0;      // running mean of the taps' energy
     double trk_sweep_hz_s = 0;  // the sweep the NCO runs at
     long eom_at = -1;
@@ -2225,7 +2225,19 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
           if (coh >= cfg.carrier_min_coh && strong) {
             const double T = double(kFrameLen) / kSymbolRate;
             double e_hz = std::arg(c) / (2 * kPi * T);
-            if (trk_n >= cfg.carrier_warm_frames) e_hz = std::max(-cfg.carrier_max_step_hz, std::min(cfg.carrier_max_step_hz, e_hz));
+            if (trk_n >= cfg.carrier_warm_frames) {
+              // A sweep that reverses gives the same large error frame after frame; a fade gives
+              // one or two. The limit doubles with every limited measurement of the same sign in a
+              // row (up to 4 times), so that the second case is kept out and the first followed.
+              const double lim = cfg.carrier_max_step_hz * double(1 << std::min(std::abs(trk_sat), 2));
+              const int sgn = e_hz > 0 ? 1 : -1;
+              if (std::fabs(e_hz) > lim) {
+                e_hz = sgn * lim;
+                trk_sat = (trk_sat * sgn > 0) ? trk_sat + sgn : sgn;
+              } else {
+                trk_sat = 0;
+              }
+            }
             // The residual rotation is the carrier error plus what the fading does to the channel
             // taps (about 0.3 Hz rms at a 1 Hz fading bandwidth, whatever their coherence), which
             // the loop must not follow much; the gains are a compromise between that and a sweep
