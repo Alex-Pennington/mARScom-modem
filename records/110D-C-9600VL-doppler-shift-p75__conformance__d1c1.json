@@ -1,0 +1,179 @@
+{
+ "schema": "mARScom-conformance-record/1",
+ "record_class": "conformance",
+ "conformance": true,
+ "edition": "110D",
+ "row_id": "110D-C-9600VL-doppler-shift-p75",
+ "table": "C.6.3 (no table)",
+ "kind": "sync",
+ "source": {
+  "document": "MIL-STD-188-110D",
+  "revision": "basic document as obtained (see README)",
+  "date": "2017-12-29",
+  "page": "135",
+  "pdf_page": 140,
+  "table": "C.6.3 (no table)"
+ },
+ "procedure_source": null,
+ "rate_bps": 9600,
+ "interleaver": "very-long",
+ "waveform": null,
+ "mode_run": {
+  "mode": "9600VL",
+  "family": "appc",
+  "bandwidth_khz": 3,
+  "tx_tool": "appc_tx",
+  "rx_tool": "appc_rx"
+ },
+ "channel": {
+  "model": "watterson",
+  "paths": 2,
+  "path_delays_ms": [
+   0,
+   2
+  ],
+  "fading_bw_hz_2sigma": 1,
+  "freq_offset_hz": 75,
+  "snr_db": 30,
+  "snr_bandwidth_hz": 3000,
+  "noise_bandwidth_note": "not stated for this test"
+ },
+ "simulator": {
+  "name": "m110d_chan",
+  "version": "in-repo source, sha256 of main.cpp+appe_channel.h a3737f3a3ed23e7c",
+  "commit": "0b815b7f7cd5ca82fa38e40ed5570984657f7009",
+  "exe": "<repo>/build/conformance/m110d_chan",
+  "command": [
+   "<repo>/build/conformance/m110d_chan",
+   "--seed",
+   "1",
+   "--snr",
+   "30",
+   "--noise-bw",
+   "3000",
+   "--path",
+   "0:0:1",
+   "--path",
+   "2:0:1",
+   "--foff",
+   "75",
+   "<work>/sig.wav",
+   "<work>/chan_out.wav"
+  ],
+  "build_flags": "-O2 -std=c++17",
+  "sample_rate_hz": 9600,
+  "reported": {
+   "signal_power_dbfs": "-14.15",
+   "out_gain_db": "-2.75",
+   "clipped": "0",
+   "noise_power_dbfs_fullband": "-42.11",
+   "active_s": "0.240-302.740",
+   "freq_range_hz": "75.00..75.00"
+  }
+ },
+ "modem": {
+  "repository": "Alex-Pennington/mARScom-modem",
+  "commit": "0b815b7f7cd5ca82fa38e40ed5570984657f7009",
+  "tree_dirty": false,
+  "build_flags": {
+   "m110-modem": {
+    "CMAKE_BUILD_TYPE": "Release",
+    "CMAKE_CXX_FLAGS": "",
+    "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG",
+    "CMAKE_CXX_COMPILER": "/usr/bin/c++"
+   },
+   "appc": {
+    "CMAKE_BUILD_TYPE": "Release",
+    "CMAKE_CXX_FLAGS": "",
+    "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG",
+    "CMAKE_CXX_COMPILER": "/usr/bin/c++"
+   }
+  },
+  "tx_command": [
+   "<repo>/build/dsp/appc_tx",
+   "--mode",
+   "9600VL",
+   "--out-rate",
+   "9600",
+   "--in",
+   "<work>/in.bin",
+   "--out",
+   "<work>/tx.wav"
+  ],
+  "rx_command": [
+   "<repo>/build/dsp/appc_rx",
+   "--out-dir",
+   "<work>",
+   "<work>/rx.wav"
+  ]
+ },
+ "seeds": {
+  "data": 1,
+  "channel": 1
+ },
+ "data": {
+  "pattern": "prng-pcg64",
+  "sha256": "3b8c6a039e69d6f274a83af69e253f7d9701368268ca9cc3bd17dc32b3c63e5c",
+  "bits": 2880000
+ },
+ "duration": {
+  "signal_s": 302.996,
+  "full_bits": 2880000,
+  "override": null,
+  "full_length": true
+ },
+ "bits_sent": 2880000,
+ "bit_errors": 177839,
+ "alignment": {
+  "method": "positional from the first delivered bit; missing and extra bits count as errors",
+  "delivered_bits": 2880000,
+  "missing_bits": 0,
+  "extra_bits": 0,
+  "slip_hint": null
+ },
+ "receiver": {
+  "messages": 1,
+  "acquired": true,
+  "eom": true,
+  "mode_decoded": "9600VL",
+  "success": true
+ },
+ "received_sha256": "c303442bd47923478f4d1dbf3ff418142ddd19c1ec50243017e98cc9c59628a3",
+ "pass_line": {
+  "basis": "pass line for sync rows: message acquired, EOM found, every sent bit delivered",
+  "max_ber": null,
+  "max_errors": null
+ },
+ "result": "pass",
+ "run_status": "complete",
+ "run_time": {
+  "start": "2026-12-20T16:52:08Z",
+  "end": "2026-12-20T16:59:21Z",
+  "host_type": {
+   "machine": "x86_64",
+   "cpu": "Intel(R) Core(TM) i5-9500 CPU @ 3.00GHz",
+   "cores": 6,
+   "os": "Linux 6.14.0-37-generic",
+   "python": "3.12.3"
+  },
+  "compute_s": {
+   "tx_s": 0.463,
+   "chan_s": 0.931,
+   "rx_s": 431.661
+  },
+  "wall_s": 433.116,
+  "memory": {
+   "peak_mb": 291.3,
+   "limit_mb": 795.0,
+   "runner_python_mb": 83.8,
+   "by_stage_mb": {
+    "start": 79.6,
+    "tx": 138.0,
+    "channel": 284.8,
+    "rx": 291.3,
+    "score": 82.8
+   },
+   "method": "sum of resident set sizes of this process and its descendants, sampled from /proc every 50 ms, floored by getrusage ru_maxrss"
+  }
+ }
+}
