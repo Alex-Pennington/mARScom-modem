@@ -36,12 +36,12 @@ STAGES = ("tx", "channel", "rx", "score")
 # From conformance/batch_fit.py runs on Saga at 300 s and 600 s (README, "Memory and time model").
 # The shares are the fraction of a row's wall time in each stage.
 MODEL = {
-    "serial": {"mem_mb": [300.0, 2.4], "wall_s": [30.0, 0.5], "cpu": 1.0,
-               "shares": {"tx": 0.1, "channel": 0.1, "rx": 0.75, "score": 0.05}},
-    "appc": {"mem_mb": [200.0, 1.0], "wall_s": [30.0, 0.5], "cpu": 1.0,
-             "shares": {"tx": 0.1, "channel": 0.2, "rx": 0.65, "score": 0.05}},
-    "appd": {"mem_mb": [200.0, 1.0], "wall_s": [30.0, 0.5], "cpu": 1.0,
-             "shares": {"tx": 0.1, "channel": 0.3, "rx": 0.55, "score": 0.05}},
+    "serial": {"mem_mb": [300.0, 1.75], "wall_s": [15.0, 1.25], "cpu": 1.0,
+               "shares": {"tx": 0.02, "channel": 0.02, "rx": 0.95, "score": 0.01}},
+    "appc": {"mem_mb": [100.0, 0.65], "wall_s": [10.0, 0.15], "cpu": 1.0,
+             "shares": {"tx": 0.03, "channel": 0.05, "rx": 0.90, "score": 0.02}},
+    "appd": {"mem_mb": [90.0, 0.65], "wall_s": [10.0, 0.20], "cpu": 1.0,
+             "shares": {"tx": 0.02, "channel": 0.05, "rx": 0.92, "score": 0.01}},
 }
 
 
