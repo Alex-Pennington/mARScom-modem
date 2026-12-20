@@ -59,7 +59,7 @@ struct Options {
 };
 
 struct Result {
-    std::vector<cf> eq;                  // equalised, unit gain (data and probes), one per input symbol
+    std::vector<cf> eq;                  // equalised, unit gain, one per input symbol (0 at a probe)
     std::vector<soft_bit_t> soft;        // bit LLRs of the last pass, in demap_frames order, +/-127
     std::vector<uint8_t> bits;           // BCJR decisions of the last pass (info bits)
     double noise_var = 0;
@@ -383,6 +383,8 @@ private:
         if (lin) { m.M1.assign(TT, cd(0, 0)); m.M2.assign(TT, cd(0, 0)); m.b1.assign(T, cd(0, 0)); }
         std::vector<cd> x(T);
         std::vector<double> vv(T);
+        std::vector<int> nz;
+        nz.reserve(T);
         const double cen = f * P + (P - 1) * 0.5;
         for (int p = 0; p < P; p++) {
             const long n = static_cast<long>(f) * P + p;
@@ -395,17 +397,23 @@ private:
             }
             const double w = 1.0 / (sigma2_ + vs);
             const double tau = (n - cen) / P;     // in frames
+            // Before the first decode the soft mean is zero but at the probes: a zero x adds only
+            // zeros to the sums below, so those terms are left out (the same sums)
+            nz.clear();
+            for (int b = 0; b < T; b++) if (x[b] != cd(0, 0)) nz.push_back(b);
             for (int a = 0; a < T; a++) {
-                const cd xa = std::conj(x[a]) * w;
-                const cd xr = xa * r_[n];
-                m.b0[a] += xr;
-                if (lin) m.b1[a] += xr * tau;
-                cd* r0 = &m.M0[a * T];
-                for (int b = 0; b < T; b++) r0[b] += xa * x[b];
-                if (lin) {
-                    cd* r1 = &m.M1[a * T];
-                    cd* r2 = &m.M2[a * T];
-                    for (int b = 0; b < T; b++) { const cd t = xa * x[b] * tau; r1[b] += t; r2[b] += t * tau; }
+                if (x[a] != cd(0, 0)) {
+                    const cd xa = std::conj(x[a]) * w;
+                    const cd xr = xa * r_[n];
+                    m.b0[a] += xr;
+                    if (lin) m.b1[a] += xr * tau;
+                    cd* r0 = &m.M0[a * T];
+                    for (int b : nz) r0[b] += xa * x[b];
+                    if (lin) {
+                        cd* r1 = &m.M1[a * T];
+                        cd* r2 = &m.M2[a * T];
+                        for (int b : nz) { const cd t = xa * x[b] * tau; r1[b] += t; r2[b] += t * tau; }
+                    }
                 }
                 const double dv = w * vv[a];
                 m.M0[a * T + a] += dv;
@@ -541,13 +549,15 @@ private:
         const int K = Nw + T - 1;
         const int c0 = j0 - Q;
         const int cn = -c0;
-        std::vector<cd> g(T), R(static_cast<size_t>(Nw) * Nw), y(Nw), hc(Nw), x(Nw);
+        std::vector<cd> g(T), R(static_cast<size_t>(Nw) * Nw), y(Nw), hc(Nw), x(Nw), gg(static_cast<size_t>(T) * T);
         std::vector<double> Lam(K);
         std::vector<cd> mean(K);
         std::fill(chan.begin(), chan.end(), 0.0f);
         double mu_sum = 0, mu_cnt = 0;
         fnoise_.assign(Nf_, 0.0);
         for (size_t n = 0; n < N_; n++) {
+            // A probe symbol is known: nothing is decided or scored there, so it is not equalised
+            if (n % P_ >= size_t(u_)) continue;
             for (int t = 0; t < T; t++) g[t] = interp_tap(n, T - 1 - t);   // g[t] = h_{Q-t}
             for (int c = 0; c < K; c++) {
                 const long m = long(n) + c + c0;
@@ -564,12 +574,16 @@ private:
                 const int t = cn - i;
                 hc[i] = (t >= 0 && t < T) ? g[t] : cd(0, 0);
             }
+            // g[t] conj(g[t + dd]), the same product for every row of R
+            for (int dd = 0; dd < T; dd++)
+                for (int t = 0; t + dd < T; t++) gg[static_cast<size_t>(dd) * T + t] = g[t] * std::conj(g[t + dd]);
             for (int i = 0; i < Nw; i++) {
                 for (int i2 = 0; i2 <= i; i2++) {
                     cd acc = 0;
                     const int dd = i - i2;
                     if (dd < T) {
-                        for (int t = 0; t + dd < T; t++) acc += g[t] * std::conj(g[t + dd]) * Lam[i + t];
+                        const cd* c = &gg[static_cast<size_t>(dd) * T];
+                        for (int t = 0; t + dd < T; t++) acc += c[t] * Lam[i + t];
                     }
                     if (i == i2) acc += sigma2_;
                     R[i * Nw + i2] = acc;
@@ -589,7 +603,6 @@ private:
             eq[n] = cf(float(zn.real()), float(zn.imag()));
             mu_sum += mu; mu_cnt += 1;
             const size_t pos = n % P_;
-            if (pos >= size_t(u_)) continue;
             const double var = std::max(1e-3, (1.0 - mu) / mu);
             fnoise_[n / P_] += var / double(u_);
             const size_t d = (n / P_) * u_ + pos;

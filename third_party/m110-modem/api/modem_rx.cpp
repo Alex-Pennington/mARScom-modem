@@ -306,6 +306,11 @@ public:
             if (eq.run(phase_corrected, mr)) {
                 equalized_symbols.assign(mr.eq.begin(), mr.eq.end());
                 mmse_soft = std::move(mr.soft);
+                // The gate reads the equaliser's own per-frame noise (the MMSE filter's gain),
+                // in the form the DFE reports its probe error: {end of frame, noise, signal}
+                const size_t pat = static_cast<size_t>(mode_cfg.unknown_data_len + mode_cfg.known_data_len);
+                for (size_t fi = 0; fi < mr.frame_noise.size(); fi++)
+                    dfe_probe_frames_.push_back({static_cast<double>((fi + 1) * pat), mr.frame_noise[fi], 1.0});
             }
         } else if (eq_kind == Equalizer::DFE &&
             mode_cfg.unknown_data_len > 0 && mode_cfg.known_data_len > 0) {
@@ -473,9 +478,9 @@ public:
         }
         const std::string other = config_.mode == Mode::AUTO ? "" : preamble_contradicts(brain_result, mode_id);
         // The DFE and the adaptive MLSE report their own a-priori probe error per frame
-        const bool eq_probes = eq_kind == Equalizer::DFE || eq_kind == Equalizer::MLSE_ADAPTIVE;
+        const bool eq_probes = eq_kind == Equalizer::DFE || eq_kind == Equalizer::MLSE_ADAPTIVE || !mmse_soft.empty();
         judge(result, decoded, eom_bit, mode_cfg, mode_id, block_frames_, sig, whole, blocks_seen,
-              equalized_symbols, dfe_probe_frames_, eq_probes, other);
+              equalized_symbols, dfe_probe_frames_, eq_probes, other, !mmse_soft.empty());
         result.snr_db = estimate_snr_from_symbols(brain_result.data_symbols);
         result.freq_offset_hz = freq_offset_hz;
 
@@ -862,6 +867,19 @@ private:
         return static_cast<float>(10.0 * std::log10(std::norm(g) / (err + 1e-12)));
     }
     
+    /// 600L read by the MMSE equaliser (docs/m110a-poor-channel.md, Quality gate of the MMSE
+    /// equaliser). Its worst block of a 600 s message reads as low as 1.3 dB with no bit error, and
+    /// a decode with errors reads up to 1.6 dB, so no worst-block threshold parts them; the mean
+    /// of the blocks does (exact decodes at the row's 7 dB: 4.2 dB and up; every decode with errors
+    /// read: 2.1 dB or less). The worst block keeps a floor that a dropout fails.
+    static constexpr float MMSE_600L_QUALITY_DB = 1.0f;
+    static constexpr float MMSE_600L_BLOCK_DB = 0.5f;
+    static constexpr float MMSE_600L_MEAN_BLOCK_DB = 3.0f;
+    /// 2400L read by the MMSE equaliser: its worst block of a 600 s message reads 8.8 dB at the row's
+    /// 18 dB, and the decodes with errors read 6.3 dB or less (at 8 dB, 12 bit errors); the DFE's 8.25
+    /// leaves no room for the 0.75 dB margin of a settled front chain (m110a_rx, CORROBORATE_DB).
+    static constexpr float MMSE_2400L_BLOCK_DB = 7.25f;
+
     /// Minimum decode quality per mode, in dB. Set from 952 DFE decodes of the
     /// MS-DMT reference recordings with white noise (20 to -4 dB in 3 kHz):
     /// each sits above the highest quality_db of any decode with wrong bytes.
@@ -875,7 +893,15 @@ private:
     /// 440 ModemTX RRC decodes (1-400 bytes, 0-18 dB) and checked on 416 more
     /// (docs/TX_CHAIN.md): every decode it admits had BER below 1e-2 (worst 9.4e-3),
     /// and clean messages of 1-600 bytes score 13.8 dB and up.
-    static float quality_threshold_db(ModeId mode) {
+    ///
+    /// mmse: the quality read from the MMSE turbo equaliser's own per-frame noise (post-equalisation
+    /// SNR), not the DFE's probe error. The turbo loop decodes exactly well below the DFE's
+    /// thresholds, and its reading of a wrong decode is far lower than of a right one
+    /// (docs/m110a-poor-channel.md, Quality gate of the MMSE equaliser). Only 600L (the quality and
+    /// block thresholds) and the 2400L block threshold differ: the 1200L and the other thresholds
+    /// already sit above every decode with errors it read.
+    static float quality_threshold_db(ModeId mode, bool mmse = false) {
+        if (mmse && mode == ModeId::M600L) return MMSE_600L_QUALITY_DB;
         switch (mode) {
             case ModeId::M4800S:                      return 12.5f;
             case ModeId::M150S:  case ModeId::M150L:  return 1.5f;
@@ -900,7 +926,9 @@ private:
     /// (docs/m110a-acq-fading.md): 300L 2.25 -> 1.75, under its cap (AWGN 300L at -2 dB, now
     /// acquired, decodes exact with worst blocks of 1.97-2.01 dB), no CCIR change; 1200S 4.75 -> 4.5,
     /// one rejected exact CCIR transmission fewer and no wrong one. 1200H, not in the sets, keeps 4.75.
-    static float block_quality_threshold_db(ModeId mode) {
+    static float block_quality_threshold_db(ModeId mode, bool mmse = false) {
+        if (mmse && mode == ModeId::M600L) return MMSE_600L_BLOCK_DB;
+        if (mmse && mode == ModeId::M2400L) return MMSE_2400L_BLOCK_DB;
         switch (mode) {
             case ModeId::M4800S:                      return 12.5f;
             case ModeId::M150S:  case ModeId::M150L:  return 0.5f;
@@ -966,7 +994,7 @@ private:
      */
     static void fill_block_quality(DecodeResult& r, const std::vector<complex_t>& syms, const ModeConfig& m,
                                    ModeId mode_id, size_t msg_frames, bool from_dfe, int block_frames,
-                                   const std::vector<std::array<double, 3>>& probe_frames) {
+                                   const std::vector<std::array<double, 3>>& probe_frames, bool mmse = false) {
         r.block_quality_db.clear();
         const int pattern = m.unknown_data_len + m.known_data_len;
         if (m.unknown_data_len > 0 && m.known_data_len > 0) {
@@ -986,7 +1014,7 @@ private:
         }
         r.block_quality_min_db = r.block_quality_db.empty()
             ? r.quality_db : *std::min_element(r.block_quality_db.begin(), r.block_quality_db.end());
-        r.block_quality_threshold_db = block_quality_threshold_db(mode_id);
+        r.block_quality_threshold_db = block_quality_threshold_db(mode_id, mmse);
     }
 
     /// Probe SNR (linear) of each of the first msg_frames frames, -1 where no probe is scored:
@@ -1053,14 +1081,15 @@ private:
      * signal covers (whole frames; sig the signal frames, blocks_seen the blocks begun).
      * equalized_symbols and probe_frames: what the codec read and the equalizer's per-frame
      * a-priori probe error (dfe: the DFE or the adaptive MLSE ran and reported it). other: the
-     * mode a forced decode's preamble names instead, or "".
+     * mode a forced decode's preamble names instead, or "". mmse: probe_frames is the MMSE turbo
+     * equaliser's own per-frame noise (see quality_threshold_db).
      */
     static void judge(DecodeResult& result, std::vector<uint8_t> decoded, long eom_bit,
                       const ModeConfig& mode_cfg, ModeId mode_id, int block_frames,
                       size_t sig, size_t whole, size_t blocks_seen,
                       const std::vector<complex_t>& equalized_symbols,
                       const std::vector<std::array<double, 3>>& probe_frames, bool dfe,
-                      const std::string& other) {
+                      const std::string& other, bool mmse = false) {
         const size_t pattern = static_cast<size_t>(mode_cfg.unknown_data_len + mode_cfg.known_data_len);
         result.eom_sequence = eom_bit >= 0;
         result.eom_detected = result.eom_sequence;
@@ -1089,17 +1118,28 @@ private:
                                              mode_cfg.known_data_len,
                                              block_frames, span);
         }
-        result.quality_threshold_db = quality_threshold_db(mode_id);
+        result.quality_threshold_db = quality_threshold_db(mode_id, mmse);
         // Every interleaver block the message occupies: up to the EOM's, or the whole
         // blocks the signal covers.
         const size_t msg_frames = eom_bit >= 0 ? message_symbols(mode_cfg, eom_bit) / pattern : whole;
         fill_block_quality(result, equalized_symbols, mode_cfg, mode_id, msg_frames,
-                           dfe && dfe_err > 0.0, block_frames, probe_frames);
+                           dfe && dfe_err > 0.0, block_frames, probe_frames, mmse);
         result.success = result.quality_db >= result.quality_threshold_db;
         if (!result.success) result.error = low_quality_error(result);
         if (result.success && result.block_quality_min_db < result.block_quality_threshold_db) {
             result.success = false;
             result.error = low_block_quality_error(result);
+        }
+        if (result.success && mmse && mode_id == ModeId::M600L && !result.block_quality_db.empty()) {
+            const float mean = std::accumulate(result.block_quality_db.begin(), result.block_quality_db.end(), 0.0f) /
+                               static_cast<float>(result.block_quality_db.size());
+            if (mean < MMSE_600L_MEAN_BLOCK_DB) {
+                result.success = false;
+                char buf[160];
+                snprintf(buf, sizeof(buf), "Mean interleaver block quality %.1f dB below %.2f dB for this mode; bytes not trusted",
+                         mean, MMSE_600L_MEAN_BLOCK_DB);
+                result.error = Error(ErrorCode::RX_DECODE_FAILED, buf);
+            }
         }
         if (result.success && eom_bit < 0 && decoded.empty()) {
             result.success = false;
