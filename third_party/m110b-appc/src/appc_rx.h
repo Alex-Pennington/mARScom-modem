@@ -34,14 +34,14 @@ struct RxConfig {
   int second_pass_iters = 3;  // re-estimate the channel from the second pass's own decisions
   bool cubic_interp = true;   // 4-probe cubic channel interpolation (else linear)
   // Turbo equalisation of the second pass (src/turbo.h): SISO MMSE equaliser with soft interference
-  // cancellation iterated with a max-log BCJR decoder over each interleaver block. 0 = off (the hard
-  // decision-feedback path alone). A block goes to the turbo loop when the hard path's re-encode
-  // disagreement is above turbo_min_raw_ber (negative: every block).
-  int turbo_iters = 0;
-  double turbo_min_raw_ber = -1;
-  double turbo_ext_scale = 0.75;  // max-log extrinsic scaling
-  int turbo_init = 0;             // 0: first round with no priors; 1: first decoder input from the DFE's LLRs
-  double turbo_init_scale = 0.3;  // scale of those LLRs
+  // cancellation iterated with a max-log BCJR decoder over each interleaver block (at most
+  // turbo_iters rounds, fewer once the decoded block is stable). 0 = off (the hard decision-feedback
+  // path alone). A block goes to the turbo loop when the hard path's re-encode disagreement is at
+  // least turbo_min_raw_ber (negative: every block), and its result is kept when it re-encodes with
+  // less disagreement than the hard path's.
+  int turbo_iters = 16;
+  double turbo_min_raw_ber = 0.02;
+  double turbo_ext_scale = 0.5;   // max-log extrinsic scaling (docs/TURBO.md)
   double pll_alpha = 0.01, pll_beta = 0.0002;
   // Decoding
   int variant = 0;        // open-point variant (0..11, 0 = the standard as read); -1: each block until one names it

@@ -32,7 +32,7 @@ int coded_len_r34(int nbits);
 // `llr` is the channel plus a priori LLR of every transmitted coded bit (llr > 0 means bit 0), in
 // the order conv_encode_tb_r34 sends them. Output:
 //   ext   extrinsic LLR of every transmitted coded bit (the decoder's posterior minus its input),
-//         scaled by ext_scale (max-log overestimates; 0.7-0.8 is the usual correction);
+//         scaled by ext_scale (max-log overestimates; 0.75 is the usual correction, 0.5 is what the soft-feedback equaliser converged best with);
 //   post  posterior LLR of every information bit;
 //   bits  the information bits' hard decisions (post < 0 is a one).
 struct SisoOut {
@@ -40,7 +40,7 @@ struct SisoOut {
   std::vector<float> post;
   std::vector<uint8_t> bits;
 };
-SisoOut conv_bcjr_tb_r34(const std::vector<float>& llr, int nbits, FecOpts o = {}, float ext_scale = 0.75f);
+SisoOut conv_bcjr_tb_r34(const std::vector<float>& llr, int nbits, FecOpts o = {}, float ext_scale = 0.5f);
 
 // Interleaver: position of input bit n in the interleaver array.
 std::vector<int> interleave_map(int size, int increment);

@@ -44,13 +44,16 @@ struct SisoEqOut {
   std::vector<float> sig2; // variance of the noise plus interference in shat
 };
 
-// MMSE equaliser with soft cancellation. The filter of a segment is common to its symbols (the a
-// priori variances are averaged per offset over the segment); the cancelled estimate is exact per
-// symbol. The symbol's own prior is left out, so the output is extrinsic.
-void siso_mmse(const SisoEqIn& in, SisoEqOut& out);
-
 class SymbolMap;
-// First-round equaliser without priors: soft-feedback MMSE-DFE (see turbo.cpp). scr: scrambler values.
+// SISO MMSE equaliser with soft interference cancellation, sequential in the symbols. For every
+// segment one filter f = (noise + sum_m v_m c_m c_m^H)^-1 c_0 is designed, with v_m the a priori
+// variance of the symbol m steps back (m > 0: the posterior variance left after this pass, found by
+// fixed-point iteration; m < 0: the decoder's prior variance; the symbol's own prior is left out, so
+// the output is extrinsic). Symbols ahead are cancelled by their prior means, symbols passed by
+// their posterior means (this pass's observation with the prior), known symbols exactly. Without
+// priors (la null, all var 1, mean 0) it is the soft-feedback MMSE-DFE that starts the iteration:
+// hard decisions fed back through taps of 0.5 to 1 spread one error over a frame, posterior means
+// do not (docs/TURBO.md). la: a priori bit LLRs of the frame's data symbols (llr > 0: bit 0), or null.
 void siso_dfe_soft(const SisoEqIn& in, const SymbolMap& sm, const uint8_t* scr, const float* la, SisoEqOut& out);
 
 // Bit <-> symbol mapping for one rate: bits of a symbol number MSB first, point from map_symbol with
@@ -60,6 +63,7 @@ class SymbolMap {
   explicit SymbolMap(Rate r);
   int bps() const { return bps_; }
   int size() const { return M_; }
+  double power() const { return power_; }  // mean |x|^2 (the 16/32/64-QAM tables are not unit power)
   cd point(int v, int scr) const { return pts_[size_t(scr % nscr_) * size_t(M_) + size_t(v)]; }
   // Mean and variance of a symbol whose bits have a priori LLRs `la` (llr > 0: bit 0 more likely).
   void prior(const float* la, int scr, cd& mean, float& var) const;
@@ -70,6 +74,7 @@ class SymbolMap {
 
  private:
   int bps_ = 2, M_ = 4, nscr_ = 8;
+  double power_ = 1.0;
   std::vector<cd> pts_;
   mutable std::vector<double> post_tab_;
 };

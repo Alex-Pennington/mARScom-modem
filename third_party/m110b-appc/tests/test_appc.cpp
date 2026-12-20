@@ -10,6 +10,7 @@
 #include "channel.h"
 #include "fec.h"
 #include "tables.h"
+#include "turbo.h"
 
 using namespace appc;
 
@@ -110,6 +111,220 @@ static void test_real_air_readings() {
   }
   for (size_t i = 14; i < c.size(); ++i) CHECK(c[i] == 0);
   CHECK(variant_name(0) == "scram=fibo-right,punct=111001,T1-first");
+}
+
+
+// ---- turbo equalisation building blocks (src/turbo.h, fec.h) ----
+
+// Interleaver round trip for every mode's array size and increment (Tables 15, 16), and the worked
+// example in docs/SPEC-NOTES.md (3200 bit/s, 1 frame: 0, 97, 194, 291, ...).
+static void test_interleaver_round_trip() {
+  Rng r(11);
+  for (int rt = 1; rt <= 5; ++rt)
+    for (int i = 1; i <= 6; ++i) {
+      Mode m{Rate(rt), Intlv(i)};
+      if (!mode_valid(m)) continue;
+      std::vector<float> v(size_t(intlv_size(m)));
+      for (auto& x : v) x = float(r.gauss());
+      CHECK(deinterleave(interleave(v, intlv_increment(m)), intlv_increment(m)) == v);
+      CHECK(interleave(deinterleave(v, intlv_increment(m)), intlv_increment(m)) == v);
+    }
+  auto mp = interleave_map(intlv_size(Mode{Rate::R3200, Intlv::US}), intlv_increment(Mode{Rate::R3200, Intlv::US}));
+  const int ex[8] = {0, 97, 194, 291, 388, 485, 70, 167};
+  for (int i = 0; i < 8; ++i) CHECK(mp[size_t(i)] == ex[i]);
+}
+
+// The BCJR decoder against the Viterbi decoder: same bits on clean and noisy input, extrinsic signs
+// that agree with the coded bits on clean input, and the max-log homogeneity (twice the input LLRs,
+// twice the output).
+static void test_bcjr() {
+  Rng r(21);
+  // variants 0..2: the standard's mask with either output order, and the text's worked-example mask.
+  // (Both together, the fourth combination, punctures T1 of two steps in three; the clean code has
+  // ties there and neither decoder is meant for it.)
+  for (int v = 0; v < 3; ++v) {
+    FecOpts o;
+    o.alt_puncture = v & 1;
+    o.swap_outputs = v & 2;
+    const int nb = 384;
+    std::vector<uint8_t> in(nb);
+    for (auto& b : in) b = r.next_u32() & 1;
+    auto c = conv_encode_tb_r34(in, o);
+    std::vector<float> clean(c.size());
+    for (size_t i = 0; i < c.size(); ++i) clean[i] = c[i] ? -4.f : 4.f;
+    auto so = conv_bcjr_tb_r34(clean, nb, o, 1.f);
+    CHECK(so.bits == in);
+    CHECK(so.ext.size() == c.size());
+    for (size_t i = 0; i < c.size(); ++i) CHECK((so.ext[i] < 0) == (c[i] != 0));
+    for (int t = 0; t < 8; ++t) {
+      std::vector<float> noisy(c.size());
+      for (size_t i = 0; i < c.size(); ++i) noisy[i] = clean[i] + float(r.gauss()) * 3.f;
+      auto vit = conv_decode_tb_r34(noisy, nb, o);
+      auto bc = conv_bcjr_tb_r34(noisy, nb, o, 1.f);
+      CHECK(bc.bits == vit);
+      std::vector<float> dbl(noisy);
+      for (auto& x : dbl) x *= 2;
+      auto b2 = conv_bcjr_tb_r34(dbl, nb, o, 1.f);
+      for (size_t i = 0; i < c.size(); ++i) CHECK(std::fabs(b2.ext[i] - 2 * bc.ext[i]) < 1e-3f * (1.f + std::fabs(bc.ext[i])));
+    }
+  }
+  // a full interleaver block's size, mid SNR: the posterior of the info bits agrees with the decision
+  {
+    const int nb = info_bits_per_block(Mode{Rate::R9600, Intlv::S});
+    std::vector<uint8_t> in(static_cast<size_t>(nb));
+    for (auto& b : in) b = r.next_u32() & 1;
+    auto c = conv_encode_tb_r34(in);
+    std::vector<float> l(c.size());
+    for (size_t i = 0; i < c.size(); ++i) l[i] = (c[i] ? -2.f : 2.f) + float(r.gauss()) * 1.0f;
+    auto bc = conv_bcjr_tb_r34(l, nb);
+    CHECK(bc.bits == in);
+    for (int i = 0; i < nb; ++i) CHECK((bc.post[size_t(i)] < 0) == (bc.bits[size_t(i)] != 0));
+  }
+}
+
+// Bit LLR signs and scale of the symbol mapper, and the prior statistics.
+static void test_symbol_map() {
+  for (int rt = 1; rt <= 5; ++rt) {
+    const Rate rate = Rate(rt);
+    SymbolMap sm(rate);
+    const int bps = sm.bps();
+    for (int scr : {0, 3, 5}) {
+      double pw = 0;
+      for (int v = 0; v < sm.size(); ++v) pw += std::norm(sm.point(v, scr)) / sm.size();
+      CHECK(std::fabs(pw - sm.power()) < 1e-6);
+      for (int v = 0; v < sm.size(); ++v) {
+        float l[6], l2[6], la[6];
+        const cd x = sm.point(v, scr);
+        sm.llrs(0.9 * x, 0.9, 0.02, scr, l);
+        sm.llrs(0.9 * x, 0.9, 0.04, scr, l2);
+        for (int b = 0; b < bps; ++b) {
+          const int bit = (v >> (bps - 1 - b)) & 1;
+          CHECK((l[b] < 0) == (bit != 0));       // llr > 0 means bit 0
+          if (std::fabs(l[b]) < 29.f) CHECK(std::fabs(l[b] - 2 * l2[b]) < 1e-3f * std::fabs(l[b]) + 1e-4f);  // 1/sigma^2
+          la[b] = bit ? -12.f : 12.f;
+        }
+        cd mean;
+        float var;
+        sm.prior(la, scr, mean, var);
+        CHECK(std::abs(mean - x) < 1e-3 && var < 1e-3f);
+      }
+      float zero[6] = {0, 0, 0, 0, 0, 0};
+      cd mean;
+      float var;
+      sm.prior(zero, scr, mean, var);
+      CHECK(std::abs(mean) < 0.1 && std::fabs(var - float(sm.power())) < 0.05f);
+    }
+  }
+}
+
+// The equaliser on a synthetic two-path channel (paths 4.8 symbols apart, similar strength), 64-QAM,
+// almost no noise. With the neighbours known exactly (perfect priors) the output must be the symbol
+// (the "true symbols fed back" oracle of the diagnosis); without priors the soft-feedback DFE must
+// still decide most symbols right on a channel the feed-forward part can invert.
+static void test_siso_equaliser() {
+  Rng r(31);
+  const Rate rate = Rate::R9600;
+  SymbolMap sm(rate);
+  const int bps = sm.bps(), n = 256, H = kTurboGuard;
+  const int scr_bits = bps;
+  const auto scr = scrambler_frame(scr_bits, ScramForm::FiboRight);
+  for (int two_path = 0; two_path < 2; ++two_path) {
+    // symbols: 16 known before, 256 data, 16 known after
+    std::vector<int> val(static_cast<size_t>(n));
+    std::vector<float> la(size_t(n) * size_t(bps));
+    std::vector<cd> sym(size_t(n + 2 * H));
+    for (int i = 0; i < n + 2 * H; ++i) {
+      int v = int(r.next_u32() % unsigned(sm.size()));
+      if (i >= H && i < H + n) {
+        val[size_t(i - H)] = v;
+        for (int b = 0; b < bps; ++b) la[size_t(i - H) * size_t(bps) + size_t(b)] = ((v >> (bps - 1 - b)) & 1) ? -20.f : 20.f;
+        sym[size_t(i)] = sm.point(v, scr[size_t(i - H)]);
+      } else {
+        sym[size_t(i)] = cd(psk8(int(r.next_u32() & 7)));
+      }
+    }
+    // channel on the T/2 grid: g[o + G]
+    TurboSeg sg;
+    sg.g.assign(size_t(kTurboNg), cd(0));
+    sg.g[size_t(kTurboG)] = cd(0.7, 0.2);
+    sg.g[size_t(kTurboG + 1)] = cd(0.25, -0.1);
+    if (two_path) {
+      sg.g[size_t(kTurboG + 10)] = cd(-0.5, 0.45);   // 5 symbols later
+      sg.g[size_t(kTurboG + 9)] = cd(0.1, 0.1);
+    }
+    sg.nvar = 1e-6;
+    const long k0 = 40;
+    const int base = 0;
+    std::vector<cf> rx(size_t(2 * (k0 + n + 2 * H) + 64), cf(0));
+    for (long nn = 0; nn < long(rx.size()); ++nn) {
+      cd v(0);
+      for (long j = (nn - base - kTurboG) / 2 - 1; j <= (nn - base + kTurboG) / 2 + 1; ++j) {
+        long o = nn - 2 * j - base, si = j - (k0 - H);
+        if (o < -kTurboG || o > kTurboG || si < 0 || si >= n + 2 * H) continue;
+        v += sg.g[size_t(o + kTurboG)] * sym[size_t(si)];
+      }
+      rx[size_t(nn)] = cf(v);
+    }
+    SisoEqIn in;
+    in.r = &rx;
+    in.k0 = k0;
+    in.base = base;
+    in.nsym = n;
+    in.mean.assign(size_t(n + 2 * H), cd(0));
+    in.var.assign(size_t(n + 2 * H), float(sm.power()));
+    for (int i = 0; i < H; ++i) {
+      in.mean[size_t(i)] = sym[size_t(i)];
+      in.var[size_t(i)] = 0;
+      in.mean[size_t(H + n + i)] = sym[size_t(H + n + i)];
+      in.var[size_t(H + n + i)] = 0;
+    }
+    for (int s = 0; s < kDataLen / kTurboSeg; ++s) in.seg.push_back(sg);
+    SisoEqIn pri = in;  // perfect priors on the data symbols
+    for (int s = 0; s < n; ++s) sm.prior(&la[size_t(s) * size_t(bps)], scr[size_t(s)], pri.mean[size_t(H + s)], pri.var[size_t(H + s)]);
+    SisoEqOut out;
+    siso_dfe_soft(pri, sm, scr.data(), la.data(), out);
+    int errs = 0;
+    for (int s = 0; s < n; ++s) {
+      float l[6];
+      sm.llrs(out.shat[size_t(s)], out.mu[size_t(s)], out.sig2[size_t(s)], scr[size_t(s)], l);
+      for (int b = 0; b < bps; ++b) errs += (l[b] < 0) != (((val[size_t(s)] >> (bps - 1 - b)) & 1) != 0);
+    }
+    CHECK(errs == 0);  // same as feeding the true symbols back
+    siso_dfe_soft(in, sm, scr.data(), nullptr, out);
+    errs = 0;
+    for (int s = 0; s < n; ++s) {
+      float l[6];
+      sm.llrs(out.shat[size_t(s)], out.mu[size_t(s)], out.sig2[size_t(s)], scr[size_t(s)], l);
+      for (int b = 0; b < bps; ++b) errs += (l[b] < 0) != (((val[size_t(s)] >> (bps - 1 - b)) & 1) != 0);
+    }
+    if (!two_path) CHECK(errs == 0);
+    else CHECK(errs < n * bps / 4);  // no priors on a harsh channel: far better than guessing
+  }
+}
+
+// End to end on the poor channel (2 ms, 1 Hz) at 9600 bit/s very long interleaver: the hard path
+// alone fails (diagnosis, docs/TURBO.md), the turbo loop delivers the message.
+static void test_turbo_poor_channel() {
+  for (uint64_t seed : {1000u, 1001u}) {
+    Rng rg(seed * 7919 + 17);
+    TxConfig tc;
+    tc.mode = Mode{Rate::R9600, Intlv::VL};
+    std::vector<uint8_t> pay(3000);
+    for (auto& b : pay) b = uint8_t(rg.next_u32());
+    auto bb = tx_baseband(tc, pay);
+    ChannelConfig cc;
+    channel_preset("poor", cc);
+    cc.snr_db = 33;
+    cc.seed = seed;
+    const size_t lead = size_t(tc.lead_silence_s * kTxRate);
+    auto pb = apply_channel(bb, kTxRate, cc, tc.level, lead, bb.size() - size_t(tc.tail_silence_s * kTxRate));
+    RxConfig hard;
+    hard.turbo_iters = 0;
+    auto bh = decode_audio(pb, kTxRate, hard);
+    auto bt = decode_audio(pb, kTxRate, RxConfig());
+    CHECK(!bh.empty() && !(bh[0].eom_seen && bh[0].bytes == pay));
+    CHECK(!bt.empty() && bt[0].eom_seen && bt[0].bytes == pay);
+  }
 }
 
 static void test_fec() {
@@ -526,6 +741,11 @@ int main(int argc, char** argv) {
   test_tables();
   test_real_air_readings();
   test_fec();
+  test_interleaver_round_trip();
+  test_bcjr();
+  test_symbol_map();
+  test_siso_equaliser();
+  test_turbo_poor_channel();
   test_low_snr_burst_followed_to_its_end();
   test_gap_in_recording();
   test_reencode_counts();

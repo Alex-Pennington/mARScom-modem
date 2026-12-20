@@ -30,6 +30,7 @@ static void usage() {
                "  --floor X         below the threshold, down to X, take a detection whose probes are there\n"
                "  --presence X      probe match those need (see docs/RESULTS.md)\n"
                "  --lambda X        RLS forgetting factor (default 0.99)\n"
+               "  --turbo N         turbo equalisation rounds on blocks the hard path decodes badly (default 16, 0 = off)\n"
                "  --all             also print bursts that are not clean (default prints all; kept for symmetry)\n");
 }
 
@@ -76,6 +77,7 @@ int main(int argc, char** argv) {
     else if (a == "--threshold") cfg.detect_threshold = std::atof(need("--threshold").c_str());
     else if (a == "--floor") cfg.detect_floor = std::atof(need("--floor").c_str());
     else if (a == "--presence") cfg.probe_presence_min = std::atof(need("--presence").c_str());
+    else if (a == "--turbo") cfg.turbo_iters = std::atoi(need("--turbo").c_str());
     else if (a == "--lambda") cfg.lambda = std::atof(need("--lambda").c_str());
     else if (a == "--all") {
     } else if (a == "-h" || a == "--help") {

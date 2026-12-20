@@ -14,7 +14,6 @@
 #include "appc_tx.h"
 #include "channel.h"
 
-namespace appc { extern std::vector<cf>* g_oracle_syms; }
 using namespace appc;
 
 struct Point {
@@ -58,8 +57,6 @@ int main(int argc, char** argv) {
     else if (a == "--one-pass") rc.two_pass = false;
     else if (a == "--iters") rc.second_pass_iters = std::atoi(need().c_str());
     else if (a == "--turbo") rc.turbo_iters = std::atoi(need().c_str());
-    else if (a == "--turbo-init") rc.turbo_init = std::atoi(need().c_str());
-    else if (a == "--turbo-init-scale") rc.turbo_init_scale = std::atof(need().c_str());
     else if (a == "--turbo-min-raw") rc.turbo_min_raw_ber = std::atof(need().c_str());
     else if (a == "--turbo-scale") rc.turbo_ext_scale = std::atof(need().c_str());
     else if (a == "--linear") rc.cubic_interp = false;
@@ -113,8 +110,6 @@ int main(int argc, char** argv) {
             std::vector<uint8_t> pay(static_cast<size_t>(nb));
             for (auto& b : pay) b = uint8_t(r.next_u32());
             auto bb = tx_baseband(tc, pay);
-            static std::vector<cf> osyms;
-            if (std::getenv("APPC_ORACLE")) { osyms = tx_symbols(tc, pay); g_oracle_syms = &osyms; }
             ChannelConfig cc;
             channel_preset(ch, cc);
             cc.snr_db = std::atof(sn.c_str());
@@ -143,19 +138,6 @@ int main(int argc, char** argv) {
               be += tx != rx;
             }
             pt.bit_err += be;
-            if (std::getenv("APPC_SIM_CHUNKS")) {  // payload errors per 10000 bits (debug)
-              std::fprintf(stderr, "chunk errors:");
-              for (size_t c = 0; c * 10000 < pay.size() * 8; ++c) {
-                long e = 0;
-                for (size_t i = c * 10000; i < std::min(pay.size() * 8, (c + 1) * 10000); ++i) {
-                  int tx = (pay[i / 8] >> (i % 8)) & 1;
-                  int rx = (i < b.bits.size()) ? b.bits[i] : !tx;
-                  e += tx != rx;
-                }
-                std::fprintf(stderr, " %ld", e);
-              }
-              std::fprintf(stderr, "\n");
-            }
             pt.bit_tot += long(pay.size()) * 8;
             if (verbose && !ex)
               std::fprintf(stderr, "seed %llu len %zu: %s\n", (unsigned long long)seed, pay.size(),

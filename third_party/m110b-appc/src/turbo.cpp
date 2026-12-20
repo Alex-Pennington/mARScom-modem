@@ -68,9 +68,9 @@ static void seg_columns(const TurboSeg& sg, std::vector<cd>& cols) {
   }
 }
 
-// f = (noise + sum_m vbar_m c_m c_m^H with the own symbol at unit variance)^-1 c_0 and mu = f^H c_0.
-static bool seg_filter(const TurboSeg& sg, const std::vector<cd>& cols, const double* vbar, std::vector<cd>& f,
-                       double& mu) {
+// f = (noise + sum_m vbar_m c_m c_m^H with the own symbol at variance es)^-1 c_0 and mu = f^H c_0.
+static bool seg_filter(const TurboSeg& sg, const std::vector<cd>& cols, const double* vbar, double es,
+                       std::vector<cd>& f, double& mu) {
   const int Nf = kTurboNf, Nc = kTurboCols, H = kTurboGuard;
   const auto& acf = noise_acf();
   std::vector<cd> A(size_t(Nf) * size_t(Nf));
@@ -81,7 +81,7 @@ static bool seg_filter(const TurboSeg& sg, const std::vector<cd>& cols, const do
     }
   for (int i = 0; i < Nf; ++i) A[size_t(i) * size_t(Nf) + size_t(i)] += cd(0.1 * sg.nvar + 1e-4);
   for (int mi = 0; mi < Nc; ++mi) {
-    const double w = (mi == H) ? 1.0 : vbar[mi];
+    const double w = (mi == H) ? es : vbar[mi];
     if (w <= 0) continue;
     const cd* c = &cols[size_t(mi) * size_t(Nf)];
     for (int i = 0; i < Nf; ++i) {
@@ -95,58 +95,8 @@ static bool seg_filter(const TurboSeg& sg, const std::vector<cd>& cols, const do
   if (!solve_hpd(A, f, Nf)) return false;
   cd m(0);
   for (int i = 0; i < Nf; ++i) m += std::conj(f[size_t(i)]) * c0[i];
-  mu = std::min(std::max(m.real(), 1e-6), 0.999999);
+  mu = std::min(std::max(m.real(), 1e-6), 0.999999 / es);  // mu -> 1/es without noise or interference
   return true;
-}
-
-void siso_mmse(const SisoEqIn& in, SisoEqOut& out) {
-  const int n = in.nsym;
-  const int G = kTurboG, D = kTurboD, Nf = kTurboNf, Nc = kTurboCols, H = kTurboGuard;
-  out.shat.assign(size_t(n), cd(0));
-  out.mu.assign(size_t(n), 0.f);
-  out.sig2.assign(size_t(n), 1.f);
-  const std::vector<cf>& r = *in.r;
-  std::vector<cd> cols, f, rho;
-  std::vector<double> vbar(static_cast<size_t>(Nc));
-  for (int s0 = 0; s0 < n; s0 += kTurboSeg) {
-    const int s1 = std::min(n, s0 + kTurboSeg);
-    const size_t sg = size_t(s0 / kTurboSeg);
-    if (sg >= in.seg.size() || in.seg[sg].g.size() != size_t(kTurboNg)) continue;
-    const auto& g = in.seg[sg].g;
-    seg_columns(in.seg[sg], cols);
-    for (int mi = 0; mi < Nc; ++mi) {
-      const int m = mi - H;
-      double acc = 0;
-      for (int s = s0; s < s1; ++s) acc += in.var[size_t(s - m + H)];
-      vbar[size_t(mi)] = acc / double(s1 - s0);
-    }
-    double mu;
-    if (!seg_filter(in.seg[sg], cols, vbar.data(), f, mu)) continue;
-    const double sig2 = std::max(mu * (1.0 - mu), 1e-7);
-    // residual after cancelling every symbol's mean, on the samples this segment's windows read
-    const long nlo = 2 * (in.k0 + s0) + in.base - D, nhi = 2 * (in.k0 + s1 - 1) + in.base + D;
-    rho.assign(size_t(nhi - nlo + 1), cd(0));
-    for (long nn = nlo; nn <= nhi; ++nn) {
-      cd v = (nn >= 0 && nn < long(r.size())) ? cd(r[size_t(nn)]) : cd(0);
-      long jl = (nn - in.base - G + 1) / 2 - 1, jh = (nn - in.base + G) / 2 + 1;
-      for (long j = jl; j <= jh; ++j) {
-        long o = nn - 2 * j - in.base;
-        if (o < -G || o > G) continue;
-        long si = j - in.k0;
-        if (si < -H || si >= n + H) continue;
-        v -= g[size_t(o + G)] * in.mean[size_t(si + H)];
-      }
-      rho[size_t(nn - nlo)] = v;
-    }
-    for (int s = s0; s < s1; ++s) {
-      const long c = 2 * (in.k0 + s) + in.base;
-      cd z(0);
-      for (int i = 0; i < Nf; ++i) z += std::conj(f[size_t(i)]) * rho[size_t(c + i - D - nlo)];
-      out.shat[size_t(s)] = z + mu * in.mean[size_t(s + H)];
-      out.mu[size_t(s)] = float(mu);
-      out.sig2[size_t(s)] = float(sig2);
-    }
-  }
 }
 
 // Sequential soft-feedback DFE: the first round, which has no priors. The symbols already passed
@@ -163,6 +113,7 @@ void siso_dfe_soft(const SisoEqIn& in, const SymbolMap& sm, const uint8_t* scr, 
   std::vector<cd> cols, f, mean(in.mean);
   std::vector<double> vbar(static_cast<size_t>(Nc));
   const int bps = sm.bps();
+  const double es = sm.power();
   // `mean` holds, for the symbols still ahead, their prior (zero without priors); each symbol passed
   // is replaced by its posterior (this pass's observation together with the prior).
   if (!la)
@@ -187,11 +138,11 @@ void siso_dfe_soft(const SisoEqIn& in, const SymbolMap& sm, const uint8_t* scr, 
         }
         vbar[size_t(mi)] = acc / double(s1 - s0);
       }
-      if (!seg_filter(in.seg[sg], cols, vbar.data(), f, mu)) break;
+      if (!seg_filter(in.seg[sg], cols, vbar.data(), es, f, mu)) break;
       vfb = sm.posterior_var((1.0 - mu) / mu);
     }
     if (f.empty()) continue;
-    const double sig2 = std::max(mu * (1.0 - mu), 1e-7);
+    const double sig2 = std::max(mu * (1.0 - es * mu), 1e-7);  // f^H (Cov - es c0 c0^H) f
     // cancellation taps b_m = f^H c_m for every symbol but the own one: the passed ones (m > 0) by
     // their posterior means, the ones ahead (m < 0) by their prior means
     std::vector<cd> b(size_t(Nc), cd(0));
@@ -229,6 +180,8 @@ SymbolMap::SymbolMap(Rate r) {
   pts_.resize(size_t(nscr_) * size_t(M_));
   for (int s = 0; s < nscr_; ++s)
     for (int v = 0; v < M_; ++v) pts_[size_t(s) * size_t(M_) + size_t(v)] = cd(map_symbol(r, v, s));
+  power_ = 0;
+  for (int v = 0; v < M_; ++v) power_ += std::norm(pts_[size_t(v)]) / M_;
 }
 
 void SymbolMap::prior(const float* la, int scr, cd& mean, float& var) const {
