@@ -60,6 +60,16 @@ struct RxConfig {
   double turbo_param_nvar_max = 2.0;  // fall back when the fit's noise estimate exceeds this times the 29-tap one
   double turbo_ext_scale = 0.5;   // max-log extrinsic scaling (docs/TURBO.md)
   double pll_alpha = 0.01, pll_beta = 0.0002;
+  // Carrier tracker (docs/TURBO.md, "Carrier tracking"): the channel taps' rotation between two
+  // consecutive mini-probes drives a second-order loop (frequency, sweep) that corrects the samples
+  // not yet used. Gains are per frame; the warm-up gains hold for the first carrier_warm_frames
+  // measurements. A pair counts when both fits explain 0.8 of the probe and the taps' coherence is
+  // at least carrier_min_coh.
+  bool carrier_track = true;
+  double carrier_g1 = 0.2, carrier_g2 = 0.01;
+  double carrier_g1_warm = 0.5, carrier_g2_warm = 0.0625;
+  int carrier_warm_frames = 24;
+  double carrier_min_coh = 0.5;
   // Decoding
   int variant = 0;        // open-point variant (0..11, 0 = the standard as read); -1: each block until one names it
   bool msb_first = false; // byte bit order of the delivered payload
