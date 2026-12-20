@@ -1,5 +1,5 @@
 {
- "attempts": 16,
+ "attempts": 17,
  "binaries_sha256": {
   "appc_rx": "0033786bfec616659eed2375efa7bcb08b66ea3204f9fb59e37484fd46f14c5a",
   "appc_tx": "7f1e9e50459dae49f7bc9a37f2d4e80dc853b428b2bcd00f94084b0405e74e2a",
@@ -37,7 +37,7 @@
   "110D-F-9600VL-awgn": "Appendix F 2-ISB: the repo has no two-sideband transmitter or receiver (no 2-ISB code under src/, tools/ or third_party/)",
   "110D-F-9600VL-poor": "Appendix F 2-ISB: the repo has no two-sideband transmitter or receiver (no 2-ISB code under src/, tools/ or third_party/)"
  },
- "generated": "2026-12-20T19:09:34Z",
+ "generated": "2026-12-20T19:36:22Z",
  "host": {
   "cores": 6,
   "cpu_model": "Intel(R) Core(TM) i5-9500 CPU @ 3.00GHz",
@@ -220,6 +220,19 @@
    "start": "2026-12-20T18:42:43Z",
    "wall_s": 1070.53
   },
+  "110A-600L-2f-2ms-1hz": {
+   "attempt": 1,
+   "bit_errors": 0,
+   "end": "2026-12-20T19:36:21Z",
+   "max_errors": 21,
+   "peak_rss_mb": 5886.6,
+   "record": "records/110A-600L-2f-2ms-1hz__conformance__d1c1.json",
+   "result": "pass",
+   "rx_s": 2458.701,
+   "sha256": "9b0a66986df1a551b376c048bb8e27a114acd1b9105a11e4cdccb6400e8d90e2",
+   "start": "2026-12-20T18:54:52Z",
+   "wall_s": 2487.724
+  },
   "110A-75L-2f-5ms-5hz": {
    "attempt": 1,
    "bit_errors": 0,
@@ -313,7 +326,7 @@
   }
  },
  "rows": {
-  "done": 16,
+  "done": 17,
   "gaps": 25,
   "runnable": 91
  },
