@@ -908,6 +908,26 @@ private:
     static constexpr float MMSE_600L_QUALITY_DB = 0.0f;
     static constexpr float MMSE_600L_BLOCK_DB = 0.5f;
     static constexpr float MMSE_600L_MEAN_BLOCK_DB = 3.2f;
+    /// 300L and 150L read by the MMSE equaliser (copies combined, #33). The turbo loop decodes them
+    /// exactly well under the DFE's thresholds (300L down to 9 dB under the row's 5 dB, 150L until the
+    /// preamble is lost) and reads low for it, so these are set from the readings of seeds 100 to 103
+    /// (docs/m110a-poor-channel.md, Quality gate of 300L and 150L): 300L decodes with bit errors read a
+    /// mean block of -0.9 dB or less and a worst block of -1.3 dB or less; 150L has none to part, so its
+    /// floors sit under its exact reads at 3 dB under the row (mean -0.8) and any decode that reads lower
+    /// is untrusted.
+    static constexpr float MMSE_300L_QUALITY_DB = -1.0f;
+    static constexpr float MMSE_300L_BLOCK_DB = -0.5f;
+    static constexpr float MMSE_300L_MEAN_BLOCK_DB = 0.0f;
+    static constexpr float MMSE_150L_QUALITY_DB = -3.5f;
+    static constexpr float MMSE_150L_BLOCK_DB = -2.5f;
+    static constexpr float MMSE_150L_MEAN_BLOCK_DB = -1.0f;
+    /// The mean-block floor of a mode read by the MMSE equaliser; NaN where none applies.
+    static float mmse_mean_block_threshold_db(ModeId mode) {
+        if (mode == ModeId::M600L) return MMSE_600L_MEAN_BLOCK_DB;
+        if (mode == ModeId::M300L) return MMSE_300L_MEAN_BLOCK_DB;
+        if (mode == ModeId::M150L) return MMSE_150L_MEAN_BLOCK_DB;
+        return std::numeric_limits<float>::quiet_NaN();
+    }
     /// 2400L read by the MMSE equaliser: its worst block of a 600 s message reads 8.8 dB at the row's
     /// 18 dB, and the decodes with errors read 6.3 dB or less (at 8 dB, 12 bit errors); the DFE's 8.25
     /// leaves no room for the 0.75 dB margin of a settled front chain (m110a_rx, CORROBORATE_DB).
@@ -935,6 +955,8 @@ private:
     /// already sit above every decode with errors it read.
     static float quality_threshold_db(ModeId mode, bool mmse = false) {
         if (mmse && mode == ModeId::M600L) return MMSE_600L_QUALITY_DB;
+        if (mmse && mode == ModeId::M300L) return MMSE_300L_QUALITY_DB;
+        if (mmse && mode == ModeId::M150L) return MMSE_150L_QUALITY_DB;
         switch (mode) {
             case ModeId::M4800S:                      return 12.5f;
             case ModeId::M150S:  case ModeId::M150L:  return 1.5f;
@@ -961,6 +983,8 @@ private:
     /// one rejected exact CCIR transmission fewer and no wrong one. 1200H, not in the sets, keeps 4.75.
     static float block_quality_threshold_db(ModeId mode, bool mmse = false) {
         if (mmse && mode == ModeId::M600L) return MMSE_600L_BLOCK_DB;
+        if (mmse && mode == ModeId::M300L) return MMSE_300L_BLOCK_DB;
+        if (mmse && mode == ModeId::M150L) return MMSE_150L_BLOCK_DB;
         if (mmse && mode == ModeId::M2400L) return MMSE_2400L_BLOCK_DB;
         switch (mode) {
             case ModeId::M4800S:                      return 12.5f;
@@ -1163,14 +1187,15 @@ private:
             result.success = false;
             result.error = low_block_quality_error(result);
         }
-        if (result.success && mmse && mode_id == ModeId::M600L && !result.block_quality_db.empty()) {
+        const float mean_floor = mmse ? mmse_mean_block_threshold_db(mode_id) : std::numeric_limits<float>::quiet_NaN();
+        if (result.success && !std::isnan(mean_floor) && !result.block_quality_db.empty()) {
             const float mean = std::accumulate(result.block_quality_db.begin(), result.block_quality_db.end(), 0.0f) /
                                static_cast<float>(result.block_quality_db.size());
-            if (mean < MMSE_600L_MEAN_BLOCK_DB) {
+            if (mean < mean_floor) {
                 result.success = false;
                 char buf[160];
                 snprintf(buf, sizeof(buf), "Mean interleaver block quality %.1f dB below %.2f dB for this mode; bytes not trusted",
-                         mean, MMSE_600L_MEAN_BLOCK_DB);
+                         mean, mean_floor);
                 result.error = Error(ErrorCode::RX_DECODE_FAILED, buf);
             }
         }
