@@ -7,6 +7,11 @@ if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release)
 endif()
 
+# Match the separate rounding of the serial conformance reference on ARM64.
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+  add_compile_options(-fno-fast-math -ffp-contract=off)
+endif()
+
 find_package(Threads REQUIRED)
 
 set(APPC_DIR ${CMAKE_CURRENT_SOURCE_DIR}/third_party/m110b-appc)
