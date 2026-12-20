@@ -38,8 +38,8 @@ CODEC2_URL = "https://github.com/drowe67/codec2"
 CODEC2_SNR_CORRECTION_DB = 3.01      # simulator/REPORT.md: ch measures 3.02 dB below the set SNR
 DEFAULT_SERIAL_S = 3600              # rows with no stated duration (110A and 110D serial): README, Step 1
 ZERO_SECONDS = 30
-BAD_OFFSET_DB = 10                   # known-bad: SNR this far below the row's
-BAD_FLOOR_DB = -10                   # sync rows and rows at 40 dB or more (static multipath, 50 dB) use this SNR
+BAD_OFFSETS_DB = (10, 20, 30)        # known-bad: SNR steps below the row's, tried in order until the row fails
+BAD_FLOOR_DB = -10                   # sync rows and rows at 40 dB or more (static multipath, 50 dB): first step's SNR
 SYNC_SNR_NOTE = "pass line for sync rows: message acquired, EOM found, every sent bit delivered"
 # 110D Table D-XLIX (3 kHz) user data rate of each WID, bit/s: third_party/m110-modem/src/m110d/appd_tables.h
 WID_RATE_3K = [75, 150, 300, 600, 1200, 1600, 3200, 4800, 6400, 8000, 9600, 12000, 16000, 2400]
@@ -524,6 +524,18 @@ def receive(plan, tools, x, fs, work, expect_bytes, timing):
 
 # ---------------------------------------------------------------- one line
 
+def known_bad_steps(snr_row, sync, snr_offset=None):
+    """SNRs (dB) the known-bad pre-check tries, in order, stopping at the first failing row.
+    An explicit offset is one fixed step. Otherwise the offset steps down from the row's SNR (10, 20,
+    30 dB below), so the control still fails a receiver strong enough to survive 10 dB under. A sync
+    row, or a row at 40 dB or more, starts at BAD_FLOOR_DB and steps 10 dB lower from there."""
+    if snr_offset is not None:
+        return [snr_row - snr_offset]
+    if sync or snr_row >= 40:
+        return [BAD_FLOOR_DB - (o - BAD_OFFSETS_DB[0]) for o in BAD_OFFSETS_DB]
+    return [snr_row - o for o in BAD_OFFSETS_DB]
+
+
 def run_line(row_id, *, seconds=None, bits=None, data_seed=1, chan_seed=1, sim="m110d_chan",
              precheck=None, build=None, out=None, work=None, keep=False, snr_offset=None, scratch=None):
     """Run one row. precheck is None, 'zero' (no channel) or 'known-bad' (SNR far below the row's).
@@ -575,64 +587,67 @@ def _run_line(row, plan, tools, scratch, out, work, locals_, timing, started, t_
     data, pattern = make_data(row, nbits, L["data_seed"])
     sim_fs = SIM_FS[sim]
     snr_row = row["snr_db"]
+    steps = known_bad_steps(snr_row, sync, L["snr_offset"]) if precheck == "known-bad" else [snr_row]
     snr_used = snr_row
-    if precheck == "known-bad":
-        if L["snr_offset"] is not None:
-            snr_used = snr_row - L["snr_offset"]
-        elif sync or snr_row >= 40:
-            snr_used = BAD_FLOOR_DB
-        else:
-            snr_used = snr_row - BAD_OFFSET_DB
     # modulate
     x, tx_cmd = transmit(plan, tools, data, work, sim_fs, timing)
     signal_s = len(x) / sim_fs
-    sim_rec, chan_desc = None, None
-    wav_in = work / "chan_in.wav"
-    t0 = time.monotonic()
-    if precheck == "zero":
-        y = x
-        chan_desc = {"model": "none", "note": "zero impairment: transmitter audio goes straight to the receiver"}
-    else:
-        chan_args, chan_desc = channel_spec(row, snr_used)
-        if sim == "m110d_chan":
-            wavfile.write(wav_in, sim_fs, x)
-            cmd, kv = run_m110d_chan(tools, chan_args, L["chan_seed"], wav_in, work / "chan_out.wav")
-            fs2, y = read_wav(work / "chan_out.wav")
-            sim_rec = {"name": "m110d_chan", "version": chan_version(), "commit": git("rev-parse", "HEAD"),
-                       "exe": str(cmd[0]), "command": [str(c) for c in cmd],
-                       "build_flags": " ".join(Tools.CHAN_FLAGS), "sample_rate_hz": sim_fs,
-                       "reported": {k: kv.get(k) for k in ("signal_power_dbfs", "out_gain_db", "clipped",
-                                                           "noise_power_dbfs_fullband", "active_s", "freq_range_hz")}}
-            (work / "chan_out.wav").unlink()
+    tried, spent = [], {}
+    for snr_used in steps:
+        sim_rec, chan_desc = None, None
+        wav_in = work / "chan_in.wav"
+        t0 = time.monotonic()
+        if precheck == "zero":
+            y = x
+            chan_desc = {"model": "none", "note": "zero impairment: transmitter audio goes straight to the receiver"}
         else:
-            y, info = run_codec2(row, snr_used, L["chan_seed"], x, sim_fs, work, scratch)
-            sim_rec = {"name": "codec2 ch", "version": "drowe67/codec2 src/ch.c", "commit": CODEC2_COMMIT,
-                       "exe": info["exe"], "command": "adapters.Codec2Ch (conformance/simulator/adapters.py)",
-                       "sample_rate_hz": sim_fs, "snr_correction_db": CODEC2_SNR_CORRECTION_DB,
-                       "note": "unseeded noise (rand()): not repeatable; seed drives the fading file only",
-                       **{k: v for k, v in info.items() if k != "exe"}}
-        wav_in.unlink(missing_ok=True)
-    timing["chan_s"] = time.monotonic() - t0
-    # demodulate
-    rx_fs = sim_fs
-    if plan["family"] == "appc" and rx_fs != 9600:
-        y, rx_fs = resample_i16(y, rx_fs, 9600), 9600
-    got, st, rx_cmd = receive(plan, tools, y, rx_fs, work, len(data), timing)
-    # score
-    res = count_errors(data, got)
-    max_err = pass_line_errors(row.get("max_ber"), res["bits_sent"])
-    if sync:
-        met = st["acquired"] and st["eom"] and res["missing_bits"] == 0 and res["extra_bits"] == 0
-        pass_line = {"basis": SYNC_SNR_NOTE, "max_ber": None, "max_errors": None}
-    else:
-        met = st["acquired"] and res["bit_errors"] <= max_err
-        pass_line = {"max_ber": row["max_ber"], "max_errors": max_err,
-                     "basis": f"floor(max_ber x bits_sent) = floor({row['max_ber']} x {res['bits_sent']})"}
-    if precheck == "zero":
-        pass_line = {"max_ber": 0, "max_errors": 0, "basis": "zero-impairment pre-check: no errors allowed",
-                     "table_max_ber": row.get("max_ber")}
-        met = st["acquired"] and res["bit_errors"] == 0 and res["missing_bits"] == 0
-    result = "pass" if met else "fail"
+            chan_args, chan_desc = channel_spec(row, snr_used)
+            if sim == "m110d_chan":
+                wavfile.write(wav_in, sim_fs, x)
+                cmd, kv = run_m110d_chan(tools, chan_args, L["chan_seed"], wav_in, work / "chan_out.wav")
+                fs2, y = read_wav(work / "chan_out.wav")
+                sim_rec = {"name": "m110d_chan", "version": chan_version(), "commit": git("rev-parse", "HEAD"),
+                           "exe": str(cmd[0]), "command": [str(c) for c in cmd],
+                           "build_flags": " ".join(Tools.CHAN_FLAGS), "sample_rate_hz": sim_fs,
+                           "reported": {k: kv.get(k) for k in ("signal_power_dbfs", "out_gain_db", "clipped",
+                                                               "noise_power_dbfs_fullband", "active_s", "freq_range_hz")}}
+                (work / "chan_out.wav").unlink()
+            else:
+                y, info = run_codec2(row, snr_used, L["chan_seed"], x, sim_fs, work, scratch)
+                sim_rec = {"name": "codec2 ch", "version": "drowe67/codec2 src/ch.c", "commit": CODEC2_COMMIT,
+                           "exe": info["exe"], "command": "adapters.Codec2Ch (conformance/simulator/adapters.py)",
+                           "sample_rate_hz": sim_fs, "snr_correction_db": CODEC2_SNR_CORRECTION_DB,
+                           "note": "unseeded noise (rand()): not repeatable; seed drives the fading file only",
+                           **{k: v for k, v in info.items() if k != "exe"}}
+            wav_in.unlink(missing_ok=True)
+        timing["chan_s"] = time.monotonic() - t0
+        # demodulate
+        rx_fs = sim_fs
+        if plan["family"] == "appc" and rx_fs != 9600:
+            y, rx_fs = resample_i16(y, rx_fs, 9600), 9600
+        got, st, rx_cmd = receive(plan, tools, y, rx_fs, work, len(data), timing)
+        # score
+        res = count_errors(data, got)
+        max_err = pass_line_errors(row.get("max_ber"), res["bits_sent"])
+        if sync:
+            met = st["acquired"] and st["eom"] and res["missing_bits"] == 0 and res["extra_bits"] == 0
+            pass_line = {"basis": SYNC_SNR_NOTE, "max_ber": None, "max_errors": None}
+        else:
+            met = st["acquired"] and res["bit_errors"] <= max_err
+            pass_line = {"max_ber": row["max_ber"], "max_errors": max_err,
+                         "basis": f"floor(max_ber x bits_sent) = floor({row['max_ber']} x {res['bits_sent']})"}
+        if precheck == "zero":
+            pass_line = {"max_ber": 0, "max_errors": 0, "basis": "zero-impairment pre-check: no errors allowed",
+                         "table_max_ber": row.get("max_ber")}
+            met = st["acquired"] and res["bit_errors"] == 0 and res["missing_bits"] == 0
+        result = "pass" if met else "fail"
+        tried.append({"offset_db": snr_row - snr_used, "snr_db": snr_used, "bit_errors": res["bit_errors"],
+                      "result": result})
+        for k in ("chan_s", "rx_s"):
+            spent[k] = spent.get(k, 0) + timing[k]
+        if precheck == "known-bad" and result == "fail":
+            break
+    timing.update(spent)
     full = (override is None and sim == "m110d_chan" and precheck is None)
     if precheck:
         rclass = "precheck-" + precheck
@@ -671,6 +686,11 @@ def _run_line(row, plan, tools, scratch, out, work, locals_, timing, started, t_
     if precheck:
         rec["precheck"] = {"kind": precheck, "expected": "pass" if precheck == "zero" else "fail",
                            "satisfied": satisfied, "snr_row_db": snr_row, "snr_used_db": snr_used}
+        if precheck == "known-bad":
+            rec["precheck"]["offset_db"] = snr_row - snr_used
+            rec["precheck"]["steps"] = tried
+            if not satisfied:
+                rec["precheck"]["note"] = "no step failed the row: the control is unsatisfied"
     if L["sim"] != "m110d_chan":
         rec["note"] = "cross-check record: independent simulator, not a conformance record"
     name = f"{row['id']}__{rclass}__d{L['data_seed']}c{L['chan_seed']}.json"

@@ -28,7 +28,8 @@ def main(argv=None):
     p.add_argument("--chan-seed", type=int, default=1)
     p.add_argument("--sim", choices=sorted(R.SIM_FS), default="m110d_chan")
     p.add_argument("--precheck", choices=["zero", "known-bad"])
-    p.add_argument("--snr-offset", type=float, help="known-bad: dB below the row's SNR")
+    p.add_argument("--snr-offset", type=float, help="known-bad: one fixed step this many dB below the row's SNR "
+                   "(default: steps of 10, 20, 30 dB until the row fails)")
     p.add_argument("--build", help="build dir made by build.sh (default $CONF_BUILD or ./build)")
     p.add_argument("--out", help="record directory (default conformance/runs, not committed)")
     p.add_argument("--work", help="scratch directory for audio (default SCRATCH/work)")
@@ -51,6 +52,7 @@ def main(argv=None):
           f"errors={rec['bit_errors']}/{rec['bits_sent']} max={rec['pass_line']['max_errors']} "
           f"signal_s={rec['duration']['signal_s']} compute_s={rec['run_time']['compute_s']}"
           + (f" precheck_{pc['kind']}={'ok' if pc['satisfied'] else 'NOT-SATISFIED'}" if pc else "")
+          + (f" offset_db={pc['offset_db']:g} steps={len(pc['steps'])}" if pc and "steps" in pc else "")
           + f"\n  record: {rec['_path']}")
     return code
 
