@@ -181,6 +181,92 @@ class ExitCodes(unittest.TestCase):
                 self.assertEqual(run_table.main(["--rows", "110A-75L-*,110A-150L-*", "--jobs", "1", "--out", d]), want)
 
 
+class KnownBadSteps(unittest.TestCase):
+    def test_default_steps_down_from_row(self):
+        self.assertEqual(R.known_bad_steps(9, False), [-1, -11, -21])
+        self.assertEqual(R.known_bad_steps(20, False), [10, 0, -10])
+
+    def test_sync_and_strong_rows_start_at_floor(self):
+        self.assertEqual(R.known_bad_steps(20, True), [-10, -20, -30])
+        self.assertEqual(R.known_bad_steps(50, False), [-10, -20, -30])
+
+    def test_explicit_offset_is_one_step(self):
+        self.assertEqual(R.known_bad_steps(9, False, 4), [5])
+        self.assertEqual(R.known_bad_steps(50, False, 10), [40])
+
+
+class KnownBadRule(unittest.TestCase):
+    """The stepped rule through run_line, with the channel and receiver mocked: results by SNR."""
+
+    def run_with(self, fail_below, offset=None):
+        def fake_rx(plan, tools, y, work, expect_bytes, timing):
+            timing["rx_s"] = 0.0
+            got = work / "got.bin"
+            got.write_bytes(b"")
+            return got, {"acquired": True, "eom": False, "success": False, "messages": 1, "mode_decoded": "x"}, []
+
+        calls = []
+
+        def fake_chan(row, snr):
+            calls.append(snr)
+            return ["--snr", str(snr)], {"model": "mock", "snr_db": snr}
+
+        def fake_count(data, got, progress):
+            snr = calls[-1]
+            errs = 0 if snr >= fail_below else 100
+            return {"bits_sent": 8000, "bit_errors": errs, "method": "m", "delivered_bits": 8000,
+                    "missing_bits": 0, "extra_bits": 0, "slip_hint": None}
+
+        def fake_tx(plan, tools, row, nbits, seed, work, fs, timing):
+            import numpy as np
+            sig = work / "sig.wav"
+            R.wavfile.write(sig, fs, np.zeros(9600, dtype="int16"))
+            return sig, [], "mock"
+
+        def fake_channel(tools, args, seed, src, dst):
+            self.assertTrue(src.is_file())
+            dst.write_bytes(src.read_bytes())
+            return ["chan"], {}
+
+        with tempfile.TemporaryDirectory() as d, \
+                mock.patch.object(R, "channel_spec", fake_chan), mock.patch.object(R, "receive", fake_rx), \
+                mock.patch.object(R, "count_errors_stream", fake_count), \
+                mock.patch.object(R, "transmit", fake_tx), \
+                mock.patch.object(R, "run_m110d_chan", fake_channel), \
+                mock.patch.object(R, "build_flags", return_value={}), mock.patch.object(R.Tools, "require", return_value=Path("x")), \
+                mock.patch.object(R, "chan_version", return_value="v"):
+            rec, code = R.run_line("110A-2400L-2f-2ms-5hz", precheck="known-bad", out=d, work=d + "/w",
+                                   scratch=d, build=d, snr_offset=offset, seconds=10)
+        return rec, code, calls
+
+    def test_stops_at_first_failing_step(self):
+        rec, code, calls = self.run_with(fail_below=15)    # row SNR 30: passes at 10 dB under (20), fails at 20 dB under (10)
+        pc = rec["precheck"]
+        self.assertEqual(code, 0)
+        self.assertTrue(pc["satisfied"])
+        self.assertEqual(pc["offset_db"], 20)
+        self.assertEqual([s["offset_db"] for s in pc["steps"]], [10, 20])
+        self.assertEqual([s["result"] for s in pc["steps"]], ["pass", "fail"])
+        self.assertEqual(len(calls), 2)
+
+    def test_first_step_failing_runs_one_step(self):
+        rec, code, calls = self.run_with(fail_below=100)
+        self.assertEqual((code, rec["precheck"]["offset_db"], len(calls)), (0, 10, 1))
+
+    def test_no_step_fails_is_unsatisfied(self):
+        rec, code, calls = self.run_with(fail_below=-1000)
+        pc = rec["precheck"]
+        self.assertEqual(code, 1)
+        self.assertFalse(pc["satisfied"])
+        self.assertEqual(len(pc["steps"]), 3)
+        self.assertEqual(pc["offset_db"], 30)
+        self.assertIn("unsatisfied", pc["note"])
+
+    def test_explicit_offset_is_a_single_step(self):
+        rec, code, calls = self.run_with(fail_below=-1000, offset=10)
+        self.assertEqual((code, len(rec["precheck"]["steps"]), len(calls)), (1, 1, 1))
+
+
 class Streaming(unittest.TestCase):
     """The pieces that keep a row's memory flat give exactly what the whole-array forms gave."""
 
@@ -339,6 +425,8 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual(rec["simulator"]["name"], "m110d_chan")
         self.assertIn("--seed", rec["simulator"]["command"])
         self.assertEqual(rec["precheck"]["snr_used_db"], 9 - 10)
+        self.assertEqual(rec["precheck"]["offset_db"], 10)
+        self.assertEqual(len(rec["precheck"]["steps"]), 1)
 
     def test_same_seeds_same_error_count(self):
         out = []

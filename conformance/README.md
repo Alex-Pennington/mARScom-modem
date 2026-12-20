@@ -97,11 +97,21 @@ Both are runnable modes of either script and both run before any full run (plan 
     python3 -I conformance/run_table.py --precheck known-bad --rows '<globs>'
 
 - `zero`: no channel, 30 s of data, zero errors required on every row.
-- `known-bad`: the row's channel at a far lower SNR: 10 dB below the row's, or -10 dB where the
-  row is a `sync` row or is at 40 dB or more (static-multipath rows at 50 dB; 10 dB below those
-  still decodes, and a sync row that keeps sync with errors at 20 dB is not bad enough). The
-  line must fail. The exit
-  code of a pre-check says whether the pre-check is satisfied, so a failing line exits 0.
+- `known-bad`: a negative control. It shows that a degraded channel makes the row fail, so the
+  scoring can detect failure. The pre-check steps the SNR down from the row's: 10, then 20, then
+  30 dB below, and stops at the first step that fails the row. A strong receiver can still pass
+  at 10 dB under (the 110A MMSE equaliser passes the 2400L 2 ms 5 Hz and 5 ms 1 Hz rows there), and
+  a fixed 10 dB offset would then call the control unsatisfied although the row does fail with
+  enough noise. A `sync` row, or a row at 40 dB or more (static-multipath rows at 50 dB; 10 dB below
+  those still decodes, and a sync row that keeps sync with errors at 20 dB is not bad enough),
+  steps through -10, -20 and -30 dB instead. The pre-check is satisfied when some step fails the
+  row. If no step fails it, the pre-check is unsatisfied and the record says so. `--snr-offset N`
+  runs the single fixed step N dB below the row's. The record's `precheck` block carries
+  `snr_used_db` and `offset_db` (the failing step, or the last step tried), `steps` (offset, SNR,
+  bit errors and result of each step) and, when unsatisfied, a `note`. The exit code of a
+  pre-check says whether the pre-check is satisfied, so a failing line exits 0. Records committed
+  before the stepped rule have no `offset_db` or `steps`: they are single-step records at 10 dB
+  (or -10 dB).
 
 Committed pre-check records are in `records/` (`precheck-zero/`, `precheck-known-bad/`). Full
 runs go to `conformance/runs/` and are not committed in this task.
