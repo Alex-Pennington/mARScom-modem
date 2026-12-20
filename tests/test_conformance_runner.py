@@ -4,6 +4,7 @@ and skip without one."""
 import hashlib
 import io
 import json
+import math
 import os
 import subprocess
 import sys
@@ -387,8 +388,10 @@ RESAMPLE_SHA256 = {
     (2, 1): "3dc900f37f094af58d1c9818986447a05f896ee9084a83b10935942289d6d3e7",
     (5, 2): "1eaf5b1c81bc8dbe6bfd215d20d1e4b83302c2a7b67dfb41a03964c49db29239",
     (1, 2): "45e6ca23a30c0da6f70e5c451f348ed71bb1fb2721e0fda4743c6d70b97a56c5",
-    (7, 3): "b3d7c66141ef8a429536bd148b04aa5f6c040950a3ff578696b1a4a9a4919380",
 }
+# (7, 3) is not here: two of its 141 taps need sin(+-12.117571663846343), a near-tie that glibc rounds
+# up (0.4338837391175602) and the correct rounding, which the runner uses, rounds down (...601).
+# No runner ratio hits a case like it; every ratio above agrees with scipy on glibc to the bit.
 RESAMPLE_IQ_SHA256 = "685922ecd8f4a812ee1295bbdf33c5d013772fe60eef64839ddafd2ddefd180a"   # (x / 32768, 10, 1)
 # scipy.io.wavfile.write(9600 Hz, int16 (arange(64) * 37 - 1000)): the canonical 44-byte header
 WAV_SCIPY_HEX = (
@@ -469,13 +472,37 @@ class NoScipy(unittest.TestCase):
         self.assertEqual(R.resample_poly(x, 3, 3).tobytes(), x.tobytes())
         self.assertEqual(len(R.resample_poly(x[:0], 5, 6)), 0)
 
+    def test_filter_design_does_not_use_numpy_transcendentals(self):
+        # numpy's sin and exp round differently on AVX-512 CPUs (SVML / AVX512F loops), so the design
+        # is built from correctly rounded sin and exp and numpy's pairwise sum written out
+        with mock.patch.object(np, "sin", side_effect=AssertionError), mock.patch.object(np, "exp", side_effect=AssertionError), \
+                mock.patch.object(np, "cos", side_effect=AssertionError), mock.patch.object(np, "sinc", side_effect=AssertionError), \
+                mock.patch.object(np, "i0", side_effect=AssertionError), mock.patch.object(np, "sum", side_effect=AssertionError):
+            R._FILTERS.clear()
+            R._resample_filter(5, 6)
+            R._cyc48()
+        R._FILTERS.clear()
+
+    def test_correct_rounding_and_numpy_pairwise_sum(self):
+        self.assertEqual(R._cr_sincos(12.117571663846343)[0], -0.4338837391175601)    # exact: ...60146503 rounds down
+        self.assertEqual(R._cr_sincos(0.5), (math.sin(0.5), math.cos(0.5)))
+        self.assertEqual(R._cr_exp(1.0), math.e)
+        rng = np.random.default_rng(2)
+        for n in list(range(1, 400)) + [1001, 2401]:
+            a = rng.normal(size=n)
+            self.assertEqual(R._np_sum(list(a)), float(np.sum(a)), n)
+
+    def test_cyc48_is_the_numpy_exp_table(self):
+        old = np.exp(2j * np.pi * (np.arange(48) * 5 % 48) / 48)
+        self.assertEqual(R._cyc48().tobytes(), old.tobytes())
+
     def test_resample_poly_equals_scipy_when_scipy_is_there(self):
         try:
             from scipy.signal import resample_poly
         except ImportError:
             self.skipTest("scipy is not installed (which is the point)")
         rng = np.random.default_rng(11)
-        for up, down in ((5, 1), (1, 5), (5, 6), (6, 5), (1, 6), (10, 1), (12, 1), (7, 3)):
+        for up, down in ((5, 1), (1, 5), (5, 6), (6, 5), (1, 6), (10, 1), (12, 1)):
             for n in (1, 2, 40, 4999):
                 x = rng.normal(size=n) * 10.0 ** rng.integers(-3, 5, size=n)
                 self.assertEqual(R.resample_poly(x, up, down).tobytes(), resample_poly(x, up, down).tobytes(),

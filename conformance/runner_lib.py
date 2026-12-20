@@ -24,7 +24,7 @@ import sys
 import threading
 import time
 import wave
-from decimal import Decimal
+from decimal import Decimal, localcontext
 from pathlib import Path
 
 
@@ -289,26 +289,122 @@ def read_wav(path):
     return fs, np.frombuffer(raw, dtype="<i2").astype(np.int16)
 
 
-# resample_poly: scipy.signal.resample_poly with its default design (Kaiser beta 5 FIR from firwin,
-# half-length 10*max(up, down), gain `up`, zero padding past both ends), reproduced bit for bit so
-# the runner needs no scipy. scipy's upfirdn sums each output sample's taps in the order of
-# decreasing input index, one multiply and one add per tap in float64; the same order, with plain
-# numpy multiplies and adds (no fused multiply-add), gives the same bits on any CPU.
+# Dispatch-independent numerics. numpy picks its SIMD code at run time (NPY_DISABLE_CPU_FEATURES
+# lists the choices), and on AVX-512 CPUs np.sin and np.exp (SVML / AVX512F loops) round some
+# results one unit in the last place differently from the AVX2 and baseline loops and from libm. A
+# filter tap that moves by one ulp changes resampled samples and, through them, the audio and IQ
+# bytes. So the filter design below uses no numpy transcendental function and no numpy reduction:
+# sin and exp are correctly rounded (exact decimal arithmetic, identical on every CPU, libm and
+# numpy build), and the one sum is numpy's pairwise algorithm written out.
+
+_PI = Decimal("3.14159265358979323846264338327950288419716939937510582097494459230781640628620899")
+
+
+def _cr_sincos(y):
+    """(sin y, cos y) of a float, each correctly rounded to float64."""
+    with localcontext() as c:
+        c.prec = 80
+        x = Decimal(y)
+        twopi = 2 * _PI
+        x -= (x / twopi).to_integral_value() * twopi
+        sin = term = x
+        cos, k, limit = Decimal(1), 0, Decimal(10) ** -78
+        t = Decimal(1)
+        x2 = x * x
+        n = 0
+        while True:
+            n += 1
+            t = -t * x2 / ((2 * n - 1) * (2 * n))
+            term = -term * x2 / ((2 * n) * (2 * n + 1))
+            cos += t
+            sin += term
+            if abs(t) < limit and abs(term) < limit:
+                break
+        return float(sin), float(cos)
+
+
+def _cr_exp(x):
+    with localcontext() as c:
+        c.prec = 80
+        return float(Decimal(x).exp())
+
+
+# numpy.i0's Chebyshev coefficients for |x| <= 8 (numpy/lib/_function_base_impl.py, _i0A)
+_I0A = (-4.4153416464793395e-18, 3.3307945188222384e-17, -2.431279846547955e-16, 1.715391285555133e-15,
+        -1.1685332877993451e-14, 7.676185498604936e-14, -4.856446783111929e-13, 2.95505266312964e-12,
+        -1.726826291441556e-11, 9.675809035373237e-11, -5.189795601635263e-10, 2.6598237246823866e-09,
+        -1.300025009986248e-08, 6.046995022541919e-08, -2.670793853940612e-07, 1.1173875391201037e-06,
+        -4.4167383584587505e-06, 1.6448448070728896e-05, -5.754195010082104e-05, 0.00018850288509584165,
+        -0.0005763755745385824, 0.0016394756169413357, -0.004324309995050576, 0.010546460394594998,
+        -0.02373741480589947, 0.04930528423967071, -0.09490109704804764, 0.17162090152220877,
+        -0.3046826723431984, 0.6767952744094761)
+
+
+def _i0_small(x):
+    """numpy.i0 for 0 <= x <= 8, with a correctly rounded exp."""
+    y = x / 2.0 - 2
+    b0, b1, b2 = _I0A[0], 0.0, 0.0
+    for v in _I0A[1:]:
+        b2, b1 = b1, b0
+        b0 = y * b1 - b2 + v
+    return _cr_exp(x) * (0.5 * (b0 - b2))
+
+
+def _pairwise(a, lo, n):
+    """numpy's pairwise summation of a[lo:lo+n] (DOUBLE_pairwise_sum), term for term."""
+    if n < 8:
+        res = 0.0
+        for i in range(lo, lo + n):
+            res += a[i]
+        return res
+    if n <= 128:
+        r = a[lo:lo + 8]
+        i = 8
+        while i < n - (n % 8):
+            for j in range(8):
+                r[j] += a[lo + i + j]
+            i += 8
+        res = ((r[0] + r[1]) + (r[2] + r[3])) + ((r[4] + r[5]) + (r[6] + r[7]))
+        while i < n:
+            res += a[lo + i]
+            i += 1
+        return res
+    n2 = n // 2
+    n2 -= n2 % 8
+    return _pairwise(a, lo, n2) + _pairwise(a, lo + n2, n - n2)
+
+
+def _np_sum(a):
+    """numpy.sum of a float64 list."""
+    return _pairwise(a, 0, len(a))
+
+
+_FILTERS = {}
+
 
 def _resample_filter(up, down):
+    """(half_len, taps): scipy.signal.resample_poly's default filter, firwin(2 * half_len + 1,
+    1 / max(up, down), window=('kaiser', 5.0)) * up, computed one tap at a time in Python floats."""
+    if (up, down) in _FILTERS:
+        return _FILTERS[up, down]
     max_rate = max(up, down)
     half_len = 10 * max_rate
     numtaps = 2 * half_len + 1
-    m = np.arange(0, numtaps) - 0.5 * (numtaps - 1)
     f_c = 1.0 / max_rate
-    h = 0 + f_c * np.sinc(f_c * m)          # firwin: band (0, f_c)
-    h -= 0.0 * np.sinc(0.0 * m)
-    n = np.arange(0, numtaps)
-    alpha = (numtaps - 1) / 2.0
-    h *= np.i0(5.0 * np.sqrt(1 - ((n - alpha) / alpha) ** 2.0)) / np.i0(5.0)    # Kaiser, beta 5
-    h /= np.sum(h * np.cos(np.pi * m * 0.0))                                     # unit gain at DC
-    h *= up
-    return half_len, h
+    alpha = 0.5 * (numtaps - 1)
+    beta_i0 = _i0_small(5.0)
+    pi = float(np.pi)
+    h = []
+    for k in range(numtaps):
+        m = k - alpha
+        arg = pi * (f_c * m) if f_c * m != 0 else pi * 1.0e-20             # numpy.sinc
+        sinc = _cr_sincos(arg)[0] / arg
+        w = _i0_small(5.0 * math.sqrt(1 - ((k - alpha) / alpha) * ((k - alpha) / alpha))) / beta_i0
+        h.append(f_c * sinc * w)
+    s = _np_sum(h)                                                         # cos(0) == 1: the DC gain
+    out = np.array([v / s * up for v in h])
+    _FILTERS[up, down] = half_len, out
+    return half_len, out
 
 
 def resample_poly(x, up, down):
@@ -480,6 +576,17 @@ def convert_wav(src, dst, fs_out, remove_src=False):
     return n
 
 
+def _cyc48():
+    """The 48-entry rotation table exp(j 2 pi (5 k mod 48) / 48), complex128, as numpy.exp gave it
+    where numpy's sin and cos are libm's, but correctly rounded and so the same on every CPU. The
+    angle is taken the way numpy evaluated `2j * pi * k / 48`: (2 pi k) times the reciprocal of 48."""
+    out = np.empty(48, dtype=np.complex128)
+    for k in range(48):
+        sin, cos = _cr_sincos((2.0 * math.pi * float(k * 5 % 48)) * (1 / 48))
+        out[k] = complex(cos, sin)
+    return out
+
+
 def iq_blocks(path):
     """The 96 kHz complex64 IQ the receiver is fed, as pieces of bytes: the audio WAV carried
     10 kHz up, the form tools/air.py feeds m110a_rx (analytic signal, then a 10 kHz shift;
@@ -489,7 +596,7 @@ def iq_blocks(path):
     if IQ_RATE % fs:
         raise RunError(f"cannot form {IQ_RATE} Hz IQ from {fs} Hz")
     up = IQ_RATE // fs
-    cyc = np.exp(2j * np.pi * (np.arange(48) * 5 % 48) / 48)     # exp(j 2 pi 10000 n / 96000), period 48
+    cyc = _cyc48()                                               # exp(j 2 pi 10000 n / 96000), period 48
     n, c, p = w.n, fs * BLOCK_S, fs
     for s in range(0, n, c):
         lo, hi = max(0, s - p), min(n, s + c + p)
