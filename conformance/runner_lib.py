@@ -15,9 +15,12 @@ import json
 import os
 import platform
 import re
+import resource
 import shutil
+import signal
 import subprocess
 import sys
+import threading
 import time
 from decimal import Decimal
 from pathlib import Path
@@ -25,8 +28,11 @@ from pathlib import Path
 for _n in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
     os.environ[_n] = "1"
 import numpy as np
+from scipy import fft as sp_fft
 from scipy.io import wavfile
-from scipy.signal import hilbert, resample_poly
+from scipy.signal import resample_poly
+
+from progress_lib import Progress
 
 EXIT_PASS, EXIT_FAIL, EXIT_ERROR, EXIT_GAP = 0, 1, 2, 3
 SCHEMA = "mARScom-conformance-record/1"
@@ -132,26 +138,53 @@ def default_duration_s(row):
 
 # ---------------------------------------------------------------- data and alignment
 
-def prbs2047_bits(nbits, phase=0):
-    """Test pattern 2047: ITU-T O.153 2^11-1 sequence, x^11 + x^9 + 1, register seeded all ones,
-    output taken from stage 11. `phase` starts the stream that many bits into the period."""
+def _prbs_period():
     state, period = 0x7FF, []
     for _ in range(2047):
         period.append((state >> 10) & 1)
         fb = ((state >> 10) ^ (state >> 8)) & 1
         state = ((state << 1) | fb) & 0x7FF
-    per = np.array(period, dtype=np.uint8)
+    return np.array(period, dtype=np.uint8)
+
+
+def prbs2047_bits(nbits, phase=0):
+    """Test pattern 2047: ITU-T O.153 2^11-1 sequence, x^11 + x^9 + 1, register seeded all ones,
+    output taken from stage 11. `phase` starts the stream that many bits into the period."""
     idx = (np.arange(nbits, dtype=np.int64) + phase) % 2047
-    return per[idx]
+    return _prbs_period()[idx]
+
+
+PATTERN_PRBS, PATTERN_PRNG = "jitc-2047 (O.153 2^11-1)", "prng-pcg64"
+DATA_CHUNK = 1 << 16     # bytes per piece of the data stream; a multiple of 8, as the PCG64 stream needs
+
+
+def pattern_name(row):
+    return PATTERN_PRBS if row.get("test_pattern") else PATTERN_PRNG
+
+
+def data_chunks(row, nbits, seed, chunk=DATA_CHUNK):
+    """The row's known data as pieces of at most `chunk` bytes, in order. Joined they are exactly
+    what make_data returns, so nothing holds the whole stream: the receiver's output is scored
+    against a regenerated copy. nbits must be a positive multiple of 8; bits go out MSB first."""
+    if nbits % 8 or nbits <= 0:
+        raise RunError(f"bit count {nbits} is not a positive multiple of 8")
+    total = nbits // 8
+    if row.get("test_pattern"):
+        per, phase = _prbs_period(), seed % 2047
+        for pos in range(0, total, chunk):
+            nb = min(chunk, total - pos)
+            idx = (np.arange(nb * 8, dtype=np.int64) + pos * 8 + phase) % 2047
+            yield np.packbits(per[idx]).tobytes()
+    else:
+        g = np.random.Generator(np.random.PCG64(seed))
+        for pos in range(0, total, chunk):
+            yield g.bytes(min(chunk, total - pos))
 
 
 def make_data(row, nbits, seed):
-    """(bytes, pattern name). nbits must be a multiple of 8; bits go out MSB first within a byte."""
-    if nbits % 8 or nbits <= 0:
-        raise RunError(f"bit count {nbits} is not a positive multiple of 8")
-    if row.get("test_pattern"):
-        return np.packbits(prbs2047_bits(nbits, seed % 2047)).tobytes(), "jitc-2047 (O.153 2^11-1)"
-    return np.random.Generator(np.random.PCG64(seed)).bytes(nbits // 8), "prng-pcg64"
+    """(bytes, pattern name): the whole stream in memory. Short streams and tests only; a run
+    uses data_chunks."""
+    return b"".join(data_chunks(row, nbits, seed)), pattern_name(row)
 
 
 _POP = np.array([bin(i).count("1") for i in range(256)], dtype=np.uint8)
@@ -173,15 +206,45 @@ def count_errors(sent, got):
     a = np.frombuffer(sent, dtype=np.uint8)[:m]
     b = np.frombuffer(got, dtype=np.uint8)[:m]
     wrong = int(_POP[a ^ b].sum()) if m else 0
+    return _error_result(n, len(got), wrong, sent[:4096], got[:4096 + 16])
+
+
+def count_errors_stream(sent_chunks, got_path, progress=None):
+    """count_errors with the sent data as an iterable of byte pieces and the delivered data as a
+    file: the same result dict, read in pieces of DATA_CHUNK bytes. `progress(bits)` is called
+    after each piece with the bits compared so far."""
+    got_n = Path(got_path).stat().st_size
+    wrong, n, head_s = 0, 0, b""
+    with open(got_path, "rb") as f:
+        for piece in sent_chunks:
+            n += len(piece)
+            if len(head_s) < 4096:
+                head_s += piece[:4096 - len(head_s)]
+            g = f.read(len(piece))
+            m = min(len(piece), len(g))
+            if m:
+                a = np.frombuffer(piece, dtype=np.uint8)[:m]
+                b = np.frombuffer(g, dtype=np.uint8)[:m]
+                wrong += int(_POP[a ^ b].sum())
+            if progress:
+                progress(n * 8)
+        head_g = b""
+        f.seek(0)
+        head_g = f.read(4096 + 16)
+    return _error_result(n, got_n, wrong, head_s, head_g)
+
+
+def _error_result(n, got_len, wrong, head_sent, head_got):
+    m = min(n, got_len)
     missing = (n - m) * 8
-    extra = (len(got) - m) * 8
-    res = {"bits_sent": n * 8, "delivered_bits": len(got) * 8, "compared_bits": m * 8,
+    extra = (got_len - m) * 8
+    res = {"bits_sent": n * 8, "delivered_bits": got_len * 8, "compared_bits": m * 8,
            "missing_bits": missing, "extra_bits": extra,
            "bit_errors": wrong + missing + extra, "slip_hint": None,
            "method": "positional from the first delivered bit; missing and extra bits count as errors"}
     if n and res["bit_errors"] > 0.25 * n * 8 and m:
-        sb = np.unpackbits(np.frombuffer(sent, dtype=np.uint8)[:4096])
-        gb = np.unpackbits(np.frombuffer(got, dtype=np.uint8)[:4096 + 16])
+        sb = np.unpackbits(np.frombuffer(head_sent[:4096], dtype=np.uint8))
+        gb = np.unpackbits(np.frombuffer(head_got[:4096 + 16], dtype=np.uint8))
         best = None
         for off in range(-64, 65):
             x = sb[max(0, -off):4096 - max(0, off)] if len(sb) >= 4096 else sb
@@ -234,31 +297,261 @@ def resample_i16(x, fs_in, fs_out):
 
 
 IQ_RATE, IQ_OFFSET_HZ = 96000, 10000     # the same front-end settings tools/air.py uses for m110a_rx
+BLOCK_S = 20                             # seconds of audio per piece: fixes the edge effects, so never change it
+SUB = 1 << 18                            # samples per slice of the elementwise steps (memory only)
 
 
-def write_iq_cf32(x, fs, path):
-    """16-bit audio at fs -> complex64 IQ at 96 kHz with the audio carried 10 kHz up, the form
-    tools/air.py feeds m110a_rx (analytic signal, then a 10 kHz shift; `--offset 10000 --dial 0`).
-    Done in overlapping chunks so an hour of audio never sits in memory as float64."""
+class Wav:
+    """A mono 16-bit PCM WAV read in pieces: the signal never sits in memory."""
+
+    def __init__(self, path):
+        self.path = Path(path)
+        size = self.path.stat().st_size
+        with open(path, "rb") as f:
+            h = f.read(12)
+            if len(h) < 12 or h[:4] != b"RIFF" or h[8:12] != b"WAVE":
+                raise RunError(f"{path}: not a RIFF/WAVE file")
+            fmt = None
+            while True:
+                ck = f.read(8)
+                if len(ck) < 8:
+                    raise RunError(f"{path}: no data chunk")
+                cid, csz = ck[:4], int.from_bytes(ck[4:], "little")
+                if cid == b"fmt ":
+                    b = f.read(csz + (csz & 1))
+                    fmt = (int.from_bytes(b[0:2], "little"), int.from_bytes(b[2:4], "little"),
+                           int.from_bytes(b[4:8], "little"), int.from_bytes(b[14:16], "little"))
+                elif cid == b"data":
+                    self.offset = f.tell()
+                    csz = min(csz, size - self.offset)
+                    break
+                else:
+                    f.seek(csz + (csz & 1), 1)
+        if fmt is None or fmt[0] != 1 or fmt[1] != 1 or fmt[3] != 16:
+            raise RunError(f"{path}: expected mono 16-bit PCM")
+        self.fs, self.n = fmt[2], csz // 2
+
+    def read(self, lo, hi):
+        """Samples lo..hi as int16."""
+        hi = min(hi, self.n)
+        with open(self.path, "rb") as f:
+            f.seek(self.offset + 2 * lo)
+            x = np.fromfile(f, dtype="<i2", count=max(0, hi - lo))
+        return x
+
+
+class WavWriter:
+    """Canonical 44-byte-header mono 16-bit PCM WAV, appended to in pieces."""
+
+    def __init__(self, path, fs):
+        self.f, self.fs, self.n = open(path, "wb"), fs, 0
+        self.f.write(b"\0" * 44)
+
+    def write(self, x):
+        self.f.write(np.ascontiguousarray(x, dtype="<i2").tobytes())
+        self.n += len(x)
+
+    def close(self):
+        d = self.n * 2
+        self.f.seek(0)
+        self.f.write(b"RIFF" + (36 + d).to_bytes(4, "little") + b"WAVEfmt " + (16).to_bytes(4, "little") +
+                     (1).to_bytes(2, "little") + (1).to_bytes(2, "little") + self.fs.to_bytes(4, "little") +
+                     (self.fs * 2).to_bytes(4, "little") + (2).to_bytes(2, "little") + (16).to_bytes(2, "little") +
+                     b"data" + d.to_bytes(4, "little"))
+        self.f.close()
+
+
+def convert_wav(src, dst, fs_out, remove_src=False):
+    """src WAV -> canonical dst WAV at fs_out, in pieces of BLOCK_S seconds with a 1 s pad (the
+    same geometry and arithmetic as resample_i16, so the samples are the same)."""
+    w = Wav(src)
+    out = WavWriter(dst, fs_out)
+    try:
+        if w.fs == fs_out:
+            for s in range(0, w.n, 1 << 20):
+                out.write(w.read(s, s + (1 << 20)))
+        else:
+            from math import gcd
+            g = gcd(w.fs, fs_out)
+            up, down = fs_out // g, w.fs // g
+            n, c, p = w.n, BLOCK_S * w.fs, w.fs
+            ratio = up / down
+            for s in range(0, n, c):
+                lo, hi = max(0, s - p), min(n, s + c + p)
+                y = resample_poly(w.read(lo, hi).astype(np.float64), up, down)
+                a = int(round((s - lo) * ratio))
+                out.write(_i16(y[a:a + int(round(min(c, n - s) * ratio))]))
+    finally:
+        out.close()
+    n = w.n if w.fs == fs_out else out.n
+    if remove_src:
+        Path(src).unlink()
+    return n
+
+
+def iq_blocks(path):
+    """The 96 kHz complex64 IQ the receiver is fed, as pieces of bytes: the audio WAV carried
+    10 kHz up, the form tools/air.py feeds m110a_rx (analytic signal, then a 10 kHz shift;
+    `--offset 10000 --dial 0`). Pieces of BLOCK_S seconds of audio with a 1 s pad, as before."""
+    w = Wav(path)
+    fs = w.fs
     if IQ_RATE % fs:
         raise RunError(f"cannot form {IQ_RATE} Hz IQ from {fs} Hz")
     up = IQ_RATE // fs
     cyc = np.exp(2j * np.pi * (np.arange(48) * 5 % 48) / 48)     # exp(j 2 pi 10000 n / 96000), period 48
-    with open(path, "wb") as f:
-        n, c, p = len(x), fs * 20, fs
-        for s in range(0, n, c):
-            lo, hi = max(0, s - p), min(n, s + c + p)
-            seg = resample_poly(x[lo:hi].astype(np.float64) / 32768, up, 1)
-            z = hilbert(seg)
-            a, m = (s - lo) * up, min(c, n - s) * up
-            z = z[a:a + m] * cyc[(np.arange(s * up, s * up + m)) % 48]
-            z.astype("<c8").tofile(f)
+    n, c, p = w.n, fs * BLOCK_S, fs
+    for s in range(0, n, c):
+        lo, hi = max(0, s - p), min(n, s + c + p)
+        seg = resample_poly(w.read(lo, hi).astype(np.float64) / 32768, up, 1)
+        N = len(seg)
+        # scipy.signal.hilbert, in place
+        spec = sp_fft.fft(seg, N, overwrite_x=True)
+        del seg
+        h = np.zeros(N)
+        h[0] = 1
+        h[1:(N + 1) // 2] = 2
+        if N % 2 == 0:
+            h[N // 2] = 1
+        spec *= h
+        del h
+        z = sp_fft.ifft(spec, overwrite_x=True)
+        del spec
+        a, m = (s - lo) * up, min(c, n - s) * up
+        for t in range(0, m, SUB):
+            k = min(SUB, m - t)
+            idx = np.arange(s * up + t, s * up + t + k)
+            yield (z[a + t:a + t + k] * cyc[idx % 48]).astype("<c8").tobytes()
+        del z
 
 
 # ---------------------------------------------------------------- build, tools, provenance
 
+class RssMonitor:
+    """Peak resident memory of the whole row: this process and every process it has started,
+    summed, sampled from /proc every `interval` seconds, in total and per stage. With a limit, the
+    first sample above it kills the row's child processes and the next check raises RunError, so
+    a node that would swap fails the run instead (exit 2, never a BER result)."""
+
+    def __init__(self, limit_mb=None, interval=0.05):
+        self.limit_mb, self.interval = limit_mb, interval
+        self.peak_kb, self.stage_name, self.stage_peaks = 0, "start", {}
+        self.exceeded = None
+        self._stop = threading.Event()
+        self._t = threading.Thread(target=self._loop, daemon=True)
+        self._page_kb = os.sysconf("SC_PAGE_SIZE") // 1024
+
+    def start(self):
+        self.sample()
+        self._t.start()
+        return self
+
+    def stop(self):
+        self._stop.set()
+        if self._t.is_alive():
+            self._t.join()
+        self.sample()
+
+    def stage(self, name):
+        self.stage_name = name
+        self.sample()
+
+    def _tree(self):
+        kids, me = {}, os.getpid()
+        for d in os.listdir("/proc"):
+            if not d.isdigit():
+                continue
+            try:
+                st = Path(f"/proc/{d}/stat").read_text()
+                kids.setdefault(int(st[st.rindex(")") + 2:].split()[1]), []).append(int(d))
+            except (OSError, ValueError):
+                pass
+        out, todo = [me], [me]
+        while todo:
+            for k in kids.get(todo.pop(), []):
+                out.append(k)
+                todo.append(k)
+        return out
+
+    def sample(self):
+        total, pids = 0, self._tree()
+        for pid in pids:
+            try:
+                total += int(Path(f"/proc/{pid}/statm").read_text().split()[1]) * self._page_kb
+            except (OSError, ValueError, IndexError):
+                pass
+        self.peak_kb = max(self.peak_kb, total)
+        self.stage_peaks[self.stage_name] = max(self.stage_peaks.get(self.stage_name, 0), total)
+        if self.limit_mb and total / 1024 > self.limit_mb and not self.exceeded:
+            self.exceeded = (total / 1024, self.stage_name)
+            for pid in pids:
+                if pid != os.getpid():
+                    try:
+                        os.kill(pid, signal.SIGKILL)
+                    except OSError:
+                        pass
+
+    def _loop(self):
+        while not self._stop.wait(self.interval):
+            self.sample()
+
+    def check(self):
+        if self.exceeded:
+            raise RunError(f"peak RSS {self.exceeded[0]:.0f} MB in stage {self.exceeded[1]} is over "
+                           f"--max-rss-mb {self.limit_mb:g}: run stopped (a node this small would swap)")
+
+    def peak_mb(self):
+        """Sampled peak of the row, never below the kernel's own peak for this process or for the
+        largest child (resource.getrusage), which catches a spike between two samples."""
+        kern = max(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+                   resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)
+        return round(max(self.peak_kb, kern) / 1024, 1)
+
+    def report(self):
+        return {"peak_mb": self.peak_mb(), "limit_mb": self.limit_mb,
+                "runner_python_mb": round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, 1),
+                "by_stage_mb": {k: round(v / 1024, 1) for k, v in self.stage_peaks.items()},
+                "method": "sum of resident set sizes of this process and its descendants, sampled from "
+                          "/proc every 50 ms, floored by getrusage ru_maxrss"}
+
+
+MON = None     # the RssMonitor of the run in progress, if any
+PROG = None    # the progress-file writer of the run in progress (--progress), if any
+
+
+def _check_mon():
+    if MON:
+        MON.check()
+
+
 def _run(cmd, **kw):
-    return subprocess.run([str(c) for c in cmd], capture_output=True, text=True, **kw)
+    r = subprocess.run([str(c) for c in cmd], capture_output=True, text=True, **kw)
+    _check_mon()
+    return r
+
+
+def _run_to(cmd, out_path, blocks=None):
+    """Run cmd with its stdout (and stderr, beside it) in files; `blocks` feeds its stdin in pieces.
+    Returns (returncode, stderr tail)."""
+    err_path = Path(str(out_path) + ".err")
+    with open(out_path, "wb") as fo, open(err_path, "wb") as fe:
+        p = subprocess.Popen([str(c) for c in cmd], stdin=subprocess.PIPE if blocks is not None else None,
+                             stdout=fo, stderr=fe)
+        if blocks is not None:
+            try:
+                for b in blocks:
+                    p.stdin.write(b)
+            except BrokenPipeError:
+                pass
+            finally:
+                try:
+                    p.stdin.close()
+                except BrokenPipeError:
+                    pass
+        rc = p.wait()
+    _check_mon()
+    tail = err_path.read_bytes()[-300:].decode("utf-8", "replace")
+    err_path.unlink()
+    return rc, tail
 
 
 def git(*args):
@@ -431,11 +724,16 @@ def run_codec2(row, snr_db, seed, x, fs, work, scratch):
 
 # ---------------------------------------------------------------- TX and RX
 
-def transmit(plan, tools, data, work, sim_fs, timing):
-    """Write the modulated audio at sim_fs (16-bit mono). Returns (samples, tx command list)."""
+def transmit(plan, tools, row, nbits, seed, work, sim_fs, timing):
+    """Write the known data to a file in pieces, run the transmitter, and leave its audio as a
+    WAV at sim_fs (16-bit mono). Returns (WAV path, tx command list, SHA-256 of the data)."""
     fam, mode = plan["family"], plan["mode"]
-    inp, wav = work / "in.bin", work / "tx.wav"
-    inp.write_bytes(data)
+    inp, wav, sig = work / "in.bin", work / "tx.wav", work / "sig.wav"
+    h = hashlib.sha256()
+    with open(inp, "wb") as f:
+        for piece in data_chunks(row, nbits, seed):
+            h.update(piece)
+            f.write(piece)
     t0 = time.monotonic()
     if fam == "serial":
         cmd = [tools.require("modem_tx_wav"), "--mode", mode, inp, wav]
@@ -446,12 +744,13 @@ def transmit(plan, tools, data, work, sim_fs, timing):
         cmd = [tools.require("m110d_tx"), "--wid", plan["wid"], "--il", "l", "--superframes", 20,
                "--rate", sim_fs, "--in", inp, "-o", wav]
     r = _run(cmd)
+    inp.unlink()
     if r.returncode:
         raise RunError(f"{Path(str(cmd[0])).name} exit {r.returncode}: {r.stderr[-300:]}")
-    fs, x = read_wav(wav)
+    convert_wav(wav, sig, sim_fs, remove_src=True)
+    _check_mon()
     timing["tx_s"] = time.monotonic() - t0
-    wav.unlink()
-    return resample_i16(x, fs, sim_fs), [str(c) for c in cmd]
+    return sig, [str(c) for c in cmd], h.hexdigest()
 
 
 def _hex_messages(text):
@@ -465,57 +764,162 @@ def _hex_messages(text):
     return msgs
 
 
-def receive(plan, tools, x, fs, work, expect_bytes, timing):
-    """Decode x (16-bit mono at fs). Returns (bytes delivered, status dict, rx command list)."""
+LINE_LIMIT = 1 << 20
+
+
+def parse_m110a_messages(stdout_path, work):
+    """m110a_rx's stdout, read in pieces: (message count, head dict and file of the longest message's
+    bytes, or None). The bytes of each message go to a file as they are decoded from the hex line;
+    the first of the longest wins, as `max` over the messages did."""
+    best, count, cur, fh, carry, mid, in_hex = None, 0, None, None, "", False, False
+
+    def close_cur():
+        nonlocal best, fh
+        if fh:
+            fh.close()
+            fh = None
+        if cur is not None:
+            if best is None or cur["size"] > best["size"]:
+                if best is not None:
+                    best["path"].unlink()
+                best = cur
+            else:
+                cur["path"].unlink()
+
+    with open(stdout_path, "rb") as f:
+        while True:
+            line = f.readline(LINE_LIMIT)
+            if not line:
+                break
+            cont = mid
+            mid = not line.endswith(b"\n")
+            if not cont:
+                in_hex = False
+                if line.startswith(b"msg="):
+                    close_cur()
+                    count += 1
+                    text = line.decode("utf-8", "replace")
+                    cur = {"head": dict(re.findall(r'(\w+)="?([^"\s]+)', text.splitlines()[0])), "size": 0,
+                           "path": work / f"rx_msg{count}.bin"}
+                    fh, carry = open(cur["path"], "wb"), ""
+                    continue
+                if cur is not None and line.startswith(b"  hex="):
+                    in_hex, carry, line = True, "", line[6:]
+                else:
+                    continue
+            elif not in_hex:
+                continue
+            txt = carry + "".join(line.decode("ascii", "replace").split())
+            keep = len(txt) - len(txt) % 2
+            carry = txt[keep:]
+            if keep:
+                b = bytes.fromhex(txt[:keep])
+                fh.write(b)
+                cur["size"] += len(b)
+    if carry and in_hex:
+        raise ValueError("odd-length hex")
+    close_cur()
+    return count, best
+
+
+def decode_escaped_text(stdout_path, out_path):
+    """m110d_rx prints the delivered bytes as text=...: printable ASCII as is and every other byte
+    (and the backslash) as \\xNN. Read the stdout in pieces. Returns the key=value lines other than
+    the text line as a dict (the last text line's bytes go to out_path)."""
+    kv, rx = {}, re.compile(rb"\\x([0-9a-f]{2})")
+    out, carry, mid, in_text, acc = None, b"", False, False, b""
+    with open(stdout_path, "rb") as f:
+        while True:
+            line = f.readline(LINE_LIMIT)
+            if not line:
+                break
+            cont, mid = mid, not line.endswith(b"\n")
+            if not cont:
+                in_text = False
+                if line.startswith(b"text="):
+                    if out:
+                        out.close()
+                    out, carry, in_text, line = open(out_path, "wb"), b"", True, line[5:]
+                else:
+                    acc = line
+            elif not in_text:
+                acc += line
+            if not in_text:
+                if not mid:
+                    text = acc.decode("utf-8", "replace").rstrip("\r\n")
+                    if "=" in text:
+                        k, v = text.split("=", 1)
+                        kv[k] = v
+                continue
+            data = carry + line.rstrip(b"\r\n")
+            cut = len(data)
+            for j in range(max(0, len(data) - 3), len(data)):   # an escape cut by the end of the piece
+                if data[j:j + 1] == b"\\":
+                    cut = j
+                    break
+            carry = data[cut:]
+            out.write(rx.sub(lambda m: bytes([int(m[1], 16)]), data[:cut]))
+    if out:
+        out.write(rx.sub(lambda m: bytes([int(m[1], 16)]), carry) if carry else b"")
+        out.close()
+    return kv, bool(out)
+
+
+def receive(plan, tools, sig, work, expect_bytes, timing):
+    """Decode the signal WAV `sig`. Returns (file of the bytes delivered, status dict, rx command list)."""
     fam, t0 = plan["family"], time.monotonic()
     maxs = int(expect_bytes * 8 / max(plan["rate_bps"], 1)) + 600
+    got = work / "got.bin"
     if fam == "serial":
-        write_iq_cf32(x, fs, work / "rx.iq")
         cmd = [tools.require("m110a_rx"), "--format", "cf32", "--rate", IQ_RATE, "--offset", IQ_OFFSET_HZ, "--dial", 0,
-               "--max-secs", maxs, work / "rx.iq"]
-        r = _run(cmd)
-        (work / "rx.iq").unlink()
-        if r.returncode not in (0, 1):
-            raise RunError(f"m110a_rx exit {r.returncode}: {r.stderr[-300:]}")
-        msgs = _hex_messages(r.stdout)
-        best = max(msgs, key=lambda m: len(m["hex"]), default=None)
-        st = {"messages": len(msgs)}
+               "--max-secs", maxs, "-"]
+        so = work / "rx.out"
+        rc, tail = _run_to(cmd, so, blocks=iq_blocks(sig))
+        if rc not in (0, 1):
+            raise RunError(f"m110a_rx exit {rc}: {tail}")
+        n, best = parse_m110a_messages(so, work)
+        so.unlink()
+        st = {"messages": n}
         if best:
             h = best["head"]
             st.update(acquired=True, eom=h.get("eom") == "1", success=h.get("success") == "1",
                       mode_decoded=h.get("mode"), quality_db=h.get("quality_db"))
-            got = best["hex"]
+            os.replace(best["path"], got)
         else:
             st.update(acquired=False, eom=False, success=False)
-            got = b""
+            got.write_bytes(b"")
     elif fam == "appc":
-        wavfile.write(work / "rx.wav", fs, x)
-        cmd = [tools.require("appc_rx"), "--out-dir", work, work / "rx.wav"]
+        cmd = [tools.require("appc_rx"), "--out-dir", work, sig]
         r = _run(cmd)
         if r.returncode:
             raise RunError(f"appc_rx exit {r.returncode}: {r.stdout[-200:]}{r.stderr[-200:]}")
         rows = [json.loads(l) for l in r.stdout.splitlines() if l.startswith("{")]
         bursts = [b for b in rows if b.get("type") == "burst"]
         files = sorted(work.glob("rx_b*.bin"))
-        got = files[0].read_bytes() if len(files) == 1 else (
-            max((f.read_bytes() for f in files), key=len) if files else b"")
+        pick = files[0] if len(files) == 1 else (max(files, key=lambda q: q.stat().st_size) if files else None)
+        if pick:
+            os.replace(pick, got)
+        else:
+            got.write_bytes(b"")
         st = {"messages": len(bursts), "acquired": bool(bursts), "eom": bool(bursts and bursts[0].get("eom")),
               "mode_decoded": bursts[0].get("mode") if bursts else None,
               "success": bool(bursts and bursts[0].get("eom"))}
         for f in files:
-            f.unlink()
-        (work / "rx.wav").unlink()
+            f.unlink(missing_ok=True)
     else:
-        wavfile.write(work / "rx.wav", fs, x)
-        cmd = [tools.require("m110d_rx"), work / "rx.wav"]
-        r = _run(cmd)
-        (work / "rx.wav").unlink()
-        if r.returncode:
-            raise RunError(f"m110d_rx exit {r.returncode}: {r.stderr[-300:]}")
-        kv = dict(l.split("=", 1) for l in r.stdout.splitlines() if "=" in l)
+        cmd = [tools.require("m110d_rx"), sig]
+        so = work / "rx.out"
+        rc, tail = _run_to(cmd, so)
+        if rc:
+            raise RunError(f"m110d_rx exit {rc}: {tail}")
+        kv, have_text = decode_escaped_text(so, work / "text.bin")
+        so.unlink()
         acq = kv.get("acquired") == "1" and kv.get("wid_checksum") == "ok"
-        got = re.sub(rb"\\x([0-9a-f]{2})", lambda m: bytes([int(m[1], 16)]), kv.get("text", "").encode()) \
-            if kv.get("payload") == "decoded" else b""
+        if kv.get("payload") == "decoded" and have_text:
+            os.replace(work / "text.bin", got)
+        else:
+            got.write_bytes(b"")
+            (work / "text.bin").unlink(missing_ok=True)
         st = {"messages": 1 if acq else 0, "acquired": acq, "eom": kv.get("eom") == "1", "success": kv.get("eom") == "1",
               "mode_decoded": f"WID{kv.get('wid')} {kv.get('interleaver')}"}
     timing["rx_s"] = time.monotonic() - t0
@@ -525,7 +929,8 @@ def receive(plan, tools, x, fs, work, expect_bytes, timing):
 # ---------------------------------------------------------------- one line
 
 def run_line(row_id, *, seconds=None, bits=None, data_seed=1, chan_seed=1, sim="m110d_chan",
-             precheck=None, build=None, out=None, work=None, keep=False, snr_offset=None, scratch=None):
+             precheck=None, build=None, out=None, work=None, keep=False, snr_offset=None, scratch=None,
+             max_rss_mb=None, progress=None):
     """Run one row. precheck is None, 'zero' (no channel) or 'known-bad' (SNR far below the row's).
     Returns (record, exit_code). Raises RunError or Gap."""
     rows = load_rows()
@@ -542,12 +947,22 @@ def run_line(row_id, *, seconds=None, bits=None, data_seed=1, chan_seed=1, sim="
     work.mkdir(parents=True, exist_ok=True)
     timing, started = {}, now()
     t_start = time.monotonic()
+    global MON
+    MON = RssMonitor(max_rss_mb).start()
+    global PROG
+    PROG = Progress(progress, stage_fn=lambda: MON.stage_name, peak_fn=lambda: MON.peak_mb()).start() \
+        if progress else None
     try:
         return _run_line(row, plan, tools, scratch, out, work, locals_=dict(
             seconds=seconds, bits=bits, data_seed=data_seed, chan_seed=chan_seed, sim=sim,
             precheck=precheck, snr_offset=snr_offset, build=build), timing=timing, started=started,
             t_start=t_start)
     finally:
+        if PROG:
+            PROG.stop()
+            PROG = None
+        MON.stop()
+        MON = None
         if not keep:
             shutil.rmtree(work, ignore_errors=True)
 
@@ -572,7 +987,6 @@ def _run_line(row, plan, tools, scratch, out, work, locals_, timing, started, t_
     full_bits = rate * default_duration_s(row)
     if row.get("min_bits"):
         full_bits = row["min_bits"]
-    data, pattern = make_data(row, nbits, L["data_seed"])
     sim_fs = SIM_FS[sim]
     snr_row = row["snr_db"]
     snr_used = snr_row
@@ -584,42 +998,60 @@ def _run_line(row, plan, tools, scratch, out, work, locals_, timing, started, t_
         else:
             snr_used = snr_row - BAD_OFFSET_DB
     # modulate
-    x, tx_cmd = transmit(plan, tools, data, work, sim_fs, timing)
-    signal_s = len(x) / sim_fs
+    MON.stage("tx")
+    sig, tx_cmd, data_sha = transmit(plan, tools, row, nbits, L["data_seed"], work, sim_fs, timing)
+    signal_s = Wav(sig).n / sim_fs
     sim_rec, chan_desc = None, None
-    wav_in = work / "chan_in.wav"
     t0 = time.monotonic()
+    MON.stage("channel")
     if precheck == "zero":
-        y = x
+        y = sig
         chan_desc = {"model": "none", "note": "zero impairment: transmitter audio goes straight to the receiver"}
     else:
         chan_args, chan_desc = channel_spec(row, snr_used)
         if sim == "m110d_chan":
-            wavfile.write(wav_in, sim_fs, x)
-            cmd, kv = run_m110d_chan(tools, chan_args, L["chan_seed"], wav_in, work / "chan_out.wav")
-            fs2, y = read_wav(work / "chan_out.wav")
+            cmd, kv = run_m110d_chan(tools, chan_args, L["chan_seed"], sig, work / "chan_out.wav")
             sim_rec = {"name": "m110d_chan", "version": chan_version(), "commit": git("rev-parse", "HEAD"),
                        "exe": str(cmd[0]), "command": [str(c) for c in cmd],
                        "build_flags": " ".join(Tools.CHAN_FLAGS), "sample_rate_hz": sim_fs,
                        "reported": {k: kv.get(k) for k in ("signal_power_dbfs", "out_gain_db", "clipped",
                                                            "noise_power_dbfs_fullband", "active_s", "freq_range_hz")}}
-            (work / "chan_out.wav").unlink()
+            sig.unlink()
+            y = work / "chan_out.wav"
         else:
-            y, info = run_codec2(row, snr_used, L["chan_seed"], x, sim_fs, work, scratch)
+            fs0, x0 = read_wav(sig)      # the cross-check simulator takes the whole signal: not bounded
+            yy, info = run_codec2(row, snr_used, L["chan_seed"], x0, sim_fs, work, scratch)
+            del x0
+            y = work / "chan_out.wav"
+            wavfile.write(y, sim_fs, yy)
+            del yy
+            sig.unlink()
             sim_rec = {"name": "codec2 ch", "version": "drowe67/codec2 src/ch.c", "commit": CODEC2_COMMIT,
                        "exe": info["exe"], "command": "adapters.Codec2Ch (conformance/simulator/adapters.py)",
                        "sample_rate_hz": sim_fs, "snr_correction_db": CODEC2_SNR_CORRECTION_DB,
                        "note": "unseeded noise (rand()): not repeatable; seed drives the fading file only",
                        **{k: v for k, v in info.items() if k != "exe"}}
-        wav_in.unlink(missing_ok=True)
     timing["chan_s"] = time.monotonic() - t0
     # demodulate
     rx_fs = sim_fs
+    rx_in = work / "rx.wav"
     if plan["family"] == "appc" and rx_fs != 9600:
-        y, rx_fs = resample_i16(y, rx_fs, 9600), 9600
-    got, st, rx_cmd = receive(plan, tools, y, rx_fs, work, len(data), timing)
+        rx_fs = 9600
+    convert_wav(y, rx_in, rx_fs, remove_src=True)
+    MON.stage("rx")
+    got, st, rx_cmd = receive(plan, tools, rx_in, work, nbits // 8, timing)
+    rx_in.unlink(missing_ok=True)
     # score
-    res = count_errors(data, got)
+    MON.stage("score")
+    h = hashlib.sha256()
+    with open(got, "rb") as f:
+        for b in iter(lambda: f.read(1 << 20), b""):
+            h.update(b)
+    got_sha = h.hexdigest()
+    if PROG:
+        PROG.set_total(nbits)
+    res = count_errors_stream(data_chunks(row, nbits, L["data_seed"]), got, PROG.scored if PROG else None)
+    got.unlink()
     max_err = pass_line_errors(row.get("max_ber"), res["bits_sent"])
     if sync:
         met = st["acquired"] and st["eom"] and res["missing_bits"] == 0 and res["extra_bits"] == 0
@@ -656,17 +1088,17 @@ def _run_line(row, plan, tools, scratch, out, work, locals_, timing, started, t_
                   "build_flags": build_flags(L["build"]),
                   "tx_command": tx_cmd, "rx_command": rx_cmd},
         "seeds": {"data": L["data_seed"], "channel": None if precheck == "zero" else L["chan_seed"]},
-        "data": {"pattern": pattern, "sha256": hashlib.sha256(data).hexdigest(),
+        "data": {"pattern": pattern_name(row), "sha256": data_sha,
                  "bits": res["bits_sent"]},
         "duration": {"signal_s": round(signal_s, 3), "full_bits": full_bits,
                      "override": override, "full_length": override is None},
         "bits_sent": res["bits_sent"], "bit_errors": res["bit_errors"],
         "alignment": {k: res[k] for k in ("method", "delivered_bits", "missing_bits", "extra_bits", "slip_hint")},
-        "receiver": st, "received_sha256": hashlib.sha256(got).hexdigest(),
+        "receiver": st, "received_sha256": got_sha,
         "pass_line": pass_line, "result": result, "run_status": "complete",
         "run_time": {"start": started, "end": now(), "host_type": host_type(),
                      "compute_s": {k: round(v, 3) for k, v in timing.items()},
-                     "wall_s": round(time.monotonic() - t_start, 3)},
+                     "wall_s": round(time.monotonic() - t_start, 3), "memory": MON.report()},
     }
     if precheck:
         rec["precheck"] = {"kind": precheck, "expected": "pass" if precheck == "zero" else "fail",
