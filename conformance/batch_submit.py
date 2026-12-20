@@ -173,7 +173,7 @@ def watch(S, st, remote, branch, checkout, poll=5.0, min_gap=20.0):
         except (OSError, ValueError, IndexError):
             batch_alive = False
         final = ctl.exists() or not batch_alive
-        sig = (S.ledger_path.stat().st_size if S.ledger_path.exists() else 0)
+        sig = sum(1 for e in S.ledger() if e.get("ev") == "end")      # a row finished or was interrupted
         now = time.time()
         due = (sig != last_sig and now - last_try >= min_gap) or (backoff and now >= next_try)
         if due or final:

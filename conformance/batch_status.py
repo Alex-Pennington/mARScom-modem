@@ -89,8 +89,8 @@ def render(s, st_path_age, width=80, height=25, ch=BOX, color=True):
     lanes = s.get("lanes") or {}
     phase = str(s.get("phase", "?")).upper()
     stale = st_path_age is not None and st_path_age > 30
-    box(f"mARScom 110 conformance batch    modem {str(s.get('modem_commit', '?'))[:12]}   "
-        f"runner {str(s.get('runner_commit', '?'))[:8]}" + ("   SHORT RUN" if s.get("short_run") is not None else ""))
+    box(f"mARScom 110 conformance batch  modem {str(s.get('modem_commit', '?'))[:12]}  "
+        f"runner {str(s.get('runner_commit', '?'))[:8]}" + (" TEST" if s.get("short_run") is not None else ""))
     state_txt = f"{phase}" + (f"  (STALE: no update for {int(st_path_age)} s: is the batch running?)" if stale else "")
     box(f"State {state_txt}   CPUs {lanes.get('cpus_used', '?')}/{lanes.get('cpus', '?')}   "
         f"mem {num(lanes.get('mem_predicted_mb')) / 1024:.1f}/{num(lanes.get('mem_budget_mb')) / 1024:.1f} GB   "
@@ -103,14 +103,15 @@ def render(s, st_path_age, width=80, height=25, ch=BOX, color=True):
     box(f"Rows done {counts.get('done', 0)}/{counts.get('runnable', 0)}   passed {counts.get('passed', 0)}   "
         f"failed {counts.get('failed', 0)}   gap {counts.get('gap', 0)}   remaining {counts.get('remaining', 0)}   "
         f"running {counts.get('running', 0)}")
-    box(f"Signal {num(sig.get('done')) / 3600:.1f}/{num(sig.get('total')) / 3600:.1f} h   run errors "
+    box(f"Signal {hm(sig.get('done'))}/{hm(sig.get('total'))}   run errors "
         f"{counts.get('error', 0)}   interrupted attempts {counts.get('interrupted_attempts', 0)}   "
         f"ETA basis: {eta.get('basis', '-')}")
     room = height - 1 - len(lines) - 5 - 3          # rule+rows of recent (>=2), submit rule+2
     nrun = max(1, min(6, room - 1 - 2))
     rule("RUNNING")
     run = [r for r in (s.get("running") or []) if isinstance(r, dict)]
-    idw = min(33, max([len(str(r.get("row_id", ""))) for r in run] + [12]))
+    rec = [r for r in (s.get("recent") or []) if isinstance(r, dict)]
+    idw = min(33, max([len(str(r.get("row_id", ""))) for r in run + rec] + [12]))
     bw = max(6, inner - idw - 1 - 7 - 1 - 14)
     for r in run[:nrun]:
         box(f"{fit(r.get('row_id', '?'), idw)} {bar(r.get('pct'), bw, ch)} {num(r.get('pct')):5.1f}% "
@@ -120,7 +121,6 @@ def render(s, st_path_age, width=80, height=25, ch=BOX, color=True):
     if not run:
         box("(no row running)")
     rule("LAST FINISHED")
-    rec = [r for r in (s.get("recent") or []) if isinstance(r, dict)]
     nrec = max(2, height - 1 - len(lines) - 4)
     for r in rec[:nrec]:
         res = (r.get("result") or r.get("outcome") or "?").upper()

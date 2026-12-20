@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Progress file of one run_line.py row (`--progress PATH`).
 
-A thread rewrites PATH atomically (temp file, rename) about every `interval` seconds with the
+A thread rewrites PATH atomically (temp file, rename) every `interval` seconds, and at once when the stage changes, with the
 stage the row is in, the seconds it has run, the bits the streaming scorer has compared so far and
 the bits it expects in all. Only the scoring stage counts bits, so before it the figure is 0 of the
 expected total; `stage` and `stage_s` say where the row is. The reader (batch.py) turns those into
@@ -54,8 +54,11 @@ class Progress:
             pass
 
     def _loop(self):
-        while not self._stop.wait(self.interval):
-            self.write()
+        last = time.monotonic()
+        while not self._stop.wait(min(1.0, self.interval)):
+            if self.stage_fn() != self._stage or time.monotonic() - last >= self.interval:
+                last = time.monotonic()
+                self.write()
 
     def stop(self, final=True):
         self._stop.set()
