@@ -7,6 +7,7 @@
 
 #include "appc_rx.h"
 #include "appc_tx.h"
+#include "chanest.h"
 #include "channel.h"
 #include "fec.h"
 #include "tables.h"
@@ -324,6 +325,122 @@ static void test_turbo_poor_channel() {
     auto bt = decode_audio(pb, kTxRate, RxConfig());
     CHECK(!bh.empty() && !(bh[0].eom_seen && bh[0].bytes == pay));
     CHECK(!bt.empty() && bt[0].eom_seen && bt[0].bytes == pay);
+  }
+}
+
+// Block-wide channel estimate (src/chanest.cpp): a two-path channel whose gains drift as sums of
+// sinusoids inside +-1.5 Hz (the 1 Hz two-sided fading of Appendix C), 4.8 symbols between the paths,
+// seen on the receiver's T/2 grid through 40 dB of noise. With every symbol known the fit follows
+// the true taps at every symbol to a relative error under 3 percent; with a tenth known (the
+// mini-probes) and the data given as soft decisions 2 percent of which are wrong, under 15 percent (29 taps are fitted
+// where two are non-zero, so the noise of the wrong decisions shows in the empty ones).
+static void test_spline_channel() {
+  const int N = 3 * kFrameLen * 8;  // 8 frames of symbols
+  Rng rg(77);
+  auto qpsk = [&]() { return cd((rg.next_u32() & 1) ? 0.7071 : -0.7071, (rg.next_u32() & 1) ? 0.7071 : -0.7071); };
+  std::vector<cd> s(static_cast<size_t>(N));
+  for (auto& v : s) v = qpsk();
+  const double fs = 2400.0;
+  auto gain = [&](int path, double k) {
+    cd g(0);
+    for (int t = 0; t < 3; ++t) {
+      const double f = (path ? -0.9 : 0.7) * (t + 1) / 2.0 + 0.1 * path;  // Hz, within +-1.5
+      g += std::polar(0.4, 2 * kPi * f * k / fs + 1.3 * t + 2.1 * path);
+    }
+    return g;
+  };
+  const int base = 0, G = kTurboG, ic = G - 5, dly = 10;  // second path 10 T/2 = 5 symbols later
+  const long ka = 0, kb = N;
+  std::vector<cf> r(size_t(2 * N + 2 * G + 8), cf(0));
+  auto taps = [&](double k, cd* g) {
+    for (int i = 0; i < kTurboNg; ++i) g[i] = cd(0);
+    g[ic] = gain(0, k);
+    g[ic + dly] = gain(1, k);
+  };
+  std::vector<cd> g(static_cast<size_t>(kTurboNg));
+  for (long n = 2 * ka + base + G; n <= 2 * (kb - 1) + base - G; ++n) {
+    cd acc(0);
+    for (int i = 0; i < kTurboNg; ++i) {
+      const long t = n - base - (i - G);
+      if (t & 1) continue;
+      taps(double(t / 2), g.data());
+      acc += g[size_t(i)] * s[size_t(t / 2)];
+    }
+    r[size_t(n)] = cf(float(acc.real()), float(acc.imag()));
+  }
+  for (auto& v : r) v += cf(float(0.003 * rg.gauss()), float(0.003 * rg.gauss()));  // ~ -40 dB
+  for (int variant = 0; variant < 2; ++variant) {
+    std::vector<cd> mean(static_cast<size_t>(N));
+    std::vector<float> var(size_t(N), 0.f);
+    std::vector<uint8_t> use(size_t(N), 1);
+    for (int k = 0; k < N; ++k) {
+      mean[size_t(k)] = s[size_t(k)];
+      if (variant == 1) {
+        const bool probe = (k % kFrameLen) >= kDataLen;
+        if (!probe) {
+          if (rg.uniform() < 0.02) mean[size_t(k)] = qpsk();  // a wrong decision
+          mean[size_t(k)] *= 0.96;                            // posterior of a decision right 49 times in 50 ...
+          var[size_t(k)] = 1.0f - 0.9216f;                    // ... mean 0.96 of it, variance 1 - 0.96^2
+        }
+      }
+    }
+    SplineFit opt;
+    SplineChannel sc = fit_spline_channel(r, base, ka, mean, var, use, opt);
+    CHECK(sc.ok);
+    if (!sc.ok) continue;
+    double worst = 0;
+    std::vector<cd> ge(static_cast<size_t>(kTurboNg)), gt(static_cast<size_t>(kTurboNg));
+    for (int k = 2 * kFrameLen; k < N - 2 * kFrameLen; k += 7) {  // away from the span's ends
+      sc.eval(double(k), ge.data());
+      taps(double(k), gt.data());
+      double e = 0, t = 0;
+      for (int i = 0; i < kTurboNg; ++i) {
+        e += std::norm(ge[size_t(i)] - gt[size_t(i)]);
+        t += std::norm(gt[size_t(i)]);
+      }
+      worst = std::max(worst, std::sqrt(e / t));
+    }
+    std::printf("spline channel, %s: worst relative tap error %.4f\n", variant ? "tenth known, the rest soft decisions 2 percent wrong" : "all known", worst);
+    CHECK(worst < (variant ? 0.15 : 0.03));
+  }
+}
+
+// A burst of 3 interleaver blocks (3200 L, 108 frames) with the reinserted preamble after frame 72
+// faded 34 dB: the receiver must not take it for the end of the burst (the mini-probes of the next
+// frames are there), and a whole frame in a deep fade is not a gap in the recording.
+static void test_fade_is_not_end_or_gap() {
+  for (int what = 0; what < 2; ++what) {
+    TxConfig tc;
+    tc.mode = Mode{Rate::R3200, Intlv::L};
+    Rng rg(5 + uint64_t(what));
+    std::vector<uint8_t> pay(static_cast<size_t>(info_bits_per_block(tc.mode) * 3 / 8 - 8));
+    for (auto& b : pay) b = uint8_t(rg.next_u32());
+    auto bb = tx_baseband(tc, pay);
+    const size_t lead = size_t(tc.lead_silence_s * kTxRate);
+    const long pre = kSyncLen + kModeBlockLen;
+    long from, to;  // symbols
+    if (what == 0) {  // mini-probe 72 and the reinserted preamble
+      from = pre + 72L * kDataLen + 71L * kProbeLen - 4;
+      to = from + kModeBlockLen + 8;
+    } else {  // one whole frame (its data and probe) in the middle of block 2
+      from = pre + 40L * kFrameLen;
+      to = from + kFrameLen;
+    }
+    for (long n = long(lead) + 4 * from; n < long(lead) + 4 * to && n < long(bb.size()); ++n) bb[size_t(n)] *= 0.02f;
+    ChannelConfig cc;
+    channel_preset("awgn", cc);
+    cc.snr_db = 20;
+    cc.seed = 9;
+    auto pb = apply_channel(bb, kTxRate, cc, tc.level, lead, bb.size() - size_t(tc.tail_silence_s * kTxRate));
+    auto bursts = decode_audio(pb, kTxRate, RxConfig());
+    CHECK(bursts.size() == 1);
+    if (bursts.size() != 1) continue;
+    std::printf("%s faded: %d frames, eom %d, slips %d, bytes %zu of %zu\n", what ? "one frame" : "reinserted preamble",
+                bursts[0].frames, int(bursts[0].eom_seen), bursts[0].slips, bursts[0].bytes.size(), pay.size());
+    CHECK(bursts[0].frames >= 108);
+    CHECK(bursts[0].eom_seen);
+    CHECK(bursts[0].slips == 0);
+    CHECK(bursts[0].bytes == pay);
   }
 }
 
@@ -746,6 +863,8 @@ int main(int argc, char** argv) {
   test_symbol_map();
   test_siso_equaliser();
   test_turbo_poor_channel();
+  test_spline_channel();
+  test_fade_is_not_end_or_gap();
   test_low_snr_burst_followed_to_its_end();
   test_gap_in_recording();
   test_reencode_counts();

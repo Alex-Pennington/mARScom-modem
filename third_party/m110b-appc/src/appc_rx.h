@@ -42,6 +42,10 @@ struct RxConfig {
   int turbo_iters = 16;
   double turbo_min_raw_ber = 0.006;
   int turbo_reest = 2;            // channel re-estimations from the loop's decisions, every second round
+  // Experimental, off: the re-estimations fit one spline channel over each run of frames to the soft
+  // decisions (src/chanest.h) instead of one static estimate per mini-probe. Measured worse than the
+  // default (docs/TURBO.md, "Block-wide channel estimate").
+  bool turbo_block_chan = false;
   double turbo_ext_scale = 0.5;   // max-log extrinsic scaling (docs/TURBO.md)
   double pll_alpha = 0.01, pll_beta = 0.0002;
   // Decoding

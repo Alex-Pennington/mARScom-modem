@@ -10,6 +10,7 @@
 
 #include "appc_tx.h"
 #include "turbo.h"
+#include "chanest.h"
 #include <cstdlib>
 
 namespace appc {
@@ -831,6 +832,74 @@ class SecondPass {
                   &le[(size_t(f) * kDataLen + size_t(s)) * size_t(bps)]);
       }
     };
+    // Experimental (cfg.turbo_block_chan): the channel as one cubic spline in time over each run of
+    // frames whose timing reference stays within 3 T/2 samples of the run's first (the reference
+    // follows the strongest path, so it walks), fitted to the known symbols and to the posterior
+    // mean and variance of the data symbols from the loop's current LLRs (src/chanest.h).
+    auto fit_block = [&]() {
+      int fa = 0;
+      while (fa < fpb) {
+        int fe = fa;
+        if (act[size_t(fa)])
+          while (fe < fpb && act[size_t(fe)] && std::abs(frames[f0 + size_t(fe)].base - frames[f0 + size_t(fa)].base) <= 3) ++fe;
+        if (fe - fa < 2) {
+          fa = std::max(fe, fa + 1);
+          continue;
+        }
+        const size_t ja = f0 + size_t(fa), jl = f0 + size_t(fe) - 1;
+        const long ka = (ja == 0) ? k_sync : frames[ja - 1].pk;
+        const long kb = frames[jl].pk + long(frames[jl].probe.size());
+        const size_t L = size_t(kb - ka);
+        std::vector<cd> mean(L, cd(0));
+        std::vector<float> var(L, 0.f);
+        std::vector<uint8_t> use(L, 0);
+        auto put = [&](long k0, const std::vector<cd>& v) {
+          for (size_t i = 0; i < v.size(); ++i) {
+            const long k = k0 + long(i) - ka;
+            if (k >= 0 && k < long(L)) {
+              mean[size_t(k)] = v[i];
+              use[size_t(k)] = 1;
+            }
+          }
+        };
+        if (ja == 0) put(k_sync, pre);
+        else put(frames[ja - 1].pk, frames[ja - 1].probe);
+        std::vector<float> tl(static_cast<size_t>(bps));
+        for (int f = fa; f < fe; ++f) {
+          const FrameRec& fr = frames[f0 + size_t(f)];
+          put(fr.pk, fr.probe);
+          for (int sy = 0; sy < kDataLen; ++sy) {
+            const size_t ix0 = (size_t(f) * kDataLen + size_t(sy)) * size_t(bps);
+            for (int b = 0; b < bps; ++b) tl[size_t(b)] = std::min(30.f, std::max(-30.f, le[ix0 + size_t(b)] + la[ix0 + size_t(b)]));
+            cd mn;
+            float vr;
+            sm.prior(tl.data(), scr[size_t(sy)], mn, vr);
+            const long k = fr.k0 + sy - ka;
+            mean[size_t(k)] = mn;
+            var[size_t(k)] = vr;
+            use[size_t(k)] = 1;
+          }
+        }
+        const SplineChannel sc = fit_spline_channel(r, frames[ja].base, ka, mean, var, use, SplineFit());
+        if (!sc.ok) {
+          fa = fe;
+          continue;
+        }
+        for (int f = fa; f < fe; ++f) {
+          const FrameRec& fr = frames[f0 + size_t(f)];
+          SisoEqIn& q = in[size_t(f)];
+          q.seg.clear();
+          for (int s0 = 0; s0 < kDataLen; s0 += kSegLen) {
+            TurboSeg sg;
+            sg.g.assign(size_t(kNg), cd(0));
+            sc.eval(double(fr.k0 + s0) + kSegLen / 2.0, sg.g.data(), fr.base - sc.base);
+            sg.nvar = sc.nvar;
+            q.seg.push_back(std::move(sg));
+          }
+        }
+        fa = fe;
+      }
+    };
     auto reestimate = [&]() {
         for (int f = 0; f < fpb; ++f) {
           if (!act[size_t(f)]) continue;
@@ -847,6 +916,7 @@ class SecondPass {
         for (size_t p = f0; p <= f0 + size_t(fpb) && p < est.size(); ++p) estimate(p, true);
         for (int f = 0; f < fpb; ++f)
           if (act[size_t(f)] && est[f0 + size_t(f)].ok && est[f0 + size_t(f) + 1].ok) segs_of(f);
+        if (cfg.turbo_block_chan) fit_block();
     };
     equalize_all(false);
     if (cfg.turbo_reest > 0) {  // the DFE round's own decisions already beat the hard path's

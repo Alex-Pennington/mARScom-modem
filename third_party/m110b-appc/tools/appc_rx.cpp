@@ -31,6 +31,7 @@ static void usage() {
                "  --presence X      probe match those need (see docs/RESULTS.md)\n"
                "  --lambda X        RLS forgetting factor (default 0.99)\n"
                "  --turbo-reest N   channel re-estimations from the turbo loop's decisions (default 2)\n"
+               "  --turbo-block-chan  experimental: re-estimate the channel as one spline over each run of frames\n"
                "  --turbo-min-raw X turbo only blocks whose hard-path raw BER is at least X (default 0.006, negative: every block)\n"
                "  --turbo N         turbo equalisation rounds on blocks the hard path decodes badly (default 16, 0 = off)\n"
                "  --all             also print bursts that are not clean (default prints all; kept for symmetry)\n");
@@ -81,6 +82,7 @@ int main(int argc, char** argv) {
     else if (a == "--presence") cfg.probe_presence_min = std::atof(need("--presence").c_str());
     else if (a == "--turbo") cfg.turbo_iters = std::atoi(need("--turbo").c_str());
     else if (a == "--turbo-reest") cfg.turbo_reest = std::atoi(need("--turbo-reest").c_str());
+    else if (a == "--turbo-block-chan") cfg.turbo_block_chan = true;
     else if (a == "--turbo-min-raw") cfg.turbo_min_raw_ber = std::atof(need("--turbo-min-raw").c_str());
     else if (a == "--turbo-scale") cfg.turbo_ext_scale = std::atof(need("--turbo-scale").c_str());
     else if (a == "--lambda") cfg.lambda = std::atof(need("--lambda").c_str());

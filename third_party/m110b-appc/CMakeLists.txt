@@ -21,6 +21,7 @@ add_library(appc STATIC
   src/appc_tx.cpp
   src/appc_rx.cpp
   src/turbo.cpp
+  src/chanest.cpp
   src/channel.cpp)
 target_include_directories(appc PUBLIC src)
 
