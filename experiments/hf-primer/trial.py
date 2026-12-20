@@ -5,6 +5,8 @@ for key in ('OPENBLAS_NUM_THREADS','OMP_NUM_THREADS','MKL_NUM_THREADS','BLIS_NUM
 import sys
 import json
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "pylib"))
 import numpy as np
 
 
@@ -20,7 +22,8 @@ def trial(db, seed):
     if db == 10:
         for w, ref in [(zf,[.042,-.071,.107,1.007,-.389,.366,-.181]),
                        (mm,[.059,-.105,.157,.903,-.307,.295,-.138])]:
-            np.testing.assert_allclose(w, ref, atol=.000501, rtol=0)
+            if not np.allclose(w, ref, atol=.000501, rtol=0):
+                raise AssertionError(f"Unexpected equaliser coefficients: {w}")
     n = 200000
     rng = np.random.Generator(np.random.PCG64(seed))
     s = 2.0*rng.integers(0, 2, n+8, dtype=np.int64)-1
