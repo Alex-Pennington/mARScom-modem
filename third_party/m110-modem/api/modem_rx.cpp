@@ -288,7 +288,7 @@ public:
         //   (tracking_dfe_step()); the
         //   probe-only tracker in front of it cost the net's 300L burst of 2026-11-25 (01:04:15Z)
         //   its second block, 74 % of the data symbols right with the tracker and 86 % without.
-        if (config_.phase_tracking && !use_mmse && !use_unc && !(eq_kind == Equalizer::DFE && tracking_dfe_step(mode_cfg) > 0) &&
+        if (config_.phase_tracking && !use_mmse && !(eq_kind == Equalizer::DFE && tracking_dfe_step(mode_cfg) > 0) &&
             mode_cfg.unknown_data_len > 0 && mode_cfg.known_data_len > 0) {
             
             bool probe_only = (eq_kind != Equalizer::NONE);
@@ -306,19 +306,9 @@ public:
         std::vector<complex_t> equalized_symbols = phase_corrected;
         
         std::vector<soft_bit_t> mmse_soft;  // the MMSE turbo equaliser's soft bits (whole record)
-        if (use_mmse) {
-            m110a::mmse::Result mr;
-            m110a::mmse::MmseTurbo eq(mode_id, block_frames_, m110a::mmse::Options());
-            if (eq.run(phase_corrected, mr)) {
-                equalized_symbols.assign(mr.eq.begin(), mr.eq.end());
-                mmse_soft = std::move(mr.soft);
-                // The gate reads the equaliser's own per-frame noise (the MMSE filter's gain),
-                // in the form the DFE reports its probe error: {end of frame, noise, signal}
-                const size_t pat = static_cast<size_t>(mode_cfg.unknown_data_len + mode_cfg.known_data_len);
-                for (size_t fi = 0; fi < mr.frame_noise.size(); fi++)
-                    dfe_probe_frames_.push_back({static_cast<double>((fi + 1) * pat), mr.frame_noise[fi], 1.0});
-            }
-        } else if (use_unc) {
+        // (it reads the symbols before the probe-only phase tracker: that tracker disturbs its fit)
+        bool unc_done = false;
+        if (use_unc) {
             m110a::mmse_unc::Options uo;
             if (const char* e = std::getenv("M110A_UNC_ITERS")) uo.iterations = std::atoi(e);
             if (const char* e = std::getenv("M110A_UNC_HARD")) uo.hard = std::atoi(e) != 0;
@@ -331,7 +321,8 @@ public:
             m110a::mmse_unc::Result ur;
             m110a::mmse_unc::MmseUncoded eq(mode_id, block_frames_, uo);
             if (!std::getenv("M110A_UNC_NOSTEPS")) eq.set_grid_steps(brain_result.grid_step_frames);
-            if (eq.run(phase_corrected, ur)) {
+            if (eq.run(brain_result.data_symbols, ur)) {
+                unc_done = true;
                 if (std::getenv("M110A_UNC_DBG")) {
                     eq.debug_resid();
                     if (const char* e = std::getenv("M110A_UNC_RF")) {
@@ -351,18 +342,31 @@ public:
                     for (size_t f = 0; f + 50 <= H.size(); f += 50) {
                         double en = 0, nz = 0, mx = 0; int kmx = 0;
                         for (size_t g = f; g < f + 50; g++) { for (size_t k = 0; k < H[g].size(); k++) { double e = std::norm(H[g][k]); en += e; if (e > mx) { mx = e; kmx = int(k); } } nz += ur.frame_noise[g]; }
-                        if (f==0) std::fprintf(stderr, "[UNC] sigma2=%.5f mu=%.4f cfo=%.3f\n", ur.noise_var, eq.mu_mean_, eq.cfo_hz_); if (f==0) std::fprintf(stderr, "[UNC] span pre=%d taps=%d hops=%d\n", eq.pre_taps(), eq.taps(), eq.hops_); std::fprintf(stderr, "[UNC] s=%zu tapE=%.3f noise=%.4f peakk=%d\n", f / 50, en / 50, nz / 50, kmx);
+                        if (f==0) std::fprintf(stderr, "[UNC] sigma2=%.5f mu=%.4f cfo=%.3f mp=%.3f cv=%.3f\n", ur.noise_var, eq.mu_mean_, eq.cfo_hz_, eq.mp_, eq.cv_); if (f==0) std::fprintf(stderr, "[UNC] span pre=%d taps=%d hops=%d\n", eq.pre_taps(), eq.taps(), eq.hops_); std::fprintf(stderr, "[UNC] s=%zu tapE=%.3f noise=%.4f peakk=%d\n", f / 50, en / 50, nz / 50, kmx);
                     }
                 }
                 equalized_symbols.assign(ur.eq.begin(), ur.eq.end());
                 // a partial last frame is left as received
-                equalized_symbols.insert(equalized_symbols.end(), phase_corrected.begin() + static_cast<long>(ur.eq.size()),
-                                         phase_corrected.end());
+                equalized_symbols.insert(equalized_symbols.end(), brain_result.data_symbols.begin() + static_cast<long>(ur.eq.size()),
+                                         brain_result.data_symbols.end());
                 const size_t pat = static_cast<size_t>(mode_cfg.unknown_data_len + mode_cfg.known_data_len);
                 for (size_t fi = 0; fi < ur.frame_noise.size(); fi++)
                     dfe_probe_frames_.push_back({static_cast<double>((fi + 1) * pat), ur.frame_noise[fi], 1.0});
             }
-        } else if (eq_kind == Equalizer::DFE &&
+        }
+        if (use_mmse) {
+            m110a::mmse::Result mr;
+            m110a::mmse::MmseTurbo eq(mode_id, block_frames_, m110a::mmse::Options());
+            if (eq.run(phase_corrected, mr)) {
+                equalized_symbols.assign(mr.eq.begin(), mr.eq.end());
+                mmse_soft = std::move(mr.soft);
+                // The gate reads the equaliser's own per-frame noise (the MMSE filter's gain),
+                // in the form the DFE reports its probe error: {end of frame, noise, signal}
+                const size_t pat = static_cast<size_t>(mode_cfg.unknown_data_len + mode_cfg.known_data_len);
+                for (size_t fi = 0; fi < mr.frame_noise.size(); fi++)
+                    dfe_probe_frames_.push_back({static_cast<double>((fi + 1) * pat), mr.frame_noise[fi], 1.0});
+            }
+        } else if (!unc_done && eq_kind == Equalizer::DFE &&
             mode_cfg.unknown_data_len > 0 && mode_cfg.known_data_len > 0) {
             
             // Apply frame-by-frame DFE with preamble pretraining

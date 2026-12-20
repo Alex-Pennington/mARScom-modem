@@ -59,6 +59,12 @@ struct Options {
     bool linear = true;     // channel fit: gain varies linearly across the window
     double slope_std = 0.3;
     bool derotate = true;   // remove the residual carrier offset before the fit
+    // Run only on a channel the legacy DFE does not hold (a path beyond the main tap, or a gain that
+    // varies): on a single steady path, fall back (run() returns false) so the DFE's decode of
+    // that row stays as it was.
+    bool only_if_needed = true;
+    double need_multipath = 0.05;   // share of the tap power outside the main tap and its two neighbours
+    double need_variation = 0.25;   // std / mean of the tap energy over blocks of 25 frames
     bool hard = false;      // feed back the nearest point, not the posterior mean
     double var_scale = 1.0; // scale of the residual variance in the posterior
 };
@@ -134,6 +140,8 @@ public:
                     update_profile();
                     fit_channel();
                 }
+                update_profile();
+                if (o_.only_if_needed && !needed()) return false;
             }
             update_noise();
             equalise(out.eq);
@@ -431,6 +439,32 @@ private:
         if (!seg_.empty() && seg_[f0] != seg_[f0 + 1]) return a < 0.5 ? hf_[f0][k] : hf_[f0 + 1][k];
         return hf_[f0][k] * (1 - a) + hf_[f0 + 1][k] * a;
     }
+
+    // The channel the first fit finds: a second path, or a gain that moves.
+    bool needed() {
+        double tot = 0, best = 0;
+        for (int k = 0; k < T_; k++) tot += pw_[k];
+        for (int k = 0; k < T_; k++) {
+            double w = 0;
+            for (int d = -1; d <= 1; d++) if (k + d >= 0 && k + d < T_) w += pw_[k + d];
+            best = std::max(best, w);
+        }
+        mp_ = 1.0 - best / tot;
+        const size_t B = 25;
+        double sum = 0, sum2 = 0, nb = 0;
+        for (size_t f0 = 0; f0 + B <= Nf_; f0 += B) {
+            double e = 0;
+            for (size_t f = f0; f < f0 + B; f++) for (int k = 0; k < T_; k++) e += std::norm(hf_[f][k]);
+            e /= B;
+            sum += e; sum2 += e * e; nb += 1;
+        }
+        cv_ = 0;
+        if (nb > 1) { const double m = sum / nb; cv_ = std::sqrt(std::max(0.0, sum2 / nb - m * m)) / m; }
+        return mp_ > o_.need_multipath || cv_ > o_.need_variation;
+    }
+public:
+    double mp_ = 0, cv_ = 0;
+private:
 
     // ---- equaliser ---------------------------------------------------------------------
     // The filter of mmse_turbo.h, one pass; the symbol posterior replaces the decoder.
