@@ -469,6 +469,32 @@ Roughly: AWGN meets or beats Table 17 at every rate (3200 exact from 9 dB, 4800 
   12-frame look-ahead (93 and 367 before the end-of-burst probe check). They are reported, not
   clean, with the bytes decoded so far.
 - 12800 bit/s was only tested in loopback.
+- The 110B/110D Appendix C 9600 Poor rows still fail on some channel seeds (above).
+
+## Appendix C Poor rows on the conformance runner (turbo receiver, 600 s)
+
+`conformance/run_line.py ROW --seconds 600 --chan-seed N`, data seed 1, `m110d_chan`, Table C-XVII / D
+pass line 1e-5 scaled to the bits sent (a short run proves nothing about the row). Errors / bits sent
+(pass line), result. The seeds are the three the brief names; no setting was tuned on them (tuning used
+simulator seeds 1000-1004 and runner channel seeds 100-111).
+
+| Row | seed 1 | seed 2 | seed 3 |
+|---|---|---|---|
+| 110B 3200 (<=19) | 0 / 1.92M pass | 0 pass | 0 pass |
+| 110B 4800 (<=28) | 0 / 2.88M pass | 0 pass | 5241 fail |
+| 110B 6400 (<=38) | 0 / 3.84M pass | 0 pass | 0 pass |
+| 110B 8000 (<=48) | 11 / 4.80M pass | 0 pass | 0 pass |
+| 110B 9600 (<=57) | 493396 / 5.76M fail | 0 pass | 0 pass |
+| 110D 9600 (<=57) | 834462 / 5.76M fail | 34724 fail | 31803 fail |
+
+Before the receiver changes of this branch (1 h, seed 1) every row failed and the 3200 and 4800 rows
+delivered too few bits (304,128 of 11.52M for 3200). Every row now delivers every bit sent. Receiver
+time: 3200 about 0.05 s, 4800 0.05, 6400 0.08, 8000 0.12, 9600 0.18 to 0.47 s per signal second
+(x86_64 i5-8600, one core); the 9600 rows are slowest when blocks do not converge (16 rounds).
+The failures left are single blocks the loop does not bootstrap (TURBO.md, "What limits 9600"); the 110B 9600
+and 110D 9600 rows differ in the data, so the same channel seed fails on one and passes on the other.
+Zero-impairment pre-check on all App C rows: 26 pass, 2 gaps (12800); 110B 3200 and 9600 AWGN at
+600 s: 0 errors; known-bad runs fail.
 
 ### Published performance (Table 17, BER 1e-4, average SNR in 3 kHz)
 | bit/s | AWGN | Rician | Poor |
