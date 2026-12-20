@@ -176,11 +176,11 @@ terms of a zero soft mean (before the first decode: all but the probes).
 | | CPU s | wall s | decoded bytes |
 |---|---|---|---|
 | 91095e1 | 785 | 1485 (loaded host) | sha 96504bb5a115 |
-| this branch | 235 | 244 | sha 96504bb5a115 |
+| this branch | 241 | 266 | sha 96504bb5a115 |
 
-0.39 s per signal second against the 0.25 of the target (the 600L row below: 0.49 s). The step tests still decode windows of 20,
+0.40 s per signal second against the 0.25 of the target (the 600L row below: 0.50 s). The step tests still decode windows of 20,
 80, 161, 322 and 610 s (2.0 decodes of the whole message in all) and the first 30 s; at about 0.19 s
-per signal second per decode that is nearly all of the 235 s. Fewer step decodes would change which windows the
+per signal second per decode that is nearly all of the 241 s. Fewer step decodes would change which windows the
 end rule sees, so they were not cut here.
 
 Tried and left out: the early stop of the passes and no re-equalising of settled symbols
@@ -191,10 +191,10 @@ noise of the pass before the symbol settled, read the quality 10 dB low and fail
 ## What is left
 
 - #22: the step tests of the front chain (windows of 20, 80, 161, 322 and 610 s) and the decode of
-  its first 30 s are most of the 235 s. 0.25 s per signal second needs them cut or answered from
+  its first 30 s are most of the 241 s. 0.25 s per signal second needs them cut or answered from
   the decode that follows; each is a change of which windows the end rule sees, so each needs its
   own proof on the end of the message.
-- 600L, 2 ms 1 Hz, 600 s, channel seed 1: `success=1`, no bit error, 301 s CPU (386 s wall; 1661 s
+- 600L, 2 ms 1 Hz, 600 s, channel seed 1: `success=1`, no bit error, 306 s CPU (473 s wall on a loaded host; 1661 s
   before), but all four chains were decoded, none settled. A settled front chain (worst block 0.75
   dB over the 0.5 dB floor) would save three decodes of the whole message.
 - The short-interleaver modes (2400S, 1200S, 600S) and 4800 keep the DFE: the zero-interleave
