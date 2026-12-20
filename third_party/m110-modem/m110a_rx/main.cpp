@@ -94,10 +94,10 @@ constexpr double STEP_RATIO = 2.0;             // 3 dB
 // The decode needs a whole interleaver block past the step (4.8 s at most) to show the signal
 // there, so the audio must reach STEP_HOLD plus STEP_SETTLE seconds past the step first; and
 // after a test that found the signal past a step, the next one waits until the audio has
-// grown by TRIAL_GROW (a quarter of the window, at least TRIAL_MIN), so a long message
+// grown by TRIAL_MIN (at least) or doubled (the window's length), so a long message
 // that fades often is decoded a few times, not at every fade.
 constexpr long STEP_SETTLE = static_cast<long>(5.0 * FS);
-constexpr long TRIAL_MIN = static_cast<long>(20.0 * FS);
+constexpr long TRIAL_MIN = static_cast<long>(60.0 * FS);
 constexpr long END_PAD = static_cast<long>(0.5 * FS);  // audio kept after the step
 constexpr float TARGET_RMS = 7000.0f / 32768.0f;  // MS-DMT reference level
 constexpr long MARGIN = static_cast<long>(0.04 * FS);  // audio before frame 1
@@ -573,6 +573,9 @@ private:
         if (pf == 0) return 0;
         const double block_s = pf == 24 ? 4.8 : 0.6;
         const double covered = pf * 0.2 + static_cast<double>(o.r.block_quality_db.size()) * block_s;
+        if (opt_.verbose)
+            fprintf(stderr, "m110a_rx: msg %d: step test decoded %.1f s of window, signal covered %.1f s\n", m.id,
+                    (a1 - m.first_frame * DECIM) / FS, covered);
         return m.first_frame * DECIM + static_cast<long>(covered * FS);
     }
 
@@ -598,7 +601,7 @@ private:
             const bool final_audio = eof || audio_end_ >= limit;
             if (!final_audio && audio_end_ < step_a + STEP_HOLD * BLOCK + STEP_SETTLE) return false;
             if (!final_audio && m.trial_end > 0 &&
-                audio_end_ < m.trial_end + std::max(TRIAL_MIN, (m.trial_end - a_first) / 4))
+                audio_end_ < m.trial_end + std::max(TRIAL_MIN, m.trial_end - a_first))
                 return false;
             if (followed < 0) {
                 m.trial_end = std::min(audio_end_, limit);
