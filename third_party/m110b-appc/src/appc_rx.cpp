@@ -1888,6 +1888,24 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
             if (read) extend_r(start2 + end * kSps + 2 * std::max(slip_t2, 0L));
             if (span_pow(end - kFrameLen, end) > 0.25 * ref_pow) lost = false;
           }
+          // A fade can stay deep for longer than that on a two-path channel, with the burst still in
+          // the input below the preamble's power, and a burst that has ended leaves only noise. The
+          // mini-probes of the next frames tell them apart: a direct least-squares fit explains about
+          // 0.26 of noise alone and most of a probe 10 dB over the noise. Two of the next three
+          // probes fitting at 0.55 or more mean the burst is still there.
+          if (lost) {
+            static const std::vector<cd> p31 = probe_seq(+1);
+            int present = 0;
+            for (int a = 1; a <= 3; ++a) {
+              const long pk = k + long(a) * kFrameLen - kProbeLen;
+              if (read) extend_r(start2 + (pk + kProbeLen) * kSps + 2 * std::max(slip_t2, 0L) + 80 * kSps);
+              double best = 0;
+              for (int db = -10; db <= 10; ++db) best = std::max(best, probe_fit(r, pk, eq.off + db, p31));
+              if (best >= 0.55) ++present;
+            }
+            if (dbg) std::fprintf(stderr, "  fade or end: %d of 3 probes ahead present\n", present);
+            if (present >= 2) lost = false;
+          }
         }
         if (lost) {
           end_reason = "signal_lost";
