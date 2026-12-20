@@ -5,7 +5,7 @@
 - Seeds: data 1, channel 1
 - Full length: every record is a conformance record
 
-Rows: 116. Runnable 91: pass 15, fail 7, not yet run 69. Gaps (no TX/RX path, not run): 25.
+Rows: 116. Runnable 91: pass 16, fail 7, not yet run 68. Gaps (no TX/RX path, not run): 25.
 
 | Row | Table row | Rate | Signal | Result | Errors / allowed | Record |
 |---|---|---|---|---|---|---|
@@ -20,7 +20,7 @@ Rows: 116. Runnable 91: pass 15, fail 7, not yet run 69. Gaps (no TX/RX path, no
 | 110A-300L-2f-5ms-5hz | Table XX | 300 | 3600 s | **FAIL** | 676723 / 10 | [110A-300L-2f-5ms-5hz__conformance__d1c1.json](records/110A-300L-2f-5ms-5hz__conformance__d1c1.json) |
 | 110A-150L-2f-5ms-5hz | Table XX | 150 | 3600 s | **FAIL** | 17038947 / 5 | [110A-150L-2f-5ms-5hz__conformance__d1c1.json](records/110A-150L-2f-5ms-5hz__conformance__d1c1.json) |
 | 110A-75L-2f-5ms-5hz | Table XX | 75 | 3600 s | **PASS** | 0 / 2 | [110A-75L-2f-5ms-5hz__conformance__d1c1.json](records/110A-75L-2f-5ms-5hz__conformance__d1c1.json) |
-| 110B-4800Z-1fixed | Table XX | 4800 | 3600 s | not run yet | | |
+| 110B-4800Z-1fixed | Table XX | 4800 | 3600 s | **PASS** | 405 / 17280 | [110B-4800Z-1fixed__conformance__d1c1.json](records/110B-4800Z-1fixed__conformance__d1c1.json) |
 | 110B-4800Z-2f-2ms-0p5hz | Table XX | 4800 | 3600 s | not run yet | | |
 | 110B-2400L-1fixed | Table XX | 2400 | 3600 s | **PASS** | 0 / 86 | [110B-2400L-1fixed__conformance__d1c1.json](records/110B-2400L-1fixed__conformance__d1c1.json) |
 | 110B-2400L-2f-2ms-1hz | Table XX | 2400 | 3600 s | **PASS** | 3 / 86 | [110B-2400L-2f-2ms-1hz__conformance__d1c1.json](records/110B-2400L-2f-2ms-1hz__conformance__d1c1.json) |
