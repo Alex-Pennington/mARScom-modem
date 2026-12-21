@@ -17,7 +17,7 @@ from progress_lib import Progress
 
 p = argparse.ArgumentParser()
 p.add_argument("row_id")
-for o in ("--build", "--out", "--work", "--scratch", "--data-seed", "--chan-seed", "--max-rss-mb", "--progress", "--seconds"):
+for o in ("--build", "--out", "--work", "--scratch", "--data-seed", "--chan-seed", "--max-rss-mb", "--progress", "--seconds", "--rx-path"):
     p.add_argument(o)
 a = p.parse_args()
 signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
@@ -50,10 +50,15 @@ rec = {"schema": R.SCHEMA, "record_class": "short-run" if secs else "conformance
        "result": "pass", "run_status": "complete",
        "run_time": {"start": B.utc(), "end": B.utc(), "compute_s": {"rx_s": 1.5}, "wall_s": 2.0,
                     "memory": {"peak_mb": 123.0}}}
+stream = a.rx_path == "stream"
+if stream:
+    rec["rx_path"] = "stream"
+    if os.environ.get("FAKE_STREAM_FAIL"):          # the stream path fails the row where the file path passed
+        rec.update(bit_errors=bits, result="fail", receiver={"acquired": True, "eom": False})
 if row["kind"] == "sync":
     rec["pass_line"] = {"max_ber": None, "max_errors": None}
 out = Path(a.out)
 out.mkdir(parents=True, exist_ok=True)
-(out / f"{a.row_id}__{rec['record_class']}__d{a.data_seed}c{a.chan_seed}.json").write_text(json.dumps(rec) + "\n")
+(out / f"{a.row_id}__{rec['record_class']}__d{a.data_seed}c{a.chan_seed}{R.STREAM_SUFFIX if stream else ''}.json").write_text(json.dumps(rec) + "\n")
 if prog:
     prog.stop()
