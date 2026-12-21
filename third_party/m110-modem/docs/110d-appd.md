@@ -1724,14 +1724,23 @@ prints each one as soon as it is complete. The design is in `src/m110d/appd_stre
   its drift, timing and its drift; for WID 0 `WalshCarry`: gain, carrier and timing loops, RAKE
   fingers, held-back weak block). The equaliser support of a window (WID 1-13) is measured on its
   own probes, not on the whole transmission as the file decoder does. The EOM is scanned across
-  window boundaries. The bytes are file mode's whenever both decode the transmission without
+  window boundaries. The figures a record prints cover the whole transmission: `reencode_agree`
+  and `probe_quality` weighted by blocks, `boundary_probe_after_frames` and `walsh_alt_last`
+  summed over the windows, the `qam_*`/`evm_db`/`points_unused` statistics merged, `eq_taps` the
+  union of the windows' supports and `eq_snr_db` their block-weighted mean (a window may add a tap
+  the whole-message fit of file mode leaves out), and `input_level_dbfs` (`-v`) the mean power
+  from the preamble to the end. The bytes are file mode's whenever both decode the transmission without
   errors; a block the equaliser or tracker cannot decode may differ between the two paths.
 - **Memory.** Between transmissions it is a few MB. During the first segment it is about 40
   bytes per internal-rate sample of the segment: the input, its copy to baseband and the mixer
   product. At 48 kHz that is 1.9 MB per second, so the 45 s segment peaks near 90 MB. A
-  continued transmission then holds one window (the next block plus up to 11.25 s) and one byte
-  per decoded information bit, so the peak does not grow with the length: 93 MB at 1,445 s of
-  WID 1 Long (measured), 96 MB at 18,000 s (extrapolated).
+  continued transmission then holds one window (the next block plus up to 11.25 s) and the
+  decoded bits packed eight to a byte, which is the transmission itself: the data rate over 8
+  times its length, and nothing else grows. The highest rate, WID 12 at 16,000 bit/s, is 2 kB per
+  second, 36 MB at 18,000 s. Measured at 8 kHz input with `-v`: 93 MB peak at 1,445 s of WID 1 Long
+  (150 bit/s), 112.5 MB at 1,752 s of WID 12 Long (3.5 MB of payload; 53 and 101 s of CPU, 0.037 and
+  0.058 x real time). Extrapolated to 18,000 s of WID 12: about 110 MB plus 36 MB, 145 MB. The record
+  is printed as it is escaped, without a copy of the message.
 - **File mode is unchanged.** It searches the whole input as before. The new `RxResult`
   fields are not printed.
 

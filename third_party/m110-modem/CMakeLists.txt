@@ -456,10 +456,10 @@ if(Python3_Interpreter_FOUND)
     set_tests_properties(appd_long_${case} PROPERTIES LABELS "rx;110d" TIMEOUT 120)
   endforeach()
   # mARScom-modem#42: a transmission longer than one stream segment is delivered whole, with file mode's bytes
-  foreach(case multi walsh pair)
+  foreach(case multi walsh impaired pending pair)
     add_test(NAME appd_stream_long_${case}
              COMMAND ${Python3_EXECUTABLE} -I -B ${CMAKE_SOURCE_DIR}/test/110d/stream_long.py
-                     $<TARGET_FILE:m110d_tx> $<TARGET_FILE:m110d_rx> ${case})
+                     $<TARGET_FILE:m110d_tx> $<TARGET_FILE:m110d_rx> $<TARGET_FILE:m110d_chan> ${case})
     set_tests_properties(appd_stream_long_${case} PROPERTIES LABELS "rx;110d" TIMEOUT 900)
   endforeach()
 endif()

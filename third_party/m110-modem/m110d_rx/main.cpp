@@ -32,21 +32,23 @@
 
 using namespace m110d;
 
-static std::string escape(const std::vector<uint8_t>& b) {
-    std::string s;
-    char buf[8];
+// Printed as it is escaped: a transmission of hours is not copied into a string first.
+static void print_escaped(const std::vector<uint8_t>& b) {
+    char buf[4096];
+    size_t n = 0;
     for (uint8_t c : b) {
-        if (c >= 32 && c < 127 && c != '\\') s += (char)c;
-        else { std::snprintf(buf, sizeof buf, "\\x%02x", c); s += buf; }
+        if (n > sizeof buf - 8) { std::fwrite(buf, 1, n, stdout); n = 0; }
+        if (c >= 32 && c < 127 && c != '\\') buf[n++] = (char)c;
+        else n += (size_t)std::snprintf(buf + n, 5, "\\x%02x", c);
     }
-    return s;
+    std::fwrite(buf, 1, n, stdout);
 }
 
-static void print_result(const RxResult& r, const std::string& path) {
+static void print_result(const RxResult& r, const std::string& path, double acq_offset = 0) {
     std::printf("file=%s\n", path.c_str());
     std::printf("acquired=%d\n", r.acquired ? 1 : 0);
     std::printf("acq_metric=%.3f\n", r.acq_metric);
-    std::printf("acq_time_s=%.4f\n", r.acq_time);
+    std::printf("acq_time_s=%.4f\n", r.acq_time + acq_offset);
     if (r.acquired) {
         std::printf("preamble=%s\n", r.preamble_shape.c_str());
         std::printf("pn=%s\n", r.pn_restart == 1 ? "restart" : "continuous");
@@ -100,7 +102,9 @@ static void print_result(const RxResult& r, const std::string& path) {
         std::printf("\n");
         std::printf("eom=%d\n", r.eom ? 1 : 0);
         std::printf("bytes=%zu\n", r.bytes.size());
-        std::printf("text=%s\n", escape(r.bytes).c_str());
+        std::printf("text=");
+        print_escaped(r.bytes);
+        std::printf("\n");
         if (r.walsh_alt_blocks >= 0) std::printf("walsh_alt_last=%d/%d\n", r.walsh_alt_blocks, r.blocks_decoded);
     }
 }
@@ -196,10 +200,9 @@ static int run_stream(const RxOptions& opt, double max_message_s) {
     const int fs_int = resample ? kInternalRate : fs;
     int n = 0;
     StreamRx sr(opt, fs_int, max_message_s, [&](const RxResult& r0, long long seg0, int f, const std::string& note) {
-        RxResult r = r0;
-        r.acq_time += (double)seg0 / f;
+        const RxResult& r = r0;  // not copied: it holds the whole message
         std::printf("message=%d\n", ++n);
-        print_result(r, "-");
+        print_result(r, "-", (double)seg0 / f);
         if (r.input_power > 0) std::printf("input_level_dbfs=%.2f\n", 10 * std::log10(r.input_power));
         if (!r.end_reason.empty()) std::printf("end_reason=%s\n", r.end_reason.c_str());
         if (r.acquired && r.wid.checksum_ok) {
