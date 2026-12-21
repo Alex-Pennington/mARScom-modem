@@ -29,7 +29,7 @@ SCRATCH = ROOT / ".scratch" / "test-batch"
 
 
 def fake_build(d):
-    for n in B.BINARIES:
+    for n in B.BINARIES + B.STREAM_BINARIES:
         p = R.Tools(d).path(n)
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(f"#!/bin/sh\n# {n}\n")
@@ -288,6 +288,74 @@ class RunResume(Base):
         self.assertIn("short run", md.lower())
         full = B.make_plan(self.tmp / "full", self.build, allow_dirty=True)
         self.assertIn("GAP", B.summary_md(B.State(self.tmp / "full"), full))
+
+
+class BothPaths(Base):
+    """The stream path next to the file path: one unit per row and path, the file units and records
+    exactly what they were, a stream record named with the suffix, and a summary with both side by side."""
+
+    def run_all(self, *extra, env=None):
+        p = popen_run(self.state, self.build, "--cpus", 2, *extra, env=dict(FAKE_PIDS=str(self.pids), **(env or {})))
+        out, _ = p.communicate(timeout=120)
+        self.assertEqual(p.returncode, 0, out)
+
+    def test_file_plan_is_unchanged(self):
+        st = self.plan()
+        self.assertNotIn("rx_paths", st)
+        self.assertNotIn("m110_lan", st["binaries"])
+        self.assertTrue(all("table_row" not in r and "@" not in r["row_id"] for r in st["rows"]))
+        self.assertEqual(B.record_name("110A-75L-2f-5ms-5hz", "short-run", st),
+                         "110A-75L-2f-5ms-5hz__short-run__d1c1.json")
+        self.assertNotIn("rx_paths", B.make_plan(self.tmp / "s2", self.build, allow_dirty=True, rx_paths=("file",)))
+
+    def test_both_paths_plan_two_units_per_row(self):
+        st = self.plan(rx_paths=("file", "stream"))
+        self.assertEqual(st["rx_paths"], ["file", "stream"])
+        self.assertIn("m110_lan", st["binaries"])
+        ids = [r["row_id"] for r in st["rows"]]
+        self.assertEqual(len(ids), 6)
+        self.assertEqual(len(set(ids)), 6)
+        for r in st["rows"]:
+            if r["row_id"].endswith("@stream"):
+                self.assertEqual((r["table_row"], r["rx_path"]), (r["row_id"][:-7], "stream"))
+        full = B.make_plan(self.tmp / "full", self.build, allow_dirty=True, rx_paths=("file", "stream"))
+        self.assertEqual((len(full["rows"]), len(full["gaps"])), (182, 25))
+        self.assertEqual(B.unit_split("110A-75L-2f-5ms-5hz@stream"), ("110A-75L-2f-5ms-5hz", "stream"))
+        self.assertEqual(B.record_name("110A-75L-2f-5ms-5hz@stream", "short-run", st),
+                         "110A-75L-2f-5ms-5hz__short-run__d1c1__stream.json")
+        with self.assertRaises(SystemExit):          # a state never mixes plans: file-only against both
+            B.make_plan(self.state, self.build, rows_glob=[ROWS], seconds=30, allow_dirty=True)
+
+    def test_run_names_verify_and_summary(self):
+        self.plan(rx_paths=("file", "stream"))
+        self.run_all(env={"FAKE_STREAM_FAIL": "1"})
+        names = sorted(p.name for p in (self.state / "records").iterdir())
+        self.assertEqual(len(names), 6, names)
+        self.assertEqual(sum(n.endswith("__stream.json") for n in names), 3)
+        self.assertIn("110A-75L-2f-5ms-5hz__short-run__d1c1.json", names)     # the file record's name is unchanged
+        self.assertEqual(cli("verify", self.state).returncode, 0)
+        recs = {json.loads(p.read_text())["row_id"] + ("@stream" if p.name.endswith("__stream.json") else ""):
+                json.loads(p.read_text()) for p in (self.state / "records").iterdir()}
+        self.assertTrue(all("rx_path" not in r for k, r in recs.items() if "@" not in k))
+        self.assertTrue(all(r["rx_path"] == "stream" for k, r in recs.items() if "@" in k))
+        self.assertEqual(cli("summary", self.state).returncode, 0)
+        md = (self.state / "SUMMARY.md").read_text()
+        self.assertIn("File result", md)
+        self.assertIn("Stream result", md)
+        self.assertEqual(md.count("**DIFFER**"), 3)
+        self.assertEqual(md.count("](records/"), 6)
+        self.assertIn("Lines where the paths differ: 3", md)
+
+    def test_a_record_of_the_wrong_path_fails_the_check(self):
+        st = self.plan(rx_paths=("file", "stream"))
+        self.run_all()
+        by = {r["row_id"]: r for r in st["rows"]}
+        f = self.state / "records" / "110A-75L-2f-5ms-5hz__short-run__d1c1__stream.json"
+        rec = json.loads(f.read_text())
+        self.assertEqual(B.check_record(rec, by["110A-75L-2f-5ms-5hz@stream"], st), [])
+        self.assertTrue(any("rx_path" in p for p in B.check_record(rec, by["110A-75L-2f-5ms-5hz"], st)))
+        del rec["rx_path"]
+        self.assertTrue(any("rx_path" in p for p in B.check_record(rec, by["110A-75L-2f-5ms-5hz@stream"], st)))
 
 
 class ProgressAndStatus(Base):

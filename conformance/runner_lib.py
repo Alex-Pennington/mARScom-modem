@@ -53,6 +53,8 @@ from progress_lib import Progress
 EXIT_PASS, EXIT_FAIL, EXIT_ERROR, EXIT_GAP = 0, 1, 2, 3
 SCHEMA = "mARScom-conformance-record/1"
 TABLES = REPO / "conformance" / "tables"
+RX_PATHS = ("file", "stream")        # file: the file decoders; stream: the station's live receivers (stream_rx.py)
+STREAM_SUFFIX = "__stream"           # the name of a stream record: the file record's name plus this
 SIM_FS = {"m110d_chan": 9600, "codec2": 8000}   # 9600: 110D E.5.1; 8000: codec2 ch is checked at 8 kHz
 CODEC2_COMMIT = "e39d3f90b64ab2273fc292034e23a773ad026355"
 CODEC2_URL = "https://github.com/drowe67/codec2"
@@ -1096,8 +1098,12 @@ def decode_escaped_text(stdout_path, out_path):
     return kv, bool(out)
 
 
-def receive(plan, tools, sig, work, expect_bytes, timing):
-    """Decode the signal WAV `sig`. Returns (file of the bytes delivered, status dict, rx command list)."""
+def receive(plan, tools, sig, work, expect_bytes, timing, rx_path="file", stream_pace=0.0):
+    """Decode the signal WAV `sig`. Returns (file of the bytes delivered, status dict, rx command list).
+    rx_path "stream": `sig` is the 48 kHz station stream and the live receivers decode it (stream_rx.py)."""
+    if rx_path == "stream":
+        import stream_rx
+        return stream_rx.receive_stream(plan, tools, sig, work, timing, stream_pace)
     fam, t0 = plan["family"], time.monotonic()
     maxs = int(expect_bytes * 8 / max(plan["rate_bps"], 1)) + 600
     got = work / "got.bin"
@@ -1173,13 +1179,16 @@ def known_bad_steps(snr_row, sync, snr_offset=None):
 
 def run_line(row_id, *, seconds=None, bits=None, data_seed=1, chan_seed=1, sim="m110d_chan",
              precheck=None, build=None, out=None, work=None, keep=False, snr_offset=None, scratch=None,
-             max_rss_mb=None, progress=None, modem_commit=None, git_metadata=True):
+             max_rss_mb=None, progress=None, modem_commit=None, git_metadata=True,
+             rx_path="file", stream_pace=0.0):
     """Run one row. precheck is None, 'zero' (no channel) or 'known-bad' (SNR far below the row's).
     Returns (record, exit_code). Raises RunError or Gap."""
     rows = load_rows()
     if row_id not in rows:
         raise RunError(f"unknown row id {row_id!r}")
     row = rows[row_id]
+    if rx_path not in RX_PATHS:
+        raise RunError(f"unknown receive path {rx_path!r}: {', '.join(RX_PATHS)}")
     plan = plan_row(row)
     commit, _ = repo_state(modem_commit, git_metadata)     # before any work: a bad commit fails fast
     build = Path(build or os.environ.get("CONF_BUILD") or REPO / "build")
@@ -1200,7 +1209,8 @@ def run_line(row_id, *, seconds=None, bits=None, data_seed=1, chan_seed=1, sim="
         return _run_line(row, plan, tools, scratch, out, work, locals_=dict(
             seconds=seconds, bits=bits, data_seed=data_seed, chan_seed=chan_seed, sim=sim,
             precheck=precheck, snr_offset=snr_offset, build=build,
-            commit=commit, modem_commit=modem_commit, git_metadata=git_metadata), timing=timing, started=started,
+            commit=commit, modem_commit=modem_commit, git_metadata=git_metadata, rx_path=rx_path,
+            stream_pace=stream_pace), timing=timing, started=started,
             t_start=t_start)
     finally:
         if PROG:
@@ -1281,9 +1291,14 @@ def _run_line(row, plan, tools, scratch, out, work, locals_, timing, started, t_
         rx_in = work / "rx.wav"
         if plan["family"] == "appc" and rx_fs != 9600:
             rx_fs = 9600
+        if L["rx_path"] == "stream":
+            rx_fs = 48000                    # the station's RTP stream
         convert_wav(y, rx_in, rx_fs, remove_src=True)
         MON.stage("rx")
-        got, st, rx_cmd = receive(plan, tools, rx_in, work, nbits // 8, timing)
+        if L["rx_path"] == "stream":
+            got, st, rx_cmd = receive(plan, tools, rx_in, work, nbits // 8, timing, "stream", L["stream_pace"])
+        else:
+            got, st, rx_cmd = receive(plan, tools, rx_in, work, nbits // 8, timing)
         rx_in.unlink(missing_ok=True)
         # score
         MON.stage("score")
@@ -1360,9 +1375,21 @@ def _run_line(row, plan, tools, scratch, out, work, locals_, timing, started, t_
             rec["precheck"]["steps"] = tried
             if not satisfied:
                 rec["precheck"]["note"] = "no step failed the row: the control is unsatisfied"
+    if L["rx_path"] == "stream":
+        # additive: a file record has no rx_path key and is byte for byte what it was
+        rec["rx_path"] = "stream"
+        rec["mode_run"]["rx_tool"] = Path(rx_cmd[0]).name
+        rec["rx_stream"] = {"input": "s16le mono 48 kHz, 10 ms pieces (tools/live_110a.py RATE)",
+                            "pace": (f"{L['stream_pace']:g} x real time" if L["stream_pace"] else "unpaced"),
+                            "tail_s": __import__("stream_rx").STREAM_TAIL_S,
+                            "station_code": {"serial": "tools/live_110a.py Modem and Dte",
+                                             "appc": "tools/live_110a.py AppC",
+                                             "appd": "tools/live_110d.py Audio and ModemOutput"}[plan["family"]]}
+        if plan["family"] == "appd":
+            rec["rx_stream"]["resample_poly"] = "runner_lib.resample_poly (bit-identical to scipy.signal.resample_poly)"
     if L["sim"] != "m110d_chan":
         rec["note"] = "cross-check record: independent simulator, not a conformance record"
-    name = f"{row['id']}__{rclass}__d{L['data_seed']}c{L['chan_seed']}.json"
+    name = f"{row['id']}__{rclass}__d{L['data_seed']}c{L['chan_seed']}{STREAM_SUFFIX if L['rx_path'] == 'stream' else ''}.json"
     out.mkdir(parents=True, exist_ok=True)
     text = json.dumps(rec, indent=1, sort_keys=False)
     # a public record names no local directory: the work dir (it carries the pid), the repo, the home dir

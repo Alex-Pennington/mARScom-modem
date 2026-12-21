@@ -5,6 +5,7 @@
   run_line.py ROW-ID [--seconds S | --bits N] [--data-seed N] [--chan-seed N]
               [--sim m110d_chan|codec2] [--precheck zero|known-bad] [--out DIR] [--max-rss-mb MB]
               [--progress PATH] [--modem-commit SHA] [--no-git-metadata]
+              [--rx-path file|stream] [--stream-pace X]
 
 Exit 0 pass, 1 fail, 2 run error, 3 gap (no TX/RX path or no channel for the row).
 With --precheck the exit code says whether the pre-check is satisfied (zero: no errors;
@@ -29,6 +30,12 @@ def main(argv=None):
     p.add_argument("--data-seed", type=int, default=1)
     p.add_argument("--chan-seed", type=int, default=1)
     p.add_argument("--sim", choices=sorted(R.SIM_FS), default="m110d_chan")
+    p.add_argument("--rx-path", choices=R.RX_PATHS, default="file",
+                   help="file: the file decoders (default; records unchanged). stream: the station's live "
+                        "receivers (m110_lan, appc_rx --stream-48k, m110d_rx --stream) fed the same channel "
+                        "output as 48 kHz PCM; the record gains rx_path and its name the suffix __stream")
+    p.add_argument("--stream-pace", type=float, default=0.0, metavar="X",
+                   help="stream path: feed at X times real time (default 0: as fast as the receiver takes it)")
     p.add_argument("--precheck", choices=["zero", "known-bad"])
     p.add_argument("--snr-offset", type=float, help="known-bad: one fixed step this many dB below the row's SNR "
                    "(default: steps of 10, 20, 30 dB until the row fails)")
@@ -58,7 +65,8 @@ def main(argv=None):
                                chan_seed=a.chan_seed, sim=a.sim, precheck=a.precheck, build=a.build,
                                out=a.out, work=a.work, keep=a.keep, snr_offset=a.snr_offset,
                                scratch=a.scratch, max_rss_mb=a.max_rss_mb, progress=a.progress,
-                               modem_commit=a.modem_commit, git_metadata=not a.no_git_metadata)
+                               modem_commit=a.modem_commit, git_metadata=not a.no_git_metadata,
+                               rx_path=a.rx_path, stream_pace=a.stream_pace)
     except R.Gap as e:
         print(f"{a.row_id}: GAP: {e}", file=sys.stderr)
         return R.EXIT_GAP
@@ -66,7 +74,7 @@ def main(argv=None):
         print(f"{a.row_id}: RUN ERROR: {e}", file=sys.stderr)
         return R.EXIT_ERROR
     pc = rec.get("precheck")
-    print(f"{rec['row_id']} {rec['record_class']} {rec['result'].upper()} "
+    print(f"{rec['row_id']} {rec['record_class']}{' [stream]' if rec.get('rx_path') == 'stream' else ''} {rec['result'].upper()} "
           f"errors={rec['bit_errors']}/{rec['bits_sent']} max={rec['pass_line']['max_errors']} "
           f"signal_s={rec['duration']['signal_s']} compute_s={rec['run_time']['compute_s']} "
           f"peak_rss_mb={rec['run_time'].get('memory', {}).get('peak_mb')}"

@@ -30,6 +30,7 @@ import runner_lib as R
 
 SCHEMA = "mARScom-conformance-batch/1"
 BINARIES = ("modem_tx_wav", "m110a_rx", "m110d_tx", "m110d_rx", "appc_tx", "appc_rx", "m110d_chan")
+STREAM_BINARIES = ("m110_lan",)     # the station's live receiver of the serial rows: hashed when the plan has the stream path
 STAGES = ("tx", "channel", "rx", "score")
 
 # Fit of peak memory and wall time to signal seconds, per family: value = a + b x signal_s.
@@ -138,9 +139,16 @@ def binaries_digest(bins):
     return sha256_text(json.dumps(bins, sort_keys=True))
 
 
-def hash_binaries(build):
+def hash_binaries(build, rx_paths=("file",)):
     t = R.Tools(build)
-    return {n: sha256_file(t.require(n)) for n in BINARIES}
+    names = BINARIES + (STREAM_BINARIES if "stream" in rx_paths else ())
+    return {n: sha256_file(t.require(n)) for n in names}
+
+
+def unit_split(unit):
+    """A plan row's id is the table row's id for the file path and `<row>@stream` for the stream path.
+    Returns (table row id, rx path)."""
+    return (unit[:-len("@stream")], "stream") if unit.endswith("@stream") else (unit, "file")
 
 
 def runner_sha256():
@@ -150,11 +158,11 @@ def runner_sha256():
     return h.hexdigest()
 
 
-def current_identity(build):
+def current_identity(build, rx_paths=("file",)):
     commit, dirty = R.repo_state()
     return {"modem_commit": commit, "tree_dirty": dirty,
             "runner_commit": R.git("log", "-1", "--format=%H", "--", "conformance"),
-            "binaries": hash_binaries(build)}
+            "binaries": hash_binaries(build, rx_paths)}
 
 
 def host_info():
@@ -198,10 +206,14 @@ def predict(family, signal_s, model=MODEL):
             "pred_wall_s": round(m["wall_s"][0] + m["wall_s"][1] * signal_s, 1), "cpu": m["cpu"]}
 
 
-def make_plan(state_dir, build, rows_glob=None, seconds=None, allow_dirty=False, model=MODEL):
-    """Write state.json for the rows selected; idempotent for the same identity, an error otherwise."""
+def make_plan(state_dir, build, rows_glob=None, seconds=None, allow_dirty=False, model=MODEL,
+              rx_paths=("file",)):
+    """Write state.json for the rows selected; idempotent for the same identity, an error otherwise.
+    rx_paths: ("file",) is the file decoders only (the plan is then what it always was); with "stream"
+    each row is also planned as a unit `<row>@stream` that runs the station's live receivers."""
     S = State(state_dir)
-    ident = current_identity(build)
+    rx_paths = tuple(p for p in R.RX_PATHS if p in rx_paths)
+    ident = current_identity(build, rx_paths)
     if ident["tree_dirty"] and not allow_dirty:
         raise SystemExit("the working tree has uncommitted changes: commit them, or pass --allow-dirty "
                          "(the records then say tree_dirty and `verify` fails them)")
@@ -216,18 +228,24 @@ def make_plan(state_dir, build, rows_glob=None, seconds=None, allow_dirty=False,
             continue
         bits = expected_bits(row, plan, seconds)
         sig = bits / plan["rate_bps"]
-        rows.append({"row_id": rid, "edition": row["edition"], "table": row["table"], "family": plan["family"],
-                     "rate_bps": plan["rate_bps"], "signal_s": round(sig, 3), "bits": bits,
-                     "partial_gaps": plan["partial_gaps"], **predict(plan["family"], sig, model)})
+        for path in rx_paths:
+            rows.append({"row_id": rid if path == "file" else rid + "@stream",
+                         **({} if path == "file" else {"table_row": rid, "rx_path": path}),
+                         "edition": row["edition"], "table": row["table"], "family": plan["family"],
+                         "rate_bps": plan["rate_bps"], "signal_s": round(sig, 3), "bits": bits,
+                         "partial_gaps": plan["partial_gaps"], **predict(plan["family"], sig, model)})
     rows.sort(key=lambda r: (-r["pred_wall_s"], -r["pred_mem_mb"], r["row_id"]))   # longest first
     new = {"schema": SCHEMA, "created": utc(), "build_dir": str(Path(build).resolve()),
            "seeds": {"data": 1, "channel": 1}, "seconds_override": seconds, "allow_dirty": bool(allow_dirty),
            "modem_commit": ident["modem_commit"], "runner_commit": ident["runner_commit"],
            "runner_sha256": runner_sha256(), "tree_dirty": ident["tree_dirty"], "binaries": ident["binaries"],
            "host": host_info(), "model": model, "rows": rows, "gaps": gaps}
+    if rx_paths != ("file",):
+        new["rx_paths"] = list(rx_paths)
     old = read_json(S.state_json)
     if old:
         same = all(old.get(k) == new[k] for k in ("modem_commit", "runner_commit", "binaries", "seconds_override"))
+        same = same and old.get("rx_paths", ["file"]) == new.get("rx_paths", ["file"])
         if not same or [r["row_id"] for r in old["rows"]] != [r["row_id"] for r in rows]:
             raise SystemExit(f"{S.dir} already holds a plan for modem {old['modem_commit'][:12]}, runner "
                              f"{old['runner_commit'][:12]}: one state directory never mixes commits; use a new one")
@@ -241,7 +259,7 @@ def make_plan(state_dir, build, rows_glob=None, seconds=None, allow_dirty=False,
 
 def check_identity(S, st, build):
     """The state's pinned commits and binary hashes must equal the checkout and build in use now."""
-    ident = current_identity(build)
+    ident = current_identity(build, st.get("rx_paths", ["file"]))
     bad = []
     for k in ("modem_commit", "runner_commit", "binaries"):
         if ident[k] != st[k]:
@@ -254,15 +272,20 @@ def check_identity(S, st, build):
 # ---------------------------------------------------------------- record checks
 
 def record_name(row_id, cls, st):
-    return f"{row_id}__{cls}__d{st['seeds']['data']}c{st['seeds']['channel']}.json"
+    """The record's file name for a plan row's id (see unit_split): a stream record's has R.STREAM_SUFFIX."""
+    table_row, path = unit_split(row_id)
+    return (f"{table_row}__{cls}__d{st['seeds']['data']}c{st['seeds']['channel']}"
+            f"{R.STREAM_SUFFIX if path == 'stream' else ''}.json")
 
 
 def check_record(rec, row_entry, st, text=None):
     """Strict check of one record against its table row and the pinned plan. Returns problems."""
     P = []
     rows = R.load_rows()
-    rid = row_entry["row_id"]
+    rid, path = unit_split(row_entry["row_id"])
     row = rows[rid]
+    if (rec.get("rx_path") or "file") != path:
+        P.append(f"rx_path {rec.get('rx_path')!r}: want {path!r}")
     plan = R.plan_row(row)
     short = st.get("seconds_override") is not None
     if rec.get("schema") != R.SCHEMA:
@@ -517,7 +540,73 @@ def compute_status(S, st, running, phase, inv, cpus, mem_budget_mb, now=None):
 
 # ---------------------------------------------------------------- summary page (plan section 7)
 
+def summary_md_paths(S, st):
+    """The summary of a plan with both receive paths: one line per table row, the file and the stream
+    result side by side, and a mark where they differ."""
+    rs = row_states(S, st, verify_files=False)
+    rows_all = R.load_rows()
+    paths = st["rx_paths"]
+    lines = ["# MIL-STD-188-110 conformance: simulator records, one per table row and receive path", "",
+             f"- Modem commit: `{st['modem_commit']}`", f"- Runner commit: `{st['runner_commit']}`",
+             f"- Seeds: data {st['seeds']['data']}, channel {st['seeds']['channel']}",
+             f"- Receive paths: {', '.join(paths)} (file: the file decoders; stream: the station's live receivers)",
+             ("- **Short run** (`--seconds %s`): not conformance records" % st["seconds_override"])
+             if st.get("seconds_override") is not None else "- Full length: every record is a conformance record",
+             ""]
+    byid = {r["row_id"]: r for r in st["rows"]}
+    gapid = {g["row_id"]: g for g in st["gaps"]}
+    unit = lambda rid, path: rid if path == "file" else rid + "@stream"
+    counts = []
+    for path in paths:
+        mine = [r["row_id"] for r in st["rows"] if unit_split(r["row_id"])[1] == path]
+        done = [rs[u] for u in mine if rs[u]["state"] == "done"]
+        npass = sum(1 for i in done if i["event"].get("result") == "pass")
+        counts.append(f"{path}: pass {npass}, fail {len(done) - npass}, not yet run {len(mine) - len(done)}")
+    nrun = len({unit_split(r["row_id"])[0] for r in st["rows"]})
+    lines += [f"Rows: {nrun + len(st['gaps'])}. Runnable {nrun}; " + "; ".join(counts) +
+              f". Gaps (no TX/RX path, not run): {len(st['gaps'])}.", "",
+              "| Row | Table row | Rate | Signal | " + " | ".join(f"{p.capitalize()} result | {p.capitalize()} errors / allowed | "
+                                                                    f"{p.capitalize()} EOM" for p in paths)
+              + " | Paths differ | Records |",
+              "|---|---|---|---|" + "---|---|---|" * len(paths) + "---|---|"]
+    differ = []
+    for rid, row in rows_all.items():
+        if rid not in gapid and unit(rid, "file") not in byid and unit(rid, paths[0]) not in byid:
+            continue
+        if rid in gapid:
+            lines.append(f"| {rid} | {row['table']} | {row['rate_bps'] or ''} | | GAP | | | "
+                         + " | | |" * (len(paths) - 1) + f" | not run: {gapid[rid]['reason']} |")
+            continue
+        r = byid[unit(rid, paths[0])]
+        cells, res, links = [], [], []
+        for path in paths:
+            u = unit(rid, path)
+            i = rs[u]
+            if i["state"] == "done":
+                e = i["event"]
+                res.append(e["result"])
+                cells += [f"**{e['result'].upper()}**", f"{e.get('bit_errors')} / {e.get('max_errors')}",
+                          {True: "yes", False: "no", None: ""}[e.get("eom")]]
+                links.append(f"[{path}]({e['record']})")
+            else:
+                res.append(None)
+                cells += ["error, retry pending" if i["state"] == "error" else "not run yet", "", ""]
+        d = "" if None in res or len(set(res)) == 1 else "**DIFFER**"
+        if d:
+            differ.append(rid)
+        lines.append(f"| {rid} | {r['table']} | {r['rate_bps']} | {r['signal_s']:g} s | " + " | ".join(cells)
+                     + f" | {d} | {' '.join(links)} |")
+    lines += ["", f"Lines where the paths differ: {len(differ)}" + (": " + ", ".join(differ) if differ else "") ]
+    parts = [(r["row_id"], g) for r in st["rows"] if unit_split(r["row_id"])[1] == "file" for g in r["partial_gaps"]]
+    if parts:
+        lines += ["", "## Partial gaps (the 3 kHz part ran; these parts did not)", ""]
+        lines += [f"- {rid}: {g}" for rid, g in parts]
+    return "\n".join(lines) + "\n"
+
+
 def summary_md(S, st):
+    if st.get("rx_paths", ["file"]) != ["file"]:
+        return summary_md_paths(S, st)
     rs = row_states(S, st, verify_files=False)
     rows_all = R.load_rows()
     lines = ["# MIL-STD-188-110 conformance: simulator records, one per table row", "",

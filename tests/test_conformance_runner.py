@@ -747,5 +747,188 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual(out[0], out[1])
 
 
+HAVE_LAN = HAVE_BUILD and (BUILD / "bM/bin/m110_lan").exists() and (BUILD / "bM/bin/m110d_rx").exists()
+
+# the keys a file record has always had, in order: --rx-path file adds none
+FILE_RECORD_KEYS = ["schema", "record_class", "conformance", "edition", "row_id", "table", "kind", "source",
+                    "procedure_source", "rate_bps", "interleaver", "waveform", "mode_run", "channel", "simulator",
+                    "modem", "seeds", "data", "duration", "bits_sent", "bit_errors", "alignment", "receiver",
+                    "received_sha256", "pass_line", "result", "run_status", "run_time"]
+
+
+class StreamPieces(unittest.TestCase):
+    """The feed of the stream path: 48 kHz s16le in 10 ms pieces, then the tail of zeros."""
+
+    def make_wav(self, d, n=48000 * 2 + 123):
+        import stream_rx
+        p = Path(d) / "x.wav"
+        w = R.WavWriter(p, 48000)
+        x = (np.arange(n) % 1000 - 500).astype("<i2")
+        w.write(x)
+        w.close()
+        return p, x, stream_rx
+
+    def test_pieces_are_10_ms_in_order_and_end_in_the_tail(self):
+        with tempfile.TemporaryDirectory() as d:
+            p, x, stream_rx = self.make_wav(d)
+            pieces = list(stream_rx.pcm_pieces(p))
+            self.assertEqual({len(b) for b in pieces[:90]}, {960})
+            raw = b"".join(pieces)
+            self.assertEqual(raw[:2 * len(x)], x.tobytes())
+            tail = raw[2 * len(x):]
+            self.assertEqual(tail, bytes(len(tail)))
+            self.assertGreaterEqual(len(tail) // 2, int(stream_rx.STREAM_TAIL_S * 48000) - 480)
+
+    def test_pace_holds_the_feed_to_real_time_multiple(self):
+        import time
+        with tempfile.TemporaryDirectory() as d:
+            p, x, stream_rx = self.make_wav(d, 4800)
+            with mock.patch.object(stream_rx, "STREAM_TAIL_S", 0.0):
+                t = time.monotonic()
+                list(stream_rx.pcm_pieces(p, pace=1.0))
+            self.assertGreaterEqual(time.monotonic() - t, 0.08)           # 0.1 s of audio, in real time
+            with mock.patch.object(stream_rx, "STREAM_TAIL_S", 0.0):
+                t = time.monotonic()
+                list(stream_rx.pcm_pieces(p))
+            self.assertLess(time.monotonic() - t, 0.05)
+
+    def test_input_that_is_not_48_khz_is_refused(self):
+        with tempfile.TemporaryDirectory() as d:
+            import stream_rx
+            p = Path(d) / "x.wav"
+            w = R.WavWriter(p, 9600)
+            w.write(np.zeros(100, "<i2"))
+            w.close()
+            with self.assertRaises(R.RunError):
+                list(stream_rx.pcm_pieces(p))
+
+    def test_unknown_path_is_a_run_error(self):
+        with self.assertRaises(R.RunError):
+            R.run_line("110A-2400L-1fixed", rx_path="live")
+
+
+class StreamAppDResampler(unittest.TestCase):
+    """live_110d's one scipy call is served by R.resample_poly: no scipy needed, and the station's output."""
+
+    def test_live_110d_loads_with_scipy_blocked_and_leaves_sys_modules_alone(self):
+        code = ("import sys; sys.modules['scipy'] = None; sys.path.insert(0, %r); import runner_lib, stream_rx; "
+                "L = stream_rx._live('live_110d'); a = L.Audio(); import numpy as np; "
+                "x = (np.arange(4920 * 2) * 37 %% 20000 - 10000).astype('<i2').tobytes(); "
+                "out = b''.join(a.push(x)); print(len(out), sys.modules['scipy'])" % str(ROOT / "conformance"))
+        r = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True)
+        self.assertEqual((r.returncode, r.stdout.split()[1:]), (0, ["None"]), r.stderr[-400:])
+        self.assertGreater(int(r.stdout.split()[0]), 0)
+
+    def test_audio_equals_the_one_with_scipy(self):
+        try:
+            from scipy.signal import resample_poly as sp_rp
+        except Exception:
+            self.skipTest("no scipy that loads with this numpy")
+        import stream_rx
+        L = stream_rx._live("live_110d")
+        rng = np.random.default_rng(3)
+        for i in range(20):
+            x = rng.integers(-32768, 32768, 4920).astype("<i2").astype(float)
+            self.assertEqual(sp_rp(x, 1, 6).tobytes(), R.resample_poly(x, 1, 6).tobytes(), i)
+        pcm = rng.integers(-20000, 20000, 4920 * 3).astype("<i2").tobytes()
+        got = b"".join(L.Audio().push(pcm))
+        ref = []
+        buf = bytes(120)
+        buf += pcm
+        while len(buf) >= (4800 + 120) * 2:
+            y = sp_rp(np.frombuffer(buf, "<i2", 4920).astype(float), 1, 6)[10:-10]
+            ref.append(np.clip(np.round(y), -32768, 32767).astype("<i2").tobytes())
+            buf = buf[9600:]
+        self.assertEqual(got, b"".join(ref))
+
+
+@unittest.skipUnless(HAVE_LAN, "needs a build with m110_lan and m110d_rx: JOBS=4 sh build.sh build")
+class StreamEndToEnd(unittest.TestCase):
+    """--rx-path stream, one short line per waveform family, scored by the same rules as the file path.
+    Zero impairment: the live receivers must deliver every bit of 10 s of data."""
+    ROWS = {"serial": "110A-2400L-1fixed", "appc": "110B-C-3200VL-awgn", "appd": "110D-D-wid3L-awgn"}
+    COMMAND = {"serial": "m110_lan", "appc": "appc_rx", "appd": "m110d_rx"}
+
+    def run_row(self, rid, *flags):
+        with tempfile.TemporaryDirectory() as d:
+            buf = io.StringIO()
+            with redirect_stdout(buf), redirect_stderr(buf):
+                code = run_line.main([rid, "--build", str(BUILD), "--out", d, "--work", d + "/w", "--seconds", "10",
+                                      "--precheck", "zero", *flags])
+            files = sorted(Path(d).glob("*.json"))
+            recs = [json.loads(p.read_text()) for p in files]
+        self.assertEqual(len(recs), 1, buf.getvalue())
+        return code, recs[0], files[0].name
+
+    def stream_row(self, fam, *flags):
+        if fam == "appd":
+            try:
+                import scipy.signal  # noqa: F401  (tools/live_110d.py resamples with it)
+            except ImportError:
+                self.skipTest("tools/live_110d.py needs scipy")
+        return self.run_row(self.ROWS[fam], "--rx-path", "stream", *flags)
+
+    def check_stream_record(self, fam, code, rec, name):
+        self.assertEqual(code, 0, rec["receiver"])
+        self.assertEqual((rec["bit_errors"], rec["result"], rec["rx_path"]), (0, "pass", "stream"))
+        self.assertEqual(rec["bits_sent"], rec["alignment"]["delivered_bits"])
+        self.assertTrue(rec["receiver"]["acquired"] and rec["receiver"]["eom"], rec["receiver"])
+        self.assertTrue(name.endswith("__d1c1__stream.json"), name)
+        self.assertEqual(Path(rec["modem"]["rx_command"][0]).name, self.COMMAND[fam])
+        self.assertEqual(rec["mode_run"]["rx_tool"], self.COMMAND[fam])
+        self.assertEqual(rec["rx_stream"]["pace"], "unpaced")
+        self.assertNotIn("/home/", json.dumps(rec))
+        self.assertNotIn(str(ROOT), json.dumps(rec))
+
+    def test_serial_m110_lan(self):
+        code, rec, name = self.stream_row("serial")
+        self.check_stream_record("serial", code, rec, name)
+        cmd = rec["modem"]["rx_command"]
+        for flag in ("--rx-in", "-", "--rx-fast", "--rx-max", "0", "--bind", "127.0.0.1"):
+            self.assertIn(flag, cmd)
+        self.assertNotIn("--rx-110d", cmd)
+        self.assertEqual(rec["receiver"]["mode_decoded"], "2400L")
+
+    def test_appc_stream_decoder(self):
+        code, rec, name = self.stream_row("appc")
+        self.check_stream_record("appc", code, rec, name)
+        self.assertIn("--stream-48k", rec["modem"]["rx_command"])
+        self.assertTrue(rec["receiver"]["station_delivers"])
+
+    def test_appd_stream_decoder(self):
+        code, rec, name = self.stream_row("appd")
+        self.check_stream_record("appd", code, rec, name)
+        self.assertEqual(rec["modem"]["rx_command"][1:], ["--stream", "-v"])
+        self.assertTrue(rec["receiver"]["station_delivers"])
+
+    def test_paced_feed_gives_the_same_result(self):
+        _, fast, _ = self.stream_row("appc")
+        _, paced, _ = self.stream_row("appc", "--stream-pace", "20")
+        for k in ("bit_errors", "received_sha256", "result"):
+            self.assertEqual(fast[k], paced[k], k)
+        self.assertEqual(paced["rx_stream"]["pace"], "20 x real time")
+
+    def test_stream_scoring_uses_the_file_paths_pass_line(self):
+        _, srec, _ = self.stream_row("serial")
+        _, frec, name = self.run_row(self.ROWS["serial"])
+        self.assertEqual(srec["pass_line"], frec["pass_line"])
+        self.assertEqual((srec["bits_sent"], srec["data"]["sha256"]), (frec["bits_sent"], frec["data"]["sha256"]))
+        self.assertEqual(srec["received_sha256"], frec["received_sha256"])
+
+    def test_file_mode_record_is_unchanged(self):
+        """The default and --rx-path file give the same record, with the keys a file record always had, no
+        rx_path, and the file record's name (no suffix)."""
+        _, default, n1 = self.run_row("110B-C-3200VL-awgn")
+        _, explicit, n2 = self.run_row("110B-C-3200VL-awgn", "--rx-path", "file")
+        self.assertEqual(list(default), FILE_RECORD_KEYS + ["precheck"])   # a --precheck run adds its block
+        self.assertEqual(n1, n2)
+        self.assertEqual(n1, "110B-C-3200VL-awgn__precheck-zero__d1c1.json")
+        for r in (default, explicit):
+            r.pop("run_time")
+        self.assertEqual(default, explicit)
+        self.assertEqual(default["mode_run"]["rx_tool"], "appc_rx")
+        self.assertFalse(any("--stream" in c for c in default["modem"]["rx_command"]))
+
+
 if __name__ == "__main__":
     unittest.main()

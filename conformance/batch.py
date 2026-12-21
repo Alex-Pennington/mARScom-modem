@@ -147,12 +147,14 @@ class Batch:
         adir = S.attempts / f"{rid}.a{attempt}"
         adir.mkdir(parents=True, exist_ok=True)
         (S.dir / "tmp").mkdir(exist_ok=True)
-        cmd = [sys.executable, "-I", os.environ.get("CONF_BATCH_RUN_LINE") or str(HERE / "run_line.py"), rid, "--build", self.build,
+        cmd = [sys.executable, "-I", os.environ.get("CONF_BATCH_RUN_LINE") or str(HERE / "run_line.py"), B.unit_split(rid)[0], "--build", self.build,
                "--out", str(adir / "out"), "--work", str(adir / "work"), "--scratch", str(S.dir / "scratch"),
                "--data-seed", str(st["seeds"]["data"]), "--chan-seed", str(st["seeds"]["channel"]),
                "--max-rss-mb", str(self.guard_mb(row)), "--progress", str(adir / "progress.json")]
         if st.get("seconds_override") is not None:
             cmd += ["--seconds", str(st["seconds_override"])]
+        if B.unit_split(rid)[1] != "file":
+            cmd += ["--rx-path", B.unit_split(rid)[1]]
         env = dict(os.environ, TMPDIR=str(S.dir / "tmp"), CONF_SCRATCH=str(S.dir / "scratch"))
         log = open(adir / "run.log", "ab")
         p = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, start_new_session=True, env=env)
@@ -191,7 +193,7 @@ class Batch:
                 B.atomic_write(S.records / name, text)
                 rt = rec["run_time"]
                 ev.update(outcome="done", record=f"records/{name}", sha256=B.sha256_file(S.records / name),
-                          result=rec["result"], bit_errors=rec["bit_errors"], max_errors=rec["pass_line"]["max_errors"],
+                          result=rec["result"], eom=rec["receiver"].get("eom"), bit_errors=rec["bit_errors"], max_errors=rec["pass_line"]["max_errors"],
                           rx_s=rt["compute_s"].get("rx_s"), peak_rss_mb=rt["memory"]["peak_mb"],
                           wall_s=rt["wall_s"], modem_commit=st["modem_commit"], runner_commit=st["runner_commit"],
                           binaries_sha256=self.bd)
@@ -368,6 +370,9 @@ def main(argv=None):
             q.add_argument("--rows", help="GLOB[,GLOB]: only these rows (default every row)")
             q.add_argument("--seconds", type=float, help="short test run of every row, not conformance records")
             q.add_argument("--allow-dirty", action="store_true")
+            q.add_argument("--rx-path", choices=("file", "stream", "both"), default="file",
+                           help="receive path of every row: the file decoders (default), the station's live "
+                                "receivers, or both (each row is then two units, `ROW` and `ROW@stream`)")
         if name == "run":
             q.add_argument("--cpus", type=int, default=default_cpus())
             q.add_argument("--mem-budget-mb", type=int, default=None, help="default: 85 percent of MemTotal")
@@ -387,7 +392,8 @@ def main(argv=None):
     S = B.State(a.state)
     build = lambda: str(Path(getattr(a, "build", None) or os.environ.get("CONF_BUILD") or R.REPO / "build").resolve())
     if a.cmd == "plan":
-        st = B.make_plan(a.state, build(), a.rows.split(",") if a.rows else None, a.seconds, a.allow_dirty)
+        st = B.make_plan(a.state, build(), a.rows.split(",") if a.rows else None, a.seconds, a.allow_dirty,
+                        rx_paths=R.RX_PATHS if a.rx_path == "both" else (a.rx_path,))
         tot = sum(r["signal_s"] for r in st["rows"])
         print(f"planned {len(st['rows'])} rows ({tot / 3600:.1f} signal hours), {len(st['gaps'])} gaps; "
               f"modem {st['modem_commit'][:12]} runner {st['runner_commit'][:12]}")
