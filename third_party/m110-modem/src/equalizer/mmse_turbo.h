@@ -47,6 +47,12 @@ struct Options {
     bool adapt = true;      // choose the tap span from a wide fit of the first frames
     int wide_pre = 14, wide_post = 16, prefix_syms = 48000, margin = 2;
     double span_floor = 0.003;  // taps below this share of the total power do not set the span
+    // block-incremental form: the span the first window gives holds at least this many taps either
+    // side of the cursor. The whole-record span reads 20 s of the burst; a path faded through the first
+    // window (4.8 s) is not in the span that window gives, and the span is not chosen again. MIL-STD-188-110A
+    // Table XX's longest path delay is 5 ms = 12 symbols at 2400 symbols/s, and the cursor may sit on
+    // either path: 12 taps either side, and the 2 of margin the whole-record span adds
+    int stream_min_pre = 14, stream_min_post = 14;
     int profile_passes = 3; // first-pass fits that refine the tap power profile and noise
     int iterations = 4;     // equalise + decode passes
     int half_win = 4;       // channel fit: frames either side
@@ -243,25 +249,7 @@ public:
         sigma2_ = 0.02 * rxpow_;
         cfo_hz_ = 0;
         if (o_.adapt) choose_span();
-        if (o_.derotate) {
-            for (int pass = 0; pass < 2; pass++) {
-                const int hw = o_.half_win;
-                const bool lin = o_.linear;
-                o_.half_win = 1;
-                o_.linear = false;
-                fit_channel();
-                if (pass == 0) { update_profile(); fit_channel(); }
-                o_.half_win = hw;
-                o_.linear = lin;
-                // mean rotation of the taps from frame to frame two apart, power weighted
-                cd acc = 0;
-                for (size_t f = 0; f + 2 < Nf_; f++)
-                    for (int k = 0; k < T_; k++) acc += std::conj(hf_[f][k]) * hf_[f + 2][k];
-                const double w = std::arg(acc) / (2.0 * P_);   // rad per symbol
-                for (size_t n = 0; n < N_; n++) r_[n] *= std::polar(1.0, -w * double(n));
-                cfo_hz_ += w * 2400.0 / (2.0 * M_PI);
-            }
-        }
+        if (o_.derotate) derotate_passes();
         out.eq.assign(N_, cf(0, 0));
         for (int it = 0; it < o_.iterations; it++) {
             if (o_.genie_est && truth) {
@@ -337,6 +325,200 @@ public:
         return true;
     }
 
+    // ---- block-incremental form -------------------------------------------------------------
+    //
+    // The same loop, one interleaver block at a time, for a receiver that hands each block to
+    // the DTE as it is decoded (MIL-STD-188-110D A.5.1.2.8.2.2: "sent directly to the DTE as it is
+    // decoded"; STANAG 4539 Annex B 4.5.5.1). Block n is decoded once its frames and the channel fit's
+    // lookahead (half_win + 1 frames of the next block) have arrived. Its window holds half_win + 2
+    // frames before the block, whose soft symbols are those the previous block's decode left, the
+    // block, and the lookahead, whose data symbols are still unknown (the probes are known). The
+    // passes run on the block's frames; the BCJR runs over the block with the previous block's last
+    // coded-bit LLRs as its left guard, which the trellis crossing the block edge needs (the
+    // whole-record BCJR reads the next block's too, which are not decoded yet).
+    //
+    // Set once, from the first window: the tap span (choose_span over the frames the window holds,
+    // not the first prefix_syms symbols) and the carrier offset. Re-estimated each block: the tap power
+    // profile (from the previous block's, then refined) and the noise. The whole-record run fits all of
+    // them over the whole record, so the two do not give the same soft bits; docs/m110a-mmse-stream.md.
+    // Memory: the window, not the record.
+
+    struct BlockOut {
+        size_t index = 0;
+        size_t frames = 0;                  // frames of the block present (fewer in the last)
+        std::vector<cf> eq;                 // frames * (u + k) symbols, unit gain, 0 at a probe
+        std::vector<soft_bit_t> soft;       // block_size bit LLRs, demap_frames order, +/-127
+        std::vector<double> frame_noise;    // per frame, as Result::frame_noise
+    };
+
+    /// False where the block form does not apply: the interleaver block must be whole frames
+    bool stream_supported() const {
+        return supported() && bf_ >= o_.half_win + 2 && bf_ > 2 &&
+               static_cast<size_t>(il_.block_size()) == static_cast<size_t>(bf_) * u_ * nbm_;
+    }
+    size_t stream_lookahead_frames() const { return static_cast<size_t>(o_.half_win) + 1; }
+
+    void stream_begin() {
+        sx_.clear(); sx_base_ = 0; sx_total_ = 0;
+        sblock_ = 0; sinit_ = false; sw_ = 0; cfo_hz_ = 0;
+        cs_m_.clear(); cs_v_.clear(); guard_.clear();
+    }
+
+    /// Received data and probe symbols, from data symbol 0 (as run() takes them)
+    void stream_push(const cf* x, size_t n) {
+        for (size_t i = 0; i < n; i++) sx_.emplace_back(x[i].real(), x[i].imag());
+        sx_total_ += n;
+    }
+
+    /// Frames held (a window's worth, not the record)
+    size_t stream_held_symbols() const { return sx_.size(); }
+
+    /// Decode the next block if its window has arrived (eof: a whole block without its lookahead;
+    /// partial_ok: and the last block, of the frames there are).
+    bool stream_next(bool eof, bool partial_ok, BlockOut& out) {
+        const size_t P = static_cast<size_t>(P_), bf = static_cast<size_t>(bf_);
+        const size_t avail = sx_total_ / P;
+        const size_t R = stream_lookahead_frames(), L = static_cast<size_t>(o_.half_win) + 2;
+        const size_t fa = sblock_ * bf, fb_full = fa + bf;
+        size_t fb;
+        if (avail >= fb_full + R || (eof && avail >= fb_full)) fb = fb_full;
+        else if (eof && partial_ok && avail > fa && avail >= 4) fb = avail;
+        else return false;
+        const size_t wf0 = fa > L ? fa - L : 0, wf1 = std::min(avail, fb + R);
+        Nf_ = wf1 - wf0;
+        N_ = Nf_ * P;
+        n0_ = wf0 * P;
+        f0_ = wf0;
+        const size_t lfa = fa - wf0, lfb = fb - wf0;
+        const size_t Bsz = static_cast<size_t>(il_.block_size());
+        const size_t Dw = Nf_ * static_cast<size_t>(u_) * static_cast<size_t>(nbm_);
+        if (!sinit_) {
+            pre_ = o_.adapt ? o_.wide_pre : o_.pre;
+            post_ = o_.adapt ? o_.wide_post : o_.post;
+            T_ = pre_ + post_ + 1;
+        }
+        // received symbols of the window, the carrier offset taken out
+        known_.assign(N_, 0);
+        ks_.assign(N_, cd(0, 0));
+        scr_.assign(N_, 0);
+        r_.assign(N_, cd(0, 0));
+        {
+            DataScramblerFixed sc;
+            for (size_t n = 0; n < N_; n++) {
+                const size_t g = n0_ + n;
+                r_[n] = sx_[g - sx_base_];
+                if (sw_ != 0.0) r_[n] *= std::polar(1.0, -sw_ * double(g));
+                scr_[n] = static_cast<uint8_t>(sc.at(static_cast<int>(g % 160)));
+                const size_t pos = n % P, f = n / P;
+                if (pos >= static_cast<size_t>(u_) && !block_boundary_probe(static_cast<int>(f0_ + f), bf_)) {
+                    known_[n] = 1;
+                    ks_[n] = pt(scr_[n]);
+                }
+            }
+        }
+        sm_.assign(N_, cd(0, 0));
+        sv_.assign(N_, 1.0);
+        for (size_t n = 0; n < N_; n++) if (known_[n]) { sm_[n] = ks_[n]; sv_[n] = 0.0; }
+        // the frames before the block: what the previous block's decode left
+        if (!cs_m_.empty()) {
+            const size_t have = cs_m_.size();
+            for (size_t i = 0; i < lfa * P && i < have; i++) {
+                const size_t n = lfa * P - 1 - i;
+                sm_[n] = cs_m_[have - 1 - i];
+                sv_[n] = cs_v_[have - 1 - i];
+            }
+        }
+        {
+            double pr = 0;
+            for (size_t n = 0; n < N_; n++) pr += std::norm(r_[n]);
+            rxpow_ = pr / N_;
+        }
+        if (!sinit_) {
+            pw_.assign(T_, rxpow_ / T_);
+            sigma2_ = 0.02 * rxpow_;
+            cfo_hz_ = 0;
+            sw_ = 0;
+            if (o_.adapt) {
+                choose_span();
+                ensure_span(o_.stream_min_pre, o_.stream_min_post);
+            }
+            if (o_.derotate) derotate_passes();
+            sinit_ = true;
+        }
+        hf_.assign(Nf_, std::vector<cd>(T_));
+        std::vector<float> chan(Dw, 0.0f), ext_il(Dw, 0.0f);
+        std::vector<cf> eqw(N_, cf(0, 0));
+        const size_t fa1 = lfa > 0 ? lfa - 1 : 0, fb1 = std::min(Nf_, lfb + 1);
+        const size_t na = lfa * P, nb = lfb * P;
+        const size_t per = static_cast<size_t>(u_) * static_cast<size_t>(nbm_);
+        const size_t rep = static_cast<size_t>(std::max(1, cfg_.symbol_repetition));
+        const size_t guard_len = 96;   // coded-bit LLRs: 48 trellis steps (detail::bcjr's guard)
+        std::vector<float> dil;
+        for (int it = 0; it < o_.iterations; it++) {
+            fit_channel(fa1, fb1);
+            if (it == 0) {
+                for (int p = 0; p < o_.profile_passes; p++) {
+                    update_noise(na, nb);
+                    update_profile(lfa, lfb);
+                    fit_channel(fa1, fb1);
+                }
+            }
+            update_noise(na, nb);
+            equalise(chan, eqw, lfa, lfb);
+            std::vector<float> blk(Bsz, 0.0f);
+            std::copy(chan.begin() + lfa * per, chan.begin() + lfb * per, blk.begin());
+            dil = il_.deinterleave_float(blk);
+            std::vector<float> in;
+            in.reserve(guard_.size() + dil.size());
+            in.insert(in.end(), guard_.begin(), guard_.end());
+            in.insert(in.end(), dil.begin(), dil.end());
+            std::vector<float> ext;
+            if (rep == 1) {
+                detail::bcjr(in, ext, nullptr);
+            } else {
+                // as run(): the repeats of a coded bit pair are summed for the decoder
+                const size_t npair = in.size() / (2 * rep);
+                std::vector<float> comb(2 * npair, 0.0f), ext_c;
+                for (size_t p = 0; p < npair; p++)
+                    for (size_t j = 0; j < rep; j++)
+                        for (size_t c = 0; c < 2; c++) comb[2 * p + c] += in[2 * rep * p + 2 * j + c];
+                detail::bcjr(comb, ext_c, nullptr);
+                ext.assign(in.size(), 0.0f);
+                for (size_t p = 0; p < npair; p++)
+                    for (size_t j = 0; j < rep; j++)
+                        for (size_t c = 0; c < 2; c++) {
+                            const size_t i = 2 * rep * p + 2 * j + c;
+                            ext[i] = std::max(-20.0f, std::min(20.0f, ext_c[2 * p + c] + comb[2 * p + c] - in[i]));
+                        }
+            }
+            std::vector<float> eb(ext.begin() + guard_.size(), ext.end());
+            auto e = il_.interleave_float(eb);
+            std::copy(e.begin(), e.begin() + (lfb - lfa) * per, ext_il.begin() + lfa * per);
+            update_priors(ext_il, lfa, lfb);
+        }
+        out.index = sblock_;
+        out.frames = fb - fa;
+        out.eq.assign(eqw.begin() + na, eqw.begin() + nb);
+        out.soft.assign(Bsz, 0);
+        for (size_t i = 0; i < (lfb - lfa) * per; i++) {
+            const float v = chan[lfa * per + i] * 8.0f;
+            out.soft[i] = static_cast<soft_bit_t>(std::max(-127.0f, std::min(127.0f, v)));
+        }
+        out.frame_noise.assign(fnoise_.begin() + lfa, fnoise_.begin() + lfb);
+        // what the next block needs of this one
+        guard_.assign(dil.end() - std::min(guard_len, dil.size()), dil.end());
+        const size_t keep = std::min(L, lfb - lfa);
+        cs_m_.assign(sm_.begin() + (lfb - keep) * P, sm_.begin() + lfb * P);
+        cs_v_.assign(sv_.begin() + (lfb - keep) * P, sv_.begin() + lfb * P);
+        sblock_++;
+        const size_t next0 = (sblock_ * bf > L ? sblock_ * bf - L : 0) * P;
+        if (next0 > sx_base_) {
+            sx_.erase(sx_.begin(), sx_.begin() + static_cast<long>(std::min(next0 - sx_base_, sx_.size())));
+            sx_base_ = next0;
+        }
+        return true;
+    }
+
     int taps() const { return T_; }
     const std::vector<std::vector<cd>>& frame_taps() const { return hf_; }
 
@@ -347,6 +529,8 @@ private:
     int bf_;
     int u_ = 0, k_ = 0, P_ = 0, nbm_ = 1, pre_ = 0, post_ = 0, T_ = 0;
     size_t Nf_ = 0, N_ = 0;
+    size_t n0_ = 0, f0_ = 0;              // of a window of a stream: its first symbol and frame in the record
+    double sw_ = 0;                       // the carrier offset taken out, rad per symbol
     std::vector<detail::Cand> cand_;
     std::vector<uint8_t> known_;          // known probe symbol
     std::vector<cd> ks_;                  // its value
@@ -355,6 +539,12 @@ private:
     std::vector<cd> sm_;                  // soft symbol mean
     std::vector<double> sv_;              // soft symbol variance
     std::vector<std::vector<cd>> hf_;     // channel taps per frame centre
+    std::vector<cd> sx_;                  // stream: received symbols from sx_base_
+    size_t sx_base_ = 0, sx_total_ = 0, sblock_ = 0;
+    bool sinit_ = false;
+    std::vector<cd> cs_m_;                // stream: soft symbols of the frames before the next block
+    std::vector<double> cs_v_;
+    std::vector<float> guard_;            // stream: the last block's last deinterleaved LLRs
     std::vector<double> pw_;              // mean tap power
     double sigma2_ = 0.1;
     double rxpow_ = 1.0;
@@ -374,12 +564,35 @@ private:
         r_.assign(N_, cd(0, 0));
         for (size_t n = 0; n < N_; n++) {
             r_[n] = cd(rx[n].real(), rx[n].imag());
-            scr_[n] = static_cast<uint8_t>(sc.at(static_cast<int>(n % 160)));
+            scr_[n] = static_cast<uint8_t>(sc.at(static_cast<int>((n0_ + n) % 160)));
             const size_t pos = n % P_, f = n / P_;
-            if (pos >= static_cast<size_t>(u_) && !block_boundary_probe(static_cast<int>(f), bf_)) {
+            if (pos >= static_cast<size_t>(u_) && !block_boundary_probe(static_cast<int>(f0_ + f), bf_)) {
                 known_[n] = 1;
                 ks_[n] = pt(scr_[n]);
             }
+        }
+    }
+
+    /// Two passes: a coarse fit, the mean rotation of the taps from frame to frame, and the record
+    /// turned back by it. sw_ is the total, rad per symbol.
+    void derotate_passes() {
+        for (int pass = 0; pass < 2; pass++) {
+            const int hw = o_.half_win;
+            const bool lin = o_.linear;
+            o_.half_win = 1;
+            o_.linear = false;
+            fit_channel();
+            if (pass == 0) { update_profile(); fit_channel(); }
+            o_.half_win = hw;
+            o_.linear = lin;
+            // mean rotation of the taps from frame to frame two apart, power weighted
+            cd acc = 0;
+            for (size_t f = 0; f + 2 < Nf_; f++)
+                for (int k = 0; k < T_; k++) acc += std::conj(hf_[f][k]) * hf_[f + 2][k];
+            const double w = std::arg(acc) / (2.0 * P_);   // rad per symbol
+            for (size_t n = 0; n < N_; n++) r_[n] *= std::polar(1.0, -w * double(n));
+            cfo_hz_ += w * 2400.0 / (2.0 * M_PI);
+            sw_ += w;
         }
     }
 
@@ -524,6 +737,22 @@ private:
         hf_.clear();
     }
 
+    /// Widen the span to at least pre taps before the cursor and post after, the new taps at the
+    /// floor of the power profile
+    void ensure_span(int pre, int post) {
+        const int npre = std::max(pre_, pre), npost = std::max(post_, post);
+        if (npre == pre_ && npost == post_) return;
+        double tot = 0;
+        for (double p : pw_) tot += p;
+        std::vector<double> npw(npre + npost + 1, o_.span_floor * tot + 1e-9);
+        for (int k = 0; k < T_; k++) npw[k + (npre - pre_)] = pw_[k];
+        pre_ = npre;
+        post_ = npost;
+        T_ = npre + npost + 1;
+        pw_ = npw;
+        hf_.clear();
+    }
+
     void update_profile(size_t fa = 0, size_t fb = 0) {
         if (fb == 0 || fb > Nf_) fb = Nf_;
         std::vector<double> p(T_, 0.0);
@@ -564,7 +793,8 @@ private:
     }
 
     // ---- equaliser ---------------------------------------------------------------------
-    void equalise(std::vector<float>& chan, std::vector<cf>& eq) {
+    void equalise(std::vector<float>& chan, std::vector<cf>& eq, size_t fa = 0, size_t fb = 0) {
+        if (fb == 0 || fb > Nf_) fb = Nf_;
         const int T = T_;
         const int Q = post_, Pp = pre_;
         const int j0 = -(Pp + o_.e1);
@@ -578,7 +808,7 @@ private:
         std::fill(chan.begin(), chan.end(), 0.0f);
         double mu_sum = 0, mu_cnt = 0;
         fnoise_.assign(Nf_, 0.0);
-        for (size_t n = 0; n < N_; n++) {
+        for (size_t n = fa * P_; n < fb * P_; n++) {
             // A probe symbol is known: nothing is decided or scored there, so it is not equalised
             if (n % P_ >= size_t(u_)) continue;
             for (int t = 0; t < T; t++) g[t] = interp_tap(n, T - 1 - t);   // g[t] = h_{Q-t}
@@ -652,9 +882,10 @@ public:
     double cfo_hz_ = 0;
 private:
 
-    void update_priors(const std::vector<float>& ext_il) {
+    void update_priors(const std::vector<float>& ext_il, size_t fa = 0, size_t fb = 0) {
+        if (fb == 0 || fb > Nf_) fb = Nf_;
         const int nc = static_cast<int>(cand_.size());
-        for (size_t n = 0; n < N_; n++) {
+        for (size_t n = fa * P_; n < fb * P_; n++) {
             const size_t pos = n % P_;
             if (pos >= size_t(u_)) continue;
             const size_t d = (n / P_) * u_ + pos;

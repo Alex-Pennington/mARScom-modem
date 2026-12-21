@@ -110,9 +110,11 @@ records together with the final verdict. `test_m75` compares these results to
 
 **What it does not stream.** These are decoded whole by `decode()` at `finish()` and then
 reported block by block: a burst requiring the later-frame search after 75 bps
-acquisition fails; the MLSE and turbo equalizers; the
+acquisition fails; the MLSE equalizer and the MMSE turbo equalizer where it falls back to the
+whole record (the uncoded 4800 bps mode, or a mode without whole-frame interleaver blocks); the
 legacy single-stage AFC. The bytes are then `decode()`'s, and the records come only at
-`finish()`.
+`finish()`. The MMSE turbo equalizer on the coded long-interleaver modes streams, one interleaver
+block at a time: `docs/m110a-mmse-stream.md`.
 
 ## Measured before 75 bps streaming
 

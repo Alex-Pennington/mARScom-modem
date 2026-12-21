@@ -18,6 +18,7 @@
  */
 
 #include "common/types.h"
+#include <cassert>
 #include <cstdio>
 #include <cstdlib>
 #include "common/constants.h"
@@ -138,6 +139,22 @@ struct BrainDecodeResult {
 };
 
 /**
+ * The filtered input as the data grid reads it: absolute sample indices as for the whole buffer, the
+ * samples from base on held. A stream that drops the samples the grid no longer reads (a burst of
+ * minutes would otherwise hold all of them) gives the grid this view; a whole vector converts to
+ * one with base 0, and reads exactly as before.
+ */
+struct FilteredView {
+    const complex_t* p;
+    long base;
+    long n;
+    FilteredView(const std::vector<complex_t>& v) : p(v.data()), base(0), n(static_cast<long>(v.size())) {}
+    FilteredView(const std::vector<complex_t>& v, long b) : p(v.data()), base(b), n(static_cast<long>(v.size())) {}
+    long size() const { return base + n; }
+    const complex_t& operator[](long i) const { assert(i >= base && i - base < n); return p[i - base]; }
+};
+
+/**
  * Downconversion and RRC matched filter as BrainDecoder applies them, fed a piece at a time.
  *
  * Input sample i is mixed with exp(-j phase_i), the phase accumulated in float and wrapped
@@ -165,8 +182,8 @@ public:
     /// number of outputs held.
     size_t run(bool eof) {
         const long nt = static_cast<long>(taps_.size());
-        while (static_cast<long>(out_.size()) < in_) {
-            const long i = static_cast<long>(out_.size());
+        while (out_base_ + static_cast<long>(out_.size()) < in_) {
+            const long i = out_base_ + static_cast<long>(out_.size());
             if (!eof && i + nt - half_ > in_) break;
             complex_t sum(0, 0);
             if (i - half_ >= 0 && i - half_ + nt <= in_) {
@@ -182,7 +199,7 @@ public:
             }
             out_.push_back(sum);
             // the mixed input is needed from the next output's first tap on
-            const long keep = static_cast<long>(out_.size()) - half_;
+            const long keep = out_base_ + static_cast<long>(out_.size()) - half_;
             if (keep - bb_base_ > 65536 && static_cast<size_t>(keep - bb_base_) > bb_.size() / 2) {
                 bb_.erase(bb_.begin(), bb_.begin() + (keep - bb_base_));
                 bb_base_ = keep;
@@ -191,8 +208,19 @@ public:
         return out_.size();
     }
 
+    /// The outputs held; output i is out()[i - out_base()]
     const std::vector<complex_t>& out() const { return out_; }
     std::vector<complex_t>& out() { return out_; }
+    long out_base() const { return out_base_; }
+    FilteredView view() const { return FilteredView(out_, out_base_); }
+    /// Drop the outputs before index n (in blocks of 64 Ki, so the erase is rare) for a reader that
+    /// asks for none of them again
+    void drop_out_before(long n) {
+        if (n - out_base_ < 65536) return;
+        const long drop = std::min<long>(n - out_base_, static_cast<long>(out_.size()));
+        out_.erase(out_.begin(), out_.begin() + drop);
+        out_base_ += drop;
+    }
     long input_samples() const { return in_; }
 
 private:
@@ -204,6 +232,7 @@ private:
     long bb_base_ = 0;
     long in_ = 0;
     std::vector<complex_t> out_;
+    long out_base_ = 0;
 };
 
 /**
@@ -1258,7 +1287,7 @@ public:
          *
          * filtered holds final filtered samples only; eof says no more will come.
          */
-        void advance(const std::vector<complex_t>& filtered, bool eof) {
+        void advance(const FilteredView& filtered, bool eof) {
             if (done_) return;
             const long size = static_cast<long>(filtered.size());
             if (no_steps_) { done_ = true; return; }
@@ -1308,6 +1337,18 @@ public:
         /// True once extract() has filled pre_data
         bool pre_data_done() const { return pre_done_; }
 
+        /// The first filtered sample a later advance() or extract() can read: the search looks back
+        /// TW frames from frame f_ and tries grids up to MAX_STEP symbols either side of the current one;
+        /// extract() reads on from its next symbol. A margin of 2 frames and 4 symbols on top.
+        long keep_from() const {
+            const long ex = ds_ + n_ * d_.sps_ + std::min(shift_ex_, 0L);
+            if (!initial_grid_ || !pre_done_) return 0;
+            if (done_) return ex - 4 * d_.sps_;
+            const long fr = std::max(0L, f_ - TW - 2);
+            const long se = ds_ + fr * p_ * d_.sps_ + std::min(shift_, 0L) - (MAX_STEP + 4) * d_.sps_;
+            return std::min(ex, se) - 4 * d_.sps_;
+        }
+
         /// Data frames whose grid no later step can move: all with eof (after advance(eof))
         long settled_frames() const {
             if (done_) return std::numeric_limits<long>::max();
@@ -1320,7 +1361,7 @@ public:
          * also fills pre_data: the last preamble frame's zero segment, which ends where the
          * data begins, on the grid of data symbol 0 (empty when it is not all in filtered).
          */
-        void extract(const std::vector<complex_t>& filtered, bool eof, std::vector<complex_t>& out,
+        void extract(const FilteredView& filtered, bool eof, std::vector<complex_t>& out,
                      std::vector<complex_t>* pre_data = nullptr) {
             if (ended_) return;
             const long size = static_cast<long>(filtered.size());
@@ -1371,7 +1412,7 @@ public:
 
         /// One pass of the search at frame f_, nothing changed: what it adds and where it goes
         /// next, or that it reads past the input so far (not at eof)
-        Iteration iterate(const std::vector<complex_t>& filtered, bool eof) const {
+        Iteration iterate(const FilteredView& filtered, bool eof) const {
             Iteration it;
             const long f = f_;
             long shift = shift_;
@@ -1521,7 +1562,7 @@ private:
      * data grid moved by shift samples: s / (1 + s) at probe SNR s, about 1/K on noise (K the
      * probes counted). -1 when a probe falls before the buffer, -2 when one falls past its end.
      */
-    double grid_coherence(const std::vector<complex_t>& filtered, const BrainDecodeResult& r,
+    double grid_coherence(const FilteredView& filtered, const BrainDecodeResult& r,
                           long data_start, long f0, long f1, long shift, complex_t* correlation = nullptr) const {
         const long u = config_.unknown_data_len, p = u + config_.known_data_len;
         complex_t num(0, 0);
@@ -1530,8 +1571,8 @@ private:
         for (long n = f0 * p; n < f1 * p; n++) {
             if (n % p < u) continue;
             const long idx = data_start + n * sps_ + shift;
-            if (idx < 0) return -1.0;
-            if (idx >= static_cast<long>(filtered.size())) return -2.0;
+            if (idx < filtered.base) return -1.0;
+            if (idx >= filtered.size()) return -2.0;
             const complex_t x = filtered[idx] * derotation(r, (idx - r.start_sample) / sps_);
             const uint8_t c = data_scrambler_[n % 160];
             num += x * std::conj(complex_t(brain::psk8_i[c], brain::psk8_q[c]));
