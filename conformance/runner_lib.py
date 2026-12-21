@@ -1385,6 +1385,8 @@ def _run_line(row, plan, tools, scratch, out, work, locals_, timing, started, t_
                             "station_code": {"serial": "tools/live_110a.py Modem and Dte",
                                              "appc": "tools/live_110a.py AppC",
                                              "appd": "tools/live_110d.py Audio and ModemOutput"}[plan["family"]]}
+        if plan["family"] == "appd":
+            rec["rx_stream"]["resample_poly"] = "runner_lib.resample_poly (bit-identical to scipy.signal.resample_poly)"
     if L["sim"] != "m110d_chan":
         rec["note"] = "cross-check record: independent simulator, not a conformance record"
     name = f"{row['id']}__{rclass}__d{L['data_seed']}c{L['chan_seed']}{STREAM_SUFFIX if L['rx_path'] == 'stream' else ''}.json"

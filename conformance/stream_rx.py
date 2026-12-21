@@ -54,9 +54,36 @@ def _live(name):
     if str(TOOLS_DIR) not in sys.path:
         sys.path.insert(0, str(TOOLS_DIR))
     try:
+        if name == "live_110d":
+            return _import_without_scipy(name)
         return __import__(name)
     except ImportError as e:
         raise R.RunError(f"stream path: cannot import tools/{name}.py: {e}")
+
+
+def _import_without_scipy(name):
+    """tools/live_110d.py as a module, with its one scipy call, `resample_poly`, served by the
+    runner's own `R.resample_poly`. The station's tool takes it from scipy.signal, and the runner has no
+    scipy (a bundle carries NumPy 2, which the system scipy 1.x cannot load, and a cluster worker has no
+    scipy). The two give the same bits: scipy 1.11.4 on NumPy 1.26.4 and scipy 1.14.1 on NumPy 2.1.3
+    against `R.resample_poly`, in live_110d.Audio's call (1 to 6 on 4920 s16 samples as float64), match
+    on every output value (conformance/README.md). The stand-in is in `sys.modules` only for the import:
+    live_110d keeps the function it bound and nothing else sees the stand-in."""
+    import types
+    absent = object()
+    saved = {k: sys.modules.get(k, absent) for k in ("scipy", "scipy.signal")}
+    sp, sg = types.ModuleType("scipy"), types.ModuleType("scipy.signal")
+    sg.resample_poly = R.resample_poly
+    sp.signal, sp.__path__ = sg, []
+    sys.modules["scipy"], sys.modules["scipy.signal"] = sp, sg
+    try:
+        return __import__(name)
+    finally:
+        for k, v in saved.items():
+            if v is absent:
+                sys.modules.pop(k, None)
+            else:
+                sys.modules[k] = v
 
 
 def pcm_pieces(path, pace=0.0):
@@ -294,7 +321,7 @@ def receive_appd(tools, sig, work, timing, pace=0.0):
         from modem_payload import unescape_110d
     except R.RunError:
         raise
-    except Exception as e:       # scipy missing, or numpy too old for it
+    except Exception as e:
         raise R.RunError(f"stream path: cannot load tools/live_110d.py: {type(e).__name__}: {e}")
     cmd = [tools.require("m110d_rx"), "--stream", "-v"]
     so = work / "rx.out"

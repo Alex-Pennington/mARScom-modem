@@ -89,6 +89,17 @@ feeds the receivers the stations decode with, by the station tools' own code (`s
 | Appendix C | `appc_rx --stream-48k --out-dir D` | raw s16le 48 kHz |
 | Appendix D | `m110d_rx --stream -v` | a WAV header with a zero data length, then the audio at 8 kHz from `live_110d.Audio` (100 ms pieces) |
 
+Appendix D resampling: `live_110d.py` takes `resample_poly` from scipy, and the runner has no scipy (a bundle
+carries NumPy 2, which the system scipy 1.x cannot load; a cluster worker has none). `stream_rx.py` imports
+`live_110d.py` with its `scipy.signal.resample_poly` served by `runner_lib.resample_poly`; the station's
+`Audio` and `ModemOutput` code runs unchanged. Identity with the station's scipy, measured on 20 s of five App D rows
+(WID0 AWGN, WID5 poor, WID10 sweep and +75 Hz shift, WID13 poor; 100 blocks of 4920 s16 samples each of three of them
+before rounding, and the whole 8 kHz s16 output of all five): scipy 1.11.4 on NumPy 1.26.4, scipy 1.14.1 (cp312
+manylinux x86_64 wheel, sha256 8f9ea80f2e65bdaa0b7627fb00cbeb2daf163caa015e59b7516395fe3bd1e066) on NumPy 2.1.3 and
+`runner_lib.resample_poly` on both NumPy versions give the same bytes, with no differing value out of 240000 float64
+samples. 1500 random, noise, sine and sparse blocks of the same shape: no differing value. Test:
+`StreamAppDResampler` in `tests/test_conformance_runner.py`. The record carries `rx_stream.resample_poly`.
+
 The input goes in as fast as the receiver takes it; `--stream-pace X` feeds at X times real time to check that
 a receiver gives the same result. After the audio the feed sends 2 s of zeros (`stream_rx.STREAM_TAIL_S`):
 a live stream does not stop with the burst, and without it `live_110d.Audio` and `m110d_rx` lose the end of the

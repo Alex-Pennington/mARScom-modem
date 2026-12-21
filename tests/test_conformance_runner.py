@@ -807,6 +807,41 @@ class StreamPieces(unittest.TestCase):
             R.run_line("110A-2400L-1fixed", rx_path="live")
 
 
+class StreamAppDResampler(unittest.TestCase):
+    """live_110d's one scipy call is served by R.resample_poly: no scipy needed, and the station's output."""
+
+    def test_live_110d_loads_with_scipy_blocked_and_leaves_sys_modules_alone(self):
+        code = ("import sys; sys.modules['scipy'] = None; sys.path.insert(0, %r); import runner_lib, stream_rx; "
+                "L = stream_rx._live('live_110d'); a = L.Audio(); import numpy as np; "
+                "x = (np.arange(4920 * 2) * 37 %% 20000 - 10000).astype('<i2').tobytes(); "
+                "out = b''.join(a.push(x)); print(len(out), sys.modules['scipy'])" % str(ROOT / "conformance"))
+        r = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True)
+        self.assertEqual((r.returncode, r.stdout.split()[1:]), (0, ["None"]), r.stderr[-400:])
+        self.assertGreater(int(r.stdout.split()[0]), 0)
+
+    def test_audio_equals_the_one_with_scipy(self):
+        try:
+            from scipy.signal import resample_poly as sp_rp
+        except Exception:
+            self.skipTest("no scipy that loads with this numpy")
+        import stream_rx
+        L = stream_rx._live("live_110d")
+        rng = np.random.default_rng(3)
+        for i in range(20):
+            x = rng.integers(-32768, 32768, 4920).astype("<i2").astype(float)
+            self.assertEqual(sp_rp(x, 1, 6).tobytes(), R.resample_poly(x, 1, 6).tobytes(), i)
+        pcm = rng.integers(-20000, 20000, 4920 * 3).astype("<i2").tobytes()
+        got = b"".join(L.Audio().push(pcm))
+        ref = []
+        buf = bytes(120)
+        buf += pcm
+        while len(buf) >= (4800 + 120) * 2:
+            y = sp_rp(np.frombuffer(buf, "<i2", 4920).astype(float), 1, 6)[10:-10]
+            ref.append(np.clip(np.round(y), -32768, 32767).astype("<i2").tobytes())
+            buf = buf[9600:]
+        self.assertEqual(got, b"".join(ref))
+
+
 @unittest.skipUnless(HAVE_LAN, "needs a build with m110_lan and m110d_rx: JOBS=4 sh build.sh build")
 class StreamEndToEnd(unittest.TestCase):
     """--rx-path stream, one short line per waveform family, scored by the same rules as the file path.
