@@ -670,6 +670,42 @@ class MemoryGuard(unittest.TestCase):
             R.MON.stop()
             R.MON = None
 
+    def test_monitor_falls_back_when_proc_cannot_be_listed(self):
+        # A confined cluster slot exposes /proc/self but not the /proc directory
+        # (greybeard-pi-cluster#28 smoke: "[Errno 13] Permission denied: '/proc'").
+        import subprocess
+        from unittest import mock
+        real = os.listdir
+        def listdir(path="."):
+            if str(path) == "/proc":
+                raise PermissionError(13, "Permission denied", "/proc")
+            return real(path)
+        with mock.patch.object(R.os, "listdir", listdir):
+            m = R.RssMonitor(interval=0.02).start()
+            m.stage("a")
+            subprocess.run([sys.executable, "-c", "x = bytearray(150 * 2**20)"], check=True)
+            m.stop()
+        rep = m.report()
+        self.assertFalse(m.tree_ok)
+        self.assertGreater(rep["peak_mb"], 150)
+        self.assertGreater(rep["by_stage_mb"]["a"], 150)
+        self.assertIn("/proc not listable", rep["method"])
+
+    def test_fallback_still_applies_the_limit(self):
+        import subprocess
+        from unittest import mock
+        real = os.listdir
+        def listdir(path="."):
+            if str(path) == "/proc":
+                raise PermissionError(13, "Permission denied", "/proc")
+            return real(path)
+        with mock.patch.object(R.os, "listdir", listdir):
+            m = R.RssMonitor(60, interval=0.02).start()
+            subprocess.run([sys.executable, "-c", "x = bytearray(300 * 2**20)"], check=True)
+            m.stop()
+        with self.assertRaises(R.RunError):
+            m.check()
+
     def test_command_line_exit_code(self):
         with tempfile.TemporaryDirectory() as d, redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
             if not HAVE_BUILD:
