@@ -56,7 +56,7 @@ def bin_path(conf, name):
 # The modem's old yardstick: right bytes give data agreement within this of the probes'. It judges
 # only a check that prints no window verdicts; where the check prints them, they decide.
 CONTENT_FIT = 0.03
-BLOCK_RE = re.compile(r"block \d+: probe agreement ([0-9.]+), data agreement ([0-9.]+)")
+BLOCK_RE = re.compile(r"block (\d+): probe agreement ([0-9.]+), data agreement ([0-9.]+)")
 HEAD_RE = re.compile(r": (\S+) start (\S+) s success=(\d) bytes=(\d+)(?: sha256 ([0-9a-f]+))?")
 # A message the check reports this close to gale-rx's start is the same message (gale-rx keeps one
 # message per second, so two are never this close).
@@ -127,11 +127,12 @@ def run_content_check(conf, x, a0, end, offset_hz, sr=8000, nice=0, work_dir=Non
     from scipy.io import wavfile
     import tempfile
     work = tempfile.mkdtemp(prefix="gale-rx-rc-", dir=work_dir)  # in the work dir (decode() points tempfile there)
+    strict = conf.get("require-pass-reports")
     code, failed, stdout = None, None, ""
     try:
         cut = os.path.join(work, "cut.wav")
         wavfile.write(cut, sr, x[int(a0 * sr):int(end * sr)])  # decode_cut's own slice
-        options = ["--require-rx-success"] if conf.get("require-pass-reports") else []
+        options = ["--require-rx-success"] if strict else []
         p = subprocess.run([sys.executable, "-I", rc, cut, "--rx", rx, "--tx", tx,
                             "--offset-hz", str(offset_hz), "--work", work, *options],
                            capture_output=True, text=True, timeout=CONTENT_TIMEOUT_S, preexec_fn=_lower_priority(nice))
@@ -175,9 +176,14 @@ def run_content_check(conf, x, a0, end, offset_hz, sr=8000, nice=0, work_dir=Non
         if b:
             if msgs:
                 try:
-                    msgs[-1]["blocks"].append((float(b.group(1)), float(b.group(2))))
+                    if strict and (b.start() != 2 or int(b.group(1)) != len(msgs[-1]["blocks"]) + 1):
+                        msgs[-1]["garbled"] = True
+                    msgs[-1]["blocks"].append((float(b.group(2)), float(b.group(3))))
                 except ValueError:
                     msgs[-1]["garbled"] = True
+            continue
+        if strict and msgs and ln.startswith(("  block ", "  tail block ")):
+            msgs[-1]["garbled"] = True  # truncated block or window verdict
             continue
         h = HEAD_RE.search(ln)
         if h:
@@ -190,8 +196,9 @@ def run_content_check(conf, x, a0, end, offset_hz, sr=8000, nice=0, work_dir=Non
             msgs.append({"start_s": start, "mode": h.group(1), "bytes": int(h.group(4)), "sha": h.group(5),
                          "skipped": ": not checked (" in ln, "blocks": [], "garbled": False,
                          "window": {}, "tail_blocks": [], "tail": None})
-            if conf.get("require-pass-reports"):
-                msgs[-1]["success"] = h.group(3) == "1" and ln[h.end():].startswith(":")
+            if strict:
+                msgs[-1]["success"] = h.group(3) == "1" and ln[h.end():].startswith(
+                    (": data start ", ": not checked ("))
     for m in msgs:  # the check prints one row per whole block of its bytes, or none when it skips
         bb = block_bytes(m["mode"])
         want = 0 if m["skipped"] else (m["bytes"] // bb if bb else None)
@@ -215,7 +222,15 @@ def run_content_check(conf, x, a0, end, offset_hz, sr=8000, nice=0, work_dir=Non
                 m["garbled"] = True  # covered by the block lines, yet tail blocks or none to cover it
                 continue
             m["tail"] = "covered by the blocks"
-        if m["window"] and sorted(m["window"]) != list(range(1, want + 1 + len(nums))):
+        # The strict checker emits a verdict for every whole and tail
+        # block. No verdicts at all must not select the older flat test.
+        if strict:
+            if m["skipped"] and bb and m["bytes"] >= bb:
+                m["garbled"] = True
+            rows = m["blocks"] + [(pa, da) for _, pa, da in m["tail_blocks"]]
+            if any(not (0 <= pa <= 1 and 0 <= da <= 1) for pa, da in rows):
+                m["garbled"] = True
+        if (strict or m["window"]) and sorted(m["window"]) != list(range(1, want + 1 + len(nums))):
             m["garbled"] = True
     return code, failed, msgs
 

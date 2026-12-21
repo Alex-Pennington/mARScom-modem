@@ -43,10 +43,37 @@ class ArchiveCheck(unittest.TestCase):
         self.assertNotEqual(code, 0)
         self.assertTrue(failed)
 
-    def verdict(self, report):
+    def verdict(self, report, payload=b"abc"):
         (self.work / "reencode_check.py").write_text(
             "import sys\nassert '--require-rx-success' in sys.argv\nprint(" + repr(report) + ")\n")
-        return check.content_check(self.conf, self.audio, {"start_s": 0.1, "mode": "600S"}, b"abc", 0, 1)
+        return check.content_check(self.conf, self.audio, {"start_s": 0.1, "mode": "600S"}, payload, 0, 1)
+
+    def test_strict_needs_one_verdict_per_numbered_block(self):
+        payload = b"x" * 45
+        sha = hashlib.sha256(payload).hexdigest()[:12]
+        head = f"cut.wav: 600S start 0.1 s success=1 bytes=45 sha256 {sha}: data start 0.2 s"
+        block = "  block 1: probe agreement 1.000, data agreement 1.000"
+        tail = "  tail block 2 (data end, EOM, flush, zero padding): probe agreement 1.000, data agreement 1.000"
+        win = "  block 1 window check: far off 0/450; verdict real"
+        last = win.replace("block 1", "block 2")
+
+        def run(*lines):
+            return self.verdict("\n".join((head, *lines)), payload)
+
+        self.assertTrue(check.is_real(run(block, win)))
+        self.assertTrue(check.is_real(run(block, win, tail, last)))
+        for rows in ((block,), (block, "  block 1 window check: cut"), (block, last), (block, win, win),
+                     (block.replace("block 1", "block 100"), win), (block.replace("1.000", "8.000"), win),
+                     (block, win, tail), (block, win, tail.replace("1.000", "1.001"), last)):
+            with self.subTest(rows=rows):
+                result = run(*rows)
+                self.assertTrue(result["why"].startswith(check.CHECK_FAILED), result)
+                self.assertFalse(check.is_real(result))
+        # Only legacy callers may still use the pre-window agreement test.
+        self.conf["require-pass-reports"] = False
+        (self.work / "reencode_check.py").write_text("print(" + repr(head + "\n" + block) + ")\n")
+        result = check.content_check(self.conf, self.audio, {"start_s": 0.1, "mode": "600S"}, payload, 0, 1)
+        self.assertTrue(check.is_real(result))
 
     def test_a_report_must_identify_the_decoded_bytes(self):
         def head(data, success=1):
