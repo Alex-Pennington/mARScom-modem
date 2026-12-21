@@ -18,7 +18,6 @@
  */
 
 #include "common/types.h"
-#include <cassert>
 #include <cstdio>
 #include <cstdlib>
 #include "common/constants.h"
@@ -151,7 +150,15 @@ struct FilteredView {
     FilteredView(const std::vector<complex_t>& v) : p(v.data()), base(0), n(static_cast<long>(v.size())) {}
     FilteredView(const std::vector<complex_t>& v, long b) : p(v.data()), base(b), n(static_cast<long>(v.size())) {}
     long size() const { return base + n; }
-    const complex_t& operator[](long i) const { assert(i >= base && i - base < n); return p[i - base]; }
+    // Bounds check in debug builds only (M110_DEBUG_BOUNDS). The project's Release flags are -O2
+    // without -DNDEBUG, so a plain assert would stay live in the station receiver's hot loop and
+    // embed the build directory in the binary, breaking reproducible builds (greybeard-pi-cluster#26).
+    const complex_t& operator[](long i) const {
+#ifdef M110_DEBUG_BOUNDS
+        if (!(i >= base && i - base < n)) { std::fprintf(stderr, "FilteredView: index %ld outside [%ld, %ld)\n", i, base, base + (long)n); std::abort(); }
+#endif
+        return p[i - base];
+    }
 };
 
 /**
