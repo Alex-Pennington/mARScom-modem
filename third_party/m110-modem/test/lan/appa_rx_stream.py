@@ -26,7 +26,7 @@ Phases
            decoded whole): two receptions, both messages exact, so a burst still ends at the next
            preamble when no gap separates them
 
-Usage: python3 -I -B test/lan/appa_rx_stream.py --server BUILD/bin/m110_lan --work DIR [--phases stream,noise,lowq]
+Usage: python3 -I -B test/lan/appa_rx_stream.py --server BUILD/bin/m110_lan --work DIR [--phases stream,noise,lowq,fade,b2b]
 Exit 77 (skipped) when numpy is not installed.
 """
 import argparse
@@ -404,7 +404,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--server", required=True)
     ap.add_argument("--work", required=True)
-    ap.add_argument("--phases", default="stream,noise,lowq")
+    ap.add_argument("--phases", default="stream,noise,lowq,fade,b2b")
     a = ap.parse_args()
     os.makedirs(a.work, exist_ok=True)
     for ph in a.phases.split(","):

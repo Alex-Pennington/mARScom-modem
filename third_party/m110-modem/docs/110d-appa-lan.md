@@ -40,7 +40,7 @@ build/bin/m110_lan --mode 600S --tx-out tx_%d.wav --rx-in -      # receive audio
 | `--duplex full\|half-tx\|half-rx` | Full duplex, or half duplex as transmitter master or receiver master (A.5.1.2.7). |
 | `--rx-fast` | Deliver received data as soon as it is decoded, without the air-rate pacing (see "The modem behind the interface"). |
 | `--rx-verdict-fd FD` | Report each completed TCP reception's decode verdict to a private inherited local datagram socket. The record starts with the last data packet's 12-byte ID and one verdict byte (1 accepted, 2 quality rejected, 3 decode failed, 4 aborted). An available quality score follows as ASCII dB, for an accepted burst and for a burst delivered below the quality gate (verdict 2 with the bytes already delivered). The modem sends it before NO CARRIER. |
-| `--rx-gap S` | A burst ends after S seconds (default 0.5) below its own end level (see "The modem behind the interface"). |
+| `--rx-gap S` | A burst ends after S seconds (default 0.5) below its own end level, never sooner than 4 s or 8 times its longest fade (see "The modem behind the interface"). |
 | `--rx-max S` | The longest burst in seconds (default 120). Zero removes the serial receive cap and keeps Appendix D at its 120 s default. |
 | `--rx-threshold X` | Preamble correlation metric, 0 to 1, that starts a burst (default 0.45). |
 | `--rx-strict-quality` | Withhold the bytes of a block the decoder scores below its quality gate. Default off: the gate is advisory and every decoded byte is delivered (110D A.5.1.2.8.2.2, "The data is sent directly to the DTE as it is decoded from the waveform"). See below. |
@@ -272,8 +272,11 @@ Enhanced/Encoded Data packets whose every codeword the test's own RS encoder con
     blocking factor (A.5.1.2.6 step 2). A peak whose mode cannot be read is ignored. So is one
     that reads 75S or 75L when the modem is configured for 75 bps, because the 75 bps finder
     (below) takes those. The burst
-    ends when the mean level over `--rx-gap` falls below its end level, at a later preamble, at
-    `--rx-max`, or at the end of the input. The end level is the geometric mean of the burst's
+    ends when the mean level over the last N blocks falls below its end level, at a later
+    preamble, at `--rx-max`, or at the end of the input; N is the longest of `--rx-gap`, 4 s
+    and 8 times the longest fade of this burst (a run of 10 ms blocks below the end level that
+    the signal came back from), at most 30 s: a fade is not an end of message (MIL-STD-188-110A
+    5.3.2.3.7, 110D A.5.1.2.8.2.2). The end level is the geometric mean of the burst's
     level over its first preamble frame and the quietest 0.1 s of the second before it, measured
     in the signal's band, and never above 1/30 of the burst's level.
   - **With `--mode 75S` or `--mode 75L`**, the scanner also finds **75 bps bursts** with the
@@ -326,7 +329,13 @@ Enhanced/Encoded Data packets whose every codeword the test's own RS encoder con
     demapper's SNR (measured on the probes received so far rather than on all of them;
     docs/m110a-streaming-rx.md says how often that changes a byte). One burst is decoded at a
     time. A 75 bps burst from the 75 bps finder is decoded whole when it ends, as the mode its
-    preamble read (forced, so ModemRX refuses it if the preamble contradicts it).
+    preamble read (forced, so ModemRX refuses it if the preamble contradicts it). So is a 600L,
+    1200L or 2400L burst, with the MMSE turbo equaliser that m110a_rx reads those modes with
+    (it fits the channel over the whole record; the DFE does not decode a 2-path fading channel:
+    110A-2400L-2f-2ms-1hz, 187,127 of 720,000 bits wrong with the DFE, none with MMSE). Its
+    preamble search depends on the sample the buffer starts at on a 2-path channel, so the burst
+    is decoded from 20 ms before the preamble hit, and from 8, 32, 14 and 26 ms before it while
+    the decode fails, the best by worst block kept (`kMmseLeadsMs`).
 - **Carrier.** CARRIER DETECTED stays up from preamble sync through the decode and the delivery
   (Table A-VI: "synchronized on a preamble or is processing data from the air"). The data goes
   one blocking factor at a time as it decodes. NO CARRIER follows the last packet once the
