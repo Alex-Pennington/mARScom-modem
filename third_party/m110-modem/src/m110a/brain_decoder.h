@@ -18,6 +18,7 @@
  */
 
 #include "common/types.h"
+#include <cassert>
 #include <cstdio>
 #include <cstdlib>
 #include "common/constants.h"
@@ -150,7 +151,7 @@ struct FilteredView {
     FilteredView(const std::vector<complex_t>& v) : p(v.data()), base(0), n(static_cast<long>(v.size())) {}
     FilteredView(const std::vector<complex_t>& v, long b) : p(v.data()), base(b), n(static_cast<long>(v.size())) {}
     long size() const { return base + n; }
-    const complex_t& operator[](long i) const { return p[i - base]; }
+    const complex_t& operator[](long i) const { assert(i >= base && i - base < n); return p[i - base]; }
 };
 
 /**

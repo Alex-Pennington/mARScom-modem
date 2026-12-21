@@ -47,11 +47,14 @@ soft:     | left from block n-1's decode | decided by the passes | unknown (prob
   last 96 deinterleaved LLRs (48 trellis steps: `detail::bcjr`'s guard) and has no right guard: the next
   block is not decoded yet.
 - **Parameters.** The tap span is chosen from the first window by the whole-record rule
-  (`choose_span`), then widened to at least 7 taps either side of the cursor (`stream_min_pre`,
-  `stream_min_post`): the Table XX 2 ms path sits 4.8 symbols from whichever path the lock took as the
-  cursor, and a path that is faded through the first 5 s is not in the first window's span (measured:
-  the first window gave 10 taps, the whole record 15, and the 2400L row failed in the blocks where the
-  third tap was strong). The carrier offset is taken once, from the first window, and the symbols of every
+  (`choose_span`), then widened to at least 14 taps either side of the cursor (`stream_min_pre`,
+  `stream_min_post`) and kept for the burst. The span is not chosen again, so the floor has to hold
+  every path the channel can have: Table XX's longest delay is 5 ms, 12 symbols at 2400 symbols/s, the lock
+  may take either path as the cursor, and a path faded through the first window (4.8 s of data) is not
+  in the span that window gives. 14 is the 12 and the 2 of margin the whole-record span adds. With the
+  floor at 7 (2.9 ms, enough for the 2 ms rows) the 110A and 110B 2400L 5 ms 1 Hz rows failed in the
+  stream path on seeds 1 and 2 (31,899 and 47,037 bit errors in 120 s), where file mode had none: the
+  whole record picked 14 taps either side and the first window 7 and 14. The carrier offset is taken once, from the first window, and the symbols of every
   window are turned back by it from the record's symbol index. The tap power profile and the noise are
   re-estimated every block from the block's frames, starting from the last block's values.
 
@@ -66,7 +69,8 @@ the decided bits and the FEC input: 5 kB a second at 2400 bps.
 Records come block by block. A byte goes out once the 40 bits after it are decided (the Viterbi
 decision delay is 34 bits and the EOM word is 32: no EOM begins in a byte that has gone), and
 only from blocks the signal covers (a block counts when the signal frames reach to within 4
-frames of its end, as `finish()` counts). The block just decoded gives the record its block quality
+frames of its end, as `finish()` counts). A record's quality is that of the block just decoded
+while its bytes straddle the 40-bit hold: the bytes released with it can end in the block before. The block just decoded gives the record its block quality
 (`DecodeResult::block_quality_db`, the per-block figure of `docs/m110a-quality-gate.md`, read from the
 equaliser's own per-frame noise with the MMSE thresholds), and the first record is out one interleaver
 block and the lookahead after the data starts. The record that holds the EOM is the last, with the rest of
@@ -95,15 +99,24 @@ decode and of the streamed decode against the clean decode, with white noise add
 | 11 dB | 786 / 80 | 1187 / 92 |
 | 10 dB | 3542 / 2177 | 2814 / 2586 |
 
-Where the whole-record decode is exact the streamed one is exact and the bytes are the same.
-Where the channel leaves errors the two differ, and the streamed has the fewer: its parameters
-follow the channel block by block. They are not bit-identical, and that is by construction
-(record-wide against per-block parameters, all the lookahead against 5 frames). The whole-record
-decode in this tree is byte-identical to the 57 base on all nine of these inputs.
+Measured: on the 2400L 2 ms 1 Hz audio above, streamed and whole-record bytes are equal at 16 dB and
+better, and at 13 dB and below they differ, the streamed having the fewer errors. That is not a
+property that holds in general. The two are not bit-identical, by construction (record-wide against
+per-block parameters, all the lookahead against 5 frames); what is measured is the table above and the
+conformance rows below, where both decode with no errors. The whole-record decode in this tree is
+byte-identical to the 57 base on all nine of these inputs.
+
+Conformance rows, 120 s, stream and file, data and channel seed n/n, all with 0 bit errors:
+110A-2400L-2f-5ms-1hz and 110B-2400L-2f-5ms-1hz (n = 1 to 4), and 110A-2400L-2f-2ms-1hz,
+110B-1200L-2f-2ms-1hz and 110D-600L-2f-2ms-1hz (n = 1). The two 5 ms rows are the ones that decide the
+tap-span floor (above). Receive time per second of audio (`rx_s` of the record, stream / file): 2400L
+0.31 / 0.68 (2 ms) and 0.31 / 1.4 (5 ms), 1200L 0.29 / 0.69, 600L 0.28 / 0.65.
 
 ## Tests
 
-- `test_mmse_stream` (ctest): per mode, a message of 3.3 blocks through a 2-path faded channel,
+- `test_mmse_stream` (ctest): a 5 ms two-path case for 2400L and 600L, the first path faded to 3% through
+  the whole first block (the span is chosen there); it fails with the span floor at 7 and passes at 14.
+  Per mode, a message of 3.3 blocks through a 2-path faded channel,
   decoded whole and streamed in 10 ms pieces; the bytes are the payload's and equal, the first record
   is out within one block and the lookahead, the second a block later, the last carries the EOM.
 - `conformance/run_line.py <row> --seconds 300 --chan-seed N --rx-path stream`, the rows below.

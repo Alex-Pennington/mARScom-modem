@@ -39,6 +39,8 @@ struct Case {
     size_t bytes;       // payload
     double block_s;     // the interleaver block, seconds (4.8 s: the long interleaver of 110A 5.3.2.3.4)
     double snr_db;      // in 3 kHz
+    double delay_ms;    // the second path's delay
+    bool early_faded;   // the first (undelayed) path is faded out through the first window, then up
 };
 
 static std::vector<uint8_t> payload(size_t n, unsigned seed) {
@@ -48,16 +50,20 @@ static std::vector<uint8_t> payload(size_t n, unsigned seed) {
     return v;
 }
 
-/// Two paths: 1 and 0.7 g(t) at 2 ms, g(t) between 0.15 and 1 (a 1 Hz and a 0.3 Hz sinusoid), then noise.
-static Samples channel(const Samples& sig, double snr_db, unsigned seed) {
+/// Two paths: 1 and 0.7 g(t) at delay_ms (2 ms, or 5 ms with the first path faded early), g(t) between 0.15 and 1 (a 1 Hz and a 0.3 Hz sinusoid), then noise.
+static Samples channel(const Samples& sig, double snr_db, unsigned seed, double delay_ms, bool early_faded) {
     const size_t lead = static_cast<size_t>(1.0 * FS), tail = static_cast<size_t>(3.0 * FS);
-    const size_t d = static_cast<size_t>(0.002 * FS);
+    const size_t d = static_cast<size_t>(delay_ms * 1e-3 * FS);
     Samples s(lead + sig.size() + tail, 0.0f);
     for (size_t i = 0; i < sig.size(); i++) {
         const double t = static_cast<double>(i) / FS;
         const double g = 0.575 + 0.275 * std::sin(2.0 * M_PI * 1.0 * t) * std::cos(2.0 * M_PI * 0.3 * t + 0.4) +
                          0.15 * std::sin(2.0 * M_PI * 0.3 * t);
-        s[lead + i] += sig[i];
+        // early_faded: the first path is 3% until 10 s into the audio (the 4.8 s preamble and the whole first
+        // block: the first window sees only the delayed path), then 1 within 1 s. The
+        // whole-record span reads 20 s and holds both paths (a 5 ms path: 110A Table XX, the longest)
+        const double g0 = !early_faded ? 1.0 : (t < 10.0 ? 0.03 : (t < 11.0 ? 0.03 + 0.97 * (t - 10.0) : 1.0));
+        s[lead + i] += static_cast<float>(g0) * sig[i];
         if (lead + i + d < s.size()) s[lead + i + d] += static_cast<float>(0.7 * g) * sig[i];
     }
     double ps = 0;
@@ -76,9 +82,12 @@ static int check(bool ok, const char* what, const char* tag) {
 }
 
 int main() {
-    const Case cases[] = {{Mode::M2400_LONG, "2400L", 4800, 4.8, 18.0},
-                          {Mode::M1200_LONG, "1200L", 2400, 4.8, 14.0},
-                          {Mode::M600_LONG, "600L", 1200, 4.8, 10.0}};
+    const Case cases[] = {{Mode::M2400_LONG, "2400L", 4800, 4.8, 18.0, 2.0, false},
+                          {Mode::M1200_LONG, "1200L", 2400, 4.8, 14.0, 2.0, false},
+                          {Mode::M600_LONG, "600L", 1200, 4.8, 10.0, 2.0, false},
+                          // 5 ms, the first path faded through the first window (the span is chosen there)
+                          {Mode::M2400_LONG, "2400L5", 4800, 4.8, 30.0, 5.0, true},
+                          {Mode::M600_LONG, "600L5", 1200, 4.8, 20.0, 5.0, true}};
     int failed = 0;
     for (const auto& c : cases) {
         TxConfig tcfg;
@@ -87,7 +96,7 @@ int main() {
         const auto data = payload(c.bytes, 7);
         auto enc = ModemTX(tcfg).encode(data);
         if (!enc.ok()) { printf("%-5s encode failed ... FAIL\n", c.tag); failed++; continue; }
-        const Samples rx = channel(enc.value(), c.snr_db, 11);
+        const Samples rx = channel(enc.value(), c.snr_db, 11, c.delay_ms, c.early_faded);
 
         RxConfig rc;
         rc.sample_rate = FS;

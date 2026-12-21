@@ -47,11 +47,12 @@ struct Options {
     bool adapt = true;      // choose the tap span from a wide fit of the first frames
     int wide_pre = 14, wide_post = 16, prefix_syms = 48000, margin = 2;
     double span_floor = 0.003;  // taps below this share of the total power do not set the span
-    // block-incremental form: the tap span from the first window holds at least this many taps either
-    // side of the cursor (the whole-record span reads 20 s of the burst; a path that is faded in the
-    // first window is not in the span the first window gives. 7 taps = 2.9 ms: MIL-STD-188-110A Table
-    // XX's 2 ms path puts the second path 4.8 symbols off whichever path the lock takes as the cursor)
-    int stream_min_pre = 7, stream_min_post = 7;
+    // block-incremental form: the span the first window gives holds at least this many taps either
+    // side of the cursor. The whole-record span reads 20 s of the burst; a path faded through the first
+    // window (4.8 s) is not in the span that window gives, and the span is not chosen again. MIL-STD-188-110A
+    // Table XX's longest path delay is 5 ms = 12 symbols at 2400 symbols/s, and the cursor may sit on
+    // either path: 12 taps either side, and the 2 of margin the whole-record span adds
+    int stream_min_pre = 14, stream_min_post = 14;
     int profile_passes = 3; // first-pass fits that refine the tap power profile and noise
     int iterations = 4;     // equalise + decode passes
     int half_win = 4;       // channel fit: frames either side
