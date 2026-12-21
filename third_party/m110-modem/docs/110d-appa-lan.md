@@ -39,11 +39,12 @@ build/bin/m110_lan --mode 600S --tx-out tx_%d.wav --rx-in -      # receive audio
 | `--rci-port P` / `--udp-port P` | Control connection and UDP data socket ports. The defaults are 3001 and 3002. |
 | `--duplex full\|half-tx\|half-rx` | Full duplex, or half duplex as transmitter master or receiver master (A.5.1.2.7). |
 | `--rx-fast` | Deliver received data as soon as it is decoded, without the air-rate pacing (see "The modem behind the interface"). |
-| `--rx-verdict-fd FD` | Report each completed TCP reception's decode verdict to a private inherited local datagram socket. The record starts with the last data packet's 12-byte ID and one verdict byte (1 accepted, 2 quality rejected, 3 decode failed, 4 aborted). An available accepted quality score follows as ASCII dB. The modem sends it before NO CARRIER. |
+| `--rx-verdict-fd FD` | Report each completed TCP reception's decode verdict to a private inherited local datagram socket. The record starts with the last data packet's 12-byte ID and one verdict byte (1 accepted, 2 quality rejected, 3 decode failed, 4 aborted). An available quality score follows as ASCII dB, for an accepted burst and for a burst delivered below the quality gate (verdict 2 with the bytes already delivered). The modem sends it before NO CARRIER. |
 | `--rx-gap S` | A burst ends after S seconds (default 0.5) below its own end level (see "The modem behind the interface"). |
 | `--rx-max S` | The longest burst in seconds (default 120). Zero removes the serial receive cap and keeps Appendix D at its 120 s default. |
 | `--rx-threshold X` | Preamble correlation metric, 0 to 1, that starts a burst (default 0.45). |
-| `--rx-low-quality` | Deliver the bytes of a block the decoder scores below its quality gate (default off). See below. |
+| `--rx-strict-quality` | Withhold the bytes of a block the decoder scores below its quality gate. Default off: the gate is advisory and every decoded byte is delivered (110D A.5.1.2.8.2.2, "The data is sent directly to the DTE as it is decoded from the waveform"). See below. |
+| `--rx-low-quality` | Accepted and has no effect (delivery below the gate is the default). |
 | `--rx-squelch X` | Accepted and has no effect: bursts are found by their preamble, not by level. |
 | `--tx-lead S`, `--tx-tail S` | Silence before and after each transmission (default 0.5 s and 1.0 s). |
 | `--tx-queue BYTES` | Transmit queue size (default 1 MiB). |
@@ -130,7 +131,7 @@ Where Appendix A is silent for 110D, and what is decided here:
 | A blocking factor over one packet (4072 bytes, 32576 bits): D7L is 36864 bits, D10L 73728, D12L 163840 | The Carrier Detect and Transmit Setup packets carry the interleaver's bits. A TCP delivery halves the chunk until a packet fits in 4072 bytes, and sends that many packets per interleaver block, paced at the air rate. | Measured for D10L (`appa_lan_110d`: 13824 bytes in six packets of at most 2304) |
 | When CARRIER DETECTED is raised for a 110D reception | When the transmission is decoded, not at its preamble: the 110D receiver hands over a complete transmission, as the 75 bps path does for a whole-burst decode. The data then goes at the air rate (without `--rx-fast`), so a DTE sees the first packet after the decode and the rest paced. A 110D reception's carrier therefore comes later than a 110A one's. | Inferred |
 | A transmission with no EOM | Not delivered (its length is not known; the bytes after the last real one are zero fill). It is logged. `m110_lan` always sends the EOM. | Inferred |
-| Quality of a 110D reception | Not reported; the receiver gives no quality score the 110A gate could use, so `--rx-low-quality` has no effect on 110D and the rx verdict is 1 (accepted) when the EOM was found and data came, 3 (decode failed) otherwise. | Inferred |
+| Quality of a 110D reception | Not reported; the receiver gives no quality score the 110A gate could use, so the quality gate does not apply to 110D and the rx verdict is 1 (accepted) when the EOM was found and data came, 3 (decode failed) otherwise. | Inferred |
 | 110D receive CPU | The detector runs a preamble search on every second of audio. Idle on noise, one core: 2.3% with a 110A `--mode`, 20.8% with a 110D `--mode` (one core = 100%). So the 110D receiver runs only when `--mode` (or the `--mode-file` at startup) is a 110D waveform, as the 75 bps finder does for 75 bps. A modem configured for 110A does not receive 110D. | Measured (30 s of white noise, `/proc` user plus system time) |
 | Which waveform the receiver takes | Any 110D waveform its preamble names, whatever `--mode` says (the second modem in `appa_lan_110d` is `D3S` and receives every case). | Measured |
 | Receive audio from a 110D burst on the 110A scanner | The 110A scanner and the 110D receiver run on the same audio. The test cases show one reception, not two: the 110A correlator does not take a 110D preamble. | Measured (one CARRIER DETECTED per case) |
@@ -390,7 +391,11 @@ Enhanced/Encoded Data packets whose every codeword the test's own RS encoder con
   load. The last block goes 0.30-0.41 s after the end, once its EOM is decoded, and NO CARRIER
   when the burst closes.
   A 75 bps burst from the 75 bps finder is still decoded whole when it ends.
-- **Below the quality gate.** Each block is judged as it decodes. It passes when its
+- **Below the quality gate.** The gate is advisory: every decoded block is delivered to the DTE
+  (110D A.5.1.2.8.2.2), the log line "BELOW THE QUALITY GATE, delivered" gives its quality and
+  the thresholds, and the private verdict record carries verdict 2 with the quality reading.
+  The rest of this entry describes `--rx-strict-quality`, which withholds. Each block is judged
+  as it decodes. It passes when its
   `block_quality_db` clears the mode's block threshold and the burst's `quality_db` (the first
   1440 data symbols) clears the mode's threshold (docs/m110a-quality-gate.md). The first block
   below the gate ends the delivery. The bytes of the blocks before it have already gone. Its
@@ -407,8 +412,7 @@ Enhanced/Encoded Data packets whose every codeword the test's own RS encoder con
   log line ("below the quality gate ... delivery ends after N bytes") says what happened. The
   DTE needs its own integrity check, such as STANAG 5066's D_PDU CRCs. A 5066 node sees a cut
   short as a D_PDU whose CRC fails, or one that never ends, and its ARQ repeats what was lost.
-  With `--rx-low-quality` a block below the gate is delivered like any other, and the log line
-  "BELOW THE QUALITY GATE, delivered" gives its quality and the thresholds. Bytes refused for
+  Without `--rx-strict-quality` a block below the gate is delivered like any other. Bytes refused for
   another reason are not delivered even then: no bytes, or a forced 75 bps decode whose
   preamble names another mode.
 - **Blocking factor** (Transmit Setup, Carrier Detect, status): the data rate times the 110A

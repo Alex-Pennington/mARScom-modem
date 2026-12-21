@@ -87,7 +87,10 @@ struct Config {
     double rx_gap = 0.5;  // seconds below the burst's own end level that end a burst
     double rx_max = 120.0;  // longest burst, seconds
     double rx_threshold = 0.45;  // preamble correlation metric that starts a burst (0..1)
-    bool rx_low_quality = false;  // deliver bytes the decoder scores below its quality gate
+    // Deliver the bytes the decoder scores below its quality gate. The gate is advisory (Alex,
+    // 2026-12-21): MIL-STD-188-110D A.5.1.2.8.2.2, "The data is sent directly to the DTE as it is
+    // decoded from the waveform". --rx-strict-quality withholds them.
+    bool rx_low_quality = true;
     bool rx_110d = false;       // also run the 110D receiver
     int rx_verdict_fd = -1;     // private socket to the local receive process
     bool rx_realtime = true;   // pace delivery at the over-the-air rate
@@ -311,6 +314,7 @@ struct Reception {
     std::vector<uint8_t> data;
     std::optional<float> quality_db;  // weakest delivered block, or the whole-burst score
     bool cut = false;              // delivery ended at a block below the quality gate
+    bool below_gate = false;       // bytes were delivered that the quality gate scored below its threshold
     appa::AsyncSerialReader serial_reader;
     tcp::PacketId last_tcp_id{};
     RxVerdict verdict = RxVerdict::DECODE_FAILED;
@@ -588,7 +592,10 @@ public:
         std::copy(cur.last_tcp_id.begin(), cur.last_tcp_id.end(), record.begin());
         record[12] = static_cast<char>(verdict);
         size_t size = 13;
-        if (verdict == RxVerdict::ACCEPTED && cur.quality_db) {
+        // The quality reading rides with an accepted verdict, and with the gate's verdict on bytes
+        // that were delivered anyway (the gate is advisory)
+        if ((verdict == RxVerdict::ACCEPTED || (verdict == RxVerdict::QUALITY_REJECTED && cur.below_gate)) &&
+            cur.quality_db) {
             const int n = snprintf(record.data() + size, record.size() - size, "%.6g", *cur.quality_db);
             if (n > 0 && static_cast<size_t>(n) < record.size() - size) size += n;
         }
@@ -665,7 +672,7 @@ public:
     }
     // The decoder's verdict on burst id (a whole-burst decode). A burst no longer held is ignored.
     void rx_result(uint64_t id, bool ok, std::vector<uint8_t> data,
-                   std::optional<float> quality = {}, bool no_eom = false) {
+                   std::optional<float> quality = {}, bool no_eom = false, bool below_gate = false) {
         Reception* r = held(id);
         if (!r) return;
         if (!udp_rx_room(*r, data.size())) {
@@ -674,7 +681,9 @@ public:
             return;
         }
         r->st = ok ? Reception::READY : Reception::FAILED;
-        r->verdict = no_eom ? RxVerdict::NO_EOM : ok ? RxVerdict::ACCEPTED : RxVerdict::DECODE_FAILED;
+        r->verdict = no_eom ? RxVerdict::NO_EOM : ok ? (below_gate ? RxVerdict::QUALITY_REJECTED : RxVerdict::ACCEPTED)
+                                                      : RxVerdict::DECODE_FAILED;
+        r->below_gate = ok && below_gate && !no_eom;
         if (ok && quality && std::isfinite(*quality)) r->quality_db = *quality;
         if (ok && cfg.serial_framed()) {
             ok = r->serial_reader.append(cfg.serial, data, r->data) && r->serial_reader.complete();
@@ -690,9 +699,10 @@ public:
         deliver_tick();
     }
     // One decoded interleaver block of burst id: its bytes, and whether it is the last
-    void rx_block(uint64_t id, const std::vector<uint8_t>& bytes, bool last, float quality) {
+    void rx_block(uint64_t id, const std::vector<uint8_t>& bytes, bool last, float quality, bool below_gate = false) {
         Reception* r = held(id);
         if (!r || r->st != Reception::DECODING) return;
+        if (below_gate && !bytes.empty()) r->below_gate = true;
         if (!udp_rx_room(*r, bytes.size())) return;
         if (!bytes.empty() && std::isfinite(quality) && (!r->quality_db || quality < *r->quality_db))
             r->quality_db = quality;
@@ -725,7 +735,9 @@ public:
         Reception* r = held(id);
         if (!r) return;
         if (cfg.serial_framed() && !r->serial_reader.complete()) ok = false;
-        if (!r->cut) r->verdict = ok ? RxVerdict::ACCEPTED : RxVerdict::DECODE_FAILED;
+        if (!r->cut)
+            r->verdict = ok ? RxVerdict::ACCEPTED
+                            : r->below_gate ? RxVerdict::QUALITY_REJECTED : RxVerdict::DECODE_FAILED;
         if (r->st == Reception::DECODING)
             r->st = r->data.empty() && !r->data_started ? Reception::FAILED : Reception::READY;
         r->air_done = true;
@@ -1865,13 +1877,14 @@ void rx_decode_whole(DecodeJob& j) {
                  r.quality_db < r.quality_threshold_db;
     const bool no_eom = is_75(r.mode) && !r.eom_sequence;
     bool ok = r.success || (below && cfg.rx_low_quality && !no_eom);
+    const bool advisory = ok && !r.success;
     if (r.success) {
         logf("rx: burst %llu (%.2f-%.2f s of input) decoded in %.2f s: %s, %zu bytes, quality %.1f dB",
              (unsigned long long)j.id, j.t0, j.t1, took, mode_name(r.mode).c_str(), r.data.size(), r.quality_db);
     } else if (ok) {
         // Appendix A has no field to mark received data as suspect (Tables A-II, A-VI, A-XI
         // to A-XV): the bytes go out as any others, and only this line says what they are
-        logf("rx: burst %llu (%.2f-%.2f s of input) BELOW THE QUALITY GATE, delivered (--rx-low-quality): "
+        logf("rx: burst %llu (%.2f-%.2f s of input) BELOW THE QUALITY GATE, delivered (the gate is advisory): "
              "%s, %zu bytes, quality %.1f dB, threshold %.1f dB, decode %.2f s",
              (unsigned long long)j.id, j.t0, j.t1, mode_name(r.mode).c_str(), r.data.size(),
              r.quality_db, r.quality_threshold_db, took);
@@ -1883,7 +1896,7 @@ void rx_decode_whole(DecodeJob& j) {
         logf("rx: burst %llu decoded as %s, its preamble read %s", (unsigned long long)j.id,
              mode_name(r.mode).c_str(), mode_name(j.mode).c_str());
     std::lock_guard<std::mutex> lk(M.mu);
-    M.rx_result(j.id, ok, ok ? std::move(r.data) : std::vector<uint8_t>(), r.quality_db, no_eom);
+    M.rx_result(j.id, ok, ok ? std::move(r.data) : std::vector<uint8_t>(), r.quality_db, no_eom, advisory);
 }
 
 // A streaming decode: the burst's audio pushed as the scanner hands it over, each interleaver
@@ -1908,7 +1921,7 @@ void rx_decode_stream(DecodeJob& j) {
             if (cut || last_seen) continue;
             if (!b.passes) {
                 if (b.below_quality && cfg.rx_low_quality) {
-                    logf("rx: burst %llu block %zu BELOW THE QUALITY GATE, delivered (--rx-low-quality): %zu bytes, "
+                    logf("rx: burst %llu block %zu BELOW THE QUALITY GATE, delivered (the gate is advisory): %zu bytes, "
                          "block quality %.1f dB (threshold %.2f dB), quality %.1f dB (threshold %.1f dB)",
                          (unsigned long long)j.id, b.index, b.data.size(), b.block_quality_db,
                          b.block_quality_threshold_db, b.quality_db, b.quality_threshold_db);
@@ -1926,7 +1939,7 @@ void rx_decode_stream(DecodeJob& j) {
             delivered += b.data.size();
             if (b.last) last_seen = true;
             std::lock_guard<std::mutex> lk(M.mu);
-            M.rx_block(j.id, b.data, b.last, b.block_quality_db);
+            M.rx_block(j.id, b.data, b.last, b.block_quality_db, !b.passes);
         }
     };
     long fed = 0;
@@ -1973,8 +1986,9 @@ void rx_decode_stream(DecodeJob& j) {
              (unsigned long long)j.id, j.t0, j.t1, busy, mode_name(r.mode).c_str(), r.data.size(), r.quality_db,
              blocks, delivered, r.eom_sequence ? "EOM found" : "no EOM", cut ? " (cut at a block below the quality gate)" : "");
     } else {
-        logf("rx: burst of %.2f s not decoded (%s), decode %.2f s; streamed, %zu blocks, %zu bytes delivered", len,
-             r.error ? r.error->message.c_str() : "quality below threshold", busy, blocks, delivered);
+        logf("rx: burst of %.2f s not decoded (%s), decode %.2f s; streamed, %zu blocks, %zu bytes delivered%s", len,
+             r.error ? r.error->message.c_str() : "quality below threshold", busy, blocks, delivered,
+             delivered > 0 && !cut ? " (the quality gate is advisory: the bytes went out with verdict 2)" : "");
     }
     const Mode got_mode = synced != Mode::AUTO ? synced : r.mode;
     if (delivered > 0 && got_mode != j.mode)
@@ -2629,8 +2643,10 @@ void rx_reader() {
             "  --rx-gap     a burst ends after S seconds below its own end level (default 0.5)\n"
             "  --rx-max     longest burst, seconds (default 120)\n"
             "  --rx-threshold  preamble correlation that starts a burst, 0..1 (default 0.45)\n"
-            "  --rx-low-quality  deliver bytes the decoder scores below its quality gate (default off;\n"
-            "               Appendix A has no field to mark them, so only the log says so)\n"
+            "  --rx-low-quality  accepted and has no effect: bytes the decoder scores below its quality\n"
+            "               gate are delivered by default (the gate is advisory); the log and the\n"
+            "               private verdict (2, with the quality) say so\n"
+            "  --rx-strict-quality  withhold the bytes the decoder scores below its quality gate\n"
             "  --rx-110d    also receive Appendix D (automatic WID and interleaver).\n"
             "  --rx-verdict-fd FD   send decode verdicts to a private local datagram socket\n"
             "  --rx-squelch is accepted and has no effect: bursts are found by their preamble\n");
@@ -2696,6 +2712,7 @@ int main(int argc, char** argv) {
         else if (a == "--rx-max") cfg.rx_max = atof(val().c_str());
         else if (a == "--rx-threshold") cfg.rx_threshold = atof(val().c_str());
         else if (a == "--rx-low-quality") cfg.rx_low_quality = true;
+        else if (a == "--rx-strict-quality") cfg.rx_low_quality = false;
         else if (a == "--tx-lead") cfg.tx_lead = atof(val().c_str());
         else if (a == "--tx-tail") cfg.tx_tail = atof(val().c_str());
         else if (a == "--tx-queue") cfg.tx_queue = size_t(atol(val().c_str()));

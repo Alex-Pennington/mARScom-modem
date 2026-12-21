@@ -449,7 +449,7 @@ class Modem:
                 verdict = MODEM_VERDICTS.get(record[12], MISSING_VERDICT)
                 quality = None
                 quality_text, _, metadata = record[13:].partition(b" ")
-                if verdict == "accepted" and quality_text:
+                if verdict in ("accepted", "quality-rejected") and quality_text:
                     try:
                         number = float(quality_text)
                         if math.isfinite(number):
@@ -613,7 +613,7 @@ class AppC:
                 if report.get("type") != "burst":
                     continue
                 data = b""
-                if report["clean"] and report["eom"] and report.get("payload_file"):
+                if report.get("payload_file"):  # every decoded burst; clean and eom are quality flags, not gates
                     try:
                         with open(report["payload_file"], "rb") as f:
                             data = f.read()

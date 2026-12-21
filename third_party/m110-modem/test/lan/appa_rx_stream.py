@@ -17,7 +17,7 @@ Phases
            greybeard-ale's audio relay sets it): no carrier on noise alone, the burst found by
            its preamble at -2 dB, found and decoded exact at 2 dB
   lowq     a 2400S burst at 4 dB SNR, which the decoder scores below its quality gate: no data
-           without --rx-low-quality, the bytes delivered and logged as below the gate with it
+           with --rx-strict-quality, the bytes delivered and logged as below the gate by default
 
 Usage: python3 -I -B test/lan/appa_rx_stream.py --server BUILD/bin/m110_lan --work DIR [--phases stream,noise,lowq]
 Exit 77 (skipped) when numpy is not installed.
@@ -309,17 +309,17 @@ def phase_lowq(a):
             cache["x"] = sig + band_noise(len(sig), 4.0, 21)
         return cache["x"]
 
-    msg, rx, log = lowq_case(a, "rxlowq_off", [], noisy)
+    msg, rx, log = lowq_case(a, "rxlowq_off", ["--rx-strict-quality"], noisy)
     gate = re.search(r"not decoded \((Decode quality [^)]*)\)", log)
     A.check(len(rx) == 1 and rx[0][2] == b"" and rx[0][4] is not None, "brief: gap 5",
-            f"2400S at 4 dB, default: CARRIER DETECTED then NO CARRIER, no data "
+            f"2400S at 4 dB, --rx-strict-quality: CARRIER DETECTED then NO CARRIER, no data "
             f"({gate.group(1) if gate else 'decoder verdict not found'})")
-    msg, rx, log = lowq_case(a, "rxlowq_on", ["--rx-low-quality"], noisy)
+    msg, rx, log = lowq_case(a, "rxlowq_on", [], noisy)
     line = re.search(r"BELOW THE QUALITY GATE.*", log)
     data = rx[0][2] if rx else b""
     errs = sum(1 for i in range(min(len(data), len(msg))) if data[i] != msg[i]) + abs(len(data) - len(msg))
     A.check(len(rx) == 1 and len(data) > 0 and rx[0][4] is not None and line is not None, "brief: gap 5",
-            f"--rx-low-quality: {len(data)} bytes delivered, {errs} differ from the {len(msg)} sent; "
+            f"default (the gate is advisory): {len(data)} bytes delivered, {errs} differ from the {len(msg)} sent; "
             f"log: {line.group(0) if line else None}")
 
 

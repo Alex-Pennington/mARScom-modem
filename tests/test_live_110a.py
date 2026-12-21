@@ -464,15 +464,14 @@ class BurstTest(unittest.TestCase):
         end = next(r for r in feed if r.get("carrier") is False)
         self.assertEqual((end["failed"], end["rate"]), (True, 600))
 
-    def test_damaged_burst_marks_the_streamed_prefix_as_untrusted(self):
+    def test_damaged_burst_is_delivered_whole_with_the_gate_verdict(self):
         message = b"ZCZC TEST 0002\r\n" + b"Simulated receive payload. " * 24 + b"\r\nNNNN\r\n"
         burst, payload, _ = self.play_burst(message, damage=True)
         self.assertEqual(burst["modem_verdict"], "quality-rejected")
-        self.assertIsNone(burst["quality_db"])
+        self.assertIsNotNone(burst["quality_db"], "the gate is advisory: the reading rides with the verdict")
         self.assertTrue(burst["last_flag"], "Appendix A still finishes the transfer with LAST")
-        self.assertGreater(len(payload), 0, "some blocks are streamed before the quality failure")
-        self.assertLess(len(payload), len(message))
-        self.assertTrue(message.startswith(payload))
+        self.assertEqual(len(payload), len(message), "every decoded block goes to the DTE (110D A.5.1.2.8.2.2)")
+        self.assertNotEqual(payload, message, "the damaged span is decoded as received, not repaired")
 
     @unittest.skipUnless(all(os.access(os.path.join(os.path.dirname(os.environ.get("LIVE_110A_MODEM") or "/"), n),
                                        os.R_OK) for n in ("reencode_check.py", "modem_tx_wav", "m110a_rx")),

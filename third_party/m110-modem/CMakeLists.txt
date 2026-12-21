@@ -483,7 +483,7 @@ if(Python3_Interpreter_FOUND)
                    --server $<TARGET_FILE:m110_lan> --work ${CMAKE_BINARY_DIR}/lan_work)
   set_tests_properties(appa_lan_dte PROPERTIES LABELS "lan" TIMEOUT 600 RUN_SERIAL TRUE)
   # The receiver against real-time stdin audio: nothing dropped during a long decode, carrier at
-  # preamble sync, bursts found by preamble in noise, --rx-low-quality (needs numpy; 77 = skip)
+  # preamble sync, bursts found by preamble in noise, --rx-strict-quality and the advisory default (needs numpy; 77 = skip)
   add_test(NAME appa_rx_stream
            COMMAND ${Python3_EXECUTABLE} -I -B ${CMAKE_SOURCE_DIR}/test/lan/appa_rx_stream.py
                    --server $<TARGET_FILE:m110_lan> --work ${CMAKE_BINARY_DIR}/lan_rx_work)
