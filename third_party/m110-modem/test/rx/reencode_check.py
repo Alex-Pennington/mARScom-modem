@@ -252,14 +252,17 @@ def tx_symbols(txp, mode, payload, work):
     return baseband(x.astype(float))
 
 
-def decode(rx, x, sr, offset_hz, work, dump=False):
+def decode(rx, x, sr, offset_hz, work, dump=False, *, require_success=False):
     """m110a_rx (AUTO) over audio x; returns (stdout, the 48 kHz audio it saw or None)."""
     iq, d = os.path.join(work, 'in.cf32'), os.path.join(work, 'rx48k.f32')
     z = resample_poly(hilbert(x), 96000, sr)
     z *= np.exp(2j * np.pi * 10000.0 * np.arange(len(z)) / 96000)
     np.stack([z.real, z.imag], 1).astype('<f4').tofile(iq)
     cmd = [rx, '--format', 'cf32', '--rate', '96000', '--offset', f'{10000 + offset_hz:.1f}', '--dial', '0']
-    out = subprocess.run(cmd + (['--dump-audio', d] if dump else []) + [iq], capture_output=True, text=True).stdout
+    # An archive check must not turn stdout printed before a failed exit
+    # into evidence. Keep the existing exploratory and live check behavior.
+    out = subprocess.run(cmd + (['--dump-audio', d] if dump else []) + [iq],
+                         capture_output=True, text=True, check=require_success).stdout
     os.remove(iq)
     audio = None
     if dump:
@@ -632,7 +635,7 @@ def print_window_check(b, f0, fpb, pok, dok, deep_p, deep_d, u, k, sep, rate):
 
 
 def check(a, x, sr, work):
-    out, rx = decode(a.rx, x, sr, a.offset_hz, work, dump=True)
+    out, rx = decode(a.rx, x, sr, a.offset_hz, work, dump=True, require_success=a.require_rx_success)
     bbs = {0.0: baseband(rx)}  # per carrier offset tried, the audio at baseband
     found = False
     dumps = []
@@ -746,7 +749,8 @@ def sweep(a, x, sr, work):
     seen = {}
     for t in np.arange(t0, t1 + dt / 2, dt):
         i = int(round(t * sr))
-        out, _ = decode(a.rx, np.concatenate([x[:i], x[i + cut:]]), sr, a.offset_hz, work)
+        out, _ = decode(a.rx, np.concatenate([x[:i], x[i + cut:]]), sr, a.offset_hz, work,
+                        require_success=a.require_rx_success)
         res = [(kv.get('mode'), kv.get('success'), pl) for kv, pl in messages(out)]
         txt = '; '.join(f'{m} success={s} bytes={len(pl)} sha256 {hashlib.sha256(pl).hexdigest()[:12] if pl else "-"}'
                         for m, s, pl in res) or 'no message'
@@ -763,6 +767,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('capture')
     ap.add_argument('--rx', required=True)
+    ap.add_argument('--require-rx-success', action='store_true',
+                    help='reject the check if the nested receiver exits unsuccessfully')
     ap.add_argument('--tx')
     ap.add_argument('--offset-hz', type=float, default=0.0)
     ap.add_argument('--sweep', type=float, nargs=4, metavar=('T0', 'T1', 'STEP', 'MS'))

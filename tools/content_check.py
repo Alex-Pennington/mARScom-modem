@@ -131,8 +131,9 @@ def run_content_check(conf, x, a0, end, offset_hz, sr=8000, nice=0, work_dir=Non
     try:
         cut = os.path.join(work, "cut.wav")
         wavfile.write(cut, sr, x[int(a0 * sr):int(end * sr)])  # decode_cut's own slice
+        options = ["--require-rx-success"] if conf.get("require-pass-reports") else []
         p = subprocess.run([sys.executable, "-I", rc, cut, "--rx", rx, "--tx", tx,
-                            "--offset-hz", str(offset_hz), "--work", work],
+                            "--offset-hz", str(offset_hz), "--work", work, *options],
                            capture_output=True, text=True, timeout=CONTENT_TIMEOUT_S, preexec_fn=_lower_priority(nice))
         code, stdout = p.returncode, p.stdout
         if code != 0:
@@ -189,6 +190,8 @@ def run_content_check(conf, x, a0, end, offset_hz, sr=8000, nice=0, work_dir=Non
             msgs.append({"start_s": start, "mode": h.group(1), "bytes": int(h.group(4)), "sha": h.group(5),
                          "skipped": ": not checked (" in ln, "blocks": [], "garbled": False,
                          "window": {}, "tail_blocks": [], "tail": None})
+            if conf.get("require-pass-reports"):
+                msgs[-1]["success"] = h.group(3) == "1" and ln[h.end():].startswith(":")
     for m in msgs:  # the check prints one row per whole block of its bytes, or none when it skips
         bb = block_bytes(m["mode"])
         want = 0 if m["skipped"] else (m["bytes"] // bb if bb else None)
@@ -257,6 +260,10 @@ def content_check(conf, x, rec, payload, a0, end, cache=None, sr=8000, nice=0, w
         return {"verdict": "not checked", "why": "re-encode check not installed"}
     code, failed, msgs = r
     out = {"exit": code, "cut_s": [round(a0, 3), round(end, 3)], "blocks": []}
+    strict = conf.get("require-pass-reports")
+    if strict and (code != 0 or failed):
+        out.update(verdict="not checked", why=f"{CHECK_FAILED}: {failed or 'unsuccessful receiver'}")
+        return out
     if rec.get("start_s") is None:
         def ours(m):
             n = m["bytes"]
@@ -269,7 +276,7 @@ def content_check(conf, x, rec, payload, a0, end, cache=None, sr=8000, nice=0, w
         missing = "the check found no message at gale-rx's start"
     if not near:
         # A run that failed may have stopped before this message: that is no evidence of no message.
-        out.update(verdict="not checked", why=f"{CHECK_FAILED}: {failed}" if failed else missing)
+        out.update(verdict="not checked", why=f"{CHECK_FAILED}: {failed or missing}" if failed or strict else missing)
         return out
     m = near[0] if rec.get("start_s") is None else min(near, key=lambda m: abs(m["start_s"] - rec["start_s"]))
     if m["garbled"]:
@@ -283,6 +290,13 @@ def content_check(conf, x, rec, payload, a0, end, cache=None, sr=8000, nice=0, w
             and hashlib.sha256(payload).hexdigest().startswith(m["sha"]))
     prefix = (mode_ok and bool(m["sha"]) and 0 < n < len(payload)
               and hashlib.sha256(payload[:n]).hexdigest().startswith(m["sha"]))
+    if strict:
+        # The checker prints the first 12 hex characters. Require all of
+        # them for the exact bytes it claims, including a shorter prefix.
+        if not (m.get("success") and (same or prefix) and len(m["sha"]) == 12):
+            out.update(verdict="not checked", why=f"{CHECK_FAILED}: no matching successful receiver report")
+            return out
+        out.update(report_bytes=n, report_sha256_prefix=m["sha"])
     if not (same or prefix):
         out.update(verdict="not checked", why=OTHER_BYTES, check_bytes=n)
         return out
