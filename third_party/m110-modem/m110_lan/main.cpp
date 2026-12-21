@@ -1828,6 +1828,15 @@ struct AudioQueue {
         q.pop_front();
         return true;
     }
+    /// 1: audio taken; 0: the input has ended and all is taken; -1: none came within ms
+    int pop_for(std::vector<float>& out, int ms) {
+        std::unique_lock<std::mutex> lk(mu);
+        cv.wait_for(lk, std::chrono::milliseconds(ms), [&] { return !q.empty() || eof; });
+        if (q.empty()) return eof ? 0 : -1;
+        out = std::move(q.front());
+        q.pop_front();
+        return 1;
+    }
 };
 AudioQueue g_audio;
 AudioQueue g_audio_d;                    // the same audio for the 110D receiver
@@ -2067,6 +2076,10 @@ public:
         run(false);
     }
     void finish() { run(true); }
+    /// No new audio: a streaming burst may close at the EOM the decoder has decided since
+    void poll() {
+        if (st_ == St::BURST && job_) run(false);
+    }
 
 private:
     enum class St { IDLE, SYNC_WAIT, BURST };
@@ -2556,7 +2569,13 @@ private:
 void rx_scan() {
     auto sc = std::make_unique<Scanner>();
     std::vector<float> x;
-    while (g_audio.pop(x)) {
+    for (;;) {
+        // With no audio for 100 ms the scanner still looks at its burst: the decoder may have decided
+        // the EOM that closes it after the scanner had read all the audio there was (a decode slower
+        // than the input, the MMSE's, is behind the scanner; a burst must not wait for more input)
+        const int got = g_audio.pop_for(x, 100);
+        if (got == 0) break;
+        if (got < 0) { sc->poll(); continue; }
         if (cfg.rx_110d) g_audio_d.push(x, false);
         sc->feed(x);
     }
