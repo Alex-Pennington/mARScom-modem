@@ -16,6 +16,7 @@
 #include "equalizer/dfe.h"
 #include "equalizer/frame_dfe.h"
 #include "equalizer/mmse_turbo.h"
+#include "equalizer/mmse_uncoded.h"
 #include "dsp/mlse_equalizer.h"
 #include "dsp/mlse_adaptive.h"
 #include "dsp/turbo_equalizer.h"
@@ -267,6 +268,10 @@ public:
         const bool use_mmse = config_.equalizer == Equalizer::MMSE &&
                               mode_cfg.interleave_type == InterleaveType::LONG &&
                               m110a::mmse::MmseTurbo(mode_id, block_frames_, m110a::mmse::Options()).supported();
+        // Uncoded 4800 bps (110A 5.3.2): the same probe-fitted channel and MMSE filter with soft
+        // symbol feedback and no decoder (src/equalizer/mmse_uncoded.h, docs/m110a-4800-fading.md).
+        const bool use_unc = config_.equalizer == Equalizer::MMSE && !use_mmse && mode_id == ModeId::M4800S &&
+                             m110a::mmse_unc::MmseUncoded(mode_id, block_frames_, m110a::mmse_unc::Options()).supported();
         const Equalizer eq_kind = (config_.equalizer == Equalizer::MMSE && !use_mmse) ? Equalizer::DFE : config_.equalizer;
 
         // Step 3: Apply phase tracking if enabled
@@ -300,6 +305,24 @@ public:
         std::vector<complex_t> equalized_symbols = phase_corrected;
         
         std::vector<soft_bit_t> mmse_soft;  // the MMSE turbo equaliser's soft bits (whole record)
+        // (it reads the symbols before the probe-only phase tracker: that tracker disturbs its fit)
+        bool unc_done = false;
+        if (use_unc) {
+            const m110a::mmse_unc::Options uo;
+            m110a::mmse_unc::Result ur;
+            m110a::mmse_unc::MmseUncoded eq(mode_id, block_frames_, uo);
+            eq.set_grid_steps(brain_result.grid_step_frames);
+            if (eq.run(brain_result.data_symbols, ur)) {
+                unc_done = true;
+                equalized_symbols.assign(ur.eq.begin(), ur.eq.end());
+                // a partial last frame is left as received
+                equalized_symbols.insert(equalized_symbols.end(), brain_result.data_symbols.begin() + static_cast<long>(ur.eq.size()),
+                                         brain_result.data_symbols.end());
+                const size_t pat = static_cast<size_t>(mode_cfg.unknown_data_len + mode_cfg.known_data_len);
+                for (size_t fi = 0; fi < ur.frame_noise.size(); fi++)
+                    dfe_probe_frames_.push_back({static_cast<double>((fi + 1) * pat), ur.frame_noise[fi], 1.0});
+            }
+        }
         if (use_mmse) {
             m110a::mmse::Result mr;
             m110a::mmse::MmseTurbo eq(mode_id, block_frames_, m110a::mmse::Options());
@@ -312,7 +335,7 @@ public:
                 for (size_t fi = 0; fi < mr.frame_noise.size(); fi++)
                     dfe_probe_frames_.push_back({static_cast<double>((fi + 1) * pat), mr.frame_noise[fi], 1.0});
             }
-        } else if (eq_kind == Equalizer::DFE &&
+        } else if (!unc_done && eq_kind == Equalizer::DFE &&
             mode_cfg.unknown_data_len > 0 && mode_cfg.known_data_len > 0) {
             
             // Apply frame-by-frame DFE with preamble pretraining
