@@ -124,7 +124,11 @@ int main(int argc, char** argv) {
   int clean = 0;
   auto report = [&](const Burst& b, size_t i) {
     std::string path;
-    if (!out_dir.empty() && (!stream || b.clean)) {
+    // Every decoded burst's payload is written, in stream mode as in file mode. Burst::clean is a
+    // quality flag, not a delivery gate: it rides in the JSON line (clean, block_snr_db) beside the
+    // payload. MIL-STD-188-110D A.5.1.2.8.2.2: "The data is sent directly to the DTE as it is
+    // decoded from the waveform".
+    if (!out_dir.empty()) {
       char nm[64];
       std::snprintf(nm, sizeof nm, "_b%03zu_", i);
       path = out_dir + "/" + base + nm + mode_name(b.mode) + ".bin";
