@@ -1734,6 +1734,26 @@ constexpr long kDecim = 5;                 // scan baseband at 9600 Hz
 constexpr int kSps = 4;                    // 9600 / 2400 baud
 constexpr long kBlock = 96;                // 10 ms of scan baseband: the burst-end level block
 constexpr long kHold = 40 * kSps;          // a correlation peak is the best within 40 symbols
+// A fade is not the end of a message (MIL-STD-188-110A 5.3.2.3.7: the message ends at its EOM;
+// 110D A.5.1.2.8.2.2: the data goes to the DTE as it is decoded). A burst ends by level only
+// when its level has been below its end level for longer than any fade of this burst: at least
+// kFadeHold seconds, and kFadeTimes times the longest fade (a run of 10 ms blocks below the end
+// level that the signal came back from) seen in the burst so far, at most kFadeHoldMax. Measured
+// on the Table XX 2 ms 2-path 1 Hz channel (300 s, 10 ms blocks below the end level): the
+// longest fade 0.48 s, one in a hundred longer than 0.38 s; the mean level over a 2 s window
+// never fell below the end level, over 0.5 s it did 458 times in 300 s.
+//
+// The signal is gone, and the burst ends sooner, when the mean level over kGoneHold has fallen to
+// kGoneTimes the noise before the burst; with no noise measured before it (a feed of the burst
+// alone, silence either side) the signal is gone at 1/1000 of its level over --rx-gap: a fade leaves
+// the noise and the faded signal. The least mean of 1 s of level, over
+// the bursts of 110D-600L-2f-2ms-1hz at 7 dB (5 audio files, 300 s and 120 s), is 1.85 times
+// that noise.
+constexpr double kFadeHold = 4.0;
+constexpr double kGoneHold = 2.0;
+constexpr double kGoneTimes = 1.3;
+constexpr double kFadeHoldMax = 30.0;
+constexpr long kFadeTimes = 8;
 constexpr long kPreroll = kFs / 4;         // decode from 0.25 s before the hit (a whole frame)
 // 75 bps acquisition (m75::acquire) over the last kM75Window of input, every kM75Step: both
 // runs that agree on a 75L preamble's end (below) hold all of it (24 frames, 4.8 s), since the
@@ -2362,9 +2382,12 @@ private:
             if (p >= 0 && (pn < 0 || p < pn)) pn = p;
         }
         end_level_ = std::max(pn > 0 ? std::sqrt(pn * ps) : 0.0, ps / 30.0);
+        gone_level_ = pn > 0 ? std::min(end_level_, kGoneTimes * pn) : ps / 1000.0;
+        gone_blocks_ = pn > 0 ? std::lround(kGoneHold * 100) : gap_blocks_;
         level_from_ = hit_t_ + fr;
         gap_.clear();
-        gap_sum_ = 0;
+        fade_run_ = 0;
+        fade_longest_ = 0;
         {
             std::lock_guard<std::mutex> lk(M.mu);
             deliver_ = M.rx_sync(r);
@@ -2389,14 +2412,29 @@ private:
         st_ = St::BURST;
     }
 
+    // The burst ends by level when the mean level of the last `hold` blocks is below the end
+    // level, `hold` being the longest of --rx-gap, kFadeHold and kFadeTimes fades of this burst.
     void burst_block(long j0) {
         if (t75_ || j0 < level_from_) return;
-        double p = bb_power(j0, j0 + kBlock);
+        const double p = bb_power(j0, j0 + kBlock);
+        if (p < end_level_) {
+            fade_run_++;
+        } else {
+            fade_longest_ = std::max(fade_longest_, fade_run_);
+            fade_run_ = 0;
+        }
+        const long hold = std::min(std::max({gap_blocks_, std::lround(kFadeHold * 100), kFadeTimes * fade_longest_}),
+                                   std::lround(kFadeHoldMax * 100));
+        const long gone = gone_blocks_;
         gap_.push_back(p);
-        gap_sum_ += p;
-        if (long(gap_.size()) > gap_blocks_) { gap_sum_ -= gap_.front(); gap_.pop_front(); }
-        if (long(gap_.size()) == gap_blocks_ && gap_sum_ / double(gap_blocks_) < end_level_)
-            close_burst((j0 + kBlock) * kDecim, "level");
+        while (long(gap_.size()) > std::max(hold, gone)) gap_.pop_front();
+        auto mean_of_last = [&](long n) {
+            double sum = 0;
+            for (long i = long(gap_.size()) - n; i < long(gap_.size()); i++) sum += gap_[size_t(i)];
+            return sum / double(n);
+        };
+        if (long(gap_.size()) >= gone && mean_of_last(gone) < gone_level_) close_burst((j0 + kBlock) * kDecim, "signal gone");
+        else if (long(gap_.size()) >= hold && mean_of_last(hold) < end_level_) close_burst((j0 + kBlock) * kDecim, "level");
     }
 
     void close_burst(long end_a, const char* why) {
@@ -2485,9 +2523,12 @@ private:
     int preamble_frames_ = 3;
     long a0_ = 0;
     double end_level_ = 0;
+    double gone_level_ = 0;            // the signal is gone below this, over gone_blocks_
+    long gone_blocks_ = 200;
     long level_from_ = 0;
-    std::deque<double> gap_;
-    double gap_sum_ = 0;
+    std::deque<double> gap_;           // the level of the last blocks, newest at the back
+    long fade_run_ = 0;                // blocks in a row below the end level, now
+    long fade_longest_ = 0;            // the longest such run the signal came back from
 
     // the correlator burst's streaming decode
     std::shared_ptr<DecodeJob> job_;
@@ -2640,7 +2681,8 @@ void rx_reader() {
             "  --tx-out     transmit audio: a WAV file per transmission (%%d in the name numbers them)\n"
             "               or - for raw s16le 48 kHz on stdout\n"
             "  --rx-in      receive audio: WAV (16-bit mono 48 kHz) or raw s16le 48 kHz; - is stdin\n"
-            "  --rx-gap     a burst ends after S seconds below its own end level (default 0.5)\n"
+            "  --rx-gap     a burst ends after S seconds below its own end level (default 0.5); never sooner than\n"
+            "               4 s, or 8 times the longest fade of the burst: a fade is not an end of message\n"
             "  --rx-max     longest burst, seconds (default 120)\n"
             "  --rx-threshold  preamble correlation that starts a burst, 0..1 (default 0.45)\n"
             "  --rx-low-quality  accepted and has no effect: bytes the decoder scores below its quality\n"
