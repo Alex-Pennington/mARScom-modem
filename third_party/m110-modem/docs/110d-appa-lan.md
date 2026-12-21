@@ -276,7 +276,9 @@ Enhanced/Encoded Data packets whose every codeword the test's own RS encoder con
     preamble, at `--rx-max`, or at the end of the input; N is the longest of `--rx-gap`, 4 s
     and 8 times the longest fade of this burst (a run of 10 ms blocks below the end level that
     the signal came back from), at most 30 s: a fade is not an end of message (MIL-STD-188-110A
-    5.3.2.3.7, 110D A.5.1.2.8.2.2). The end level is the geometric mean of the burst's
+    5.3.2.3.7, 110D A.5.1.2.8.2.2). It ends sooner, as "signal gone", when the mean level over
+    2 s is under 1.3 times the noise before the burst (over `--rx-gap`, under 1/1000 of the
+    burst's level, when no noise was measured before it). The end level is the geometric mean of the burst's
     level over its first preamble frame and the quietest 0.1 s of the second before it, measured
     in the signal's band, and never above 1/30 of the burst's level.
   - **With `--mode 75S` or `--mode 75L`**, the scanner also finds **75 bps bursts** with the

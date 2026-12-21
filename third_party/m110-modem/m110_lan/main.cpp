@@ -1742,7 +1742,16 @@ constexpr long kHold = 40 * kSps;          // a correlation peak is the best wit
 // on the Table XX 2 ms 2-path 1 Hz channel (300 s, 10 ms blocks below the end level): the
 // longest fade 0.48 s, one in a hundred longer than 0.38 s; the mean level over a 2 s window
 // never fell below the end level, over 0.5 s it did 458 times in 300 s.
+//
+// The signal is gone, and the burst ends sooner, when the mean level over kGoneHold has fallen to
+// kGoneTimes the noise before the burst; with no noise measured before it (a feed of the burst
+// alone, silence either side) the signal is gone at 1/1000 of its level over --rx-gap: a fade leaves
+// the noise and the faded signal. The least mean of 1 s of level, over
+// the bursts of 110D-600L-2f-2ms-1hz at 7 dB (5 audio files, 300 s and 120 s), is 1.85 times
+// that noise.
 constexpr double kFadeHold = 4.0;
+constexpr double kGoneHold = 2.0;
+constexpr double kGoneTimes = 1.3;
 constexpr double kFadeHoldMax = 30.0;
 constexpr long kFadeTimes = 8;
 constexpr long kPreroll = kFs / 4;         // decode from 0.25 s before the hit (a whole frame)
@@ -2412,6 +2421,8 @@ private:
             if (p >= 0 && (pn < 0 || p < pn)) pn = p;
         }
         end_level_ = std::max(pn > 0 ? std::sqrt(pn * ps) : 0.0, ps / 30.0);
+        gone_level_ = pn > 0 ? std::min(end_level_, kGoneTimes * pn) : ps / 1000.0;
+        gone_blocks_ = pn > 0 ? std::lround(kGoneHold * 100) : gap_blocks_;
         level_from_ = hit_t_ + fr;
         gap_.clear();
         fade_run_ = 0;
@@ -2454,12 +2465,16 @@ private:
         }
         const long hold = std::min(std::max({gap_blocks_, std::lround(kFadeHold * 100), kFadeTimes * fade_longest_}),
                                    std::lround(kFadeHoldMax * 100));
+        const long gone = gone_blocks_;
         gap_.push_back(p);
-        while (long(gap_.size()) > hold) gap_.pop_front();
-        if (long(gap_.size()) < hold) return;
-        double sum = 0;
-        for (double q : gap_) sum += q;
-        if (sum / double(hold) < end_level_) close_burst((j0 + kBlock) * kDecim, "level");
+        while (long(gap_.size()) > std::max(hold, gone)) gap_.pop_front();
+        auto mean_of_last = [&](long n) {
+            double sum = 0;
+            for (long i = long(gap_.size()) - n; i < long(gap_.size()); i++) sum += gap_[size_t(i)];
+            return sum / double(n);
+        };
+        if (long(gap_.size()) >= gone && mean_of_last(gone) < gone_level_) close_burst((j0 + kBlock) * kDecim, "signal gone");
+        else if (long(gap_.size()) >= hold && mean_of_last(hold) < end_level_) close_burst((j0 + kBlock) * kDecim, "level");
     }
 
     void close_burst(long end_a, const char* why) {
@@ -2548,6 +2563,8 @@ private:
     int preamble_frames_ = 3;
     long a0_ = 0;
     double end_level_ = 0;
+    double gone_level_ = 0;            // the signal is gone below this, over gone_blocks_
+    long gone_blocks_ = 200;
     long level_from_ = 0;
     std::deque<double> gap_;           // the level of the last blocks, newest at the back
     long fade_run_ = 0;                // blocks in a row below the end level, now
