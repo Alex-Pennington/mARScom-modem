@@ -709,7 +709,12 @@ class RssMonitor:
     """Peak resident memory of the whole row: this process and every process it has started,
     summed, sampled from /proc every `interval` seconds, in total and per stage. With a limit, the
     first sample above it kills the row's child processes and the next check raises RunError, so
-    a node that would swap fails the run instead (exit 2, never a BER result)."""
+    a node that would swap fails the run instead (exit 2, never a BER result).
+
+    Where /proc cannot be listed (a confined cluster slot exposes only /proc/self, and the slot's
+    cgroup caps and measures the row's memory itself), the monitor falls back: each sample is this
+    process's own RSS from /proc/self/statm plus the kernel's peak for the largest finished child
+    (getrusage RUSAGE_CHILDREN), and the limit is applied to that. report() names the method used."""
 
     def __init__(self, limit_mb=None, interval=0.05):
         self.limit_mb, self.interval = limit_mb, interval
@@ -718,6 +723,7 @@ class RssMonitor:
         self._stop = threading.Event()
         self._t = threading.Thread(target=self._loop, daemon=True)
         self._page_kb = os.sysconf("SC_PAGE_SIZE") // 1024
+        self.tree_ok = True       # False once /proc cannot be listed: the fallback above is in use
 
     def start(self):
         self.sample()
@@ -736,7 +742,12 @@ class RssMonitor:
 
     def _tree(self):
         kids, me = {}, os.getpid()
-        for d in os.listdir("/proc"):
+        try:
+            entries = os.listdir("/proc")
+        except OSError:
+            self.tree_ok = False
+            return None
+        for d in entries:
             if not d.isdigit():
                 continue
             try:
@@ -751,9 +762,19 @@ class RssMonitor:
                 todo.append(k)
         return out
 
+    def _fallback_kb(self):
+        own = 0
+        try:
+            own = int(Path("/proc/self/statm").read_text().split()[1]) * self._page_kb
+        except (OSError, ValueError, IndexError):
+            own = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+        return own + resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
+
     def sample(self):
-        total, pids = 0, self._tree()
-        for pid in pids:
+        total, pids = 0, (self._tree() if self.tree_ok else None)
+        if pids is None:
+            total, pids = self._fallback_kb(), [os.getpid()]
+        for pid in (pids if self.tree_ok else []):
             try:
                 total += int(Path(f"/proc/{pid}/statm").read_text().split()[1]) * self._page_kb
             except (OSError, ValueError, IndexError):
@@ -789,8 +810,11 @@ class RssMonitor:
         return {"peak_mb": self.peak_mb(), "limit_mb": self.limit_mb,
                 "runner_python_mb": round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, 1),
                 "by_stage_mb": {k: round(v / 1024, 1) for k, v in self.stage_peaks.items()},
-                "method": "sum of resident set sizes of this process and its descendants, sampled from "
-                          "/proc every 50 ms, floored by getrusage ru_maxrss"}
+                "method": ("sum of resident set sizes of this process and its descendants, sampled from "
+                           "/proc every 50 ms, floored by getrusage ru_maxrss") if self.tree_ok else
+                          ("/proc not listable (confined slot): this process's RSS from /proc/self/statm plus "
+                           "getrusage RUSAGE_CHILDREN ru_maxrss of the largest finished child, sampled every 50 ms; "
+                           "the slot's cgroup enforces and measures the row's memory")}
 
 
 MON = None     # the RssMonitor of the run in progress, if any
