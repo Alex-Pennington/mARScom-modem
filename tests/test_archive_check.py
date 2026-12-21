@@ -43,10 +43,10 @@ class ArchiveCheck(unittest.TestCase):
         self.assertNotEqual(code, 0)
         self.assertTrue(failed)
 
-    def verdict(self, report, payload=b"abc"):
+    def verdict(self, report, payload=b"abc", mode="600S", eom=None):
         (self.work / "reencode_check.py").write_text(
             "import sys\nassert '--require-rx-success' in sys.argv\nprint(" + repr(report) + ")\n")
-        return check.content_check(self.conf, self.audio, {"start_s": 0.1, "mode": "600S"}, payload, 0, 1)
+        return check.content_check(self.conf, self.audio, {"start_s": 0.1, "mode": mode, "eom": eom}, payload, 0, 1)
 
     def test_strict_needs_one_verdict_per_numbered_block(self):
         payload = b"x" * 45
@@ -74,6 +74,48 @@ class ArchiveCheck(unittest.TestCase):
         (self.work / "reencode_check.py").write_text("print(" + repr(head + "\n" + block) + ")\n")
         result = check.content_check(self.conf, self.audio, {"start_s": 0.1, "mode": "600S"}, payload, 0, 1)
         self.assertTrue(check.is_real(result))
+
+    def test_truncated_tail_cannot_verify_a_message(self):
+        def check_report(n, whole, *extra, mode="600S"):
+            payload = b"x" * n
+            digest = hashlib.sha256(payload).hexdigest()[:12]
+            text = "data start 0.7 s" if whole else "not checked (no whole block)"
+            head = f"cut.wav: {mode} start 0.1 s success=1 bytes={n} sha256 {digest}: {text}"
+            return self.verdict("\n".join((head, *extra)), payload, mode=mode, eom=1)
+
+        block = "  block 1: probe agreement 1.000, data agreement 1.000"
+        def tail(i):
+            return f"  tail block {i} (data end, EOM, flush, zero padding): probe agreement 1.000, data agreement 1.000"
+        def verdict(i):
+            return f"  block {i} window check: far off 0/450; verdict real"
+
+        # 600S has 360 bits per block. Include the 176 EOM and flush bits.
+        head = "  tail check (eom=1, 2 blocks): data start 0.7 s"
+        first = (tail(1), verdict(1))
+        second = (tail(2), verdict(2))
+        whole = (block, verdict(1))
+        self.assertTrue(check.is_real(check_report(26, False, head, *first, *second)))
+        no_room = "  tail not checked (the signal ends before the last block does)"
+        self.assertTrue(check.is_real(check_report(45, True, *whole, no_room)))
+        self.assertTrue(check.is_real(check_report(89, True, *whole, *second, tail(3), verdict(3))))
+        # Whole blocks are counted in bytes, tails in bits. A sufficiently
+        # long 300S payload can cover the EOM already (22 vs 22.5 bytes).
+        covered = "  tail check (eom=1, 45 blocks): the block lines cover the data end (block 44)"
+        rows = [line for i in range(1, 46) for line in (block.replace("block 1", f"block {i}"), verdict(i))]
+        self.assertTrue(check.is_real(check_report(990, True, *rows, covered, mode="300S")))
+        for n, has_whole, lines in (
+                (26, False, ()),
+                (45, True, whole),
+                (26, False, (head, *first)),
+                (26, False, (head.replace("2 blocks", "1 block"), *first)),
+                (26, False, (head.replace("2 blocks", "3 blocks"), *first, *second)),
+                (26, False, (head, head, *first, *second)),
+                (89, True, (*whole, *second)),
+                (89, True, (*whole, covered.replace("45 blocks", "1 block")))):
+            with self.subTest(n=n, lines=lines):
+                result = check_report(n, has_whole, *lines)
+                self.assertTrue(result.get("why", "").startswith(check.CHECK_FAILED), result)
+                self.assertFalse(check.is_real(result))
 
     def test_a_report_must_identify_the_decoded_bytes(self):
         def head(data, success=1):

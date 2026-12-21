@@ -71,6 +71,7 @@ WINDOW_VERDICT_RE = re.compile(r"  block (\d+) window check: .*; verdict (.*)$")
 WINDOW_VERDICT_OK = re.compile(r"real$|NOT REAL: .+$|NOT VERIFIABLE: .+$")
 TAIL_BLOCK_RE = re.compile(r"  tail block (\d+) \([^)]*\): probe agreement ([0-9.]+), data agreement ([0-9.]+)")
 TAIL_CHECK = "  tail check ("
+TAIL_COUNT = re.compile(r"  tail check \(eom=1, (\d+) blocks?\): (?:data start |the block lines cover the data end )")
 # With eom=1, when the block lines already reach the message's last block (a 300S block counted as
 # 22 B where it holds 22.5), one "tail check" line says they cover the data end, EOM and flush.
 TAIL_COVERED = "): the block lines cover the data end"
@@ -94,6 +95,14 @@ def block_bytes(mode):
     if rate not in ("150", "300", "600", "1200", "2400") or il not in ("L", "S"):
         return None
     return int(int(rate) * (4.8 if il == "L" else 0.6) / 8)
+
+
+def eom_blocks(mode, size):
+    """Match reencode_check.tail in bits, including the EOM and coder flush."""
+    if block_bytes(mode) is None:
+        return None
+    bits = int(mode[:-1]) * (48 if mode.endswith("L") else 6) // 10
+    return (size * 8 + 32 + 144 + bits - 1) // bits
 
 
 def _lower_priority(n):
@@ -156,6 +165,12 @@ def run_content_check(conf, x, a0, end, offset_hz, sr=8000, nice=0, work_dir=Non
         if w or ln.startswith((TAIL_CHECK, TAIL_NOT_CHECKED)):
             if msgs:
                 m = msgs[-1]
+                if strict and ln.startswith(TAIL_CHECK):
+                    count = TAIL_COUNT.match(ln)
+                    if not count or "tail_count" in m or m["tail"]:
+                        m["garbled"] = True
+                    else:
+                        m["tail_count"] = int(count.group(1))
                 if ln.startswith(TAIL_NOT_CHECKED):
                     m["tail"] = "not checked"
                 elif ln.startswith(TAIL_CHECK) and TAIL_COVERED in ln:
@@ -227,6 +242,14 @@ def run_content_check(conf, x, a0, end, offset_hz, sr=8000, nice=0, work_dir=Non
         if strict:
             if m["skipped"] and bb and m["bytes"] >= bb:
                 m["garbled"] = True
+            # A truncated report can lose the last tail block AND its
+            # verdict. Contiguous row numbers alone cannot expose that.
+            if m["tail"] or "tail_count" in m:
+                total = eom_blocks(m["mode"], m["bytes"])
+                if (total is None or m.get("tail_count", total) != total
+                        or (nums and want + len(nums) != total)
+                        or (m.get("tail_covered") and total > want)):
+                    m["garbled"] = True
             rows = m["blocks"] + [(pa, da) for _, pa, da in m["tail_blocks"]]
             if any(not (0 <= pa <= 1 and 0 <= da <= 1) for pa, da in rows):
                 m["garbled"] = True
@@ -310,6 +333,12 @@ def content_check(conf, x, rec, payload, a0, end, cache=None, sr=8000, nice=0, w
         # them for the exact bytes it claims, including a shorter prefix.
         if not (m.get("success") and (same or prefix) and len(m["sha"]) == 12):
             out.update(verdict="not checked", why=f"{CHECK_FAILED}: no matching successful receiver report")
+            return out
+        # With EOM, the re-encoder always describes the tail, even if
+        # it had no room to check it. Do not mistake a missing section
+        # for an ordinary no-EOM report or a genuine shorter prefix.
+        if same and rec.get("eom") == 1 and block_bytes(m["mode"]) and not m["tail"]:
+            out.update(verdict="not checked", why=f"{CHECK_FAILED}: missing EOM tail report")
             return out
         out.update(report_bytes=n, report_sha256_prefix=m["sha"])
     if not (same or prefix):
