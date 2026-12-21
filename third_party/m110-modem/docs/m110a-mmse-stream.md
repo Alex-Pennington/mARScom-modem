@@ -81,7 +81,25 @@ block later). The MMSE form does not wait for it: a block's own bytes go out at 
 The two do not give the same soft bits. They share the code and the passes, not the parameters
 (span, carrier offset, tap power profile and noise: record-wide in the whole form) nor the
 lookahead (the whole form has all of it, soft, in every pass; the block form has 5 frames of probes
-and unknown data). RESULTS
+and unknown data). 
+
+Measured on the 2400L 2 ms 1 Hz fading audio (60 s, 18000 bytes), the bytes of the whole-record
+decode and of the streamed decode against the clean decode, with white noise added to the audio
+(bit errors, whole / streamed):
+
+| added noise | seed 1 | seed 2 |
+|---|---|---|
+| none | 0 / 0 | |
+| 16 dB | 0 / 0 | 0 / 0 |
+| 13 dB | 45 / 8 | 35 / 9 |
+| 11 dB | 786 / 80 | 1187 / 92 |
+| 10 dB | 3542 / 2177 | 2814 / 2586 |
+
+Where the whole-record decode is exact the streamed one is exact and the bytes are the same.
+Where the channel leaves errors the two differ, and the streamed has the fewer: its parameters
+follow the channel block by block. They are not bit-identical, and that is by construction
+(record-wide against per-block parameters, all the lookahead against 5 frames). The whole-record
+decode in this tree is byte-identical to the 57 base on all nine of these inputs.
 
 ## Tests
 
@@ -89,4 +107,13 @@ and unknown data). RESULTS
   decoded whole and streamed in 10 ms pieces; the bytes are the payload's and equal, the first record
   is out within one block and the lookahead, the second a block later, the last carries the EOM.
 - `conformance/run_line.py <row> --seconds 300 --chan-seed N --rx-path stream`, the rows below.
-- `.scratch/longburst.py`-style delivery cases (the reviewer's harness): see the issue.
+- The delivery cases and the long burst (the reviewer's harness, real-time feed): the figures are
+  in the report on #47.
+
+## Delivery latency
+
+The first record leaves one interleaver block and about 0.4 s after the data starts (11.0 s of audio
+for a 2400L burst whose data starts at 5.8 s: `test_mmse_stream`). The DTE packet is one blocking
+factor, one interleaver block, and its last bytes wait for the Viterbi decision delay, which needs the
+first soft bits of the next block. The first DTE packet of a 2400L burst is therefore two block
+times after the data starts, 18.4 s into the audio in the long-burst measurement, the same as the DFE's.
