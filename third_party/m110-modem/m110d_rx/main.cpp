@@ -4,7 +4,7 @@
 //   -, --stdin                     read the WAV from stdin (streamed WAV with 0/0xFFFFFFFF lengths read to EOF)
 //   --stream                       decode a continuous feed on stdin: every transmission in it, each
 //                                  printed as soon as it is complete (src/m110d/appd_stream.h)
-//   --max-message S                --stream: longest transmission kept, seconds (default 120)
+//   --max-message S                --stream: window (seconds, default 120) a transmission that cannot be continued is cut at
 //   --resampler-report FS          print the measured response of the FS -> 48000 Hz input resampler and exit
 //   --pn restart|continuous|auto   preamble PN alignment (default auto)
 //   --bpsk-scr-shifts N            data scrambler iterations per BPSK symbol (default 3)
