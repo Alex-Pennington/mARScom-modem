@@ -2483,7 +2483,10 @@ private:
     }
 
     void trim() {
-        const long from = st_ == St::IDLE ? scan_t_ : std::min(scan_t_, hit_t_);
+        // A burst the streaming decoder has is not read again: what it was given is its own, so the
+        // burst's audio is not kept (memory follows the window, not the burst: #47)
+        const bool streaming = st_ == St::BURST && job_ && !t75_;
+        const long from = (st_ == St::IDLE || streaming) ? scan_t_ : std::min(scan_t_, hit_t_);
         long keep_bb = from - 2 * kFs / kDecim;  // 2 s: the noise before a hit
         if (keep_bb - bb_base_ > 4 * kFs / kDecim) {
             bb_.erase(bb_.begin(), bb_.begin() + (keep_bb - bb_base_));
@@ -2491,7 +2494,7 @@ private:
         }
         long keep_a = std::min(bb_end() * kDecim - half_, scan_t_ * kDecim - kPreroll - kFs);
         if (sacq_) keep_a = std::min(keep_a, audio_end_ - long((kM75Window + 1.0) * kFs));  // the 75 bps window
-        if (st_ != St::IDLE) keep_a = std::min(keep_a, std::min(a0_, hit_a_ - kPreroll));
+        if (st_ != St::IDLE) keep_a = std::min(keep_a, streaming ? pushed_a_ : std::min(a0_, hit_a_ - kPreroll));
         if (keep_a - audio_base_ > 10 * kFs) {
             audio_.erase(audio_.begin(), audio_.begin() + (keep_a - audio_base_));
             audio_base_ = keep_a;

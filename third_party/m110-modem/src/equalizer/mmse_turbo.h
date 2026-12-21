@@ -495,11 +495,6 @@ public:
             std::copy(e.begin(), e.begin() + (lfb - lfa) * per, ext_il.begin() + lfa * per);
             update_priors(ext_il, lfa, lfb);
         }
-        if (getenv("M110_MMSE_CMP")) {
-            double tp = 0; for (double v : pw_) tp += v;
-            fprintf(stderr, "[MMSE] taps:"); for (double v : pw_) fprintf(stderr, " %.3f", v); fprintf(stderr, "\n");
-            fprintf(stderr, "[MMSE] block %zu: T=%d pre=%d post=%d sigma2=%.4f rxpow=%.3f pw_tot=%.3f mu=%.3f w=%.3e\n", sblock_, T_, pre_, post_, sigma2_, rxpow_, tp, mu_mean_, sw_);
-        }
         out.index = sblock_;
         out.frames = fb - fa;
         out.eq.assign(eqw.begin() + na, eqw.begin() + nb);

@@ -159,6 +159,13 @@ target_link_libraries(test_block_gate PRIVATE m110a_modem)
 add_test(NAME test_block_gate COMMAND test_block_gate)
 set_tests_properties(test_block_gate PROPERTIES LABELS "rx" TIMEOUT 3600)
 
+# The MMSE turbo equaliser decodes block by block in the streaming receiver: the bytes of the
+# whole-record decode, each block delivered as it is decoded (fix/mmse-block-stream, #47)
+add_executable(test_mmse_stream test/test_mmse_stream.cpp)
+target_link_libraries(test_mmse_stream PRIVATE m110a_modem)
+add_test(NAME test_mmse_stream COMMAND test_mmse_stream)
+set_tests_properties(test_mmse_stream PROPERTIES LABELS "rx" TIMEOUT 3600)
+
 # A 15 ms timing step mid-message (silence or replay inserted, or deleted): the data grid
 # follows it and the payload decodes exact (fix/m110a-onair-tracking)
 add_executable(test_grid_step test/test_grid_step.cpp)

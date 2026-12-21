@@ -1426,6 +1426,11 @@ private:
         const size_t nf = s.size() / pattern_len;
         std::vector<float> rho;
         frame_coherence(s, unknown_len, known_len, block_frames, rho, multipath, true);
+        return signal_frames_rho(rho, nf);
+    }
+
+    /// signal_frames() from the probe coherence of the nf frames (frame_coherence's rho)
+    static size_t signal_frames_rho(const std::vector<float>& rho, size_t nf) {
         for (size_t f = nf; f-- > 0;) {
             if (!signal_frame(rho, f)) continue;
             while (f + 1 < nf && rho[f + 1] < 0.0f) f++;  // the block's uncounted last frames
@@ -1438,15 +1443,16 @@ private:
     /// (-1 for a block-boundary probe's frame), as signal_frames() reads it. With multipath
     /// (the preamble was found through a channel), frame_coherence_multipath's figure.
     /// final: s will not grow (a multipath frame waits for the symbols after it until then).
+    /// base_frames: the frames dropped from the front of s (a stream that keeps a tail only)
     static void frame_coherence(const std::vector<complex_t>& s, int unknown_len, int known_len,
                                 int block_frames, std::vector<float>& rho, bool multipath = false,
-                                bool final = true) {
+                                bool final = true, size_t base_frames = 0) {
         if (multipath) {
-            frame_coherence_multipath(s, unknown_len, known_len, block_frames, rho, final);
+            frame_coherence_multipath(s, unknown_len, known_len, block_frames, rho, final, base_frames);
             return;
         }
         const int pattern_len = unknown_len + known_len;
-        const size_t nf = s.size() / pattern_len;
+        const size_t nf = base_frames + s.size() / pattern_len;
         DataScramblerFixed scrambler;
         for (size_t i = 0; i < (rho.size() * pattern_len) % 160; i++) scrambler.next();
         for (size_t f = rho.size(); f < nf; f++) {
@@ -1455,7 +1461,7 @@ private:
             double pw = 0.0;
             for (int i = 0; i < known_len; i++) {
                 const float ph = scrambler.next() * static_cast<float>(PI) / 4.0f;
-                const complex_t x = s[f * pattern_len + unknown_len + i];
+                const complex_t x = s[(f - base_frames) * pattern_len + unknown_len + i];
                 num += x * complex_t(std::cos(ph), -std::sin(ph));
                 pw += std::norm(x);
             }
@@ -1480,10 +1486,12 @@ private:
      * itself. A frame is scored once the MP_LAGS symbols after it are in s, or when final.
      */
     static void frame_coherence_multipath(const std::vector<complex_t>& s, int unknown_len, int known_len,
-                                          int block_frames, std::vector<float>& rho, bool final) {
+                                          int block_frames, std::vector<float>& rho, bool final,
+                                          size_t base_frames = 0) {
         const long p = unknown_len + known_len;
-        const long size = static_cast<long>(s.size());
-        const size_t nf = s.size() / static_cast<size_t>(p);
+        const long base = static_cast<long>(base_frames) * p;   // symbols dropped from the front of s
+        const long size = base + static_cast<long>(s.size());
+        const size_t nf = static_cast<size_t>(size / p);
         static const std::array<complex_t, 160> ref = [] {
             std::array<complex_t, 160> r{};
             DataScramblerFixed sc;
@@ -1497,7 +1505,7 @@ private:
             complex_t c(0, 0);
             for (long i = 0; i < known_len; i++) {
                 const long n = g * p + unknown_len + i, j = n + lag;
-                if (j >= 0 && j < size) c += s[static_cast<size_t>(j)] * ref[static_cast<size_t>(n % 160)];
+                if (j >= base && j < size) c += s[static_cast<size_t>(j - base)] * ref[static_cast<size_t>(n % 160)];
             }
             return c;
         };
@@ -1521,7 +1529,7 @@ private:
                 complex_t y(0, 0);
                 for (int l = -MP_LAGS; l <= MP_LAGS; l++) {
                     const long j = n + l;
-                    if (j >= 0 && j < size) y += std::conj(h[static_cast<size_t>(l + MP_LAGS)]) * s[static_cast<size_t>(j)];
+                    if (j >= base && j < size) y += std::conj(h[static_cast<size_t>(l + MP_LAGS)]) * s[static_cast<size_t>(j - base)];
                 }
                 num += y * ref[static_cast<size_t>(n % 160)];
                 pw += std::norm(y);
@@ -2273,7 +2281,6 @@ private:
         bool pre_done = false;
         std::vector<complex_t> data;  // at the nominal level
         std::unique_ptr<PhaseTracking> pt;
-        std::vector<soft_bit_t> dbg_soft;  // DBGCMP
         std::vector<complex_t> pc;    // phase corrected (with tracking)
         std::unique_ptr<FrameDfe> dfe;
         FrameDfeOutput eq;            // equalized (with the DFE); with the MMSE only probe_frames
@@ -2283,8 +2290,11 @@ private:
         Equalizer eqk = Equalizer::DFE;
         bool mmse = false;
         std::unique_ptr<m110a::mmse::MmseTurbo> mm;
-        size_t mm_pushed = 0;         // data symbols given to it
+        size_t mm_pushed = 0;         // data symbols of `data` given to it
         size_t data_total = 0;        // data symbols the grid has produced
+        size_t data_base = 0;         // of them, the symbols dropped from the front of `data` (MMSE: whole frames)
+        size_t raw_base = 0;          // input samples dropped from the front of `raw`
+        double snr_mag = 0.0, snr_sq = 0.0;  // the MMSE's data symbols' magnitudes, for estimate_snr_from_symbols
         std::vector<float> rho;
         long last_sig = -1;           // the last frame signal_frame() counts
         std::unique_ptr<M110ACodec> codec;
@@ -2298,11 +2308,16 @@ private:
         size_t eom_scan = 0;
         long eom_bit = -1;
         size_t emitted = 0;
+        // MMSE stream: the records carry the bytes decided so far, a block at a time as it is decoded
+        size_t delivered = 0;         // bytes reported
+        bool last_sent = false;       // the last record has gone
         std::vector<BlockRecord> ready;
         DecodeResult result;
 
         const std::vector<complex_t>& pcv() const { return pt ? pc : data; }
         const std::vector<complex_t>& eqv() const {
+            static const std::vector<complex_t> none;
+            if (mmse) return none;   // it keeps no symbols: eq_frames() counts them
             return eqk == Equalizer::DFE ? eq.symbols : pcv();
         }
         /// Whole frames the equalized stream holds (the MMSE's: the frames received; it keeps no symbols)
@@ -2312,7 +2327,7 @@ private:
         // push the input not yet given to f (fed from the cut on)
         void feed(BasebandFilter& f, size_t from) {
             const size_t have = from + static_cast<size_t>(f.input_samples());
-            if (raw.size() > have) f.push(raw.data() + have, raw.size() - have);
+            if (raw_base + raw.size() > have) f.push(raw.data() + (have - raw_base), raw_base + raw.size() - have);
             f.run(eof);
         }
     };
@@ -2525,16 +2540,28 @@ private:
     void stream_data() {
         StreamState& S = *st_;
         S.feed(*S.bb, S.cut);
-        const auto& F = S.bb->out();
+        if (S.mmse) {  // the filter has taken all the input
+            S.raw_base += S.raw.size();
+            S.raw.clear();
+        }
+        const FilteredView F = S.bb->view();
         S.grid->advance(F, S.eof);
         const size_t n0 = S.data.size();
         S.grid->extract(F, S.eof, S.data, &S.pre_data);
+        if (S.mmse) S.bb->drop_out_before(S.grid->keep_from());
         if (!S.pre_done && S.grid->pre_data_done()) {
             S.pre_done = true;
             if (S.have_gain) for (auto& x : S.pre_data) x *= S.gain;
         }
         if (S.have_gain) for (size_t i = n0; i < S.data.size(); i++) S.data[i] *= S.gain;
         S.data_total += S.data.size() - n0;
+        if (S.mmse) {
+            for (size_t i = n0; i < S.data.size(); i++) {
+                const double m = std::abs(S.data[i]);
+                S.snr_mag += m;
+                S.snr_sq += m * m;
+            }
+        }
         if (S.pt) S.pt->advance(S.data, S.eof, S.pc);
         if (S.eqk == Equalizer::DFE) {
             if (!S.dfe && S.pre_done)
@@ -2544,10 +2571,21 @@ private:
             if (S.dfe) S.dfe->advance(S.pcv(), S.eof, S.eq);
         }
         const size_t f0 = S.rho.size();
-        frame_coherence(S.pcv(), S.u, S.k, S.bf, S.rho, S.br.multipath, S.eof);
+        frame_coherence(S.pcv(), S.u, S.k, S.bf, S.rho, S.br.multipath, S.eof,
+                        S.data_base / static_cast<size_t>(S.p));
         for (size_t f = f0; f < S.rho.size(); f++) if (signal_frame(S.rho, f)) S.last_sig = static_cast<long>(f);
         if (S.mmse) {
             stream_mmse(false);
+            // Drop the symbols no reader looks at again: those the equaliser has taken, and those the
+            // coherence has scored and no longer looks back at (4 frames, and its lags)
+            const size_t keep_f = S.rho.size() > 5 ? S.rho.size() - 5 : 0;
+            const size_t drop = keep_f * static_cast<size_t>(S.p) > S.data_base
+                                    ? keep_f * static_cast<size_t>(S.p) - S.data_base : 0;
+            if (drop >= 8192 && drop <= S.mm_pushed) {
+                S.data.erase(S.data.begin(), S.data.begin() + static_cast<long>(drop));
+                S.data_base += drop;
+                S.mm_pushed -= drop;
+            }
             stream_emit();
             return;
         }
@@ -2584,7 +2622,6 @@ private:
             for (size_t i = 0; i < bo.frame_noise.size(); i++)
                 S.eq.probe_frames.push_back({static_cast<double>((S.blocks_fed * static_cast<size_t>(S.bf) + i + 1) * pat),
                                              bo.frame_noise[i], 1.0});
-            if (getenv("M110_MMSE_CMP")) S.dbg_soft.insert(S.dbg_soft.end(), bo.soft.begin(), bo.soft.end());
             stream_feed_soft(bo.soft);
         }
     }
@@ -2660,8 +2697,9 @@ private:
         const StreamState& S = *st_;
         BlockRecord r;
         r.index = b;
-        const size_t from = std::min(bytes.size(), S.ib * b / 8);
-        const size_t to = last ? bytes.size() : std::min(bytes.size(), S.ib * (b + 1) / 8);
+        // (the MMSE stream: the bytes released since the last record)
+        const size_t from = std::min(bytes.size(), S.mmse ? S.delivered : S.ib * b / 8);
+        const size_t to = (last || S.mmse) ? bytes.size() : std::min(bytes.size(), S.ib * (b + 1) / 8);
         r.data.assign(bytes.begin() + static_cast<long>(from), bytes.begin() + static_cast<long>(std::max(from, to)));
         r.quality_db = q_span;
         r.quality_threshold_db = quality_threshold_db(S.mode_id, S.mmse);
@@ -2704,11 +2742,20 @@ private:
             const int span = quality_span(S.mcfg, S.eom_bit);
             const float q_span = span_quality(E, S.mcfg, S.bf, S.eq.probe_frames,
                                               S.eq_probes(), span, from_dfe);
-            if (S.emitted < nrec) {
+            if (S.mmse ? !S.last_sent : S.emitted < nrec) {
                 const std::vector<uint8_t> bytes = M110ACodec::bits_to_bytes(
                     std::vector<uint8_t>(S.bits.begin(), S.bits.begin() + static_cast<long>(8 * msg_bytes)));
                 const size_t msg_frames = message_symbols(S.mcfg, S.eom_bit) / static_cast<size_t>(S.p);
-                for (size_t e = S.emitted; e < nrec; e++) {
+                if (S.mmse) {
+                    // the rest of the message, in the record of the block that holds its last byte
+                    BlockRecord r = stream_record(nrec - 1, bytes, true, q_span, from_dfe, msg_frames);
+                    r.eom = true;
+                    S.ready.push_back(std::move(r));
+                    S.delivered = bytes.size();
+                    S.last_sent = true;
+                    S.emitted = nrec;
+                }
+                for (size_t e = S.emitted; !S.mmse && e < nrec; e++) {
                     BlockRecord r = stream_record(e, bytes, e + 1 == nrec, q_span, from_dfe, msg_frames);
                     r.eom = r.last;
                     S.ready.push_back(std::move(r));
@@ -2734,6 +2781,28 @@ private:
         bool from_dfe = false;
         const float q_span = span_quality(E, S.mcfg, S.bf, S.eq.probe_frames,
                                           S.eq_probes(), span, from_dfe);
+        if (S.mmse) {
+            // Report the bytes as each block is decoded (110D A.5.1.2.8.2.2: sent directly to the DTE as
+            // it is decoded), the decoder's decision delay and the EOM word held back: a byte goes out
+            // once 40 more bits are decided, so no EOM begins in it (the DFE form waits for the whole next
+            // block), and only from blocks the signal covers (a block counts when the signal frames reach
+            // to within 4 frames of its end, as finish does).
+            const size_t bf = static_cast<size_t>(S.bf);
+            const size_t nbits = S.bits.size() / 8 * 8;
+            const size_t safe = nbits >= 40 ? (nbits - 40) / 8 : 0;
+            const size_t nin = S.last_sig >= 0 ? std::min(S.blocks_fed, (static_cast<size_t>(S.last_sig) + 1 + 4) / bf) : 0;
+            const size_t upto = std::min(safe, S.ib * nin / 8);
+            if (upto > S.delivered) {
+                const std::vector<uint8_t> bytes = M110ACodec::bits_to_bytes(
+                    std::vector<uint8_t>(S.bits.begin(), S.bits.begin() + static_cast<long>(8 * upto)));
+                // the record's quality is the block just decoded's
+                S.ready.push_back(stream_record(S.blocks_fed - 1, bytes, false, q_span, from_dfe));
+                S.delivered = upto;
+                S.emitted = S.delivered * 8 / S.ib;
+                while (!S.snaps.empty() && S.snaps.front().block < S.emitted + 1) S.snaps.pop_front();
+            }
+            return;
+        }
         for (;;) {
             const size_t e = S.emitted;
             const size_t through = S.ib * (e + 1) / 8;  // bytes through block e
@@ -2753,44 +2822,17 @@ private:
     /// the signal covers, the decoder flushed at the end of the last of them
     void stream_finish_data() {
         StreamState& S = *st_;
-        if (S.mmse && getenv("M110_MMSE_CMP")) {
-            // DBGCMP: the whole-record run on the symbols the stream took, against the block form
-            m110a::mmse::Result mr;
-            m110a::mmse::MmseTurbo eq(S.mode_id, S.bf, m110a::mmse::Options());
-            if (eq.run(S.data, mr)) {
-                fprintf(stderr, "[CMP] whole: T=%d sigma2=%.4f cfo=%.4f Hz mu=%.3f taps:", eq.taps(), mr.noise_var, eq.cfo_hz_, eq.mu_mean_);
-                for (double v : mr.tap_power) fprintf(stderr, " %.3f", v);
-                fprintf(stderr, "\n");
-                const size_t B = static_cast<size_t>(S.codec->block_size());
-                for (size_t b = 0; b * B < std::min(mr.soft.size(), S.dbg_soft.size()); b++) {
-                    size_t flips = 0, n = 0;
-                    for (size_t i = b * B; i < (b + 1) * B && i < S.dbg_soft.size() && i < mr.soft.size(); i++) {
-                        n++;
-                        if ((S.dbg_soft[i] < 0) != (mr.soft[i] < 0)) flips++;
-                    }
-                    std::vector<soft_bit_t> one(mr.soft.begin() + b * B, mr.soft.begin() + std::min(mr.soft.size(), (b + 1) * B));
-                    one.resize(B, 0);
-                    std::vector<size_t> mm;
-                    M110ACodec c(S.mode_id);
-                    // the block alone: mismatches of its own hard decisions against the decoder
-                    c.decode_soft_bits(one, &mm);
-                    std::vector<soft_bit_t> two(S.dbg_soft.begin() + b * B, S.dbg_soft.begin() + std::min(S.dbg_soft.size(), (b + 1) * B));
-                    two.resize(B, 0);
-                    std::vector<size_t> m2;
-                    c.decode_soft_bits(two, &m2);
-                    fprintf(stderr, "[CMP] block %zu: sign flips %zu of %zu; whole-record own mismatches %zu, windowed %zu\n",
-                            b, flips, n, mm.empty() ? 0 : mm[0], m2.empty() ? 0 : m2[0]);
-                }
-            }
-        }
         const auto& PC = S.pcv();
         const auto& E = S.eqv();
         // symbols the equalized stream holds (the MMSE keeps none: the whole frames it has received)
         const size_t esym = S.mmse ? S.eq_frames() * static_cast<size_t>(S.p) : E.size();
-        const size_t sig = signal_frames(PC, S.u, S.k, S.bf, S.br.multipath);
+        // (the MMSE stream keeps a tail of the symbols: its frames and their coherence are counted)
+        const size_t nframes_in = S.mmse ? S.data_total / static_cast<size_t>(S.p) : PC.size() / S.p;
+        const size_t sig = S.mmse ? signal_frames_rho(S.rho, nframes_in)
+                                  : signal_frames(PC, S.u, S.k, S.bf, S.br.multipath);
         const size_t bf = static_cast<size_t>(S.bf);
         const size_t whole = (sig + 4) / bf * bf;
-        const size_t blocks_seen = (PC.size() / S.p + bf - 1) / bf;
+        const size_t blocks_seen = (nframes_in + bf - 1) / bf;
         std::vector<uint8_t> fbits;
         if (whole * S.p < esym) {
             const size_t K = whole / bf;
@@ -2831,7 +2873,15 @@ private:
         const size_t esym = S.mmse ? S.eq_frames() * static_cast<size_t>(S.p) : E.size();
         judge(result, std::move(decoded), eom_bit, S.mcfg, S.mode_id, S.bf, sig, whole, blocks_seen,
               E, S.eq.probe_frames, S.eq_probes(), other, S.mmse, S.mmse ? esym : NO_COUNT);
-        result.snr_db = estimate_snr_from_symbols(S.data);
+        if (S.mmse) {
+            // estimate_snr_from_symbols over all the data symbols, from the sums (the stream dropped them)
+            const double n = static_cast<double>(S.data_total);
+            const double mean = n > 0 ? S.snr_mag / n : 0.0;
+            const double var = n > 0 ? std::max(0.0, S.snr_sq / n - mean * mean) : 0.0;
+            result.snr_db = n > 0 ? static_cast<float>(10.0 * std::log10(mean * mean / (var + 1e-10))) : 0.0f;
+        } else {
+            result.snr_db = estimate_snr_from_symbols(S.data);
+        }
         result.freq_offset_hz = S.pt ? S.pt->frequency() : S.br.freq_offset_hz;
         // the blocks of the message: up to the EOM's, or the whole blocks the signal covers
         const size_t pattern = static_cast<size_t>(S.p);
@@ -2844,11 +2894,20 @@ private:
         span_quality(E, S.mcfg, S.bf, S.eq.probe_frames, S.eq_probes(),
                      std::min<int>(quality_span(S.mcfg, eom_bit),
                                    static_cast<int>(eom_bit < 0 ? sig * pattern : esym)), from_dfe);
-        for (size_t b = S.emitted; b < nb; b++) {
+        for (size_t b = S.emitted; !S.mmse && b < nb; b++) {
             BlockRecord r = stream_record(b, result.data, b + 1 == nb, result.quality_db, from_dfe, msg_frames);
             if (!result.success && !quality_fail) { r.passes = false; r.below_quality = false; }
             r.eom = r.last && result.eom_detected;
             S.ready.push_back(std::move(r));
+        }
+        if (S.mmse && nb > 0 && !S.last_sent) {
+            // the rest of the message, in one last record
+            BlockRecord r = stream_record(nb - 1, result.data, true, result.quality_db, from_dfe, msg_frames);
+            if (!result.success && !quality_fail) { r.passes = false; r.below_quality = false; }
+            r.eom = result.eom_detected;
+            S.ready.push_back(std::move(r));
+            S.delivered = result.data.size();
+            S.last_sent = true;
         }
         S.emitted = std::max(S.emitted, nb);
         if (result.success) { stats_.bytes_received += result.data.size(); stats_.frames_received++; }
