@@ -68,9 +68,23 @@ and passed on the third run, 121 s.
 
 ## Left
 
-- The quality gate (`block_quality_threshold_db` for 4800S, 12.5 dB) rejects a faded message
-  (`success=0`) because the worst block of a faded record reads low in a deep fade; the bytes are
-  delivered and score. Calibrating the gate for the new equaliser needs its own false-accept study.
+- The quality gate (`block_quality_threshold_db` for 4800S, 12.5 dB) sets `success=0` on a faded
+  message; the bytes are delivered and scored, and the live receivers treat the gate as advisory
+  (the flag only). False-accept check on the 110A row, 60 s, chan seed 100, one decode per SNR:
+
+  | SNR under the row | bit errors / 288,000 | quality_db | success |
+  |---|---|---|---|
+  | 0 dB | 56 | 25.1 | 0 |
+  | 3 dB | 130 | 24.6 | 0 |
+  | 6 dB | 338 | 21.0 | 0 |
+  | 10 dB | 1,503 | 16.6 | 0 |
+  | 15 dB | 10,028 | 11.8 | 0 |
+
+  No decode is accepted, so there is no false accept; the flag reads 0 on this channel at every SNR
+  and does not separate a 56-error decode from a 1,503-error one (the worst block of a faded record
+  reads low in a deep fade). The gate is kept at 12.5 dB: `quality_db` falls with the errors and is
+  the advisory reading on a faded channel. A fading calibration of the block threshold needs a
+  study over more seeds and channels than this check.
 - Seed 103 of the 60 s record ends the message at 28 s (the end rule reads a deep fade as the end);
   the same on a5ab69c. Not the equaliser.
 - Cost: about 0.5 to 0.65 s per signal second on an idle core for the equaliser and the
