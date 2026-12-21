@@ -1,8 +1,8 @@
 // MIL-STD-188-110D Appendix D receiver: streaming front end (`m110d_rx --stream`).
 //
 // Decodes a continuous feed, a WAV on stdin with any number of transmissions in it, and hands
-// each transmission to a callback as soon as it is complete. Memory is bounded by the longest
-// transmission allowed (max_message_s), not by the length of the feed.
+// each transmission to a callback as soon as it is complete. Memory is bounded by one window
+// of audio, not by the length of the feed or of a transmission (see "continue").
 //
 //   input      the WAV header is read once; the data chunk is read to EOF when its length is
 //              0 or 0xFFFFFFFF (a streaming writer), else to its length. Samples are read in
@@ -26,10 +26,21 @@
 //              waveform has no payload decoder (K=9) and 1 s has followed the preamble; when
 //              the segment reaches max_message_s (emitted as decoded so far, note "cut"); or at
 //              the end of the input. Search resumes where the emitted transmission ended.
+//   continue   D.5.4.4 ends a transmission with the EOM and Appendix D sets no maximum length. A K=7
+//              transmission that reaches min(max_message_s, 45 s) with a block decoded is not cut:
+//              its decoded bits are kept, the audio before the next interleaver block is dropped, and
+//              each later window is decoded from that block boundary (AppDRx::run_anchored) with the
+//              grid, carrier and clock the first segment acquired and the tracker state after the
+//              last block kept. Windows are decoded every max(1 s, segment/4). The EOM is scanned
+//              across window boundaries.
 //   unreadable a detection whose preamble gives no valid WID within 9.5 s is dropped.
 //
 // Peak memory: about 2 kB per second of segment per kHz of the internal rate (input, the copy
-// to baseband and its mixer product), so 120 s at 48 kHz is about 230 MB.
+// to baseband and its mixer product), so the 45 s first segment at 48 kHz is about 90 MB. A
+// continued transmission holds one window and its decoded bits packed eight to a byte, which is the
+// message itself (WID 12, 16 kbit/s: 2 kB per second, 36 MB at 18,000 s); nothing else grows.
+// Measured at 8 kHz input: 93 MB at 1,445 s of WID 1, 112.5 MB at 1,752 s of WID 12; about 145 MB
+// at 18,000 s of WID 12 (extrapolated).
 #ifndef M110D_APPD_STREAM_H
 #define M110D_APPD_STREAM_H
 
@@ -161,6 +172,8 @@ public:
         auto s = [&](double sec) { return (long long)(sec * fs_); };
         hop_ = s(1.0); overlap_ = s(0.5); hist_ = s(1.5); max_pre_ = s(8.0); guard_ = s(1.0);
         sf_ = s(0.25); max_len_ = s(max_message_s);
+        cont_at_ = std::min(max_len_, s(45.0));
+        cont_hop_ = std::max(hop_, cont_at_ / 4);
     }
 
     void push(const std::vector<double>& x) {
@@ -175,7 +188,7 @@ private:
     RxOptions opt_;
     int fs_;
     Emit emit_;
-    long long hop_, overlap_, hist_, max_pre_, guard_, sf_, max_len_;
+    long long hop_, overlap_, hist_, max_pre_, guard_, sf_, max_len_, cont_at_, cont_hop_;
 
     std::vector<double> buf_;  // samples from absolute index b0_
     long long b0_ = 0;
@@ -261,6 +274,236 @@ private:
         }
     }
 
+    // -----------------------------------------------------------------------------------------
+    // Continuation. A transmission that reaches cont_at_ is not re-decoded from its start any
+    // more: the blocks decoded so far are kept (information bits only), and each later window
+    // starts at the next interleaver block boundary, from the symbol grid, carrier and clock the
+    // first segment acquired (AppDRx::run_anchored) and the tracker state after the last block
+    // kept (WID 1-13: TrackInit; WID 0: WalshCarry). Memory holds one window and the packed bits.
+    // -----------------------------------------------------------------------------------------
+    struct Cont {
+        bool on = false;
+        RxResult head;             // result of the first segment: preamble fields, WID
+        AppDRx::Anchor a;          // t0 relative to O (= seg0_), data_start_sym of block 0
+        long long O = 0;
+        long Sb = 0;               // symbols per interleaver block
+        int Nin = 0, F = 0, K = 0; // information bits per block, frames per block, probe length
+        bool walsh = false;
+        long long blocks = 0;
+        long next_sym = 0;         // first symbol of the next window (block boundary)
+        int pend = 0;              // WID 0: blocks decoded but held back (WalshCarry::pending), before next_sym
+        // The decoded bits, packed MSB first: one bit each, so the message is held at its own size
+        // (the highest rate x the transmission's length is the only part of memory that grows).
+        std::vector<uint8_t> packed;
+        long long nbits = 0;
+        uint32_t sh = 0;           // last 32 bits, for the EOM scan across windows
+        long long eom_bit = -1;
+        TrackInit ti;
+        WalshCarry wc;
+        // Whole-transmission figures, accumulated over the windows (accumulate())
+        double agree = 0, quality = 0;  // sums over blocks
+        std::vector<int> boundary;      // frames followed by the shifted probe, from the first block
+        int alt = 0;                    // WID 0: blocks whose last symbol matched the alternate set
+        bool eq_used = false;
+        std::vector<int> eq_taps;       // union of the CIR supports of the windows
+        double eq_snr_sum = 0;          // dB, weighted by blocks
+        long long eq_w = 0;
+        QamStats qam;
+        double pow_sum = 0;             // input level (-v): energy and samples from the preamble on
+        long long pow_n = 0, acc_to = 0;
+    } c_;
+
+    double cont_sample(long sym) const {  // absolute sample index of a symbol position
+        const int sps = fs_ / (int)kSymbolRate;
+        return (double)(c_.O + c_.a.t0) + c_.a.t0f + (double)sym * sps * c_.a.rate;
+    }
+
+    void append_bits(const uint8_t* b, long long n) {
+        for (long long i = 0; i < n; i++) {
+            if ((c_.nbits & 7) == 0) c_.packed.push_back(0);
+            c_.packed.back() |= (uint8_t)(b[i] << (7 - (c_.nbits & 7)));
+            c_.sh = (c_.sh << 1) | b[i];
+            if (++c_.nbits >= 32 && c_.eom_bit < 0 && c_.sh == kEOM) c_.eom_bit = c_.nbits - 32;  // D.5.4.5.1
+        }
+    }
+
+    // Add one window's (or the first segment's) figures; its n blocks are the blocks before.. +n.
+    void accumulate(const RxResult& r, long long n, long long before) {
+        c_.agree += r.reencode_agree * n;
+        c_.quality += r.probe_quality * n;
+        for (int f : r.boundary_frames)
+            if (f < n * c_.F) c_.boundary.push_back((int)(before * c_.F + f));
+        if (r.walsh_alt_blocks > 0) c_.alt += r.walsh_alt_blocks;
+        if (r.eq_used) {
+            c_.eq_used = true;
+            c_.eq_taps.insert(c_.eq_taps.end(), r.eq_taps.begin(), r.eq_taps.end());
+            std::sort(c_.eq_taps.begin(), c_.eq_taps.end());
+            c_.eq_taps.erase(std::unique(c_.eq_taps.begin(), c_.eq_taps.end()), c_.eq_taps.end());
+            c_.eq_snr_sum += r.eq_snr_db * n;
+            c_.eq_w += n;
+        }
+        const QamStats& q = r.qam;
+        c_.qam.symbols += q.symbols; c_.qam.err2 += q.err2; c_.qam.sig2 += q.sig2;
+        c_.qam.scale_sum += q.scale_sum; c_.qam.frames += q.frames;
+        if (c_.qam.hits.size() < q.hits.size()) { c_.qam.hits.resize(q.hits.size(), 0); c_.qam.max_err.resize(q.hits.size(), 0.0); }
+        for (size_t i = 0; i < q.hits.size(); i++) {
+            c_.qam.hits[i] += q.hits[i];
+            c_.qam.max_err[i] = std::max(c_.qam.max_err[i], q.max_err[i]);
+        }
+    }
+
+    // Input level (-v): energy from the preamble to the end, counted as the buffer is trimmed.
+    void pow_to(long long to) {
+        to = std::min(to, end());
+        if (!opt_.verbose || to <= c_.acc_to) return;
+        c_.pow_sum += energy(c_.acc_to, to);
+        c_.pow_n += to - c_.acc_to;
+        c_.acc_to = to;
+    }
+    void cont_trim(long long from) {
+        from = std::max(from, b0_);
+        pow_to(from);
+        trim(from);
+    }
+
+    bool enter_cont(const RxResult& r, const AppDRx& rx) {
+        if (!(r.acquired && r.wid.checksum_ok && r.payload_attempted && r.end_by_input && !r.eom) ||
+            r.blocks_decoded < 1 || r.wid.constraint != 7)
+            return false;
+        const WaveformParams* wp = waveform_params(r.wid.waveform);
+        const InterleaverParams* ip = interleaver_params(r.wid.waveform, r.wid.interleaver);
+        if (!wp || !ip) return false;
+        Cont c;
+        c.walsh = r.wid.waveform == 0;
+        c.Nin = ip->input_bits;
+        c.F = ip->frames;
+        c.K = wp->K;
+        c.Sb = c.walsh ? (long)(ip->bits / 2) * kWalshLen : (long)ip->frames * (wp->U + wp->K);
+        const long long n = r.blocks_decoded;
+        if ((long long)r.bits.size() != n * c.Nin) return false;
+        c.a = rx.anchor();
+        c.O = seg0_;
+        c.head = r;
+        c.head.bits.clear(); c.head.track.clear(); c.head.bytes.clear(); c.head.boundary_frames.clear();
+        c.head.qam = QamStats(); c.head.eq_taps.clear();
+        if (c.walsh) {
+            if (!r.walsh_carry.valid) return false;
+            c.wc = r.walsh_carry;
+            c.next_sym = c.wc.pos;
+            c.pend = (int)(c.wc.pending.size() / (size_t)c.Nin);
+        } else {
+            if ((long long)r.track.size() <= n * c.F) return false;
+            const auto& t = r.track[(size_t)(n * c.F)];
+            c.ti = {true, t[0], t[1], t[2], t[3]};
+            c.next_sym = (long)(c.a.data_start_sym + n * c.Sb);
+        }
+        c.on = true;
+        c_ = std::move(c);
+        append_bits(r.bits.data(), (long long)r.bits.size());
+        c_.blocks = n;
+        accumulate(r, n, 0);
+        if (opt_.verbose) {
+            c_.acc_to = std::max(seg0_, seg0_ + (long long)r.preamble_start_sample);
+            std::fprintf(stderr, "stream: continuing at %.2f s, %lld blocks kept\n", (double)end() / fs_, n);
+        }
+        next_try_ = end() + cont_hop_;
+        cont_trim((long long)cont_sample(c_.next_sym) - fs_ / 5);
+        return true;
+    }
+
+    // Emit the continued transmission. eom_bit >= 0: the EOM starts at that bit.
+    void finish_cont(long long eom_bit, long end_sym, bool by_input) {
+        RxResult o = c_.head;
+        const long long nb = eom_bit >= 0 ? eom_bit : c_.nbits;
+        o.bytes = std::move(c_.packed);
+        o.bytes.resize((size_t)(nb / 8));
+        o.eom = eom_bit >= 0;
+        o.eom_bit = (long)eom_bit;
+        o.blocks_decoded = (int)(eom_bit >= 0 ? (eom_bit + 31) / c_.Nin + 1 : c_.blocks);
+        o.end_by_input = by_input;
+        o.end_sym = end_sym;
+        o.end_sample = cont_sample(end_sym) - (double)c_.O;
+        o.reencode_agree = c_.blocks ? c_.agree / c_.blocks : 0;
+        o.probe_quality = c_.blocks ? c_.quality / c_.blocks : 0;
+        for (int f : c_.boundary)
+            if (eom_bit < 0 || f < o.blocks_decoded * c_.F) o.boundary_frames.push_back(f);
+        o.walsh_alt_blocks = c_.walsh ? c_.alt : -1;
+        o.eq_used = c_.eq_used;
+        o.eq_taps = c_.eq_taps;
+        o.eq_snr_db = c_.eq_w ? c_.eq_snr_sum / c_.eq_w : 0;
+        o.qam = c_.qam;
+        o.payload_skip_reason.clear();
+        const long long stop = c_.O + (long long)o.end_sample;
+        if (opt_.verbose) {
+            pow_to(stop);
+            o.input_power = c_.pow_n ? c_.pow_sum / c_.pow_n : 0;
+            o.end_reason = o.eom ? "eom" : by_input ? "input-ended" : "lost-sync";
+        }
+        emit_(o, c_.O, fs_, "");
+        c_ = Cont();
+        decoding_ = false;
+        floor_ = scan_ = std::min(std::max(stop, t_det_ + sf_), end());
+        if (opt_.verbose) reset_activity(floor_);
+        trim(floor_);
+    }
+
+    void cont_attempt(bool eof) {
+        const long long p = (long long)cont_sample(c_.next_sym);
+        const long long w0 = std::max(b0_, p - fs_ / 5);
+        cont_trim(w0);  // the window is the buffer itself
+        AppDRx::Anchor wa = c_.a;
+        wa.t0 = (long)(c_.O + c_.a.t0 - w0);
+        wa.data_start_sym = c_.next_sym;
+        RxOptions o = opt_;
+        o.verbose = false;
+        AppDRx rx(o);
+        RxResult r = rx.run_anchored(buf_, fs_, wa, c_.head.wid, (size_t)(w0 - c_.O), c_.ti, c_.walsh ? &c_.wc : nullptr);
+        const long long n = r.payload_attempted ? r.blocks_decoded : 0;
+        if (opt_.verbose)
+            std::fprintf(stderr, "stream: window %.2f-%.2f s blocks %lld eom %d by_input %d kept %lld held %zu\n",
+                         (double)w0 / fs_, (double)end() / fs_, n, r.eom, r.end_by_input, c_.blocks,
+                         r.walsh_carry.pending.size() / (size_t)c_.Nin);
+        const long start_sym = c_.next_sym;
+        const int pend0 = c_.pend;
+        const long long before = c_.blocks;
+        if (n > 0 && (long long)r.bits.size() >= n * c_.Nin) {
+            if (c_.walsh) {
+                c_.wc = r.walsh_carry;
+                c_.next_sym = c_.wc.pos;
+                c_.pend = (int)(c_.wc.pending.size() / (size_t)c_.Nin);
+            } else if ((long long)r.track.size() > n * c_.F) {
+                const auto& t = r.track[(size_t)(n * c_.F)];
+                c_.ti = {true, t[0], t[1], t[2], t[3]};
+                c_.next_sym = (long)(start_sym + n * c_.Sb);
+            } else {  // cannot happen: a complete block has its closing probe
+                finish_cont(-1, start_sym, false);
+                return;
+            }
+            append_bits(r.bits.data(), n * c_.Nin);
+            accumulate(r, n, before);
+            c_.blocks += n;
+        }
+        // D.5.4.5.1: the 32-bit EOM, scanned across the window boundary too
+        if (c_.eom_bit >= 0) {
+            // block of this window holding the last EOM bit; a held-back WID 0 block sits before start_sym
+            const long long b = (c_.eom_bit + 31) / c_.Nin - before;
+            const long end_sym = (long)(start_sym + (b + 1 - pend0) * c_.Sb + (c_.walsh ? 0 : c_.K));
+            finish_cont(c_.eom_bit, end_sym, false);
+            return;
+        }
+        const long long es = w0 + (long long)r.end_sample;
+        if (eof || (!r.end_by_input && end() - es >= guard_)) {
+            // WID 0 with nothing accepted: the decoder's end is after the held-back block
+            const long lost = !r.payload_attempted ? start_sym
+                            : (c_.walsh && n == 0) ? (long)(start_sym - pend0 * c_.Sb) : (long)r.end_sym;
+            finish_cont(-1, lost, eof && r.end_by_input);
+            return;
+        }
+        // keep the audio from the next block boundary on
+        cont_trim((long long)cont_sample(c_.next_sym) - fs_ / 5);
+        next_try_ = end() + cont_hop_;
+    }
+
     void trim(long long from) {
         if (from <= b0_) return;
         long long d = std::min<long long>(from - b0_, (long long)buf_.size());
@@ -309,6 +552,7 @@ private:
     }
 
     void attempt(bool eof) {
+        if (c_.on) { cont_attempt(eof); return; }
         RxOptions o = opt_;
         o.verbose = false;
         if (pre_known_) { o.acq_lo = pre_lo_ - seg0_; o.acq_hi = pre_hi_ - seg0_; }
@@ -344,6 +588,7 @@ private:
             pre_lo_ = std::max(seg0_, seg0_ + (long long)r.preamble_start_sample - fs_ / 10);
             pre_hi_ = ds;
         }
+        if (len >= cont_at_ && !eof && !r.eom && r.end_by_input && enter_cont(r, rx)) return;
         bool done = eof || cut || r.eom;
         if (r.payload_attempted) done = done || (!r.end_by_input && end() - es >= guard_);
         else done = done || end() >= ds + guard_;
