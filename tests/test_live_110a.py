@@ -524,12 +524,15 @@ class BurstTest(unittest.TestCase):
             return pcm + np.round(resample_poly(d, 6, 1)).astype(int).tolist() + [0] * 144000
 
         bursts = []
-        _, payload, _ = self.play_burst(b"110A on the same stream", shape=append_d, feed=feed, bursts=bursts)
+        _, payload, _ = self.play_burst(b"110A on the same stream", shape=append_d, feed=feed, bursts=bursts,
+                                        wait_modes={"600S", "D7M"})
         self.assertEqual(payload, b"110A on the same stream")
         d = next(b for b in bursts if b.get("mode") == "D7M")
         self.assertEqual((d["waveform"], d["modem_verdict"]), ("110D", "accepted"))
         self.assertLess(d["carrier_sample_utc"], d["last_data_sample_utc"])
-        msg = next(m for m in feed if m.get("mode") == "D7M")
+        received = [m for m in feed if m.get("mode") == "D7M" and m.get("data_b64")]
+        self.assertEqual(len(received), 1)
+        msg = received[0]
         self.assertEqual((msg["waveform"], msg["interleave"], msg["complete"]), ("110D", "M", True))
         self.assertEqual(base64.b64decode(msg["data_b64"]), message)
 
@@ -564,7 +567,9 @@ class BurstTest(unittest.TestCase):
         self.assertEqual((c["waveform"], c["rate"], c["modem_verdict"]), ("110B-AppC", 3200, "accepted"))
         self.assertGreater(c["no_carrier_sample_utc"] - c["carrier_sample_utc"], 8)
         self.assertLess(c["wall"] - c["no_carrier_sample_utc"], 2.0)
-        msg = next(m for m in feed if m.get("mode") == "C3200VL")
+        for mode in ("600S", "D7M", "C3200VL"):
+            self.assertEqual(sum(m.get("mode") == mode and bool(m.get("data_b64")) for m in feed), 1, mode)
+        msg = next(m for m in feed if m.get("mode") == "C3200VL" and m.get("data_b64"))
         self.assertEqual((msg["waveform"], msg["rate"], msg["interleave"], msg["complete"]),
                          ("110B-AppC", 3200, "VL", True))
         self.assertEqual(base64.b64decode(msg["data_b64"]), b"Appendix C on the shared stream")
@@ -614,8 +619,12 @@ class BurstTest(unittest.TestCase):
                     except OSError:
                         return
                     with conn:
-                        feed.append(json.loads(conn.recv(1 << 20)))
-                        conn.send(b'{"ok": true, "why": null}')
+                        message = json.loads(conn.recv(1 << 20))
+                        feed.append(message)
+                        # m110_lan reports activity on a one-way connection.
+                        # It closes immediately. Keep serving actual burst requests.
+                        if "appa_activity" not in message:
+                            conn.send(b'{"ok": true, "why": null}')
             threading.Thread(target=serve, daemon=True).start()
             extra = ["--feed", path, "--radio", "r1"]
         p = subprocess.Popen([sys.executable, "-I", os.path.join(HERE, "..", "tools", "live_110a.py"), "run",
@@ -649,7 +658,9 @@ class BurstTest(unittest.TestCase):
                         if found:
                             burst = found[0]
                         if wait_modes is not None:
-                            if wait_modes <= {r.get("mode") for r in found}:
+                            # The event precedes the asynchronous feed handoff.
+                            delivered = {m.get("mode") for m in feed or [] if m.get("data_b64")}
+                            if wait_modes <= {r.get("mode") for r in found} and wait_modes <= delivered:
                                 break
                         elif found and (bursts is None or len(found) >= 2):
                             break
