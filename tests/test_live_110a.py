@@ -530,11 +530,9 @@ class BurstTest(unittest.TestCase):
         d = next(b for b in bursts if b.get("mode") == "D7M")
         self.assertEqual((d["waveform"], d["modem_verdict"]), ("110D", "accepted"))
         self.assertLess(d["carrier_sample_utc"], d["last_data_sample_utc"])
-        received = [m for m in feed if m.get("mode") == "D7M" and m.get("data_b64")]
-        self.assertEqual(len(received), 1)
-        msg = received[0]
+        deliveries = self.assert_deliveries(feed, {"600S": b"110A on the same stream", "D7M": message})
+        msg = deliveries["D7M"]
         self.assertEqual((msg["waveform"], msg["interleave"], msg["complete"]), ("110D", "M", True))
-        self.assertEqual(base64.b64decode(msg["data_b64"]), message)
 
     @unittest.skipUnless(all(os.environ.get(n) for n in ("GALE_APPC_TX", "GALE_APPC_RX", "GALE_M110D_TX")),
                          "set GALE_APPC_TX, GALE_APPC_RX and GALE_M110D_TX")
@@ -567,12 +565,22 @@ class BurstTest(unittest.TestCase):
         self.assertEqual((c["waveform"], c["rate"], c["modem_verdict"]), ("110B-AppC", 3200, "accepted"))
         self.assertGreater(c["no_carrier_sample_utc"] - c["carrier_sample_utc"], 8)
         self.assertLess(c["wall"] - c["no_carrier_sample_utc"], 2.0)
-        for mode in ("600S", "D7M", "C3200VL"):
-            self.assertEqual(sum(m.get("mode") == mode and bool(m.get("data_b64")) for m in feed), 1, mode)
-        msg = next(m for m in feed if m.get("mode") == "C3200VL" and m.get("data_b64"))
+        deliveries = self.assert_deliveries(feed, {"600S": b"110A on the shared stream",
+                                                   "D7M": b"Appendix D on the shared stream",
+                                                   "C3200VL": b"Appendix C on the shared stream"})
+        msg = deliveries["C3200VL"]
         self.assertEqual((msg["waveform"], msg["rate"], msg["interleave"], msg["complete"]),
                          ("110B-AppC", 3200, "VL", True))
-        self.assertEqual(base64.b64decode(msg["data_b64"]), b"Appendix C on the shared stream")
+
+    def assert_deliveries(self, feed, expected):
+        # Check multiplicity before indexing by mode. A saved burst alone
+        # does not prove that its bytes reached the live socket.
+        data = [m for m in feed if m.get("data_b64")]
+        self.assertCountEqual([m.get("mode") for m in data], list(expected))
+        for item in data:
+            mode = item["mode"]
+            self.assertEqual(base64.b64decode(item["data_b64"], validate=True), expected[mode], mode)
+        return {m["mode"]: m for m in data}
 
     def play_burst(self, msg, damage=False, shape=None, feed=None, wait_check=False, bursts=None, mode="600S",
                    wait_modes=None):
@@ -605,27 +613,49 @@ class BurstTest(unittest.TestCase):
             pcm = shape(pcm)
         out = os.path.join(work, "out")
         extra = []
-        if feed is not None:  # a stand-in for gale-rx's live socket: each message kept, each answered ok
+        if feed is not None:  # stand-in for gale-rx's live socket
             path = os.path.join(work, "live.sock")
             srv = socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET)
             srv.bind(path)
             srv.listen(4)
-            self.addCleanup(srv.close)
+            srv.settimeout(0.1)
+            done = threading.Event()
+            errors = []
 
             def serve():
-                while True:
+                while not done.is_set():
                     try:
                         conn, _ = srv.accept()
-                    except OSError:
+                    except socket.timeout:
+                        continue
+                    except OSError as exc:
+                        if not done.is_set():
+                            errors.append(str(exc))
                         return
                     with conn:
-                        message = json.loads(conn.recv(1 << 20))
-                        feed.append(message)
-                        # m110_lan reports activity on a one-way connection.
-                        # It closes immediately. Keep serving actual burst requests.
-                        if "appa_activity" not in message:
-                            conn.send(b'{"ok": true, "why": null}')
-            threading.Thread(target=serve, daemon=True).start()
+                        conn.settimeout(1)
+                        try:
+                            message = json.loads(conn.recv(1 << 20))
+                            feed.append(message)
+                            # Activity is one-way. The sender has already closed.
+                            if "appa_activity" not in message:
+                                conn.send(b'{"ok": true, "why": null}')
+                        except (OSError, ValueError) as exc:
+                            errors.append(str(exc))
+
+            listener = threading.Thread(target=serve, daemon=True)
+
+            def close_feed():
+                if done.is_set():
+                    return
+                done.set()
+                srv.close()
+                listener.join(timeout=2)
+                self.assertFalse(listener.is_alive(), "live socket listener did not stop")
+                self.assertFalse(errors, errors)
+
+            listener.start()
+            self.addCleanup(close_feed)
             extra = ["--feed", path, "--radio", "r1"]
         p = subprocess.Popen([sys.executable, "-I", os.path.join(HERE, "..", "tools", "live_110a.py"), "run",
                               "--modem", os.environ["LIVE_110A_MODEM"], "--out-dir", out,
@@ -648,6 +678,7 @@ class BurstTest(unittest.TestCase):
                               ("127.0.0.1", port))
             deadline = time.time() + 10
             burst = None
+            emitted, delivered = set(), set()
             while time.time() < deadline:
                 time.sleep(0.2)
                 try:
@@ -660,18 +691,25 @@ class BurstTest(unittest.TestCase):
                         if wait_modes is not None:
                             # The event precedes the asynchronous feed handoff.
                             delivered = {m.get("mode") for m in feed or [] if m.get("data_b64")}
-                            if wait_modes <= {r.get("mode") for r in found} and wait_modes <= delivered:
+                            emitted = {r.get("mode") for r in found}
+                            if wait_modes <= emitted and wait_modes <= delivered:
                                 break
                         elif found and (bursts is None or len(found) >= 2):
                             break
-                except OSError:
-                    pass
+                except (OSError, json.JSONDecodeError):
+                    pass  # the file may be absent or its last line still being written
+            else:
+                if wait_modes is not None:
+                    self.fail(f"timed out waiting for events {sorted(wait_modes - emitted)} "
+                              f"and live deliveries {sorted(wait_modes - delivered)}")
             deadline = time.time() + 60
             while wait_check and time.time() < deadline and not any("check" in m for m in feed):
                 time.sleep(0.2)
         finally:
             p.terminate()
             p.wait(10)
+            if feed is not None:
+                close_feed()
         self.assertIsNotNone(burst, "no burst event")
         payload = b""
         if burst["file"]:
