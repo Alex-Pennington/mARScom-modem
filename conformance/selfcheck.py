@@ -4,19 +4,9 @@
 
   python3 -I conformance/selfcheck.py
 
-Checks, against sha256 digests made once with scipy 1.11 (scipy.signal.resample_poly, hilbert) on
-x86-64: the PCG64 byte stream the test data comes from; the resampler at every ratio the runner uses
-(the 8 and 9.6 kHz and 48 and 96 kHz conversions); the serial receiver's 96 kHz IQ stream, against the digest of this machine's architecture (the
-resampler, the FFT Hilbert step and the 10 kHz rotation, three 20 s pieces). Prints PASS or FAIL for
-each, then one summary line with the numpy version, machine and numpy's active SIMD features. Exit 0
-when every check passes, 1 otherwise (a failed check, or any error). Takes no arguments, reads
-nothing, writes nothing (no bytecode either), and starts no process.
-
-The IQ digest is stored per architecture (x86_64, aarch64) because numpy's FFT is not bit-identical
-across them. A FAIL on the IQ check with the resampler checks passing points at numpy's FFT (numpy
-before 2.0, or a build whose floating-point contraction differs); a FAIL on the resampler checks points at the
-filter design or at numpy's elementwise arithmetic. Neither is a decoding result: the records'
-received-bit digests and error counts are the invariant, these digests are not (conformance/cluster.md).
+Checks PCG64, resampling and serial IQ against fixed SHA-256 vectors.
+Qualified architectures share one IQ value. Exit 1 on any mismatch or
+unsupported architecture. This does not check the C++ tools or decoding.
 """
 import hashlib
 import platform
@@ -38,18 +28,9 @@ RESAMPLE = {
     (2, 1): "7fa3b116c658fc6de139d30dc0b6c0cde510cba95a4b189c4b3d3e3598c3a06d",
     (10, 1): "b30f1f78c2b792feb0bdbc636a50fa547cdb56a5b395a1ea2e96bf6b31389dd7",
 }
-# b"".join(iq_pieces(int16 PCG64(4).bytes(2 * 9600 * 45) // 4 at 9600 Hz)), by platform.machine().
-# The resampler output that feeds the FFT is identical on both (checked: same sha256 on x86-64 and
-# under qemu-aarch64); numpy's FFT then rounds differently (pocketfft compiled with fused
-# multiply-add on aarch64): about 99 percent of the FFT output values differ in the last bit or two,
-# so the IQ stream (float32) differs in some values. The decoded bits do not (cluster.md).
-IQ_SERIAL = {
-    # scipy 1.11 on x86-64, matched by numpy 2.1 to 2.5 on x86-64 with every SIMD dispatch tried
-    "x86_64": "965cf268b0912ee19a8f812bdb9c12251872f05c856f7447a15162e11b5f26c1",
-    # DERIVED UNDER qemu-aarch64 (Debian python 3.13.5, numpy 2.1.3 cp313 manylinux aarch64). Not yet
-    # confirmed on physical hardware: the cluster's first receipt from a board confirms or replaces it.
-    "aarch64": "68c4793fcca6d190855b8cd6d4f0169248fa3cfb5d64464bf4e9925fc54fb68a",
-}
+# Three overlapping Hilbert windows from the PCG64 input below.
+IQ_SERIAL = dict.fromkeys(("x86_64", "aarch64"),
+                          "dc24d1f40d67c73509cb89a0a824d7c2bb03e3b9f38deb3522762f41dae0886d")
 
 
 def sha(b):

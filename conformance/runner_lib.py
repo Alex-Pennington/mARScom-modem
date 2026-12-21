@@ -444,18 +444,86 @@ def resample_poly(x, up, down):
     return y
 
 
+def _product(a, b):
+    # Keep the real multiplies separate from the adds, even on FMA hosts.
+    z = np.empty(np.broadcast_shapes(a.shape, b.shape), np.complex128)
+    z.real = a.real * b.real - a.imag * b.imag
+    z.imag = a.real * b.imag + a.imag * b.real
+    return z
+
+
+def _roots(n, sign):
+    # At most log2(n) portable sin/cos evaluations and multiplications per root.
+    w = np.empty(n, np.complex128)
+    w[0] = 1
+    k = 1
+    while k < n:
+        s, c = _cr_sincos(sign * 2 * math.pi * k / n)
+        w[k:2*k] = _product(w[:min(k, n-k)], np.complex128(complex(c, s)))
+        k *= 2
+    return w
+
+
+def _chirp_rows(a, sign):
+    """Bluestein for the remaining awkward factor. Pad the convolution only,
+    never the Hilbert window. The nested transforms are powers of two."""
+    n = a.shape[1]
+    size = 1 << (2*n - 2).bit_length()
+    chirp = _roots(2*n, sign)[np.arange(n, dtype=np.int64)**2 % (2*n)]
+    kernel = np.zeros(size, np.complex128)
+    kernel[:n] = chirp.conj()
+    kernel[1-n:] = kernel[1:n][::-1]
+    spectrum = _transform(kernel, -1)
+    batch = max(1, (1 << 18) // size)
+    for start in range(0, len(a), batch):
+        rows = a[start:start+batch]
+        buf = np.zeros((len(rows), size), np.complex128)
+        buf[:, :n] = _product(rows, chirp)
+        conv = _transform(_product(_transform(buf, -1), spectrum), 1)
+        rows[:] = _product(conv[:, :n], chirp) * (1.0 / size)
+
+
+def _transform(x, sign):
+    """Unnormalized mixed-radix DFT on the last axis, with fixed operation
+    order across CPUs. NumPy's precompiled FFT varies with the host ISA."""
+    n = left = x.shape[-1]
+    if not n:
+        raise ValueError("empty transform")
+    factors = []
+    for r in (2, 3, 5, 7, 11, 13):
+        while left % r == 0:
+            factors.append(r)
+            left //= r
+    # Reverse mixed-radix digits while keeping independent batches separate.
+    view = x.reshape([-1, left] + factors[::-1])
+    a = view.transpose(0, *range(view.ndim-1, 0, -1)).astype(
+        np.complex128, order="C", copy=True).reshape(-1, left)
+    if left > 1:
+        _chirp_rows(a, sign)
+    w = _roots(n, sign)
+    m = left
+    for r in reversed(factors):
+        a = a.reshape(-1, r, m)
+        y = np.empty_like(a)
+        stride = n // (r*m)
+        if r == 2:
+            v = _product(a[:, 1], w[:n//2:stride])
+            np.add(a[:, 0], v, out=y[:, 0])
+            np.subtract(a[:, 0], v, out=y[:, 1])
+            del v
+        else:
+            for j in range(r):
+                y[:, j] = a[:, 0]
+                bins = (j*m + np.arange(m, dtype=np.int64)) * stride
+                for k in range(1, r):
+                    y[:, j] += _product(a[:, k], w[(k*bins) % n])
+        a = y
+        m *= r
+    return a.reshape(x.shape)
+
+
 def _fft_full(x):
-    """Forward FFT of a real signal as scipy.fft.fft gives it (a real transform, the upper half
-    filled by conjugate symmetry): numpy 2 and later reproduce scipy's bits this way."""
-    n = len(x)
-    half = np.fft.rfft(x)
-    out = np.empty(n, dtype=np.complex128)
-    out[:len(half)] = half
-    out[len(half):] = np.conj(half[1:n - len(half) + 1][::-1])
-    out.imag[0] = -0.0                     # scipy's signed zeros in the two self-conjugate bins
-    if n % 2 == 0:
-        out.imag[n // 2] = -0.0
-    return out
+    return _transform(x, -1)
 
 
 def _i16(x):
@@ -618,7 +686,8 @@ def iq_pieces(w):
             h[N // 2] = 1
         spec *= h
         del h
-        z = np.fft.ifft(spec)
+        z = _transform(spec, 1)
+        z *= 1.0 / N
         del spec
         a, m = (s - lo) * up, min(c, n - s) * up
         for t in range(0, m, SUB):
@@ -827,7 +896,7 @@ class Tools:
             raise RunError(f"{p} is missing: build with `JOBS=4 sh build.sh {self.build}`")
         return p
 
-    CHAN_FLAGS = ["-O2", "-std=c++17"]
+    CHAN_FLAGS = ["-O2", "-std=c++17", "-fno-fast-math", "-ffp-contract=off"]
 
     def build_chan(self):
         """The simulator is a test tool built from the repo's own source, outside the modem build."""

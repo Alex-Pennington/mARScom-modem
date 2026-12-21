@@ -24,11 +24,9 @@ import runner_lib as R
 BUILD = Path(os.environ.get("CONF_BUILD") or ROOT / "build")
 HAVE_BUILD = (BUILD / "bM/bin/m110a_rx").exists() and (BUILD / "dsp/appc_rx").exists()
 
-# numpy 2 and later reproduce scipy.fft.fft bit for bit (real input: r2c transform, conjugate fill);
-# numpy 1.x has the older C pocketfft, which differs in the last bits
 NUMPY_OLD = int(np.__version__.split(".")[0]) < 2
-NUMPY_OLD_WHY = "needs numpy 2 or later: the FFT matches scipy's bit for bit only there"
-IQ_SCIPY_SHA256 = "c78a23a1a5af1e3a72b210b960bb786306dc52309d130f9282390e05387cc518"
+NUMPY_OLD_WHY = "runner qualification requires NumPy 2"
+IQ_SHA256 = "5636ede9ae56c15c0d277f4b874787b6efc117ecac705e8ee9f1410a423cdadd"
 
 # plan section 5: every field a record carries
 SECTION5 = ("edition", "row_id", "rate_bps", "interleaver", "channel", "simulator", "modem", "seeds",
@@ -325,7 +323,7 @@ class Streaming(unittest.TestCase):
                 self.assertTrue(np.array_equal(z, R.resample_i16(x, 9600, fo)), fo)
 
     @unittest.skipIf(NUMPY_OLD, NUMPY_OLD_WHY)
-    def test_iq_front_end_equals_the_one_pass_form(self):
+    def test_iq_digest_and_scipy_agreement(self):
         x = (np.random.default_rng(4).normal(size=9600 * 50) * 3000).astype(np.int16)
         up, fs = 10, 9600
         with tempfile.TemporaryDirectory() as d:
@@ -334,9 +332,7 @@ class Streaming(unittest.TestCase):
             w.write(x)
             w.close()
             got = b"".join(R.iq_blocks(a))
-        # sha256 of the stream the scipy front end (hilbert(resample_poly(...)), 20 s pieces, 1 s pad)
-        # produced, taken before scipy was dropped
-        self.assertEqual(hashlib.sha256(got).hexdigest(), IQ_SCIPY_SHA256)
+        self.assertEqual(hashlib.sha256(got).hexdigest(), IQ_SHA256)
         try:
             from scipy.signal import hilbert, resample_poly
         except ImportError:
@@ -349,7 +345,8 @@ class Streaming(unittest.TestCase):
             z = hilbert(resample_poly(x[lo:hi].astype(np.float64) / 32768, up, 1))
             a, m = (s - lo) * up, min(c, n - s) * up
             ref.append((z[a:a + m] * cyc[np.arange(s * up, s * up + m) % 48]).astype("<c8").tobytes())
-        self.assertEqual(got, b"".join(ref))
+        np.testing.assert_allclose(np.frombuffer(got, "<c8"), np.frombuffer(b"".join(ref), "<c8"),
+                                   rtol=1.3e-7, atol=1e-13)
 
     def test_receiver_output_parsers(self):
         text = ('msg=1 start_s=0.5 mode=2400L success=0 eom=0 bytes=2 err="x y"\n  text="ab"\n  hex=0102\n'
@@ -399,10 +396,10 @@ WAV_SCIPY_HEX = (
     "d1fcf6fc1bfd40fd65fd8afdaffdd4fdf9fd1efe43fe68fe8dfeb2fed7fefcfe21ff46ff6bff90ffb5ffdaffffff240049006e009300"
     "b800dd00020127014c0171019601bb01e00105022a024f0274029902be02e30208032d03520377039c03c103e6030b04300455047a04"
     "9f04c404e9040e053305")
-FFT_SCIPY_SHA256 = {    # scipy.fft.fft of numpy default_rng(5).normal, drawn 1000, 2001, 4096 long in turn
-    1000: "8038f5ee38c6934d618f719f790a813ea6d58243ab03cddb02e92e0fa4f32066",
-    2001: "00d71a91598f88d83ef7cf699ada1eb9e78aaf85e673e49d73ddc80a3b621c08",
-    4096: "8ef9e7adab222362eddded57d469796eab0113ee976ee6224a1f5530a716ca97",
+FFT_SHA256 = {    # fixed-order FFT of numpy default_rng(5).normal, drawn 1000, 2001, 4096 long in turn
+    1000: "343776d31678e5b8f2c9b9f4249cdb428edd4e8c1c4f80380f479a998dd7e359",
+    2001: "fda5749ccd4ed058e78fa4ed290829039310226cfed2e51b590085ebdf0acfe8",
+    4096: "767caf58dcc460f1bf27c0608cae2dc369105d6cb9d0dcc92233e208458860f9",
 }
 PCG64_SHA256 = "23b1359f510ded78f15cabfa0d77497883f0b5b17d48c32a8daf69fc4c0cb25e"   # PCG64(7): 3001 normals, then 100000 bytes
 
@@ -413,7 +410,7 @@ def sha256(b):
 
 class NoScipy(unittest.TestCase):
     """The runner needs numpy and the standard library only. Its WAV reader and writer, resampler
-    and FFT step reproduce the scipy results bit for bit."""
+    and fixed-order FFT match their reference vectors."""
 
     def test_runner_lib_imports_with_scipy_blocked(self):
         code = ("import sys; sys.modules['scipy'] = None; sys.path.insert(0, %r); "
@@ -509,13 +506,14 @@ class NoScipy(unittest.TestCase):
                                  (up, down, n))
 
     @unittest.skipIf(NUMPY_OLD, NUMPY_OLD_WHY)
-    def test_fft_equals_the_scipy_outputs(self):
+    def test_fft_digest_and_numpy_agreement(self):
         g = np.random.default_rng(5)
-        for n, want in FFT_SCIPY_SHA256.items():
+        for n, want in FFT_SHA256.items():
             v = g.normal(size=n)
             f = R._fft_full(v)
             self.assertEqual(sha256(f.tobytes()), want, n)
-            self.assertTrue(np.allclose(f, np.fft.fft(v), atol=1e-9))
+            np.testing.assert_allclose(f, np.fft.fft(v), rtol=0, atol=1e-11)
+            np.testing.assert_allclose(R._transform(f, 1)/n, v, rtol=0, atol=1e-12)
             self.assertTrue(np.allclose(np.fft.ifft(f).real, v, atol=1e-12))
 
 
@@ -545,10 +543,11 @@ class SelfCheck(unittest.TestCase):
         self.assertIn("FAIL resample 5/1", out.getvalue())
         self.assertIn("selfcheck FAILED", out.getvalue())
 
-    def test_iq_digest_is_per_architecture(self):
+    def test_iq_digest_is_shared_by_qualified_architectures(self):
         sys.path.insert(0, str(ROOT / "conformance"))
         import selfcheck
         self.assertEqual(set(selfcheck.IQ_SERIAL), {"x86_64", "aarch64"})
+        self.assertEqual(len(set(selfcheck.IQ_SERIAL.values())), 1)
         with mock.patch("platform.machine", return_value="riscv64"), redirect_stdout(io.StringIO()) as out:
             self.assertEqual(selfcheck.main(), 1)                       # no digest for it: not a pass
         self.assertIn("no stored digest for riscv64", out.getvalue())

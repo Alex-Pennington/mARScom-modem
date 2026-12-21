@@ -30,6 +30,11 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
 endif()
 set(CMAKE_CXX_FLAGS_RELEASE "-O2")
 
+# Match the separate rounding of the serial conformance reference on ARM64.
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+  add_compile_options(-fno-fast-math -ffp-contract=off)
+endif()
+
 find_package(Threads REQUIRED)
 
 add_compile_definitions(_USE_MATH_DEFINES)

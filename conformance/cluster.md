@@ -10,7 +10,7 @@ RAM each.
 | Item | Detail |
 |---|---|
 | Checkout | the repo at the commit the run is to be recorded against; the record carries `git rev-parse HEAD` and a dirty flag, so a node with local edits records them. A node that runs from a bundle has no `.git` and no `git`: see "Running from a bundle" below |
-| Python | 3.12 or later with NumPy 2.1 or later. No SciPy: the runner reads and writes WAV with the standard library, resamples with its own `resample_poly` and takes its FFTs from `numpy.fft`. Nothing else: the memory guard reads `/proc` itself, there is no `psutil`. NumPy before 2.0 runs but its FFT differs from the one the records were made with in the last bits, so the 96 kHz IQ the serial receiver is fed can differ in a few float32 values |
+| Python | 3.12 or later with NumPy 2.1 or later. WAV uses the standard library. Resampling and the fixed-order Hilbert transform live in the runner. The memory guard reads /proc. |
 | Binaries | `modem_tx_wav`, `m110a_rx`, `m110d_tx`, `m110d_rx` in `<build>/bM/bin/`; `appc_tx`, `appc_rx` in `<build>/dsp/`; `m110d_chan` in `<build>/conformance/` |
 | Build | on the node, `JOBS=1 sh build.sh build` (compiling `m110a_rx` and the library wants about 1 GB: do it once, on a node with swap, or cross-compile), or cross-compile on a host and copy the six binaries (below). `m110d_chan` is built from one file by the first run if it is missing, which needs `g++` |
 | Disk | see below |
@@ -30,17 +30,19 @@ binaries built and `m110a_rx` decoded a 2400L burst under `qemu-aarch64`):
     cmake -S third_party/m110-modem -B out/bM -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=$PWD/aarch64.cmake
     cmake --build out/bM -j2 --target m110a_rx modem_tx_wav m110d_tx m110d_rx
     mkdir -p out/conformance
-    aarch64-linux-gnu-g++ -O2 -std=c++17 -o out/conformance/m110d_chan third_party/m110-modem/m110d_chan/main.cpp
+    aarch64-linux-gnu-g++ -O2 -std=c++17 -fno-fast-math -ffp-contract=off -o out/conformance/m110d_chan third_party/m110-modem/m110d_chan/main.cpp
 
 No tool the runner uses has x86-only code. The one SIMD header in the modem sources
 (`src/dsp/mlse_advanced.h`, `<emmintrin.h>`/`<immintrin.h>`) is guarded by `__SSE2__`/`__AVX2__`
 and no built tool includes it; `src/common/license.h` (`<cpuid.h>`) is likewise included by none.
 
-**Results are not bit-identical across architectures.** On aarch64 GCC contracts multiply-adds by
-default, so `modem_tx_wav` and `appc_tx` write audio that differs from the x86 audio in about 0.05
-percent of samples, by 1 LSB (measured: 242 of 509,040 and 26 of 88,669 samples). A decode result
-can in principle differ. Every record carries `host_type.machine`; run a whole Step 4 on one
-architecture, or run a row on both and compare.
+Use a fresh build directory for every pin, including the standalone channel binary.
+GNU and Clang builds disable fast math and multiply-add contraction. The seeded channel
+draws the imaginary Gaussian first to preserve historical GCC x86-64 sample order.
+For serial IQ the runner uses fixed-order mixed-radix transforms, with Bluestein
+convolution for residual factors. The Hilbert window length and overlap stay unchanged.
+This costs more CPU than the host FFT. Check resource limits on the intended worker.
+Keep the host class in each record and compare impaired controls before admitting a build.
 
 ## Disk per row
 
@@ -85,9 +87,16 @@ A hash-pinned ZIP bundle, extracted (for example into `/dev/shm`) and run as
 | the six binaries | wherever `--build` points (layout above) |
 
 Unpack a NumPy wheel with `unzip` (or `pip install --target pylib numpy==2.1.3` on a host with the
-same ABI) and delete `numpy/**/tests/` to save about 6 MiB. The record is the same for any NumPy
-from 2.1 to 2.5 (measured on x86-64: component digests of the data stream, the resampler and the
-FFT, and whole rows for 2.1.3). Do not bundle SciPy.
+same ABI) and delete `numpy/**/tests/` to save about 6 MiB. Use the same NumPy release across workers.
+Do not bundle SciPy.
+
+To compare the disputed serial controls on two hosts, run
+`python3 -IB tests/serial_stages.py BUILD` on each from a complete checkout
+and diff stdout. Both use seeds 1/1 and 72,000 bits. The diagnostic selects
+the 110A 20 dB and 110B 30 dB impairment steps directly. It hashes the
+source bytes, TX WAV, channel input and output, IQ and received bytes and
+includes the positional error counts. Keep commit and toolchain details with
+the outputs. Do not use these two steps as substitutes for full prechecks.
 
 ### The record's commit, with no git
 
@@ -118,12 +127,10 @@ setting. The digests below are weaker and are checked by `selfcheck.py`, not by 
 |---|---|
 | PCG64 data stream (`data.sha256`) | nothing: integer arithmetic |
 | Resampler output, hence the converted WAVs and the IQ stream | the filter design and the elementwise arithmetic. numpy's `sin` and `exp` are not the same on every CPU (AVX-512 hosts use SVML and AVX512F loops that round some results one ulp differently from AVX2, baseline and libm), and numpy's `sinc` and `i0` call them. The runner designs the filter with correctly rounded `sin` and `exp` (exact decimal arithmetic) and writes numpy's pairwise sum out, so it uses no numpy transcendental or reduction. Measured on x86-64 with `NPY_DISABLE_CPU_FEATURES` from none to AVX2, FMA3, AVX, F16C, SSE4.x and POPCNT all disabled: the same bits. Not measured on an AVX-512 host or on aarch64 (no such host here) |
-| IQ stream (`m110a_rx` input) | the above, and numpy's FFT in the Hilbert step, which is **architecture-dependent**: numpy 2.1 to 2.5 on x86-64 gives one stream under every SIMD dispatch, but on aarch64 the FFT (compiled with fused multiply-add) rounds differently. Measured under qemu-aarch64 against x86-64 on the same 20 s piece: the resampled input to the FFT is bit-identical, about 99 percent of the FFT output values differ in the last bit or two (largest difference 3e-16 relative), and the float32 IQ stream differs in some values. The decoded bits do not: `received_sha256` and the error counts are the same on both (smoke row and a 60 s 2400L row under qemu). The complex rotation is written as separate real multiplies and adds so that no fused multiply-add enters it |
-| TX audio from `modem_tx_wav` and `appc_tx` | the architecture: aarch64 contracts multiply-adds (above) |
+| IQ stream (`m110a_rx` input) | resampling, fixed-order Hilbert transform and rotation. Both architectures must match one stored digest |
+| TX audio | toolchain, arithmetic flags and source. Compare the WAV separately from the Python self-check |
 
-A host whose `selfcheck.py` prints FAIL for the resampler or the IQ stream does not reproduce the
-x86-64 audio; its records are still valid conformance records of that host (the receiver sees what
-that host made), but name the host class when comparing them.
+Quarantine mismatches and inspect the first divergent stage before combining records.
 
 ### Checking a board
 
@@ -131,10 +138,10 @@ that host made), but name the host class when comparing them.
 
 No arguments; it reads nothing, writes nothing (not even bytecode) and starts no process. It
 prints `PASS`/`FAIL` for the PCG64 stream, the eight resampler ratios the runner uses (5/1, 1/5, 5/6,
-6/5, 1/6, 12/1, 2/1, 10/1) and the serial IQ stream (three pieces; about 2 s on x86-64) against the digest stored for the machine's architecture (`x86_64` or `aarch64`; any other architecture fails with "no stored digest"), then
-`selfcheck OK|FAILED numpy=... machine=... python=... simd=...` and exits 0 or 1. The stored
-digests were made with scipy 1.11 on x86-64. The `aarch64` IQ digest was derived under qemu-aarch64 (Debian python 3.13.5, numpy 2.1.3 cp313) and is to be confirmed on a physical board by the cluster's first receipt; if a board prints a different value, the board's value replaces it. Run it on each board once per bundle; the `simd=` field
-says which numpy dispatch ran.
+6/5, 1/6, 12/1, 2/1, 10/1) and the serial IQ stream (three pieces).
+Both x86_64 and aarch64 must match the same vector. Unknown architectures fail closed.
+The final line reports status, NumPy and Python versions, machine and SIMD features.
+Run once per bundle on every worker. The check covers Python numerics only.
 
 ## The memory guard
 

@@ -71,7 +71,12 @@ public:
         return r * std::cos(2 * kPi * u2);
     }
     // Complex normal with E|z|^2 = 1.
-    cd cnormal() { return cd(normal(), normal()) * std::sqrt(0.5); }
+    cd cnormal() {
+        // Preserve the historical GCC x86 stream. Constructor argument order is unspecified.
+        const double imag = normal();
+        const double real = normal();
+        return cd(real, imag) * std::sqrt(0.5);
+    }
 
 private:
     static uint64_t rotl(uint64_t x, int k) { return (x << k) | (x >> (64 - k)); }
