@@ -1845,7 +1845,6 @@ struct DecodeJob {
     std::deque<std::vector<float>> chunks;  // audio not yet taken by the decoder
     bool ended = false;      // the scanner has closed the burst
     long a0 = 0;             // input sample of the first audio handed over
-    long hit_a = 0;          // input sample of the preamble hit the burst was found at
     long eom_end_a = -1;     // the decoder's EOM: the burst may close at this input sample
 };
 std::mutex g_dec_mu;
@@ -1868,26 +1867,6 @@ bool mode_from_d1d2(int d1, int d2, Mode& m) {
     return true;
 }
 
-// The coded long-interleaver modes the MMSE turbo equaliser decodes (api/modem_rx.cpp use_mmse:
-// the long interleaver and MmseTurbo::supported(), which excludes symbol repetition, no FEC and
-// 4800 bps). On a 2-path fading channel it decodes where the LMS DFE does not (the file decoder
-// m110a_rx reads these modes with it, its default; docs/m110a-poor-channel.md; the DFE gets
-// 187,127 of 720,000 bits wrong on 110A-2400L-2f-2ms-1hz where the MMSE gets none). It fits the
-// channel over the whole record, so these bursts are decoded whole when they end (rx_decode_whole)
-// rather than block by block; every other mode keeps the DFE and streams.
-bool mmse_mode(Mode m) { return m == Mode::M600_LONG || m == Mode::M1200_LONG || m == Mode::M2400_LONG; }
-
-// Where an MMSE burst is handed to ModemRX::decode(), in ms before the scanner's preamble hit.
-// The preamble search in decode() (BrainDecoder::find_preamble_multipath) takes the start with the
-// best lag-window metric in the first 500 symbols of its buffer, and on a 2-path channel the start
-// it takes, and with it the decode in the deep fades, depends on the sample the buffer begins at
-// (110D-600L-2f-2ms-1hz audio from 0.0002 s apart: common correlation 0.93 or 0.70, no bit errors
-// or 5 % wrong). The file decoder (m110a_rx) decodes every preamble chain, each from a frame of its
-// own, and keeps the best. So the first entry is tried, and the next only while the decode fails
-// (ModemRX's own success: quality, and the worst block against the mode's block gate); the best of
-// those tried, by worst block, is delivered.
-constexpr int kMmseLeadsMs[] = {20, 8, 32, 14, 26};
-
 // A whole-burst decode (a 75 bps finder burst)
 void log_rx_blocks(uint64_t burst, const DecodeResult& result) {
     for (size_t b = 0; b < result.block_fec_mismatches.size(); ++b) {
@@ -1909,31 +1888,13 @@ void rx_decode_whole(DecodeJob& j) {
     rc.mode = j.forced ? j.mode : Mode::AUTO;
     rc.equalizer = Equalizer::DFE;
     auto t = Clock::now();
-    DecodeResult r;
-    if (j.forced) {
-        r = decode(x, rc);
-    } else {  // an MMSE burst (mmse_mode): the entries of kMmseLeadsMs
-        rc.equalizer = Equalizer::MMSE;
-        int tried = 0;
-        for (int lead_ms : kMmseLeadsMs) {
-            const long from = std::min(long(x.size()), std::max(0L, j.hit_a - lead_ms * kFs / 1000 - j.a0));
-            DecodeResult c = decode(std::vector<float>(x.begin() + from, x.end()), rc);
-            tried++;
-            logf("rx: burst %llu: MMSE decode from %.3f s of input (%d ms before the preamble hit): %s, worst block %.1f dB",
-                 (unsigned long long)j.id, double(j.a0 + from) / kFs, lead_ms, c.success ? "success" : "failed",
-                 double(c.block_quality_min_db));
-            if (tried == 1 || c.success > r.success || (c.success == r.success && c.block_quality_min_db > r.block_quality_min_db))
-                r = std::move(c);
-            if (r.success) break;
-        }
-    }
+    DecodeResult r = decode(x, rc);
     log_rx_blocks(j.id, r);
     double took = std::chrono::duration<double>(Clock::now() - t).count();
     double len = double(x.size()) / kFs;
     // below the gate: bytes decoded, quality scored under the mode's threshold
-    bool below = !r.success && !r.data.empty() &&
-                 ((r.quality_threshold_db > 0.0f && r.quality_db < r.quality_threshold_db) ||
-                  (r.block_quality_threshold_db > 0.0f && r.block_quality_min_db < r.block_quality_threshold_db));
+    bool below = !r.success && !r.data.empty() && r.quality_threshold_db > 0.0f &&
+                 r.quality_db < r.quality_threshold_db;
     const bool no_eom = is_75(r.mode) && !r.eom_sequence;
     bool ok = r.success || (below && cfg.rx_low_quality && !no_eom);
     const bool advisory = ok && !r.success;
@@ -2064,9 +2025,9 @@ void rx_decode() {
             std::unique_lock<std::mutex> lk(g_dec_mu);
             g_dec_cv.wait(lk, [] { return !g_dec_q.empty(); });
             j = g_dec_q.front();
-            if (j->forced || mmse_mode(j->mode)) g_dec_cv.wait(lk, [&] { return j->ended; });
+            if (j->forced) g_dec_cv.wait(lk, [&] { return j->ended; });
         }
-        if (j->forced || mmse_mode(j->mode)) rx_decode_whole(*j);
+        if (j->forced) rx_decode_whole(*j);
         else rx_decode_stream(*j);
         std::lock_guard<std::mutex> lk(g_dec_mu);
         g_dec_q.pop_front();
@@ -2438,7 +2399,6 @@ private:
             job_->mode = mode;
             job_->t0 = sec(a0_);
             job_->a0 = a0_;
-            job_->hit_a = hit_a_;
             pushed_a_ = a0_;
             {
                 std::lock_guard<std::mutex> lk(g_dec_mu);

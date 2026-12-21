@@ -331,13 +331,7 @@ Enhanced/Encoded Data packets whose every codeword the test's own RS encoder con
     demapper's SNR (measured on the probes received so far rather than on all of them;
     docs/m110a-streaming-rx.md says how often that changes a byte). One burst is decoded at a
     time. A 75 bps burst from the 75 bps finder is decoded whole when it ends, as the mode its
-    preamble read (forced, so ModemRX refuses it if the preamble contradicts it). So is a 600L,
-    1200L or 2400L burst, with the MMSE turbo equaliser that m110a_rx reads those modes with
-    (it fits the channel over the whole record; the DFE does not decode a 2-path fading channel:
-    110A-2400L-2f-2ms-1hz, 187,127 of 720,000 bits wrong with the DFE, none with MMSE). Its
-    preamble search depends on the sample the buffer starts at on a 2-path channel, so the burst
-    is decoded from 20 ms before the preamble hit, and from 8, 32, 14 and 26 ms before it while
-    the decode fails, the best by worst block kept (`kMmseLeadsMs`).
+    preamble read (forced, so ModemRX refuses it if the preamble contradicts it).
 - **Carrier.** CARRIER DETECTED stays up from preamble sync through the decode and the delivery
   (Table A-VI: "synchronized on a preamble or is processing data from the air"). The data goes
   one blocking factor at a time as it decodes. NO CARRIER follows the last packet once the

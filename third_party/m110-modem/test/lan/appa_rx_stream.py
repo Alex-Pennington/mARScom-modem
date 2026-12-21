@@ -22,8 +22,7 @@ Phases
            Watterson fade can be): one burst, the whole message delivered, its ends outside the
            dropout exact, the burst ended at its EOM and not by level (MIL-STD-188-110A 5.3.2.3.7:
            the message ends at its EOM; 110D A.5.1.2.8.2.2: the data goes to the DTE as decoded)
-  b2b      two bursts 0.3 s apart, 600S (the DFE, ended at its EOM) and 600L (the MMSE equaliser,
-           decoded whole): two receptions, both messages exact, so a burst still ends at the next
+  b2b      two bursts 0.3 s apart, 600S and 600L: two receptions, both messages exact, so a burst still ends at the next
            preamble when no gap separates them
 
 Usage: python3 -I -B test/lan/appa_rx_stream.py --server BUILD/bin/m110_lan --work DIR [--phases stream,noise,lowq,fade,b2b]
