@@ -188,6 +188,116 @@ Tried and left out: the early stop of the passes and no re-equalising of settled
 the early stop never fired (the fade keeps the decisions moving) and the freeze, which keeps the
 noise of the pass before the symbol settled, read the quality 10 dB low and failed the gate.
 
+## AUTO mode read (#31)
+
+`110A-150L-2f-5ms-5hz` (paths at 0 and 5 ms, 5 Hz, 5 dB in 3 kHz) was decoded as 4800S at full
+length: three messages, no EOM, 17M bit errors. The record is one 150L transmission. The chain
+logic of `m110a_rx` (`scan`, `close_chain`) closes a chain of preamble hits after a gap of more than
+two frames, and a fade over this channel breaks the 24-frame preamble into several chains. One of
+them started at preamble frame 14 and held one hit. The AUTO pass read that one frame's D1/D2 as
+(7,6), which the mode table names 4800S, from correlations of 0.24 to 0.55; the pass checked the
+common-segment correlation and that the pair is in the table, and nothing else. `process_messages`
+then judges whether a chain is part of the front chain's message by the preamble length of the mode
+each chain read (`min(front, own)`): a 3-frame mode starts a message of its own, which decodes the
+whole window as 4800S. The conformance runner reports the longest message.
+
+MIL-STD-188-110A, Appendix C (C.5.2.2 and Table C-VI, as cited in `mode_detector.h`): every frame of
+a preamble carries the same D1 and D2, 32 symbols each, as four repeats of one of the eight 8-symbol
+Walsh patterns. A frame read in a fade is one observation of that pair, and the rest of the preamble
+is more of them. A read taken from one noisy frame is not the transmitter's mode.
+
+D1/D2 correlations (normalised to 1.0 for a clean frame; 25 s records, channel seed 100, the 11 serial
+rows of 110A at the row SNR, `m110a_rx -v`): reads that were right ran from 0.31 to 0.99, the weakest
+in the 150L, 300L and 2400L 5 Hz rows' faded frames; reads of a pair outside the table (already refused)
+0.24 to 0.55. A scan of 30 seeds of the 150L row, 22 frames each, found 8 frames that read another
+pair of the table from correlations under 0.52 (4800S and 1200H among the pairs seen in `m110a_rx`
+records, and 1200S, 600H, 2400L, 150S, 2400S, 75NL in the scan). So no threshold on one frame's
+correlation parts the two, and the rule asks for a second frame. On noise one pattern's normalised
+correlation has a mean square of 1/32: 0.60 is over 3 sigma and 0.50 over 2.8.
+
+The rule (`src/m110a/mode_read.h`, `ModemRXImpl::decode_locked`):
+
+- A read with both correlations at 0.60 or over names the mode, as before.
+- A weaker read names it only when a later frame of the same preamble (the frames the later-frame
+  search already reads, each on its own) gives the same D1 and D2 with both correlations at 0.50 or
+  over.
+- Otherwise it is no read, and the path of an unread preamble follows: the 75 bps acquisition, then the
+  later-frame search (at least two later frames reading one mode), then "Mode detection failed". An
+  unread chain has the 24-frame preamble length in `process_messages`, so it joins the front chain's
+  message and decodes nothing of its own.
+
+`m110a_rx` stdout for the 11 serial 110A rows, 25 s records, seed 100, at the row SNR and 10 dB under it,
+is byte-identical to 0b815b7. `test_mode_read` (150L, the row's channel, seeds 100, 108 and 124) hands
+the receiver the audio from a frame whose own read is a weak wrong pair (1200S, 2400S, 600H): 0b815b7
+reports that mode, this branch reports 150L or none.
+
+The streaming receiver (`stream_header`, `m110_lan`) has no later-frame search and is unchanged; its AUTO
+pass takes a weak read as before.
+
+## MMSE for 300L and 150L (#33)
+
+300L (x2) and 150L (x4) send each coded bit pair (G1,G2) several times in a row before the
+interleaver (MIL-STD-188-110A 5.3.2.3.4, Table XII; `M110ACodec::encode`). `MmseTurbo::run` now sums
+the deinterleaved LLRs of a pair's copies for the BCJR, and a copy's extrinsic is the decoder's own plus
+its siblings' (`supported()` admits repetition 2 and 4 on BPSK). The soft bits go to the codec as at 600L.
+End to end through `m110a_rx`, 120 s, 5 dB, 0/5 ms 5 Hz, channel seeds 100 and 101: 150L 0 of 18,000 bit
+errors on both (the DFE: 2,275 and 17,171), 300L seed 100 0 of 36,000. Before the gate below they read success=0: the DFE-era quality and block thresholds of 150L and 300L
+sat above what the turbo loop reads (quality 4.5, -0.7 and 5.6 dB; 300L worst block 0.6 dB under 1.75), so
+the bytes were delivered with "bytes not trusted".
+
+### Quality gate of 300L and 150L under the MMSE reading
+
+Readings (`m110a_rx`, 30 s records, 0/5 ms 5 Hz rows at the row's 5 dB in 3 kHz and below, channel seeds
+100 to 103; seeds 1 to 3 only in the final runs). The reading is the block qualities of the message
+(`mean` = their mean, `min` = the worst block); "dB under" is under the row's SNR.
+
+| Mode, SNR | Decode | Quality | Worst block | Mean block |
+|---|---|---|---|---|
+| 300L, row | exact (4 seeds) | 0.2 to 5.7 | 1.0 to 1.7 | 1.5 to 2.1 |
+| 300L, 3 dB under | exact (3 seeds) | -0.7 to 4.2 | 0.6 to 0.9 | 0.8 to 1.1 |
+| 300L, 6 to 9 dB under | exact (3 seeds each) | -3.4 to 3.2 | -1.0 to 0.4 | -0.8 to 0.7 |
+| 300L, 10 dB under | 18 and 12 bit errors (seeds 101, 102) | -3.6 and 1.1 | -1.3 and -1.4 | -0.9 and -1.2 |
+| 150L, row | exact (4 seeds; 60 s: -1.2 worst block) | -0.4 to 4.6 | -0.4 to -0.1 | 0.0 to 0.3 |
+| 150L, 3 dB under | exact (3 seeds) | -1.3 to 3.6 | -1.1 to -0.9 | -0.8 to -0.5 |
+| 150L, 6 to 8 dB under | exact | -3.4 to 2.4 | -2.5 to -1.5 | -2.3 to -1.1 |
+| 150L, 9 dB under and below | no preamble read, no data | | | |
+
+300L: the quality does not part the exact decodes from the two with errors (they read -3.6 and 1.1, inside
+the exact range); the worst block and the mean block do, the mean by 0.1 dB at 9 dB under (the exact decode at
+-0.8 against -0.9) and by 0.8 dB from 6 dB under. 150L produced no decode with bit errors: the preamble is
+lost first (as the DFE note above says for 150 and 300), so there is nothing to part and its floors
+sit under every exact read at up to 3 dB under the row, with the worst block and quality loosened for the
+long message (a 60 s record's worst block reads 1.4 dB under its mean).
+
+Floors in `modem_rx.cpp` (MMSE reading only; the DFE thresholds are unchanged):
+
+| Mode | Quality | Worst block | Mean block |
+|---|---|---|---|
+| 300L | -1.0 | -0.5 | 0.0 |
+| 150L | -3.5 | -2.5 | -1.0 |
+
+An exact 300L decode at 6 dB under the row or lower, and a 150L decode at 6 dB under or lower, reads
+success=0 ("bytes not trusted"): the gate gives up that range to keep the false accepts at zero.
+
+False accepts (`success=1` with a wrong byte or an extra byte) of `m110a_rx` with the final floors, 30 s
+records, channel seeds 100, 101, 102, both rows:
+
+| Test | Runs | Messages | With wrong bytes | Accepted | False accepts |
+|---|---|---|---|---|---|
+| Wrong mode (a 150L record forced as 300L, 600L, 1200L, 2400L; a 300L record forced as 150L, 600L, 1200L, 2400L) | 24 | 48 | 48 | 0 | 0 |
+| Noise only (white noise at the record's level, AUTO and the row's mode forced) | 12 | 0 (no preamble found) | 0 | 0 | 0 |
+| Known-bad SNR (10, 12 and 15 dB under) | 18 | 32 | 2 messages' worth (the 300L runs of 10 dB under: 18 and 12 bit errors; the others carry no data: AUTO, no mode read) | 0 | 0 |
+| Marginal SNR (300L at 11 and 12 dB under, seeds 100 to 103; 150L at 7 and 8 dB under, seeds 100 to 102) | 14 | 29 | 0 (no decode with errors at these steps) | 0 | 0 |
+| Truncated (cut at 40, 70, 85, 90, 95 percent) | 30 | 60 | 0 | 60 | 0 |
+| Total | 98 | 169 | | 60 | 0 |
+
+The 60 accepted truncated decodes are exact prefixes. 150L at 7 and 8 dB under decodes exactly with the
+EOM and reads success=0 (mean -1.5 to -2.3); that is a refused exact decode, not a false accept. The
+decode with errors at the margin is the 300L 10 dB under pair listed in the first table: 300L refuses both
+(mean -0.9 and -1.2, floor 0.0). The wrong-mode 150L reads of a 300L record (worst block -2.2 to -2.5,
+mean -1.7 to -2.1) fail the 150L mean floor of -1.0 and not its worst-block floor; the mean floor is the
+test that parts them.
+
 ## What is left
 
 - #22: the step tests of the front chain (windows of 20, 80, 161, 322 and 610 s) and the decode of

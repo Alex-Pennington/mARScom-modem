@@ -184,6 +184,13 @@ target_link_libraries(test_preamble_frames PRIVATE m110a_modem)
 add_test(NAME test_preamble_frames COMMAND test_preamble_frames)
 set_tests_properties(test_preamble_frames PROPERTIES LABELS "rx" TIMEOUT 1800)
 
+# AUTO mode decision on the 2-path 5 ms 5 Hz channel: a weak D1/D2 read of a faded frame
+# names no mode (src/m110a/mode_read.h, issue #31)
+add_executable(test_mode_read test/test_mode_read.cpp)
+target_link_libraries(test_mode_read PRIVATE m110a_modem)
+add_test(NAME test_mode_read COMMAND test_mode_read)
+set_tests_properties(test_mode_read PROPERTIES LABELS "rx" TIMEOUT 1800)
+
 # ModemTX output level and configuration checks (docs/TX_CHAIN.md)
 add_executable(test_modem_tx test/test_modem_tx.cpp)
 target_link_libraries(test_modem_tx PRIVATE m110a_modem)

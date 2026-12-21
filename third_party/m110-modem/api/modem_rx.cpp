@@ -12,6 +12,7 @@
 #include "m110a/brain_decoder.h"
 #include "modem/m110a_codec.h"
 #include "m110a/mode_config.h"
+#include "m110a/mode_read.h"
 #include "m110a/m75_rx.h"
 #include "equalizer/dfe.h"
 #include "equalizer/frame_dfe.h"
@@ -121,6 +122,53 @@ public:
             auto detect_result = detector.decode(samples, true);  // the header only: the mode is all this pass is for
             record_preamble(detect_result, result);
 
+            // Every later frame of the longest preamble read on its own (LATER_WINDOW_S of input from
+            // it), as far as the input goes: the frames that read a mode other than 75 bps. Read once,
+            // when the weak-read test below or the later-frame search needs them.
+            struct Read { int j; BrainDecodeResult r; };
+            std::vector<Read> later;
+            bool later_done = false;
+            auto later_reads = [&]() -> const std::vector<Read>& {
+                if (later_done) return later;
+                later_done = true;
+                const size_t frame = static_cast<size_t>(std::lround(0.2 * config_.sample_rate));
+                const size_t need = static_cast<size_t>(std::lround(0.5 * config_.sample_rate));
+                const size_t window = static_cast<size_t>(std::lround(LATER_WINDOW_S * config_.sample_rate));
+                for (int j = 1; j < LATER_FRAMES_MAX; j++) {
+                    const size_t at = cut + static_cast<size_t>(j) * frame;
+                    if (at + need > buffer.size()) break;
+                    const size_t end = std::min(buffer.size(), at + window);
+                    Samples w(buffer.begin() + static_cast<long>(at), buffer.begin() + static_cast<long>(end));
+                    BrainDecoder d(detect_cfg);
+                    auto r = d.decode(w);
+                    if (r.mode_name == "UNKNOWN" || r.correlation < 0.5f) continue;
+                    // 75 bps has no probes and its own acquisition (below); not taken here
+                    if (m75::is_m75(string_to_mode_id(r.mode_name))) continue;
+                    later.push_back({j, r});
+                }
+                return later;
+            };
+
+            // A weak D1/D2 read (mode_read.h) names the mode only when a later frame of the same
+            // preamble repeats it; otherwise it is no read, and the search below for a later frame
+            // and the 75 bps acquisition go on as for a preamble that reads no mode. Over a 5 ms,
+            // 5 Hz channel a faded frame read a pair of the table (4800S, 1200H) in the middle of
+            // a 150L preamble and the chain decoded the whole record as that mode.
+            if (detect_result.mode_name != "UNKNOWN" && detect_result.correlation >= 0.5f &&
+                !m75::is_m75(string_to_mode_id(detect_result.mode_name)) &&
+                m110a::mode_read_weak(detect_result.d1_corr, detect_result.d2_corr)) {
+                bool confirmed = false;
+                for (const Read& rd : later_reads())
+                    confirmed = confirmed || m110a::mode_read_confirms(detect_result.d1, detect_result.d2, rd.r.d1, rd.r.d2,
+                                                                rd.r.d1_corr, rd.r.d2_corr);
+                if (!confirmed) {
+                    std::cout << "[RX PREAMBLE] D1/D2 read " << detect_result.d1 << "," << detect_result.d2
+                              << " (" << detect_result.d1_corr << ", " << detect_result.d2_corr
+                              << ") is weak and no later frame repeats it: no mode read" << std::endl;
+                    detect_result.mode_name = "UNKNOWN";
+                }
+            }
+
             // A 75 bps preamble below this pass's reach, found by integrating whole frames
             // (src/m110a/m75_acq.h): decode it as the mode its D1/D2 name
             ModeId low_snr_mode;
@@ -148,22 +196,7 @@ public:
             // Written here from that description; no MS-DMT code.
             if (detect_result.mode_name == "UNKNOWN" || detect_result.correlation < 0.5f) {
                 const size_t frame = static_cast<size_t>(std::lround(0.2 * config_.sample_rate));
-                const size_t need = static_cast<size_t>(std::lround(0.5 * config_.sample_rate));
-                const size_t window = static_cast<size_t>(std::lround(LATER_WINDOW_S * config_.sample_rate));
-                struct Read { int j; BrainDecodeResult r; };
-                std::vector<Read> reads;
-                for (int j = 1; j < LATER_FRAMES_MAX; j++) {
-                    const size_t at = cut + static_cast<size_t>(j) * frame;
-                    if (at + need > buffer.size()) break;
-                    const size_t end = std::min(buffer.size(), at + window);
-                    Samples w(buffer.begin() + static_cast<long>(at), buffer.begin() + static_cast<long>(end));
-                    BrainDecoder d(detect_cfg);
-                    auto r = d.decode(w);
-                    if (r.mode_name == "UNKNOWN" || r.correlation < 0.5f) continue;
-                    // 75 bps has no probes and its own acquisition (above); not taken here
-                    if (m75::is_m75(string_to_mode_id(r.mode_name))) continue;
-                    reads.push_back({j, r});
-                }
+                const std::vector<Read>& reads = later_reads();
                 const Read* best = nullptr;
                 for (const Read& a : reads) {
                     int agree = 0;
@@ -898,6 +931,26 @@ private:
     static constexpr float MMSE_600L_QUALITY_DB = 0.0f;
     static constexpr float MMSE_600L_BLOCK_DB = 0.5f;
     static constexpr float MMSE_600L_MEAN_BLOCK_DB = 3.2f;
+    /// 300L and 150L read by the MMSE equaliser (copies combined, #33). The turbo loop decodes them
+    /// exactly well under the DFE's thresholds (300L down to 9 dB under the row's 5 dB, 150L until the
+    /// preamble is lost) and reads low for it, so these are set from the readings of seeds 100 to 103
+    /// (docs/m110a-poor-channel.md, Quality gate of 300L and 150L): 300L decodes with bit errors read a
+    /// mean block of -0.9 dB or less and a worst block of -1.3 dB or less; 150L has none to part, so its
+    /// floors sit under its exact reads at 3 dB under the row (mean -0.8) and any decode that reads lower
+    /// is untrusted.
+    static constexpr float MMSE_300L_QUALITY_DB = -1.0f;
+    static constexpr float MMSE_300L_BLOCK_DB = -0.5f;
+    static constexpr float MMSE_300L_MEAN_BLOCK_DB = 0.0f;
+    static constexpr float MMSE_150L_QUALITY_DB = -3.5f;
+    static constexpr float MMSE_150L_BLOCK_DB = -2.5f;
+    static constexpr float MMSE_150L_MEAN_BLOCK_DB = -1.0f;
+    /// The mean-block floor of a mode read by the MMSE equaliser; NaN where none applies.
+    static float mmse_mean_block_threshold_db(ModeId mode) {
+        if (mode == ModeId::M600L) return MMSE_600L_MEAN_BLOCK_DB;
+        if (mode == ModeId::M300L) return MMSE_300L_MEAN_BLOCK_DB;
+        if (mode == ModeId::M150L) return MMSE_150L_MEAN_BLOCK_DB;
+        return std::numeric_limits<float>::quiet_NaN();
+    }
     /// 2400L read by the MMSE equaliser: its worst block of a 600 s message reads 8.8 dB at the row's
     /// 18 dB, and the decodes with errors read 6.3 dB or less (at 8 dB, 12 bit errors); the DFE's 8.25
     /// leaves no room for the 0.75 dB margin of a settled front chain (m110a_rx, CORROBORATE_DB).
@@ -925,6 +978,8 @@ private:
     /// already sit above every decode with errors it read.
     static float quality_threshold_db(ModeId mode, bool mmse = false) {
         if (mmse && mode == ModeId::M600L) return MMSE_600L_QUALITY_DB;
+        if (mmse && mode == ModeId::M300L) return MMSE_300L_QUALITY_DB;
+        if (mmse && mode == ModeId::M150L) return MMSE_150L_QUALITY_DB;
         switch (mode) {
             case ModeId::M4800S:                      return 12.5f;
             case ModeId::M150S:  case ModeId::M150L:  return 1.5f;
@@ -951,6 +1006,8 @@ private:
     /// one rejected exact CCIR transmission fewer and no wrong one. 1200H, not in the sets, keeps 4.75.
     static float block_quality_threshold_db(ModeId mode, bool mmse = false) {
         if (mmse && mode == ModeId::M600L) return MMSE_600L_BLOCK_DB;
+        if (mmse && mode == ModeId::M300L) return MMSE_300L_BLOCK_DB;
+        if (mmse && mode == ModeId::M150L) return MMSE_150L_BLOCK_DB;
         if (mmse && mode == ModeId::M2400L) return MMSE_2400L_BLOCK_DB;
         switch (mode) {
             case ModeId::M4800S:                      return 12.5f;
@@ -1153,14 +1210,15 @@ private:
             result.success = false;
             result.error = low_block_quality_error(result);
         }
-        if (result.success && mmse && mode_id == ModeId::M600L && !result.block_quality_db.empty()) {
+        const float mean_floor = mmse ? mmse_mean_block_threshold_db(mode_id) : std::numeric_limits<float>::quiet_NaN();
+        if (result.success && !std::isnan(mean_floor) && !result.block_quality_db.empty()) {
             const float mean = std::accumulate(result.block_quality_db.begin(), result.block_quality_db.end(), 0.0f) /
                                static_cast<float>(result.block_quality_db.size());
-            if (mean < MMSE_600L_MEAN_BLOCK_DB) {
+            if (mean < mean_floor) {
                 result.success = false;
                 char buf[160];
                 snprintf(buf, sizeof(buf), "Mean interleaver block quality %.1f dB below %.2f dB for this mode; bytes not trusted",
-                         mean, MMSE_600L_MEAN_BLOCK_DB);
+                         mean, mean_floor);
                 result.error = Error(ErrorCode::RX_DECODE_FAILED, buf);
             }
         }

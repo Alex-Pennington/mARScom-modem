@@ -208,7 +208,10 @@ public:
 
     /// False when the mode is outside what this decodes (symbol repetition, no FEC, no probes).
     bool supported() const {
-        return u_ > 0 && k_ > 0 && cfg_.symbol_repetition <= 1 && cfg_.bps != 4800;
+        // Symbol repetition (300L x2, 150L x4, MIL-STD-188-110A 5.3.2.3.4 and Table XII: each coded bit
+        // pair repeated before the interleaver) is combined in the loop; the 75 bps Walsh modes are not.
+        return u_ > 0 && k_ > 0 && cfg_.symbol_repetition >= 1 && cfg_.symbol_repetition <= 4 &&
+               (cfg_.symbol_repetition == 1 || cfg_.modulation == Modulation::BPSK) && cfg_.bps != 4800;
     }
 
     /// rx: data and probe symbols from data symbol 0 (as demap_frames reads them). truth, when
@@ -290,7 +293,27 @@ public:
                 std::copy(d.begin(), d.end(), dil.begin() + b * Bsz);
             }
             std::vector<float> ext, app;
-            detail::bcjr(dil, ext, &app);
+            const size_t rep = static_cast<size_t>(std::max(1, cfg_.symbol_repetition));
+            if (rep == 1) {
+                detail::bcjr(dil, ext, &app);
+            } else {
+                // Each coded bit pair (G1,G2) is sent rep times in a row before the interleaver, so
+                // after the deinterleaver the copies of a bit are 2 apart. The decoder sees their
+                // summed LLRs; the extrinsic of one copy is the decoder's own plus its siblings'.
+                const size_t npair = dil.size() / (2 * rep);
+                std::vector<float> comb(2 * npair, 0.0f), ext_c;
+                for (size_t p = 0; p < npair; p++)
+                    for (size_t j = 0; j < rep; j++)
+                        for (size_t c = 0; c < 2; c++) comb[2 * p + c] += dil[2 * rep * p + 2 * j + c];
+                detail::bcjr(comb, ext_c, &app);
+                ext.assign(dil.size(), 0.0f);
+                for (size_t p = 0; p < npair; p++)
+                    for (size_t j = 0; j < rep; j++)
+                        for (size_t c = 0; c < 2; c++) {
+                            const size_t i = 2 * rep * p + 2 * j + c;
+                            ext[i] = std::max(-20.0f, std::min(20.0f, ext_c[2 * p + c] + comb[2 * p + c] - dil[i]));
+                        }
+            }
             if (it + 1 == o_.iterations) {
                 out.bits.resize(app.size());
                 for (size_t i = 0; i < app.size(); i++) out.bits[i] = app[i] < 0 ? 1 : 0;
