@@ -1,0 +1,3 @@
+# SHORT agreement pilot
+
+Development finding from trace.py: seed 4540019 SHORT +75 Hz, 0 ppm block 0 was clean before recovery introduced 10 errors. Test skipping walsh_recover only if the original and refined sequence agree. Default factor 2 vs this single scratch change. Use fresh 4550001–4550024 SHORT seeds, same Moderate filtered fixture, −3 dB +75 Hz/0 ppm and +8 dB zero-offset controls. Reproduce the motivating case separately. Require fewer wrong EOM at −3 dB, no new wrong or paired exact loss in either cell, no control degradation. If no benefit, do not advance. Failure screen only, no production changes.
