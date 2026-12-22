@@ -1,0 +1,4 @@
+# SHORT training position study
+Stock factor 2, same acquisition. Diagnostic only: correct the training dibit with the transmitted label within one symmetric distance band (1–2, 3–4, 5–6 or 7–8) per target, then all. Preserve pilot weights, selected fingers, first decisions, tracking, decoder and recovery. Exclude the target symbol. Measure paired delivery transitions on the 14 stock wrong reports in the old 458/459 panels, 14 matched exact controls and 4570002. Report unequal triangular weights and truncated edges. Selected diagnostics cannot estimate population rates.
+
+Screen receiver-only alternatives without labels: cap near weights, downweight energy-conflicting neighbours near or far, or downweight where first and closed paths disagree. Require a separate frozen fresh panel before any claim. Keep production, existing pool requests and mission unchanged.
