@@ -297,6 +297,28 @@ per segment, so 8-symbol segments are 4 times the designs of 32 (3200 Poor, 120 
 channel, 9.4 s with the parametric fit at 32-symbol segments, 19.3 s at 8, 12.7 s at 16); the fit itself is
 about 0.02 s per signal second.
 
+## Telling a fade from the end of a burst (conformance issue 54)
+
+110B C.5.4.5 returns the modem to acquisition on EOM, on command, after a stated number of blocks and
+when it transmits. Loss of signal is not listed and no clause says how to detect it, so the rule is the
+receiver's own.
+
+Row 110B-C-3200VL-poor ended 21 percent into 18,000 s with no EOM and no errors up to there. Two
+faults, both reproduced on 600 s windows of that channel with the run's preamble level carried in:
+
+1. The first pass scales the input by the level of the 184 sync symbols (38 ms) for the whole burst,
+   and its RLS constants are not scale free. A preamble sent into a fade leaves it mis-scaled, and it can
+   diverge: the phase loop winds up (-0.7 rad a symbol) and the timing reference walks 32 samples off,
+   outside what the end checks search. It never came back by itself.
+2. Twelve bad probes at full power ended the burst on a fit of those same twelve probes (0.37 to 0.39
+   against 0.40), with nothing looked at ahead.
+
+Fix: every twelfth bad probe in a row puts the equaliser back as the last probe that trained well left
+it; and no end is declared (`signal_lost`, by any of the three routes) while two mini-probes of three in a
+row, within the next superframe, fit at 0.55 or more on the burst's frame timing. A burst that did stop
+is declared lost once the next superframe shows nothing; a live stream waits up to 8.64 s of audio for
+that. The input scaling is unchanged.
+
 ## Carrier tracking and the Doppler rows (conformance issue 30)
 
 Rows: 110B and 110D 9600VL on the two-path Watterson channel (0 and 2 ms, 1 Hz fading, 30 dB) with a

@@ -466,8 +466,9 @@ Roughly: AWGN meets or beats Table 17 at every rate (3200 exact from 9 dB, 4800 
 
 - At 27-33 dB on held-out set 2, 90 of 2000 moderate-channel and 331 of 2000 poor-channel bursts
   end without EOM, most of them `signal_lost` in a long deep fade that outlasts the receiver's
-  12-frame look-ahead (93 and 367 before the end-of-burst probe check). They are reported, not
-  clean, with the bytes decoded so far.
+  12-frame look-ahead (93 and 367 before the end-of-burst probe check). Those counts predate the
+  one-superframe look-ahead (docs/TURBO.md, "Telling a fade from the end of a burst") and have not been
+  measured again.
 - 12800 bit/s was only tested in loopback.
 - The 110B/110D Appendix C 9600 Poor rows still fail on some channel seeds (above).
 

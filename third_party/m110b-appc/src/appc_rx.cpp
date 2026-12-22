@@ -471,6 +471,11 @@ constexpr int kSegLen = 32;
 // +-T/2 samples around the first pass's timing within which the end-of-burst checks look for the probes: the
 // reference can walk 10 or more samples off the burst in a fade that wipes out its probes (docs/TURBO.md)
 constexpr int kEndSearch = 20;
+// How far ahead, in frames, a burst is looked for before it is declared lost: one superframe (72 data
+// frames and the reinserted preamble, 8.64 s, 110B C.5.2). C.5.4.5 lists what returns the modem to
+// acquisition (EOM, a command, a number of blocks, a transmission of its own); loss of signal is not on
+// the list and no clause says how to tell it, so a fade must not count as the end.
+constexpr int kEndHorizon = kFramesPerSuper;
 
 struct Cir {
   int base = 0;              // r[n] ~ sum_k s_k g[n - 2k - base + kG]
@@ -1985,6 +1990,32 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
     long eq_good_k = 0;    // the symbol it was left at
     bool have_good = false;
 
+    // Is the burst still in the input ahead of symbol `from`, the start of a data frame `to_super` frames
+    // short of the next reinserted preamble? A burst that has ended leaves only noise there: a direct
+    // least-squares fit of a mini-probe's place then explains about 0.26. Two probes of three in a row
+    // fitting at 0.55 or more, on the burst's own frame timing, mean it goes on. Nothing behind `from`
+    // can tell a fade from the end: on a two-path fading channel both last seconds. It does not depend
+    // on the adaptive equalizer. The stream reader is asked for only as far as the first hit.
+    auto goes_on = [&](long from, int to_super) {
+      static const std::vector<cd> p31 = probe_seq(+1);
+      bool hit[3] = {false, false, false};
+      for (int a = 1; a <= kEndHorizon; ++a) {
+        // probes from the next reinserted preamble on sit 72 symbols later for each one passed
+        const long passed = a >= to_super ? (a - to_super) / kFramesPerSuper + 1 : 0;
+        const long pk = from + long(a) * kFrameLen - kProbeLen + passed * (kModeBlockLen - kProbeLen);
+        extend_r(start2 + (pk + kProbeLen) * kSps + 2 * std::max(slip_t2, 0L) + 80 * kSps);
+        double best = 0;
+        for (int db = -kEndSearch; db <= kEndSearch && best < 0.55; ++db)
+          best = std::max(best, probe_fit(r, pk, eq.off + db, p31));
+        hit[a % 3] = best >= 0.55;
+        if (int(hit[0]) + int(hit[1]) + int(hit[2]) >= 2) {
+          if (dbg) std::fprintf(stderr, "  fade, not the end: probes present %d frames ahead\n", a);
+          return true;
+        }
+      }
+      return false;
+    };
+
     for (;;) {
       // Slip detection confirms the timing with the following probe. Keep that
       // lookahead, including a possible reinserted preamble, before deciding.
@@ -2103,7 +2134,7 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
             if (best >= cfg.probe_present_fit) ++present;
           }
           if (dbg) std::fprintf(stderr, "  preamble not trained (%.2f): %d of 4 blocks present\n", er, present);
-          if (present >= 2) {
+          if (present >= 2 || goes_on(k + long(rest.size()), kFramesPerSuper)) {
             k += long(rest.size());
             fr.probe = known;
             fr.lost = true;
@@ -2284,6 +2315,15 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
         else bad_probes = 0;
         // a slow fade can take the power down 15 dB while the probes stay clean, so low power only
         // counts together with unusable probes
+        // Twelve probes in a row unusable: a diverged equalizer does not come back by itself (its phase
+        // loop winds up and its timing reference walks off the burst, out of the reach of the checks
+        // below). Put it back as the last probe that trained well left it, with the phase the loop's
+        // frequency then predicts.
+        if (have_good && bad_probes > 0 && bad_probes % 12 == 0) {
+          eq = eq_good;
+          eq.reset_P();
+          eq.phase += eq.freq * double(k - eq_good_k);
+        }
         bool lost = (low_pow >= 2 && perr > 0.5) || bad_probes >= 12;
         if (lost && bad_probes >= 12 && low_pow < 2) {
           // Twelve bad probes at full power: the adaptive equalizer may have lost a burst that is
@@ -2311,29 +2351,10 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
             extend_r(start2 + end * kSps + 2 * std::max(slip_t2, 0L));
             if (span_pow(end - kFrameLen, end) > 0.25 * ref_pow) lost = false;
           }
-          // A fade can stay deep for longer than that on a two-path channel, with the burst still in
-          // the input below the preamble's power, and a burst that has ended leaves only noise. The
-          // mini-probes of the next frames tell them apart: a direct least-squares fit explains about
-          // 0.26 of noise alone and most of a probe 10 dB over the noise. Two of the next three
-          // probes fitting at 0.55 or more mean the burst is still there.
-          if (lost) {
-            static const std::vector<cd> p31 = probe_seq(+1);
-            int present = 0;
-            // frame_in_super frames have gone since the last reinserted mode block: the next one
-            // ends in one (72 more symbols than a mini-probe), and every probe after it sits that
-            // much later
-            const int to_super = kFramesPerSuper - frame_in_super;
-            for (int a = 1; a <= 3; ++a) {
-              const long pk = k + long(a) * kFrameLen - kProbeLen + (a >= to_super ? kModeBlockLen - kProbeLen : 0);
-              extend_r(start2 + (pk + kProbeLen) * kSps + 2 * std::max(slip_t2, 0L) + 80 * kSps);
-              double best = 0;
-              for (int db = -kEndSearch; db <= kEndSearch; ++db) best = std::max(best, probe_fit(r, pk, eq.off + db, p31));
-              if (best >= 0.55) ++present;
-            }
-            if (dbg) std::fprintf(stderr, "  fade or end: %d of 3 probes ahead present\n", present);
-            if (present >= 2) lost = false;
-          }
         }
+        // A fade can stay deep for longer than that, with the burst still in the input below the
+        // preamble's power, or stay at full power with every probe unusable.
+        if (lost && goes_on(k, kFramesPerSuper - frame_in_super)) lost = false;
         if (lost) {
           end_reason = "signal_lost";
           break;

@@ -636,6 +636,83 @@ static void test_carrier_offset_and_sweep() {
   }
 }
 
+// A stretch of a burst the equalizer can make nothing of, longer than the twelve probes the end check
+// looks back over, with the burst going on behind it (#54): the burst is followed to its EOM. Once with
+// noise at the signal's power in place of 20 frames, once with the signal gone for 40, each also with the
+// sync preamble 12 dB under the rest (a preamble sent into a fade sets the receiver's scale). A burst
+// that stops and leaves noise still ends, and the next one is found.
+static void test_long_bad_stretch_is_not_end() {
+  for (int what = 0; what < 4; ++what) {
+    const bool drop = what & 1, weak_preamble = what & 2;
+    TxConfig tc;
+    tc.mode = Mode{Rate::R3200, Intlv::L};
+    Rng rg(21);
+    const size_t blk = size_t(info_bits_per_block(tc.mode)) / 8;
+    std::vector<uint8_t> pay(blk * 4 - 8);
+    for (auto& b : pay) b = uint8_t(rg.next_u32());
+    auto bb = tx_baseband(tc, pay);
+    const size_t lead = size_t(tc.lead_silence_s * kTxRate);
+    const long pre = kSyncLen + kModeBlockLen;
+    double p = 0;
+    for (size_t n = lead; n < bb.size(); ++n) p += std::norm(bb[n]);
+    const float a = float(std::sqrt(p / double(bb.size() - lead) / 2));
+    const long from = pre + 40L * kFrameLen, to = from + (drop ? 40L : 20L) * kFrameLen;
+    Rng nz(7);
+    for (long n = long(lead) + 4 * from; n < long(lead) + 4 * to; ++n)
+      bb[size_t(n)] = drop ? cf(0) : cf(a * float(nz.gauss()), a * float(nz.gauss()));
+    if (weak_preamble)
+      for (size_t n = 0; n < lead + 4 * size_t(pre); ++n) bb[n] *= 0.25f;
+    ChannelConfig cc;
+    channel_preset("awgn", cc);
+    cc.snr_db = 20;
+    cc.seed = 9;
+    auto pb = apply_channel(bb, kTxRate, cc, tc.level, lead + 4 * size_t(pre), bb.size() - size_t(tc.tail_silence_s * kTxRate));
+    auto bursts = decode_audio(pb, kTxRate, RxConfig());
+    CHECK(bursts.size() == 1);
+    if (bursts.empty()) continue;
+    const Burst& bu = bursts[0];
+    std::printf("%s%s: %d frames, eom %d, bytes %zu of %zu\n", drop ? "40 frames of silence" : "20 frames of noise",
+                weak_preamble ? ", preamble 12 dB down" : "", bu.frames, int(bu.eom_seen), bu.bytes.size(), pay.size());
+    CHECK(bu.eom_seen);
+    CHECK(bu.bytes.size() == pay.size());
+    if (bu.bytes.size() != pay.size()) continue;
+    // the stretch lies in the second and third blocks; the first and the last are whole
+    CHECK(std::equal(pay.begin(), pay.begin() + long(blk), bu.bytes.begin()));
+    CHECK(std::equal(pay.begin() + long(3 * blk), pay.end(), bu.bytes.begin() + long(3 * blk)));
+  }
+
+  TxConfig tc;
+  tc.mode = Mode{Rate::R3200, Intlv::L};
+  tc.send_eom = false;
+  Rng rg(22);
+  std::vector<uint8_t> pay(size_t(info_bits_per_block(tc.mode)) / 8 * 2);
+  for (auto& b : pay) b = uint8_t(rg.next_u32());
+  auto first = tx_baseband(tc, pay);
+  first.resize(first.size() - size_t(tc.tail_silence_s * kTxRate));
+  tc.send_eom = true;
+  pay.resize(300);
+  auto second = tx_baseband(tc, pay);
+  const size_t lead = size_t(tc.lead_silence_s * kTxRate);
+  auto bb = first;
+  bb.insert(bb.end(), size_t(12.0 * kTxRate) + 137, cf(0));
+  const size_t at = bb.size();
+  bb.insert(bb.end(), second.begin(), second.end());
+  ChannelConfig cc;
+  channel_preset("awgn", cc);
+  cc.snr_db = 20;
+  cc.seed = 9;
+  auto pb = apply_channel(bb, kTxRate, cc, tc.level, lead, first.size());
+  auto bursts = decode_audio(pb, kTxRate, RxConfig());
+  CHECK(bursts.size() == 2);
+  if (bursts.size() != 2) return;
+  std::printf("burst cut off, 12 s of noise, next burst: ends at %.1f s (%s), next starts at %.1f s\n", bursts[0].end_s,
+              bursts[0].end_reason.c_str(), bursts[1].start_s);
+  CHECK(bursts[0].end_reason == "signal_lost");
+  CHECK(bursts[0].end_s < double(first.size()) / kTxRate + 3.0);
+  CHECK(std::fabs(bursts[1].start_s - double(at + lead) / kTxRate) < 0.1);
+  CHECK(bursts[1].eom_seen && bursts[1].bytes == pay);
+}
+
 static void test_low_snr_burst_followed_to_its_end() {
   int followed = 0, eom = 0;
   for (uint64_t seed = 1; seed <= 6; ++seed) {
@@ -1002,6 +1079,7 @@ int main(int argc, char** argv) {
   test_spline_channel();
   test_param_channel();
   test_fade_is_not_end_or_gap();
+  test_long_bad_stretch_is_not_end();
   test_carrier_offset_and_sweep();
   test_low_snr_burst_followed_to_its_end();
   test_gap_in_recording();
