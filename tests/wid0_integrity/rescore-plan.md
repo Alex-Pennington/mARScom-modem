@@ -1,0 +1,3 @@
+# Second-pass isolation
+
+Keep the factor 2 first pass, acquisition, decoder, timing and final recovery unchanged. Cross the stock ±8 triangular gain estimate with ±3, and the original pre-update mask with the post-update mask used for first-pass energy. Include tracked-only and a noncoherent energy contribution at fixed mask to distinguish auxiliary selection from coherent cancellation. Inspect the two +8 dB failures, previous wrong EOM cases and paired controls. Development only. Freeze one candidate before disjoint validation. No operational changes or pool resubmission.
