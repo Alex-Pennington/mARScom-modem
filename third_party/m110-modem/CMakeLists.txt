@@ -481,6 +481,15 @@ if(Python3_Interpreter_FOUND)
                      $<TARGET_FILE:m110d_tx> $<TARGET_FILE:m110d_rx> $<TARGET_FILE:m110d_chan> ${case})
     set_tests_properties(appd_stream_long_${case} PROPERTIES LABELS "rx;110d" TIMEOUT 900)
   endforeach()
+  # mARScom-modem#56: a clock-fit error must not cost the file receiver its last block; needs numpy
+  execute_process(COMMAND ${Python3_EXECUTABLE} -I -c "import numpy"
+                  RESULT_VARIABLE _numpy_rc OUTPUT_QUIET ERROR_QUIET)
+  if(_numpy_rc EQUAL 0)
+    add_test(NAME appd_clock_tail
+             COMMAND ${Python3_EXECUTABLE} -I -B ${CMAKE_SOURCE_DIR}/test/110d/clock_tail.py
+                     $<TARGET_FILE:m110d_tx> $<TARGET_FILE:m110d_rx>)
+    set_tests_properties(appd_clock_tail PROPERTIES LABELS "rx;110d" TIMEOUT 300)
+  endif()
 endif()
 
 # ---- m110_lan: MIL-STD-188-110D Appendix A (docs/110d-appa-lan.md) ----

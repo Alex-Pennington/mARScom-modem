@@ -1501,10 +1501,13 @@ private:
             // trailing samples) loses the late paths' share of it. Track a probe while its
             // first L symbols are in the input, so the last data frame keeps its closing probe.
             const int probe_whole = probe_base_len(K) ? probe_base_len(K) : K;
-            if (spos((double)(next_probe + probe_whole)) >= (double)y_.size()) break;
+            // The probe is in the input where the loop expects it, not only at the preamble's
+            // clock fit: over a long file a small error of that fit exceeds the delay margin
+            // (#56). Early timing only, so a late path never holds a probe back.
+            const double tau_pred = tau + dtau;
+            if (spos((double)(next_probe + probe_whole), std::min(0.0, tau_pred)) >= (double)y_.size()) break;
             const double fr_pred = fr + dfr;
             const double th_pred = 2 * M_PI * 0.5 * (fr + fr_pred) * Tf;
-            const double tau_pred = tau + dtau;
             double qa, qb;
             cplx ha = probe_gain(next_probe, probe, &qa, fr_pred, tau_pred);
             cplx hb = probe_gain(next_probe, probe_b, &qb, fr_pred, tau_pred);

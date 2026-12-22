@@ -448,7 +448,12 @@ inline void decode_walsh(const WalshInput& in, RxResult& r) {
         accepted_end = pos;
     }
     for (;;) {
-        if (pos + (long)nsym * kWalshLen > in.max_sym) { r.end_by_input = true; break; }
+        // D.5.4.3 sends the last block in full, so it is in the input if it fits at the
+        // timing the loop has tracked. max_sym counts at the preamble's clock fit, and over a
+        // long file a small error of that fit exceeds the transmitter's filter tail (#56).
+        // Early timing only: a late path's truncated tail must not hold the block back.
+        const long early = std::lround(std::min(0.0, tau) / (in.sps * in.clock_ratio));
+        if (pos + (long)nsym * kWalshLen + early > in.max_sym) { r.end_by_input = true; break; }
         const double recovery_timing = tau;
         std::vector<double> blk(nbits), evidence(nbits);
         std::vector<std::array<cplx, NF * 4>> corr(nsym);
