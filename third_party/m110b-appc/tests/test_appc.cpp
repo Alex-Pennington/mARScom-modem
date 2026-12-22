@@ -713,6 +713,42 @@ static void test_long_bad_stretch_is_not_end() {
   CHECK(bursts[1].eom_seen && bursts[1].bytes == pay);
 }
 
+// The Doppler sweep's reversal (110B C.6.4: +-75 Hz triangle at 3.5 Hz/s, 9600 bps, 24 dB). The carrier
+// loop lags a reversal by some hertz, so the channel turns over 90 degrees from one mini-probe to the
+// next; the second pass has to take that turn out to estimate and interpolate the channel (#55).
+static void test_sweep_reversal() {
+  for (double dir : {+1.0, -1.0}) {  // trough, then peak
+    TxConfig tc;
+    tc.mode = Mode{Rate::R9600, Intlv::L};
+    Rng rg(31);
+    std::vector<uint8_t> pay(static_cast<size_t>(info_bits_per_block(tc.mode) * 5 / 8 - 8));
+    for (auto& b : pay) b = uint8_t(rg.next_u32());
+    auto bb = tx_baseband(tc, pay);
+    const double f0 = -dir * 35, rate = 3.5 * dir, turn = 11.0;  // Hz, Hz/s, s
+    double ph = 0;
+    for (size_t i = 0; i < bb.size(); ++i) {
+      ph += 2 * kPi * (f0 + rate * std::fabs(double(i) / kTxRate - turn)) / kTxRate;
+      bb[i] *= cf(float(std::cos(ph)), float(std::sin(ph)));
+    }
+    ChannelConfig cc;
+    channel_preset("awgn", cc);
+    cc.snr_db = 24;
+    cc.seed = 77;
+    const size_t lead = size_t(tc.lead_silence_s * kTxRate);
+    auto pb = apply_channel(bb, kTxRate, cc, tc.level, lead, bb.size() - size_t(tc.tail_silence_s * kTxRate));
+    auto bursts = decode_audio(pb, kTxRate, RxConfig());
+    CHECK(bursts.size() == 1);
+    if (bursts.empty()) continue;
+    double worst = 0;
+    for (auto& b : bursts[0].blocks) worst = std::max(worst, b.raw_ber);
+    std::printf("sweep reversal at the %s: eom %d, worst block raw BER %.4f\n", dir > 0 ? "trough" : "peak",
+                int(bursts[0].eom_seen), worst);
+    CHECK(bursts[0].eom_seen);
+    CHECK(bursts[0].bytes == pay);
+    CHECK(worst < 0.005);
+  }
+}
+
 static void test_low_snr_burst_followed_to_its_end() {
   int followed = 0, eom = 0;
   for (uint64_t seed = 1; seed <= 6; ++seed) {
@@ -1080,6 +1116,7 @@ int main(int argc, char** argv) {
   test_param_channel();
   test_fade_is_not_end_or_gap();
   test_long_bad_stretch_is_not_end();
+  test_sweep_reversal();
   test_carrier_offset_and_sweep();
   test_low_snr_burst_followed_to_its_end();
   test_gap_in_recording();

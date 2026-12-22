@@ -297,6 +297,24 @@ per segment, so 8-symbol segments are 4 times the designs of 32 (3200 Poor, 120 
 channel, 9.4 s with the parametric fit at 32-symbol segments, 19.3 s at 8, 12.7 s at 16); the fit itself is
 about 0.02 s per signal second.
 
+## A Doppler sweep's reversal (conformance issue 55)
+
+Row 110B-C-9600VL-doppler-sweep (110B C.6.4) had 730 errors on the file path and 1,284 on the stream
+path where 345 are allowed, all bits delivered. At a reversal the sweep's rate steps by 7 Hz/s and the
+carrier loop, which is causal, lags it by 1 to 3 Hz for about 3 s: the channel turns up to 135 degrees
+from one mini-probe to the next. The first pass's equaliser follows that (symbol MSE 0.009); the second
+pass did not (0.002 rising to 0.30). It fitted each channel estimate over 40 ms as if the channel held
+still, and its cubic interpolation took the complex taps straight across the turn, where the linear one
+already takes the common turn out.
+
+Fix, for a turn that looks like a carrier's (over 0.35 rad with the taps' coherence 0.95 or more): an
+estimate that turned that far from the one before is fitted again with the rotation taken out of its
+window, and where all three gaps of the cubic turn that way, the same way round, the cubic takes the
+turn out, interpolates the taps and the turn apart and puts it back. Without the coherence test the
++75 Hz shift row on the poor channel lost margin (mean block raw BER 0.0011 to 0.0022): fading
+turns the taps too, and changes their shape while it does. The clause governs the signal and the pass line, not how a receiver
+does this. The carrier loop is unchanged.
+
 ## Telling a fade from the end of a burst (conformance issue 54)
 
 110B C.5.4.5 returns the modem to acquisition on EOM, on command, after a stated number of blocks and

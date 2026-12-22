@@ -526,7 +526,7 @@ std::vector<cd> cir_at_base(const Cir& c, int base) {
 // Least-squares CIR from symbols known or decided over [ka, ka + syms.size()); `valid` marks
 // usable entries. A ridge term pulls towards `prior` (when given) where the data say little.
 Cir estimate_cir(const std::vector<cf>& r, int base, long ka, const std::vector<cd>& syms,
-                 const std::vector<uint8_t>& valid, const Cir* prior, double kc) {
+                 const std::vector<uint8_t>& valid, const Cir* prior, double kc, double omega = 0) {
   Cir out;
   out.base = base;
   out.kc = kc;
@@ -558,6 +558,7 @@ Cir estimate_cir(const std::vector<cf>& r, int base, long ka, const std::vector<
     }
     if (!good) continue;
     cd rv(r[size_t(n)]);
+    if (omega != 0) rv *= std::polar(1.0, -omega * (double(n - base) / 2.0 - kc));
     for (auto& a : row) {
       Atr[size_t(a.first)] += std::conj(a.second) * rv;
       for (auto& b2 : row) AtA[size_t(a.first) * kNg + b2.first] += std::conj(a.second) * b2.second;
@@ -569,6 +570,10 @@ Cir estimate_cir(const std::vector<cf>& r, int base, long ka, const std::vector<
   if (neq < 8) return out;
   const double mu = prior && prior->ok ? 2.0 : 0.05;
   std::vector<cd> pg = prior && prior->ok ? cir_at_base(*prior, base) : std::vector<cd>(kNg, cd(0));
+  if (omega != 0 && prior) {
+    const cd turn = std::polar(1.0, omega * (kc - prior->kc));
+    for (auto& v : pg) v *= turn;
+  }
   for (int i = 0; i < kNg; ++i) {
     AtA[size_t(i) * kNg + i] += mu;
     Atr[size_t(i)] += mu * pg[size_t(i)];
@@ -663,6 +668,23 @@ DfeDesign design_dfe(const std::vector<cd>& g, double nvar) {
 }
 
 // Interpolate between two CIRs (both re-expressed on `base`), following their common rotation.
+// The angle the taps turned between two channel estimates on one timing base, and in *coh how much of
+// them turned together (1: the same channel, rotated). A carrier error turns every tap alike; fading
+// changes the taps' shape.
+constexpr double kCarrierTurn = 0.35;  // rad between estimates: less is left in them
+constexpr double kCarrierCoh = 0.95;
+double cir_turn(const std::vector<cd>& a, const std::vector<cd>& b, double* coh = nullptr) {
+  cd x(0);
+  double ea = 0, eb = 0;
+  for (int i = 0; i < kNg; ++i) {
+    x += b[size_t(i)] * std::conj(a[size_t(i)]);
+    ea += std::norm(a[size_t(i)]);
+    eb += std::norm(b[size_t(i)]);
+  }
+  if (coh) *coh = std::abs(x) / std::sqrt(std::max(ea * eb, 1e-30));
+  return std::arg(x);
+}
+
 std::vector<cd> cir_interp(const Cir& a, const Cir& b, int base, double t) {
   auto ga = cir_at_base(a, base), gb = cir_at_base(b, base);
   cd x(0);
@@ -689,14 +711,37 @@ std::vector<cd> cir_at(const std::vector<Cir>& est, size_t j, int base, double k
     return cir_interp(a, b, base, std::min(1.0, std::max(0.0, t)));
   }
   const Cir* c[4] = {&est[j - 1], &a, &b, &est[j + 2]};
+  std::vector<cd> gi[4];
+  for (int i = 0; i < 4; ++i) gi[i] = cir_at_base(*c[i], base);
+  // A carrier error left in the samples (a sweep's reversal) turns the estimates past what a cubic
+  // through complex taps follows: all three gaps turn the same way, far, and the shape holds. Then
+  // the turn is taken out, the taps and the turn are interpolated apart and the turn put back.
+  double step[3], coh = 1;
+  for (int i = 0; i < 3; ++i) {
+    double q = 0;
+    step[i] = cir_turn(gi[i], gi[i + 1], &q);
+    coh = std::min(coh, q);
+  }
+  const bool carrier = coh >= kCarrierCoh && std::fabs(step[0]) > kCarrierTurn && std::fabs(step[1]) > kCarrierTurn &&
+                       std::fabs(step[2]) > kCarrierTurn && step[0] * step[1] > 0 && step[1] * step[2] > 0;
+  double th[4] = {0, 0, 0, 0};
+  if (carrier) {
+    th[0] = -step[0];
+    th[2] = step[1];
+    th[3] = step[1] + step[2];
+  }
   std::vector<cd> g(kNg, cd(0));
+  double thq = 0;
   for (int i = 0; i < 4; ++i) {
     double w = 1;
     for (int q = 0; q < 4; ++q)
       if (q != i) w *= (kq - c[q]->kc) / (c[i]->kc - c[q]->kc);
-    auto gi = cir_at_base(*c[i], base);
-    for (int t = 0; t < kNg; ++t) g[size_t(t)] += w * gi[size_t(t)];
+    thq += w * th[i];
+    const cd rot = std::polar(w, -th[i]);
+    for (int t = 0; t < kNg; ++t) g[size_t(t)] += rot * gi[i][size_t(t)];
   }
+  const cd back = std::polar(1.0, thq);
+  for (auto& v : g) v *= back;
   return g;
 }
 
@@ -1175,6 +1220,14 @@ class SecondPass {
     const Cir* prior = (p > 0 && est[p - 1].ok && std::abs(est[p - 1].base - base) <= kG / 2) ? &est[p - 1] : nullptr;
     long kc = (p == 0) ? (k_sync + long(pre.size()) - 16) : (frames[p - 1].pk + long(frames[p - 1].probe.size()) / 2);
     est[p] = estimate_cir(r, base, ka, syms, valid, prior, double(kc));
+    // An estimate that turned far from the one before with its shape held was fitted across a carrier
+    // error: fit it again with that rotation taken out of the window.
+    if (est[p].ok && prior && double(kc) > prior->kc) {
+      double coh = 0;
+      const double turn = cir_turn(cir_at_base(*prior, base), est[p].g, &coh);
+      if (coh >= kCarrierCoh && std::fabs(turn) > kCarrierTurn)
+        est[p] = estimate_cir(r, base, ka, syms, valid, prior, double(kc), turn / (double(kc) - prior->kc));
+    }
     if (!est[p].ok && prior) {
       est[p] = *prior;
       est[p].kc = double(kc);
