@@ -50,6 +50,8 @@ struct Options {
     int profile_passes = 3;
     int iterations = 10;    // equalise + feedback passes
     int half_win = 4;       // channel fit: frames either side
+    int stream_ahead = 10;  // block-incremental form: frames after the block that are equalised with it
+    double stream_memory = 0.8;  // and the share of the tap power profile carried from block to block
     bool linear = true;     // channel fit: gain varies linearly across the window
     double slope_std = 0.3;
     bool derotate = true;   // remove the residual carrier offset before the fit
@@ -146,6 +148,42 @@ public:
         return true;
     }
 
+    // ---- block-incremental form -------------------------------------------------------------
+    //
+    // The same passes, one interleaver block at a time, for a receiver that hands each block to
+    // the DTE as it is decoded (MIL-STD-188-110D A.5.1.2.8.2.2; STANAG 4539 Annex B 4.5.5.1).
+
+    void stream_begin() {
+        sblock_ = 0;
+        cs_m_.clear();
+        cs_v_.clear();
+    }
+
+    /// data: every data and probe symbol so far, from data symbol 0 (as run() takes them).
+    /// Appends to eq the symbols of each block whose frames and lookahead are in, and to
+    /// probe_frames {end of frame, noise, signal}; at eof the rest, a partial frame as received.
+    /// steps: as set_grid_steps(), those known so far.
+    void stream_advance(const std::vector<complex_t>& data, bool eof, const std::vector<long>& steps,
+                        std::vector<complex_t>& eq, std::vector<std::array<double, 3>>& probe_frames) {
+        const size_t P = static_cast<size_t>(P_), bf = static_cast<size_t>(bf_);
+        const size_t L = static_cast<size_t>(o_.half_win) + 2, R = static_cast<size_t>(o_.stream_ahead);
+        const size_t avail = data.size() / P;
+        for (;;) {
+            const size_t fa = sblock_ * bf;
+            if (!(avail >= fa + bf + R || (eof && avail > fa))) break;
+            const size_t fb = std::min(avail, fa + bf);
+            const size_t wf0 = fa > L ? fa - L : 0, wf1 = std::min(avail, fb + R);
+            stream_block(data, wf0, fa - wf0, fb - wf0, wf1 - wf0, steps);
+            for (size_t i = (fa - wf0) * P; i < (fb - wf0) * P; i++)
+                eq.push_back(known_[i] ? complex_t(float(ks_[i].real()), float(ks_[i].imag())) : out_[i]);
+            for (size_t f = fa; f < fb; f++)
+                probe_frames.push_back({static_cast<double>((f + 1) * P), fnoise_[f - wf0], 1.0});
+            sblock_++;
+        }
+        if (eof && eq.size() >= avail * P && eq.size() < data.size())
+            eq.insert(eq.end(), data.begin() + static_cast<long>(eq.size()), data.end());
+    }
+
     /// Data frames at which the receiver's data grid stepped (BrainDecodeResult::grid_step_frames)
     void set_grid_steps(const std::vector<long>& s) { steps_ = s; }
     int taps() const { return T_; }
@@ -173,12 +211,73 @@ private:
     double sigma2_ = 0.1;
     double rxpow_ = 1.0;
 
+    size_t sblock_ = 0;                   // stream: the next block
+    std::vector<cf> out_;                 // stream: the window's equalised symbols
+    std::vector<cd> cs_m_;                // stream: soft symbols of the frames before the next block
+    std::vector<double> cs_v_;
+
+    /// One window of the stream: frames [wf0, wf0 + nf) of the record, of which [lfa, lfb) are
+    /// the block. The frames before it keep the soft symbols the last block left.
+    void stream_block(const std::vector<complex_t>& data, size_t wf0, size_t lfa, size_t lfb, size_t nf,
+                      const std::vector<long>& steps) {
+        const size_t P = static_cast<size_t>(P_);
+        pre_ = o_.pre;
+        post_ = o_.post;
+        T_ = pre_ + post_ + 1;
+        Nf_ = nf;
+        N_ = Nf_ * P;
+        setup(std::vector<cf>(data.begin() + static_cast<long>(wf0 * P), data.begin() + static_cast<long>(wf0 * P + N_)),
+              wf0);
+        sm_.assign(N_, cd(0, 0));
+        sv_.assign(N_, 1.0);
+        for (size_t n = 0; n < N_; n++) if (known_[n]) { sm_[n] = ks_[n]; sv_[n] = 0.0; }
+        for (size_t i = 0; i < lfa * P && i < cs_m_.size(); i++) {
+            sm_[lfa * P - 1 - i] = cs_m_[cs_m_.size() - 1 - i];
+            sv_[lfa * P - 1 - i] = cs_v_[cs_v_.size() - 1 - i];
+        }
+        double pr = 0;
+        for (size_t n = 0; n < N_; n++) pr += std::norm(r_[n]);
+        rxpow_ = pr / N_;
+        const bool first = sblock_ == 0;
+        if (first) {
+            pw_.assign(T_, rxpow_ / T_);
+            sigma2_ = 0.02 * rxpow_;
+        }
+        const std::vector<double> carried = pw_;
+        steps_.clear();
+        for (long s : steps) steps_.push_back(s - static_cast<long>(wf0));
+        detect_hops();
+        hf_.clear();
+        out_.assign(N_, cf(0, 0));
+        for (int it = 0; it < o_.iterations; it++) {
+            fit_channel();
+            if (it == 0) {
+                for (int p = 0; p < o_.profile_passes; p++) {
+                    update_noise();
+                    update_profile();
+                    if (!first) blend_profile(carried);
+                    fit_channel();
+                }
+            }
+            update_noise();
+            equalise(out_, lfa);
+        }
+        const size_t keep = std::min(static_cast<size_t>(o_.half_win) + 2, lfb);
+        cs_m_.assign(sm_.begin() + static_cast<long>((lfb - keep) * P), sm_.begin() + static_cast<long>(lfb * P));
+        cs_v_.assign(sv_.begin() + static_cast<long>((lfb - keep) * P), sv_.begin() + static_cast<long>(lfb * P));
+    }
+
+    void blend_profile(const std::vector<double>& carried) {
+        for (int k = 0; k < T_; k++) pw_[k] = o_.stream_memory * carried[k] + (1.0 - o_.stream_memory) * pw_[k];
+    }
+
     static cd pt(int idx) {
         const double a = idx * M_PI / 4.0;
         return cd(std::cos(a), std::sin(a));
     }
 
-    void setup(const std::vector<cf>& rx) {
+    /// f0: the record's frame of rx[0]
+    void setup(const std::vector<cf>& rx, size_t f0 = 0) {
         DataScramblerFixed sc;
         known_.assign(N_, 0);
         ks_.assign(N_, cd(0, 0));
@@ -186,9 +285,9 @@ private:
         r_.assign(N_, cd(0, 0));
         for (size_t n = 0; n < N_; n++) {
             r_[n] = cd(rx[n].real(), rx[n].imag());
-            scr_[n] = static_cast<uint8_t>(sc.at(static_cast<int>(n % 160)));
+            scr_[n] = static_cast<uint8_t>(sc.at(static_cast<int>((f0 * P_ + n) % 160)));
             const size_t pos = n % P_, f = n / P_;
-            if (pos >= static_cast<size_t>(u_) && !block_boundary_probe(static_cast<int>(f), bf_)) {
+            if (pos >= static_cast<size_t>(u_) && !block_boundary_probe(static_cast<int>(f0 + f), bf_)) {
                 known_[n] = 1;
                 ks_[n] = pt(scr_[n]);
             }
@@ -394,7 +493,7 @@ private:
 
     // ---- equaliser ---------------------------------------------------------------------
     // The filter of mmse_turbo.h, one pass; the symbol posterior replaces the decoder.
-    void equalise(std::vector<cf>& eq) {
+    void equalise(std::vector<cf>& eq, size_t fa = 0) {
         const int T = T_;
         const int Q = post_, Pp = pre_;
         const int j0 = -(Pp + o_.e1);
@@ -409,9 +508,9 @@ private:
         std::vector<double> nsv(N_);
         double mu_sum = 0, mu_cnt = 0;
         fnoise_.assign(Nf_, 0.0);
-        for (size_t n = 0; n < N_; n++) {
-            nsm[n] = sm_[n];
-            nsv[n] = sv_[n];
+        nsm = sm_;
+        nsv = sv_;
+        for (size_t n = fa * P_; n < N_; n++) {
             if (known_[n]) continue;   // a known probe is not equalised; one left out as unknown (a block-boundary probe) is, like data
             for (int t = 0; t < T; t++) g[t] = interp_tap(n, T - 1 - t);
             for (int c = 0; c < K; c++) {

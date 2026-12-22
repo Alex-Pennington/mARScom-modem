@@ -1,10 +1,11 @@
 # The MMSE turbo equaliser in the streaming receiver (#47)
 
-`m110_lan` reads 600L, 1200L and 2400L with `ModemRX` and `Equalizer::MMSE`: the equaliser the
-file decoder (`m110a_rx`, `ModemRX::decode`) reads them with, decoded **one interleaver block at
-a time** as the audio arrives. The DFE it replaces loses these modes in a 2-path fade: on the
-Table XX 2 ms, 1 Hz rows the DFE stream path had 246,880 of 720,000 bits wrong (110A 2400L) and
-338,174 of 360,000 (110B 1200L), where the file decoder had none.
+`m110_lan` asks `ModemRX` for `Equalizer::MMSE` for every streamed burst, and `ModemRX` chooses by
+the mode the preamble names, as the file decoder does: the turbo equaliser for the long-interleaver
+modes from 150L to 2400L, the uncoded 4800 bps equaliser (`m110a-4800-fading.md`), the DFE for the
+rest. Each is decoded **one interleaver block at a time** as the audio arrives. The DFE loses the
+former in a 2-path fade: on the Table XX 2 ms, 1 Hz rows the DFE stream path had 246,880 of 720,000
+bits wrong (110A 2400L) and 338,174 of 360,000 (110B 1200L), where the file decoder had none.
 
 Standards followed: MIL-STD-188-110D A.5.1.2.8.2.2 (the data "is sent directly to the DTE as it
 is decoded from the waveform") and STANAG 4539 Annex B 4.5.5.1 (the receiver delivers as it
@@ -19,7 +20,7 @@ them fixes the equaliser or the size of the lookahead; those are this repo's.
 | `src/equalizer/mmse_turbo.h` | `MmseTurbo::run()` is as it was (the whole record). The block form is added next to it: `stream_begin()`, `stream_push()`, `stream_next()` and `BlockOut`. |
 | `api/modem_rx.cpp` | `Equalizer::MMSE` streams. `StreamState::mmse` and `eqk` choose the equaliser when the preamble has named the mode, as `decode()` does (`use_mmse`; any other mode reads with the DFE). Blocks are fed to the Viterbi decoder as `MmseTurbo` gives them; records carry the bytes decided so far. |
 | `src/m110a/brain_decoder.h` | `FilteredView`: `DataGrid` reads the filtered input through a view, so a stream can drop what the grid no longer reads (`DataGrid::keep_from`, `BasebandFilter::drop_out_before`). A whole vector converts to a view with base 0. |
-| `m110_lan/main.cpp` | 600L, 1200L and 2400L bursts (the mode the scanner read from the preamble) take `Equalizer::MMSE`. The scanner no longer keeps the audio of a streaming burst. |
+| `m110_lan/main.cpp` | Every streamed burst takes `Equalizer::MMSE`. The scanner no longer keeps the audio of a streaming burst. |
 
 ## The block form
 
@@ -79,6 +80,17 @@ decided it. Every byte is delivered; the quality gate is advisory (#39, #40).
 
 The DFE form reports a block when the next one is known to be inside the signal (one interleaver
 block later). The MMSE form does not wait for it: a block's own bytes go out at its decode.
+
+## The data grid stays put on a path jump
+
+`DataGrid` moves the grid to the stronger path of a two-path channel and back as the two fade (4.75
+symbols for 2 ms), dozens of times a minute at 5 Hz. The DFE needs that. The block equaliser's taps
+hold both paths, its channel fit does not know the grid moved, and each move shifted every tap under
+the fit: 110A-2400L-2f-2ms-5hz read 762 and 1,045 of 288,000 bits wrong (120 s, seeds 1 and 2) and
+0 and 0 with the grid left alone. `DataGrid::absorb_jumps` leaves a jump of 12 symbols or less to the
+taps (Table XX's longest delay, 5 ms; 8 symbols for the uncoded equaliser, its taps before the
+cursor). Sample-by-sample clock tracking and longer jumps are followed. The file decoder's grid is
+unchanged.
 
 ## Windowed against whole-record
 

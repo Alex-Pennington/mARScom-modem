@@ -50,6 +50,15 @@ decodes as before: a single steady path (the 4800 AWGN row) stays byte-identical
 new equaliser reads the symbols before the probe-only phase tracker (the tracker disturbs its
 fit); the DFE fallback still reads the tracked symbols.
 
+## The live receiver
+
+`ModemRX` runs the same passes one interleaver block (0.6 s) at a time (`stream_advance`): a window of
+6 frames of the previous block's soft symbols, the block, and 10 frames ahead. The tap power profile
+is carried from block to block (0.8 of the last, 0.2 of this window's) and no carrier offset is taken
+out beyond the AFC's. The equalised symbols go where the DFE's went, so delivery, quality and the end
+of the message are the DFE stream's. Unlike `run()`, the block form has no `only_if_needed`: a single
+steady path is read by it too. On the live path 4800Z-2f-2ms-0p5hz read 0.14 to 0.2 with the DFE.
+
 ## Results
 
 Seed 1, 600 s, `conformance/run_line.py ... --seconds 600 --chan-seed 1`, pass line 2,880 errors:
