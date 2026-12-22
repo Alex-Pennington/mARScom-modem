@@ -1,0 +1,5 @@
+# Independent stress test of predictive recovery
+
+Freeze P alone exactly as in override_trace.py, no retuning. Compare actual complete decodes on identical audio with alternating order, one unique seed per pair starting 4700001. Factor 2, SHORT, 9600 Hz, equal numbers ±75 Hz with corresponding ±20 ppm, 0.5 Hz fading. Cross secondary delay 0.5/1/2 ms with relative power −6/0/+6 dB and passbands 300–2700, 450–2550 and 300–2350 Hz. At −3 dB use 32 seeds per cell (864 primary). At +8 dB use four per cell (108). Add 32 single-path and 16 noise-only per filter (144). Total 1116 pairs. No adaptation or early success stop.
+
+Primary endpoint is paired exact delivery on the 864 two-path weak cases. Count gains, losses and new wrongs separately. Use two-sided exact sign test at 0.05 on discordant independent seeds. Require net positive, no paired exact losses or new wrongs in any stratum, no noise deliveries, no high-SNR regression. Report all even if failed. Timing uses thread CPU and elapsed time for receive only, separate recovery and incremental predictive work, excluding synthesis. Track peak process RSS. No production change or pool submission.
