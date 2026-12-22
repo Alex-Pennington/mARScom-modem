@@ -1937,12 +1937,12 @@ void rx_decode_stream(DecodeJob& j) {
     RxConfig rc;
     rc.sample_rate = 48000;
     rc.mode = Mode::AUTO;
-    rc.equalizer = Equalizer::DFE;
-    // 600L, 1200L and 2400L (the modes its preamble reads) go to the MMSE turbo equaliser, which the file
-    // decoder reads them with: the DFE loses them in a 2-path fade (#47). It decodes block by block,
-    // an interleaver block and the channel fit's lookahead behind the audio (ModemRX, Equalizer::MMSE).
-    if (j.mode == Mode::M600_LONG || j.mode == Mode::M1200_LONG || j.mode == Mode::M2400_LONG)
-        rc.equalizer = Equalizer::MMSE;
+    // The file decoder's equaliser. ModemRX chooses by the mode the preamble names, as decode() does:
+    // the MMSE turbo equaliser for the long-interleaver modes from 150 to 2400 bps, the probe-fitted MMSE
+    // for uncoded 4800 bps, the DFE for the rest. The DFE loses the former in a 2-path fade (#47; 150L and
+    // 300L, #33; 4800, #34). All of them decode block by block, an interleaver block and the channel fit's
+    // lookahead behind the audio.
+    rc.equalizer = Equalizer::MMSE;
     ModemRX rx(rc);
     rx.start();
     double busy = 0;

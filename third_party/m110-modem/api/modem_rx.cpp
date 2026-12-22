@@ -2290,6 +2290,8 @@ private:
         Equalizer eqk = Equalizer::DFE;
         bool mmse = false;
         std::unique_ptr<m110a::mmse::MmseTurbo> mm;
+        // 4800S with Equalizer::MMSE: the uncoded equaliser's block form writes eq, as the DFE does
+        std::unique_ptr<m110a::mmse_unc::MmseUncoded> unc;
         size_t mm_pushed = 0;         // data symbols of `data` given to it
         size_t data_total = 0;        // data symbols the grid has produced
         size_t data_base = 0;         // of them, the symbols dropped from the front of `data` (MMSE: whole frames)
@@ -2508,7 +2510,7 @@ private:
             const bool use_mmse = mode_cfg.interleave_type == InterleaveType::LONG && mm->supported();
             const bool use_unc = !use_mmse && S.mode_id == ModeId::M4800S &&
                 m110a::mmse_unc::MmseUncoded(S.mode_id, S.bf, m110a::mmse_unc::Options()).supported();
-            if (use_unc || (use_mmse && !mm->stream_supported())) { S.phase = StreamState::Phase::FALLBACK; return; }
+            if (use_mmse && !mm->stream_supported()) { S.phase = StreamState::Phase::FALLBACK; return; }
             if (use_mmse) {
                 S.mmse = true;
                 S.eqk = Equalizer::MMSE;
@@ -2516,11 +2518,20 @@ private:
                 S.mm->stream_begin();
             } else {
                 S.eqk = Equalizer::DFE;
+                if (use_unc) {
+                    S.unc = std::make_unique<m110a::mmse_unc::MmseUncoded>(S.mode_id, S.bf, m110a::mmse_unc::Options());
+                    S.unc->stream_begin();
+                }
             }
         }
         S.have_gain = symbol_gain(S.br, S.gain);
         if (S.have_gain) for (auto& x : S.br.preamble_symbols) x *= S.gain;
         S.grid = std::make_unique<BrainDecoder::DataGrid>(*S.dec, S.br, S.dec->data_start(S.br));
+        // The block equalisers hold a path jump in their taps (DataGrid::absorb_jumps): 12 symbols is
+        // MIL-STD-188-110A Table XX's longest path delay (5 ms) at 2400 symbols/s; the uncoded one
+        // has 8 taps before the cursor
+        if (S.mmse) S.grid->absorb_jumps(12);
+        else if (S.unc) S.grid->absorb_jumps(m110a::mmse_unc::Options().pre);
         if (S.cfg.phase_tracking && !S.mmse && !(S.eqk == Equalizer::DFE && tracking_dfe_step(mode_cfg) > 0))  // as decode()
             S.pt = std::make_unique<PhaseTracking>(S.u, S.k, S.bf, S.eqk != Equalizer::NONE);
         state_ = RxState::RECEIVING;
@@ -2563,7 +2574,12 @@ private:
             }
         }
         if (S.pt) S.pt->advance(S.data, S.eof, S.pc);
-        if (S.eqk == Equalizer::DFE) {
+        if (S.unc) {
+            // (it reads the symbols before the phase tracker, as decode() does)
+            std::vector<long> steps;
+            for (const auto& st : S.grid->steps()) if (st.frame > 0) steps.push_back(st.frame);
+            S.unc->stream_advance(S.data, S.eof, steps, S.eq.symbols, S.eq.probe_frames);
+        } else if (S.eqk == Equalizer::DFE) {
             if (!S.dfe && S.pre_done)
                 S.dfe = std::make_unique<FrameDfe>(S.u, S.k, S.bf, S.br.preamble_symbols, S.cfg.use_nlms,
                                                    S.pre_data, std::numeric_limits<int>::max(),

@@ -1279,6 +1279,16 @@ public:
         const std::vector<Step>& steps() const { return steps_; }
 
         /**
+         * For a reader whose equaliser spans `symbols` of delay either side of the cursor: a jump
+         * that short is not taken. On a two-path channel the stronger path changes with the fade and
+         * the search moves the grid to it and back (4.75 symbols for 2 ms); every move shifts all
+         * the taps at once under a channel fit that runs over several frames, though the taps hold
+         * both paths where they were. Sample-by-sample clock tracking and longer jumps (an audio
+         * underrun) are followed as ever. 0, the default: every step is taken.
+         */
+        void absorb_jumps(long symbols) { absorb_ = symbols * d_.sps_; }
+
+        /**
          * Steps in the data's timing: (first frame, grid shift in samples), in frame order.
          * A sender or recorder whose audio skips or repeats a few milliseconds (a sound-card
          * underrun) moves every later symbol at once; on air a 300L burst moved 36.8 symbols
@@ -1474,7 +1484,7 @@ public:
                 if (it.need_more) return it;
                 if (c >= bc) { bc = c; best = s; }
             }
-            if (best == shift) return it;
+            if (std::labs(best - shift) <= absorb_) return it;
             const long coarse = best;
             for (long s = coarse - d_.sps_ / 4; s <= coarse + d_.sps_ / 4; s++) {
                 const double c = fit(s);
@@ -1530,6 +1540,7 @@ public:
         long wait_ = 0;  // input past frame f_'s start the last attempt needed
         bool done_ = false;
         std::vector<Step> steps_;
+        long absorb_ = 0;   // samples (absorb_jumps)
         // the extraction
         long n_ = 0;
         size_t next_step_ = 0;
