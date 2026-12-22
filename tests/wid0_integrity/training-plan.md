@@ -1,0 +1,2 @@
+# SHORT path consistency diagnostics
+Start at 4570002 and preserve factor 2. Compare initial circular decisions, closed path, gain-trained refinement and recovery at block resolution. Substitute true transmitted dibits only for diagnostic gain training while holding correlations and mask fixed. Separate the influence of energy mixing and mask timing. Use the previously inspected failures for development, then freeze a receiver-only candidate on unused seeds. No waveform changes, external data, pool jobs or default changes.
