@@ -1,0 +1,33 @@
+name: HF Phase 2 cluster bundles
+on:
+  push:
+    branches: [workload/hf-phase2]
+permissions:
+  contents: read
+jobs:
+  arm64:
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    uses: Alex-Pennington/greybeard-pi-cluster/.github/workflows/build-bundle.yml@2977d4b7f66cea926458777996cf7d8e0759d9ef
+    with:
+      job-name: hf-phase2-arm64
+      architecture: arm64
+      source-commit: ${{ github.sha }}
+      working-directory: experiments/hf-phase2
+      build-command: python3 -I build.py "$OUT/hf-phase2.zip"
+      bundle: hf-phase2.zip
+  x86:
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    uses: Alex-Pennington/greybeard-pi-cluster/.github/workflows/build-bundle.yml@2977d4b7f66cea926458777996cf7d8e0759d9ef
+    with:
+      job-name: hf-phase2-x86
+      architecture: x86_64
+      source-commit: ${{ github.sha }}
+      working-directory: experiments/hf-phase2
+      build-command: python3 -I build.py "$OUT/hf-phase2.zip"
+      bundle: hf-phase2.zip
