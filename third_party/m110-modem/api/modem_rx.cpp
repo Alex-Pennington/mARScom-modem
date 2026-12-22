@@ -15,6 +15,7 @@
 #include "m110a/mode_read.h"
 #include "m110a/m75_rx.h"
 #include "equalizer/dfe.h"
+#include <cstdio>
 #include "equalizer/frame_dfe.h"
 #include "equalizer/mmse_turbo.h"
 #include "equalizer/mmse_uncoded.h"
@@ -2386,6 +2387,7 @@ private:
             return;
         }
         S.cut = c < 0 ? 0 : static_cast<size_t>(c);
+        std::fprintf(stderr, "observer cut %zu\n", S.cut);
         S.scan_bb.reset();
         if (S.cut > 5.0 * S.cfg.sample_rate) {
             S.walsh.reset();
@@ -2921,6 +2923,7 @@ private:
     /// as blocks of the mode's info bits, every block judged by its verdict
     void stream_fallback() {
         StreamState& S = *st_;
+        std::fprintf(stderr, "observer fallback %zu\n", S.raw.size());
         stream_records(decode_locked(S.raw));
     }
 

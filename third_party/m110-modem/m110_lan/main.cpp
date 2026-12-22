@@ -1839,6 +1839,8 @@ struct AudioQueue {
     }
 };
 AudioQueue g_audio;
+// Monotone source position. This observer cannot change a decoder decision.
+std::atomic<uint64_t> study_read_samples{0};
 AudioQueue g_audio_d;                    // the same audio for the 110D receiver
 std::atomic<uint64_t> g_rx_ids{0};       // burst numbers, shared by the 110A scanner and the 110D receiver
 
@@ -1949,9 +1951,14 @@ void rx_decode_stream(DecodeJob& j) {
     size_t blocks = 0, delivered = 0;
     bool cut = false, last_seen = false;
     Mode synced = Mode::AUTO;
+    long fed = 0;
     auto handle = [&](std::vector<BlockRecord> recs) {
         for (auto& b : recs) {
             blocks++;
+            std::fprintf(stderr, "observer block %llu %zu %ld %llu %d %d %zu\n",
+                         (unsigned long long)j.id, b.index, j.a0 + fed,
+                         (unsigned long long)study_read_samples.load(std::memory_order_relaxed),
+                         b.last ? 1 : 0, b.passes ? 1 : 0, b.data.size());
             if (cut || last_seen) continue;
             if (!b.passes) {
                 if (b.below_quality && cfg.rx_low_quality) {
@@ -1976,7 +1983,6 @@ void rx_decode_stream(DecodeJob& j) {
             M.rx_block(j.id, b.data, b.last, b.block_quality_db, !b.passes);
         }
     };
-    long fed = 0;
     bool eom_told = false;
     for (;;) {
         std::deque<std::vector<float>> got;
@@ -2010,6 +2016,8 @@ void rx_decode_stream(DecodeJob& j) {
     }
     auto t = Clock::now();
     DecodeResult r = rx.finish();
+    std::fprintf(stderr, "observer end %llu %ld %d %d\n", (unsigned long long)j.id, fed,
+                 r.eom_sequence ? 1 : 0, r.success ? 1 : 0);
     handle(rx.take_blocks());
     busy += std::chrono::duration<double>(Clock::now() - t).count();
     log_rx_blocks(j.id, r);
@@ -2041,6 +2049,7 @@ void rx_decode() {
             j = g_dec_q.front();
             if (j->forced) g_dec_cv.wait(lk, [&] { return j->ended; });
         }
+        if (j->forced) std::fprintf(stderr, "observer forced %llu\n", (unsigned long long)j->id);
         if (j->forced) rx_decode_whole(*j);
         else rx_decode_stream(*j);
         std::lock_guard<std::mutex> lk(g_dec_mu);
@@ -2681,9 +2690,11 @@ void rx_reader() {
         std::vector<float> x(ns);
         for (size_t i = 0; i < ns; i++) x[i] = float(int16_t(raw[2 * i] | raw[2 * i + 1] << 8)) / 32768.0f;
         total += ns;
+        study_read_samples.store(total, std::memory_order_relaxed);
         g_audio.push(std::move(x), false);
         if (ns < blk) break;
     }
+    std::fprintf(stderr, "observer read %llu\n", (unsigned long long)total);
     logf("rx: input ended after %.2f s of audio", double(total) / kFs);
     if (fd > 0) ::close(fd);
 }
