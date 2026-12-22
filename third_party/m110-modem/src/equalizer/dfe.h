@@ -31,6 +31,16 @@ namespace m110a {
  */
 class DFE {
 public:
+    void study_slower_tracking() {
+        config_.mu_ff *= 0.5f;
+        config_.mu_fb *= 0.5f;
+    }
+    void study_adaptation() {
+        config_.use_nlms = true;
+        config_.mu_ff = 0.30f;
+        config_.mu_fb = 0.15f;
+        config_.nlms_delta = 0.01f;
+    }
     struct Config {
         int ff_taps;          // Number of feedforward taps
         int fb_taps;          // Number of feedback taps

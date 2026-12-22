@@ -1,6 +1,7 @@
 #ifndef M110A_FRAME_DFE_H
 #define M110A_FRAME_DFE_H
 
+#include "study.h"
 #include "equalizer/dfe.h"
 #include "modem/scrambler_fixed.h"
 #include <algorithm>
@@ -59,7 +60,7 @@ public:
              bool use_nlms = false,
              const std::vector<complex_t>& pre_data_symbols = {},
              int quality_span_symbols = 1440,
-             int data_step = 0)
+             int data_step = 0, int study_rate = 0)
         : unknown_len_(unknown_len), known_len_(known_len), block_frames_(block_frames),
           have_preamble_(!preamble_symbols.empty()), pre_data_(pre_data_symbols),
           quality_span_symbols_(quality_span_symbols), data_step_(data_step),
@@ -107,6 +108,13 @@ public:
                     dfe_.train(rx_chunk, ref_chunk);
                 }
             }
+        }
+        if (study_rate && have_preamble_ && study::variant() == "norm") {
+            dfe_.study_adaptation();
+            study::mark("norm", study_rate, block_frames);
+        } else if (study_rate && have_preamble_ && study::variant() == "slow") {
+            dfe_.study_slower_tracking();
+            study::mark("slow", study_rate, block_frames);
         }
     }
 
@@ -380,9 +388,9 @@ inline FrameDfeOutput frame_dfe_equalize(
     bool use_nlms = false,
     const std::vector<complex_t>& pre_data_symbols = {},
     int quality_span_symbols = 1440,
-    int data_step = 0) {
+    int data_step = 0, int study_rate = 0) {
     FrameDfe dfe(unknown_len, known_len, block_frames, preamble_symbols, use_nlms,
-                 pre_data_symbols, quality_span_symbols, data_step);
+                 pre_data_symbols, quality_span_symbols, data_step, study_rate);
     FrameDfeOutput result;
     result.symbols.reserve(symbols.size());
     dfe.advance(symbols, true, result);

@@ -186,6 +186,22 @@ inline void bcjr(const std::vector<float>& L, std::vector<float>& ext, std::vect
 
 class MmseTurbo {
 public:
+    std::vector<long> steps;
+    // Aggregate diagnostics in one line per active equalizer. No expected data.
+    struct FitStats {
+        size_t fits = 0, support = 0, dropped = 0, failed = 0, singular = 0;
+        size_t symbols = 0;
+        double variance = 0;
+        ~FitStats() {
+            if (fits)
+                std::fprintf(stderr, "fit %zu %zu %zu %zu %zu %zu %.12g\n",
+                    fits, support, dropped, failed, singular, symbols, variance);
+        }
+    } stats;
+    bool selected = false;
+    bool segment = false;
+    bool reduced = false;
+    double diagonal = 1.0, feedback = 1.0;
     MmseTurbo(ModeId mode, int block_frames, const Options& o)
         : cfg_(ModeDatabase::get(mode)), il_(cfg_.interleaver), o_(o), bf_(block_frames) {
         u_ = cfg_.unknown_data_len;
@@ -210,6 +226,16 @@ public:
                 break;
         }
         nbm_ = cand_[0].nb;
+        selected = cfg_.interleave_type == InterleaveType::SHORT && study::high(cfg_.bps);
+        if (selected) {
+            const auto v = study::variant();
+            if (v == "one") o_.iterations = 1;
+            if (v == "light") diagonal = 0.5;
+            if (v == "heavy") diagonal = 2.0;
+            if (v == "brief") reduced = true;
+            if (v == "damp" || v == "joint") feedback = 0.75;
+            if (v == "split" || v == "joint") segment = true;
+        }
     }
 
     /// False when the mode is outside what this decodes (symbol repetition, no FEC, no probes).
@@ -452,7 +478,8 @@ public:
         const size_t na = lfa * P, nb = lfb * P;
         const size_t per = static_cast<size_t>(u_) * static_cast<size_t>(nbm_);
         const size_t rep = static_cast<size_t>(std::max(1, cfg_.symbol_repetition));
-        const size_t guard_len = 96;   // coded-bit LLRs: 48 trellis steps (detail::bcjr's guard)
+        // Keep 48 trellis steps after repetition combining.
+        const size_t guard_len = 96 * (study::variant() == "repeat" ? rep : 1);   // coded-bit LLRs: 48 trellis steps (detail::bcjr's guard)
         std::vector<float> dil;
         for (int it = 0; it < o_.iterations; it++) {
             fit_channel(fa1, fb1);
@@ -468,6 +495,8 @@ public:
             std::vector<float> blk(Bsz, 0.0f);
             std::copy(chan.begin() + lfa * per, chan.begin() + lfb * per, blk.begin());
             dil = il_.deinterleave_float(blk);
+            // One pass means no extrinsic state is carried into the following block.
+            if (selected && study::variant() == "one") break;
             std::vector<float> in;
             in.reserve(guard_.size() + dil.size());
             in.insert(in.end(), guard_.begin(), guard_.end());
@@ -664,7 +693,7 @@ private:
         const int T = T_;
         const bool lin = o_.linear;
         const int nu = lin ? 2 : 1;
-        const int W = o_.half_win;
+        const int W = reduced ? std::min(o_.half_win, 2) : o_.half_win;
         const size_t ring = static_cast<size_t>(2 * W + 1);
         std::vector<Moments> mo(ring);
         std::vector<long> have(ring, -1);
@@ -676,7 +705,18 @@ private:
             std::fill(A.begin(), A.end(), cd(0, 0));
             std::fill(bb.begin(), bb.end(), cd(0, 0));
             const long lo = std::max<long>(0, long(f0) - W), hi = std::min<long>(long(Nf_) - 1, long(f0) + W);
+            ++stats.fits;
             for (long f = lo; f <= hi; f++) {
+                if (segment && !steps.empty()) {
+                    const long centre = static_cast<long>(f0_ + f0);
+                    const long other = static_cast<long>(f0_) + f;
+                    const auto cut = std::upper_bound(steps.begin(), steps.end(), std::min(centre, other));
+                    if (cut != steps.end() && *cut <= std::max(centre, other)) {
+                        ++stats.dropped;
+                        continue;
+                    }
+                }
+                ++stats.support;
                 const size_t slot = static_cast<size_t>(f) % ring;
                 if (have[slot] != f) { frame_moments(static_cast<size_t>(f), mo[slot], lin); have[slot] = f; }
                 const Moments& m = mo[slot];
@@ -703,7 +743,10 @@ private:
                 A[a * NT + a] += 1.0 / pw_[a];
                 if (lin) A[(T + a) * NT + T + a] += 1.0 / (pw_[a] * o_.slope_std * o_.slope_std);
             }
-            if (!solve_hpd(A, bb, NT, sol)) continue;
+            if (!solve_hpd(A, bb, NT, sol)) {
+                ++stats.failed;
+                continue;
+            }
             for (int a = 0; a < T; a++) hf_[f0][a] = sol[a];
         }
     }
@@ -838,12 +881,13 @@ private:
                         const cd* c = &gg[static_cast<size_t>(dd) * T];
                         for (int t = 0; t + dd < T; t++) acc += c[t] * Lam[i + t];
                     }
-                    if (i == i2) acc += sigma2_;
+                    if (i == i2) acc += diagonal * sigma2_;
                     R[i * Nw + i2] = acc;
                     R[i2 * Nw + i] = std::conj(acc);
                 }
             }
             if (!chol_solve(R, hc, Nw, x)) {
+                ++stats.singular;
                 eq[n] = cf(0, 0);
                 if (n % P_ < size_t(u_)) fnoise_[n / P_] += 1.0 / double(u_);
                 continue;
@@ -857,6 +901,8 @@ private:
             mu_sum += mu; mu_cnt += 1;
             const size_t pos = n % P_;
             const double var = std::max(1e-3, (1.0 - mu) / mu);
+            ++stats.symbols;
+            stats.variance += var;
             fnoise_[n / P_] += var / double(u_);
             const size_t d = (n / P_) * u_ + pos;
             const int sc = scr_[n];
@@ -894,7 +940,7 @@ private:
             for (int c = 0; c < nc; c++) {
                 double p = 1;
                 for (int j = 0; j < nbm_; j++) {
-                    const double L = ext_il[d * nbm_ + j];
+                    const double L = feedback * ext_il[d * nbm_ + j];
                     const double p0 = 1.0 / (1.0 + std::exp(-L));
                     p *= cand_[c].bit[j] ? (1.0 - p0) : p0;
                 }
