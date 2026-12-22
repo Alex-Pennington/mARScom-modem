@@ -471,6 +471,11 @@ constexpr int kSegLen = 32;
 // +-T/2 samples around the first pass's timing within which the end-of-burst checks look for the probes: the
 // reference can walk 10 or more samples off the burst in a fade that wipes out its probes (docs/TURBO.md)
 constexpr int kEndSearch = 20;
+// How far ahead, in frames, a burst is looked for before it is declared lost: one superframe (72 data
+// frames and the reinserted preamble, 8.64 s, 110B C.5.2). C.5.4.5 lists what returns the modem to
+// acquisition (EOM, a command, a number of blocks, a transmission of its own); loss of signal is not on
+// the list and no clause says how to tell it, so a fade must not count as the end.
+constexpr int kEndHorizon = kFramesPerSuper;
 
 struct Cir {
   int base = 0;              // r[n] ~ sum_k s_k g[n - 2k - base + kG]
@@ -521,7 +526,7 @@ std::vector<cd> cir_at_base(const Cir& c, int base) {
 // Least-squares CIR from symbols known or decided over [ka, ka + syms.size()); `valid` marks
 // usable entries. A ridge term pulls towards `prior` (when given) where the data say little.
 Cir estimate_cir(const std::vector<cf>& r, int base, long ka, const std::vector<cd>& syms,
-                 const std::vector<uint8_t>& valid, const Cir* prior, double kc) {
+                 const std::vector<uint8_t>& valid, const Cir* prior, double kc, double omega = 0) {
   Cir out;
   out.base = base;
   out.kc = kc;
@@ -553,6 +558,7 @@ Cir estimate_cir(const std::vector<cf>& r, int base, long ka, const std::vector<
     }
     if (!good) continue;
     cd rv(r[size_t(n)]);
+    if (omega != 0) rv *= std::polar(1.0, -omega * (double(n - base) / 2.0 - kc));
     for (auto& a : row) {
       Atr[size_t(a.first)] += std::conj(a.second) * rv;
       for (auto& b2 : row) AtA[size_t(a.first) * kNg + b2.first] += std::conj(a.second) * b2.second;
@@ -564,6 +570,10 @@ Cir estimate_cir(const std::vector<cf>& r, int base, long ka, const std::vector<
   if (neq < 8) return out;
   const double mu = prior && prior->ok ? 2.0 : 0.05;
   std::vector<cd> pg = prior && prior->ok ? cir_at_base(*prior, base) : std::vector<cd>(kNg, cd(0));
+  if (omega != 0 && prior) {
+    const cd turn = std::polar(1.0, omega * (kc - prior->kc));
+    for (auto& v : pg) v *= turn;
+  }
   for (int i = 0; i < kNg; ++i) {
     AtA[size_t(i) * kNg + i] += mu;
     Atr[size_t(i)] += mu * pg[size_t(i)];
@@ -658,6 +668,23 @@ DfeDesign design_dfe(const std::vector<cd>& g, double nvar) {
 }
 
 // Interpolate between two CIRs (both re-expressed on `base`), following their common rotation.
+// The angle the taps turned between two channel estimates on one timing base, and in *coh how much of
+// them turned together (1: the same channel, rotated). A carrier error turns every tap alike; fading
+// changes the taps' shape.
+constexpr double kCarrierTurn = 0.35;  // rad between estimates: less is left in them
+constexpr double kCarrierCoh = 0.95;
+double cir_turn(const std::vector<cd>& a, const std::vector<cd>& b, double* coh = nullptr) {
+  cd x(0);
+  double ea = 0, eb = 0;
+  for (int i = 0; i < kNg; ++i) {
+    x += b[size_t(i)] * std::conj(a[size_t(i)]);
+    ea += std::norm(a[size_t(i)]);
+    eb += std::norm(b[size_t(i)]);
+  }
+  if (coh) *coh = std::abs(x) / std::sqrt(std::max(ea * eb, 1e-30));
+  return std::arg(x);
+}
+
 std::vector<cd> cir_interp(const Cir& a, const Cir& b, int base, double t) {
   auto ga = cir_at_base(a, base), gb = cir_at_base(b, base);
   cd x(0);
@@ -684,14 +711,37 @@ std::vector<cd> cir_at(const std::vector<Cir>& est, size_t j, int base, double k
     return cir_interp(a, b, base, std::min(1.0, std::max(0.0, t)));
   }
   const Cir* c[4] = {&est[j - 1], &a, &b, &est[j + 2]};
+  std::vector<cd> gi[4];
+  for (int i = 0; i < 4; ++i) gi[i] = cir_at_base(*c[i], base);
+  // A carrier error left in the samples (a sweep's reversal) turns the estimates past what a cubic
+  // through complex taps follows: all three gaps turn the same way, far, and the shape holds. Then
+  // the turn is taken out, the taps and the turn are interpolated apart and the turn put back.
+  double step[3], coh = 1;
+  for (int i = 0; i < 3; ++i) {
+    double q = 0;
+    step[i] = cir_turn(gi[i], gi[i + 1], &q);
+    coh = std::min(coh, q);
+  }
+  const bool carrier = coh >= kCarrierCoh && std::fabs(step[0]) > kCarrierTurn && std::fabs(step[1]) > kCarrierTurn &&
+                       std::fabs(step[2]) > kCarrierTurn && step[0] * step[1] > 0 && step[1] * step[2] > 0;
+  double th[4] = {0, 0, 0, 0};
+  if (carrier) {
+    th[0] = -step[0];
+    th[2] = step[1];
+    th[3] = step[1] + step[2];
+  }
   std::vector<cd> g(kNg, cd(0));
+  double thq = 0;
   for (int i = 0; i < 4; ++i) {
     double w = 1;
     for (int q = 0; q < 4; ++q)
       if (q != i) w *= (kq - c[q]->kc) / (c[i]->kc - c[q]->kc);
-    auto gi = cir_at_base(*c[i], base);
-    for (int t = 0; t < kNg; ++t) g[size_t(t)] += w * gi[size_t(t)];
+    thq += w * th[i];
+    const cd rot = std::polar(w, -th[i]);
+    for (int t = 0; t < kNg; ++t) g[size_t(t)] += rot * gi[i][size_t(t)];
   }
+  const cd back = std::polar(1.0, thq);
+  for (auto& v : g) v *= back;
   return g;
 }
 
@@ -1170,6 +1220,14 @@ class SecondPass {
     const Cir* prior = (p > 0 && est[p - 1].ok && std::abs(est[p - 1].base - base) <= kG / 2) ? &est[p - 1] : nullptr;
     long kc = (p == 0) ? (k_sync + long(pre.size()) - 16) : (frames[p - 1].pk + long(frames[p - 1].probe.size()) / 2);
     est[p] = estimate_cir(r, base, ka, syms, valid, prior, double(kc));
+    // An estimate that turned far from the one before with its shape held was fitted across a carrier
+    // error: fit it again with that rotation taken out of the window.
+    if (est[p].ok && prior && double(kc) > prior->kc) {
+      double coh = 0;
+      const double turn = cir_turn(cir_at_base(*prior, base), est[p].g, &coh);
+      if (coh >= kCarrierCoh && std::fabs(turn) > kCarrierTurn)
+        est[p] = estimate_cir(r, base, ka, syms, valid, prior, double(kc), turn / (double(kc) - prior->kc));
+    }
     if (!est[p].ok && prior) {
       est[p] = *prior;
       est[p].kc = double(kc);
@@ -1985,6 +2043,32 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
     long eq_good_k = 0;    // the symbol it was left at
     bool have_good = false;
 
+    // Is the burst still in the input ahead of symbol `from`, the start of a data frame `to_super` frames
+    // short of the next reinserted preamble? A burst that has ended leaves only noise there: a direct
+    // least-squares fit of a mini-probe's place then explains about 0.26. Two probes of three in a row
+    // fitting at 0.55 or more, on the burst's own frame timing, mean it goes on. Nothing behind `from`
+    // can tell a fade from the end: on a two-path fading channel both last seconds. It does not depend
+    // on the adaptive equalizer. The stream reader is asked for only as far as the first hit.
+    auto goes_on = [&](long from, int to_super) {
+      static const std::vector<cd> p31 = probe_seq(+1);
+      bool hit[3] = {false, false, false};
+      for (int a = 1; a <= kEndHorizon; ++a) {
+        // probes from the next reinserted preamble on sit 72 symbols later for each one passed
+        const long passed = a >= to_super ? (a - to_super) / kFramesPerSuper + 1 : 0;
+        const long pk = from + long(a) * kFrameLen - kProbeLen + passed * (kModeBlockLen - kProbeLen);
+        extend_r(start2 + (pk + kProbeLen) * kSps + 2 * std::max(slip_t2, 0L) + 80 * kSps);
+        double best = 0;
+        for (int db = -kEndSearch; db <= kEndSearch && best < 0.55; ++db)
+          best = std::max(best, probe_fit(r, pk, eq.off + db, p31));
+        hit[a % 3] = best >= 0.55;
+        if (int(hit[0]) + int(hit[1]) + int(hit[2]) >= 2) {
+          if (dbg) std::fprintf(stderr, "  fade, not the end: probes present %d frames ahead\n", a);
+          return true;
+        }
+      }
+      return false;
+    };
+
     for (;;) {
       // Slip detection confirms the timing with the following probe. Keep that
       // lookahead, including a possible reinserted preamble, before deciding.
@@ -2103,7 +2187,7 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
             if (best >= cfg.probe_present_fit) ++present;
           }
           if (dbg) std::fprintf(stderr, "  preamble not trained (%.2f): %d of 4 blocks present\n", er, present);
-          if (present >= 2) {
+          if (present >= 2 || goes_on(k + long(rest.size()), kFramesPerSuper)) {
             k += long(rest.size());
             fr.probe = known;
             fr.lost = true;
@@ -2284,6 +2368,15 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
         else bad_probes = 0;
         // a slow fade can take the power down 15 dB while the probes stay clean, so low power only
         // counts together with unusable probes
+        // Twelve probes in a row unusable: a diverged equalizer does not come back by itself (its phase
+        // loop winds up and its timing reference walks off the burst, out of the reach of the checks
+        // below). Put it back as the last probe that trained well left it, with the phase the loop's
+        // frequency then predicts.
+        if (have_good && bad_probes > 0 && bad_probes % 12 == 0) {
+          eq = eq_good;
+          eq.reset_P();
+          eq.phase += eq.freq * double(k - eq_good_k);
+        }
         bool lost = (low_pow >= 2 && perr > 0.5) || bad_probes >= 12;
         if (lost && bad_probes >= 12 && low_pow < 2) {
           // Twelve bad probes at full power: the adaptive equalizer may have lost a burst that is
@@ -2311,29 +2404,10 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
             extend_r(start2 + end * kSps + 2 * std::max(slip_t2, 0L));
             if (span_pow(end - kFrameLen, end) > 0.25 * ref_pow) lost = false;
           }
-          // A fade can stay deep for longer than that on a two-path channel, with the burst still in
-          // the input below the preamble's power, and a burst that has ended leaves only noise. The
-          // mini-probes of the next frames tell them apart: a direct least-squares fit explains about
-          // 0.26 of noise alone and most of a probe 10 dB over the noise. Two of the next three
-          // probes fitting at 0.55 or more mean the burst is still there.
-          if (lost) {
-            static const std::vector<cd> p31 = probe_seq(+1);
-            int present = 0;
-            // frame_in_super frames have gone since the last reinserted mode block: the next one
-            // ends in one (72 more symbols than a mini-probe), and every probe after it sits that
-            // much later
-            const int to_super = kFramesPerSuper - frame_in_super;
-            for (int a = 1; a <= 3; ++a) {
-              const long pk = k + long(a) * kFrameLen - kProbeLen + (a >= to_super ? kModeBlockLen - kProbeLen : 0);
-              extend_r(start2 + (pk + kProbeLen) * kSps + 2 * std::max(slip_t2, 0L) + 80 * kSps);
-              double best = 0;
-              for (int db = -kEndSearch; db <= kEndSearch; ++db) best = std::max(best, probe_fit(r, pk, eq.off + db, p31));
-              if (best >= 0.55) ++present;
-            }
-            if (dbg) std::fprintf(stderr, "  fade or end: %d of 3 probes ahead present\n", present);
-            if (present >= 2) lost = false;
-          }
         }
+        // A fade can stay deep for longer than that, with the burst still in the input below the
+        // preamble's power, or stay at full power with every probe unusable.
+        if (lost && goes_on(k, kFramesPerSuper - frame_in_super)) lost = false;
         if (lost) {
           end_reason = "signal_lost";
           break;
