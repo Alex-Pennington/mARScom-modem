@@ -1,0 +1,31 @@
+name: Sindri native WID 0 endpoint study
+on:
+  push:
+    branches: [sindri/dsp-research]
+    paths: [.github/workflows/sindri-endpoint.yml]
+  workflow_dispatch:
+jobs:
+  endpoint-arm64:
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    uses: Alex-Pennington/greybeard-pi-cluster/.github/workflows/build-bundle.yml@f741c29411c6af09c7af0d1d6fb5f01a22ea0fb3
+    with:
+      job-name: wid0-endpoint-arm64
+      architecture: arm64
+      source-commit: ${{ github.sha }}
+      build-command: cd "$OUT" && python3 "$SRC/tests/wid0_integrity/pool_build.py" "$SRC"
+      bundle: endpoint.zip
+  endpoint-x86:
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    uses: Alex-Pennington/greybeard-pi-cluster/.github/workflows/build-bundle.yml@f741c29411c6af09c7af0d1d6fb5f01a22ea0fb3
+    with:
+      job-name: wid0-endpoint-x86
+      architecture: x86_64
+      source-commit: ${{ github.sha }}
+      build-command: cd "$OUT" && python3 "$SRC/tests/wid0_integrity/pool_build.py" "$SRC"
+      bundle: endpoint.zip
