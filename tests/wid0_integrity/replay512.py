@@ -62,7 +62,7 @@ def select(path,W):
     assert len(s)==N
     return float(k),int(r['word'][s.argmax()])
 
-def test(t,W):
+def test(t,W,restricted=False):
     seed,fade,n,mode,snr=t
     env={k:v for k,v in os.environ.items() if not k.endswith(('479','510','511','512'))}
     env.update(FADE479=str(fade),NOISE479=str(n))
@@ -72,10 +72,10 @@ def test(t,W):
         ref,data=p.stdout.splitlines()
         assert ref==fixture(seed)
         a=data.split(' ')
-        return (a[1:6],a[-1],[l for l in p.stderr.splitlines() if l.startswith('word ')]),int(a[9]),[
-            list(map(int,l.split()[1:])) for l in p.stderr.splitlines() if l.startswith('agree ')]
-    base,cpu,rows=arm()
-    assert not rows
+        def rows(tag):return [list(map(int,l.split()[1:])) for l in p.stderr.splitlines() if l.startswith(tag+' ')]
+        return (a[1:6],a[-1],[l for l in p.stderr.splitlines() if l.startswith('word ')]),int(a[9]),rows('agree'),rows('window')
+    base,cpu,rows,windows=arm()
+    assert not rows and not windows
     hdr,data,_=base
     eom=int(hdr[3])
     obs=''.join(format(int(c,16),'04b') for c in data)
@@ -84,14 +84,19 @@ def test(t,W):
     detail=[]
     with tempfile.TemporaryDirectory(dir='replay512') as d:
         env.update(SHADOW479='1',EXTEND511='1',LIMIT511=str(limit),DIR512=d)
-        decoded,cost,rows=arm()
+        decoded,cost,rows,windows=arm()
         assert decoded==base and len(rows)==len(list(Path(d).iterdir()))
+        assert [r[0] for r in rows]==[r[0] for r in windows]
+        changed={r[0] for r in rows if r[1]}
+        anchors={i for i,eligible,split in windows if eligible and split and {i+1,i+2}<=changed}
+        followers={j for i in anchors for j in (i+1,i+2)}
         start=time.thread_time()
         for i,change,initial,winner,*_ in rows:
             l=i*40
             assert 0<=i<limit and obs[l:l+40]==bits(initial)
             if change:old=old[:l]+bits(winner)+old[l+40:]
-            k,w=select(Path(d)/str(i),W)
+            if not restricted or i in anchors:k,w=select(Path(d)/str(i),W)
+            else:k,w=None,winner if i in followers else initial
             out=out[:l]+bits(w)+out[l+40:]
             detail.append((i,k,w!=initial))
         elapsed=time.thread_time()-start
@@ -112,10 +117,13 @@ def fresh():
     return [(s,fades[i],5123001+i,m,snr) for i,s in enumerate(seeds)
             for m,snr in [('single',8),('single',3),('null',8)]]
 
-def panel(jobs):
+def panel(jobs,restricted=False):
     W=filters()[-1]
     with ThreadPoolExecutor(2) as pool:
-        for row in pool.map(lambda t:test(t,W),jobs):print(json.dumps(row),flush=True)
+        for row in pool.map(lambda t:test(t,W,restricted),jobs):print(json.dumps(row),flush=True)
+
+def heldout():
+    panel([(5107032,5106103,n,'single',8) for n in range(5124001,5124005)]+fresh(),True)
 
 def selected():
     panel([(5107032,5106103,5113003,'single',8),(5107189,5106089,5108004,'single',8),
