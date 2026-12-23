@@ -39,7 +39,7 @@ def build():
     subprocess.run(['g++','-O2','-std=c++17','-pthread','-Ireplay512','-DM110D_WALSH_FING_THR=2.0',
                     'replay512/bench.cpp','-o','replay512/probe'],check=True)
 
-def select(path,W):
+def read_candidates(path):
     with open(path,'rb') as f:
         def read(fmt,n):return np.fromfile(f,fmt,n)
         c,skip,w,g,N=map(int,read('i4',5))
@@ -58,11 +58,15 @@ def select(path,W):
     # discarded by estimated(), so search includes all N real paths.
     z=SimpleNamespace(count=c,skip=skip,w=w,g=g,N=N,lo=lo,hi=lo+w,bank=bank,
                       y=np.stack([np.zeros_like(y),y]),d=np.pad(r['d'],((0,1),(0,0))))
+    return z,r
+
+def select(path,W):
+    z,r=read_candidates(path)
     k,s,_,_=infer(z,W)
-    assert len(s)==N
+    assert len(s)==z.N
     return float(k),int(r['word'][s.argmax()])
 
-def test(t,W,restricted=False):
+def test(t,W,restricted=False,selector=None):
     seed,fade,n,mode,snr=t
     env={k:v for k,v in os.environ.items() if not k.endswith(('479','510','511','512'))}
     env.update(FADE479=str(fade),NOISE479=str(n))
@@ -91,11 +95,13 @@ def test(t,W,restricted=False):
         anchors={i for i,eligible,split in windows if eligible and split and {i+1,i+2}<=changed}
         followers={j for i in anchors for j in (i+1,i+2)}
         start=time.thread_time()
-        for i,change,initial,winner,*_ in rows:
+        for i,change,initial,winner,*others in rows:
             l=i*40
             assert 0<=i<limit and obs[l:l+40]==bits(initial)
             if change:old=old[:l]+bits(winner)+old[l+40:]
-            if not restricted or i in anchors:k,w=select(Path(d)/str(i),W)
+            if selector is not None:
+                k,w=selector(Path(d)/str(i),initial,change,[winner,*others])
+            elif not restricted or i in anchors:k,w=select(Path(d)/str(i),W)
             else:k,w=None,winner if i in followers else initial
             out=out[:l]+bits(w)+out[l+40:]
             detail.append((i,k,w!=initial))
