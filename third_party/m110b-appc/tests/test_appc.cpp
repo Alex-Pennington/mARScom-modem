@@ -538,6 +538,37 @@ static void test_fade_is_not_end_or_gap() {
   }
 }
 
+// The mini-probes repeat the header's rate and interleaver (probes 9..14). A clear header is not
+// overridden by weakly received probes: here probes 12 and 14 of a 3200VL burst are faded and come out
+// inverted, which by sign alone names 3200S.
+static void test_header_against_probes() {
+  TxConfig tc;
+  tc.mode = Mode{Rate::R3200, Intlv::VL};
+  Rng rg(31);
+  std::vector<uint8_t> pay(static_cast<size_t>(info_bits_per_block(tc.mode) / 8 - 8));
+  for (auto& b : pay) b = uint8_t(rg.next_u32());
+  auto bb = tx_baseband(tc, pay);
+  const size_t lead = size_t(tc.lead_silence_s * kTxRate);
+  for (int k : {12, 14}) {
+    const long from = long(kSyncLen + kModeBlockLen) + long(k - 1) * kFrameLen + kDataLen;
+    for (long n = long(lead) + 4 * from; n < long(lead) + 4 * (from + kProbeLen); ++n) bb[size_t(n)] *= -0.15f;
+  }
+  ChannelConfig cc;
+  channel_preset("awgn", cc);
+  cc.snr_db = 16;
+  cc.seed = 3;
+  auto pb = apply_channel(bb, kTxRate, cc, tc.level, lead, bb.size() - size_t(tc.tail_silence_s * kTxRate));
+  auto bursts = decode_audio(pb, kTxRate, RxConfig());
+  CHECK(bursts.size() == 1);
+  if (bursts.size() != 1) return;
+  std::printf("weak inverted probes: decoded as %s, from header %d, %d probe signs wrong\n",
+              mode_name(bursts[0].mode).c_str(), int(bursts[0].mode_from_header), bursts[0].probe_sign_errors);
+  CHECK(mode_name(bursts[0].mode) == mode_name(tc.mode));
+  CHECK(bursts[0].mode_from_header);
+  CHECK(bursts[0].eom_seen);
+  CHECK(bursts[0].bytes == pay);
+}
+
 static void test_fec() {
   Rng r(5);
   for (int v = 0; v < 4; ++v) {
@@ -1103,6 +1134,10 @@ int main(int argc, char** argv) {
     test_streaming();
     return g_fail ? 1 : 0;
   }
+  if (argc > 1 && std::string(argv[1]) == "--header") {
+    test_header_against_probes();
+    return g_fail ? 1 : 0;
+  }
   bool quick = argc > 1 && std::string(argv[1]) == "--quick";
   test_tables();
   test_real_air_readings();
@@ -1115,6 +1150,7 @@ int main(int argc, char** argv) {
   test_spline_channel();
   test_param_channel();
   test_fade_is_not_end_or_gap();
+  test_header_against_probes();
   test_long_bad_stretch_is_not_end();
   test_sweep_reversal();
   test_carrier_offset_and_sweep();

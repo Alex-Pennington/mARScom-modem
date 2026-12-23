@@ -1863,6 +1863,7 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
     // D0, D1, D2: pick the best of four candidates per 13-symbol block
     static const int barker[13] = {0, 4, 0, 4, 0, 0, 4, 4, 0, 0, 0, 0, 0};
     int dv[3];
+    double derr[3][4];  // training error of every candidate, for the mini-probe cross-check
     double dmargin = 1e30;
     for (int b = 0; b < 3; ++b) {
       double best = 1e30, second = 1e30;
@@ -1873,6 +1874,7 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
         std::vector<uint8_t> s(13);
         for (int i = 0; i < 13; ++i) s[i] = uint8_t((cand + barker[i]) & 7);
         double e = train(t, r, k, psk_seq(s));
+        derr[b][cand / 2] = e;
         if (e < best) {
           second = best;
           best = e;
@@ -2034,6 +2036,7 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
     std::string end_reason = "end_of_input";
     std::vector<cd> u;
     std::vector<int> obs_sign(size_t(kFramesPerSuper + 1), 0);
+    std::array<double, 15> probe_plus{}, probe_minus{};  // training errors of mini-probes 9..14 under each sign
     const double dd_gate2 = std::pow(0.35 * decision_dmin(m.rate), 2);
     bool dd_frozen = false;
     double last_perr = 0;
@@ -2202,6 +2205,10 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
         double ep = train(tp, r, k, probe_seq(+1));
         double em = train(tm, r, k, probe_seq(-1));
         int got = (ep <= em) ? +1 : -1;
+        if (frame_in_super >= 9 && frame_in_super <= 14) {
+          probe_plus[size_t(frame_in_super)] = ep;
+          probe_minus[size_t(frame_in_super)] = em;
+        }
         ++bu.probes;
         if (got != expect) ++bu.probe_sign_errors;
         if (frame_in_super < int(obs_sign.size())) obs_sign[size_t(frame_in_super)] = got;
@@ -2236,8 +2243,26 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
                 ++nbest;
               }
             }
-          if (dbg) std::fprintf(stderr, "probe mode check: header %s mism %d, best %s mism %d (%d)\n", mode_name(m).c_str(), cur, mode_name(bm).c_str(), best, nbest);
-          if (cur >= 2 && best == 0 && nbest == 1) {
+          // Signs alone cannot say how well a probe was received: in a fade they are coin flips, and two
+          // of them turn one code into another. Weigh both readings by their log-likelihood ratio, the
+          // difference of the training errors over the noise per symbol of the better fit: probes 9..14
+          // for the named mode against the D symbols for the header's.
+          double probe_llr = 0, header_llr = 0;
+          const auto dm = d_values(m), dn = d_values(bm);
+          for (int b = 0; b < 3; ++b) {
+            const double noise = *std::min_element(derr[b], derr[b] + 4) / 13;
+            header_llr += (derr[b][dn[size_t(b)] / 2] - derr[b][dm[size_t(b)] / 2]) / std::max(noise, 1e-9);
+          }
+          for (int i = 9; i <= 14; ++i) {
+            if (probe_sign(m, i) == probe_sign(bm, i)) continue;
+            const double ep = probe_plus[size_t(i)], em = probe_minus[size_t(i)];
+            const double noise = std::min(ep, em) / kProbeLen;
+            probe_llr += (probe_sign(bm, i) > 0 ? em - ep : ep - em) / std::max(noise, 1e-9);
+          }
+          if (dbg)
+            std::fprintf(stderr, "probe mode check: header %s mism %d, best %s mism %d (%d) probe_llr %.1f header_llr %.1f\n",
+                         mode_name(m).c_str(), cur, mode_name(bm).c_str(), best, nbest, probe_llr, header_llr);
+          if (cur >= 2 && best == 0 && nbest == 1 && probe_llr > header_llr) {
             override_mode = bm;
             have_override = true;
             goto restart_burst;
