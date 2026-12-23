@@ -28,9 +28,15 @@ SNR of the unfaded signal -> I/Q (test/harris/modem.py) -> m110a_rx (AUTO).
            misses, so the window would run to the end of the input; its first 30 s are
            decoded first and kept, since the signal ends inside them: one message, exact
            with EOM, the window ending at most 31 s after the start.
+  lookfade a 64 s 600S message with a 3 s dropout across the 30 s mark, in a window over 60 s: the
+           probes stop short of 30 s at the first look, and the signal comes back: one message, all
+           the bytes and the EOM, exact outside the dropout (issue 61).
+  lookcut  a message cut in its third block (no EOM) at 0 dB, then 70 s of noise: the message does
+           end inside the first look: one message, the whole blocks only, no byte from the noise.
 
 Usage: python3 -I -B test/rx/end_fade.py --tool MODEM_TX_WAV --rx M110A_RX --work DIR
-           [--snr 18] [--seed 1] [--cases fade,leadin,end,cut,two,split,paths,deepfade,dropfade,lowsnr]
+           [--snr 18] [--seed 1] [--cases fade,leadin,end,cut,two,split,paths,deepfade,dropfade,lowsnr,
+                                      lookfade,lookcut]
 The payload text starts "DE AAM402".
 """
 import argparse
@@ -57,11 +63,11 @@ def payload(n, seed):
     return head + bytes(rng.randrange(256) for _ in range(n - len(head)))
 
 
-def tx(a, data, tag):
+def tx(a, data, tag, mode=MODE):
     binf, wav = (os.path.join(a.work, tag + e) for e in (".bin", ".tx.wav"))
     with open(binf, "wb") as f:
         f.write(data)
-    subprocess.run([a.tool, "--mode", MODE, "--lead", "0", "--tail", "0", binf, wav],
+    subprocess.run([a.tool, "--mode", mode, "--lead", "0", "--tail", "0", binf, wav],
                    check=True, capture_output=True)
     sr, x = wavfile.read(wav)
     os.remove(binf)
@@ -270,8 +276,42 @@ def case_lowsnr(a):
     return show("lowsnr", msgs, ok, f"window {win:.1f} s")
 
 
+def case_lookfade(a):
+    data = payload(4800, a.seed)                 # 64 s at 600S
+    sr, s = tx(a, data, "lookfade", "600S")
+    sigma = sigma_for(s, sr, a.snr)
+    t = np.arange(len(s)) / sr                   # seconds from the message's start
+    g = np.where((t >= 27.5) & (t < 30.5), 10 ** (-30 / 20), 1.0)
+    x = np.concatenate([np.zeros(int(1.0 * sr)), s * g, np.zeros(int(3 * sr))])
+    x = x + noise(sr, len(x) / sr, sigma, a.seed + 1100)
+    msgs = rx(a, x, sr, "lookfade")
+    m = msgs[0] if msgs else {"data": b""}
+    got = m["data"]
+    head, tail = 25 * 75, 30 * 75                # bytes well before and well after the fade
+    ok = (len(msgs) == 1 and m.get("eom") == "1" and len(got) == len(data) and got[:head] == data[:head]
+          and got[-tail:] == data[-tail:])
+    return show("lookfade", msgs, ok, f"bytes {len(got)} of {len(data)}")
+
+
+def case_lookcut(a):
+    data = payload(900, a.seed)                  # 5 blocks; stop in the third, no EOM
+    sr, s = tx(a, data, "lookcut")
+    sigma = sigma_for(s, sr, 0.0)                # the end is a 3 dB step, which the step test misses
+    stop = int((PREAMBLE_S + 2.5 * BLOCK_S) * sr)
+    x = np.concatenate([np.zeros(int(1.0 * sr)), s[:stop], np.zeros(int(70 * sr))])
+    x = x + noise(sr, len(x) / sr, sigma, a.seed + 1200)
+    msgs = rx(a, x, sr, "lookcut")
+    m = msgs[0] if msgs else {"data": b""}
+    got = m["data"]
+    win = float(m["end_s"]) - float(m["start_s"]) if msgs else float("inf")
+    ok = (len(msgs) == 1 and m.get("eom") == "0" and 0 < len(got) <= 2 * BLOCK_BYTES
+          and len(got) % BLOCK_BYTES == 0 and got == data[:len(got)] and win <= 31.0)
+    return show("lookcut", msgs, ok, f"bytes {len(got)}, window {win:.1f} s")
+
+
 CASES = {"fade": case_fade, "leadin": case_leadin, "end": case_end, "cut": case_cut, "two": case_two, "split": case_split,
-         "paths": case_paths, "deepfade": case_deepfade, "dropfade": case_dropfade, "lowsnr": case_lowsnr}
+         "paths": case_paths, "deepfade": case_deepfade, "dropfade": case_dropfade, "lowsnr": case_lowsnr,
+         "lookfade": case_lookfade, "lookcut": case_lookcut}
 
 
 def main():

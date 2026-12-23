@@ -102,8 +102,8 @@ constexpr long END_PAD = static_cast<long>(0.5 * FS);  // audio kept after the s
 constexpr float TARGET_RMS = 7000.0f / 32768.0f;  // MS-DMT reference level
 constexpr long MARGIN = static_cast<long>(0.04 * FS);  // audio before frame 1
 // A window with no power step at its end, longer than twice this, is decoded over its first
-// FIRST_WINDOW before the whole of it (Receiver::decode); a message that runs past it costs
-// at most half a decode more.
+// FIRST_WINDOW before the whole of it (Receiver::decode): a message with its EOM inside costs
+// only that; any other costs at most half a decode more.
 constexpr long FIRST_WINDOW = static_cast<long>(30 * FS);
 // A decode of a split preamble that clears its block threshold by less than this needs other
 // chains to agree on its bytes (Receiver::process_messages).
@@ -220,7 +220,8 @@ struct Message {
     Decoded trial;        // that decode, kept for the same window (decode_window)
     long trial_a1 = -1;
     long followed_abs = -1;  // where the last step test followed the signal to (absolute audio index; -1: no test)
-    int first_pass = 0;      // the front chain's first-window decode: 1 kept it, 2 went on to the whole window
+    int first_pass = 0;      // the first-window decode: 1 kept it, 2 the whole window's (Receiver::decode)
+    bool ends_early = false; // the message is known to end inside the first window
     long refuted_abs = 0;    // power steps before this audio index were refuted by a step test
     std::vector<double> pw;  // 0.1 s block power from first_frame * DECIM on
     bool done = false;    // decoded, result in out
@@ -860,10 +861,14 @@ private:
 
     // A window not ended by a power step (at about 0 dB SNR the end is a 3 dB step, which the
     // step test can miss) runs to the next preamble, --max-secs or the end of the input. When
-    // it is longer than twice FIRST_WINDOW, decode its first FIRST_WINDOW first, and keep that
-    // decode when it found the EOM, read no mode, or its signal (the whole blocks the probes
-    // cover) ends at least two blocks before that window does: the rest is noise. Otherwise
-    // decode the whole window.
+    // it is longer than twice FIRST_WINDOW, decode its first FIRST_WINDOW first. That decode
+    // stands when it found the EOM (MIL-STD-188-110A 5.3.2.3.1: the message ends there) or
+    // read no mode. Without the EOM, probes that stop short of FIRST_WINDOW are not an end: a
+    // fade there looks the same. Only the whole window says whether the signal comes back (the
+    // decoder looks for its last frame from the end), so it is decoded too, and the first
+    // decode stands only when the first look's signal ended at least two blocks early and the
+    // whole window covers no further: the rest is noise. Otherwise the whole window's decode
+    // is the message.
     Decoded decode(Message& m, const Message* lead = nullptr) {
         const long a_first = m.first_frame * DECIM;
         // A chain behind the front chain of its preamble takes the front chain's verdict on the
@@ -876,13 +881,29 @@ private:
             const int pf = preamble_frames(o.r.mode);
             const double block_s = pf == 24 ? 4.8 : 0.6;
             const double covered = pf * 0.2 + static_cast<double>(o.r.block_quality_db.size()) * block_s;
-            const bool ended = covered + 2 * block_s <= static_cast<double>(a1 - a_first) / FS;
+            const bool quiet = covered + 2 * block_s <= static_cast<double>(a1 - a_first) / FS;
             if (opt_.verbose)
                 fprintf(stderr, "m110a_rx: msg at %.3f s: first %.0f s decoded, eom=%d, signal %.1f s: %s\n",
                         a_first / FS, FIRST_WINDOW / FS, o.eom ? 1 : 0, covered,
-                        o.eom || pf == 0 || ended ? "kept" : "decoding the whole window");
-            m.first_pass = o.eom || pf == 0 || ended ? 1 : 2;
-            if (m.first_pass == 1) return o;
+                        o.eom || pf == 0 ? "kept" : "decoding the whole window");
+            if (o.eom || pf == 0) {
+                m.first_pass = 1;
+                m.ends_early = o.eom;
+                return o;
+            }
+            // The front chain has already seen that the message ends inside the first window:
+            // that is the message's, not the chain's entry point's.
+            if (quiet && lead && lead->ends_early) return o;
+            const Decoded whole = decode_window(m, m.end_audio);
+            const bool ended = quiet && !whole.eom &&
+                               whole.r.block_quality_db.size() <= o.r.block_quality_db.size();
+            if (opt_.verbose)
+                fprintf(stderr, "m110a_rx: msg at %.3f s: whole window covers %zu blocks, first %.0f s %zu: %s\n",
+                        a_first / FS, whole.r.block_quality_db.size(), FIRST_WINDOW / FS,
+                        o.r.block_quality_db.size(), ended ? "ended there" : "keeping the whole window");
+            m.first_pass = ended ? 1 : 2;
+            m.ends_early = ended;
+            return ended ? o : whole;
         }
         return decode_window(m, m.end_audio);
     }
