@@ -319,6 +319,7 @@ void place_gap(FrameRec& fr, int g) {
 }
 
 struct BlockDecode {
+  bool settled = false;  // the turbo loop's decoded block stopped changing
   std::vector<uint8_t> bits;
   double raw_ber = -1;
   double soft_ber = -1;  // share of total |LLR| on coded bits the decoded codeword disagrees with
@@ -822,7 +823,54 @@ class SecondPass {
   // cfg.turbo_param_retry of its coded bits disagreeing is run again with the 29-tap estimates from the
   // state it started in, and the run that re-encodes with less disagreement is kept: the model has two
   // paths, and a stretch it does not describe (docs/TURBO.md, "Round 5") must not cost the block.
-  BlockDecode turbo_block(const Mode& m, size_t f0, int variant, const RxConfig& cfg, bool& used) {
+  // The turbo loop's decode of a block, with one rerun at cfg.turbo_rescue_scale when the loop did
+  // not settle and neither it nor the hard path (hard_raw) explains the block (docs/TURBO.md, "Rescue
+  // of a loop that does not settle"). A rerun that does not end at kTurboConverged or less leaves the
+  // block, and the state the next block starts from, as they were without it.
+  BlockDecode turbo_block(const Mode& m, size_t f0, int variant, const RxConfig& cfg, bool& used, double hard_raw) {
+    const size_t fpb = size_t(intlv_frames(m.intlv));
+    const size_t fe = std::min(frames.size(), f0 + fpb);
+    auto snapshot = [&](std::vector<Cir>& e, std::vector<std::vector<cd>>& d) {
+      e = est;
+      d.clear();
+      for (size_t j = f0; j < fe; ++j) d.push_back(frames[j].dec);
+    };
+    auto restore = [&](const std::vector<Cir>& e, const std::vector<std::vector<cd>>& d) {
+      est = e;
+      for (size_t j = f0; j < fe; ++j) frames[j].dec = d[j - f0];
+    };
+    std::vector<Cir> est_in, est_out;
+    std::vector<std::vector<cd>> dec_in, dec_out;
+    if (cfg.turbo_rescue_scale > 0) snapshot(est_in, dec_in);
+    BlockDecode r = turbo_block_retry(m, f0, variant, cfg, used);
+    if (!used || cfg.turbo_rescue_scale <= 0) return r;
+    // Frames that lost the channel: with more than half of them there is no signal to rescue.
+    size_t gone = 0;
+    for (size_t j = f0; j < fe; ++j) gone += frames[j].lost;
+    if (r.settled || std::min(hard_raw, r.raw_ber) <= kTurboConverged || 2 * gone > fpb) {
+      rescue_fails = 0;
+      return r;
+    }
+    // In a stretch nothing decodes, stop paying for reruns until a block settles or converges again.
+    if (rescue_fails >= kRescueMaxFails) return r;
+    snapshot(est_out, dec_out);
+    restore(est_in, dec_in);
+    RxConfig c2 = cfg;
+    c2.turbo_ext_scale = cfg.turbo_rescue_scale;
+    bool used2 = false;
+    BlockDecode x = turbo_block_once(m, f0, variant, c2, used2);
+    static const bool dbg = std::getenv("APPC_TURBO_DEBUG") != nullptr;
+    if (dbg) std::fprintf(stderr, "    rescue: left %.4f at scale %.2f, %.4f at %.2f\n", r.raw_ber, cfg.turbo_ext_scale, x.raw_ber, c2.turbo_ext_scale);
+    if (used2 && x.raw_ber <= kTurboConverged) {
+      rescue_fails = 0;
+      return x;
+    }
+    ++rescue_fails;
+    restore(est_out, dec_out);
+    return r;
+  }
+
+  BlockDecode turbo_block_retry(const Mode& m, size_t f0, int variant, const RxConfig& cfg, bool& used) {
     if (!cfg.turbo_param || cfg.turbo_param_retry < 0) return turbo_block_once(m, f0, variant, cfg, used);
     const size_t fpb = size_t(intlv_frames(m.intlv));
     const std::vector<Cir> est_save = est;
@@ -1141,6 +1189,7 @@ class SecondPass {
       }
       const bool same = it > 0 && dec.bits == prev;
       prev = dec.bits;
+      out.settled = same;
       if (same || it + 1 == iters) break;
       for (int n = 0; n < N; ++n) la[size_t((long long)n * inc % N)] = dec.ext[size_t(n)];
       equalize_all(true);
@@ -1338,6 +1387,9 @@ class SecondPass {
   int base0;
   bool dbg, cubic_ok;
   bool finished = false;
+  static constexpr double kTurboConverged = 0.01;  // coded bits disagreeing with the decoded word
+  static constexpr int kRescueMaxFails = 2;
+  int rescue_fails = 0;  // reruns in a row that did not converge
   std::vector<cd> pre;
   std::vector<Cir> est;
   std::map<long, cd> hat;
@@ -1996,7 +2048,7 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
         }
         if (cfg.turbo_iters > 0 && vB >= 0 && m.rate != Rate::R12800 && bd.raw_ber >= cfg.turbo_min_raw_ber) {
           bool used = false;
-          BlockDecode tb = passes.back().turbo_block(m, f0, vB, cfg, used);
+          BlockDecode tb = passes.back().turbo_block(m, f0, vB, cfg, used, bd.raw_ber);
           if (used) {
             if (dbg_turbo)
               std::fprintf(stderr, "turbo block %zu: hard raw %.4f soft %.5f -> turbo raw %.4f soft %.5f\n", bi,

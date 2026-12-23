@@ -36,6 +36,7 @@ static void usage() {
                "  --turbo-param-seg N  symbols per channel segment with --turbo-param (default 8)\n"
                "  --no-carrier-track  keep the carrier from the sync preamble (default: a loop on the mini-probes corrects offset and sweep)\n"
                "  --carrier-g1 X, --carrier-g2 X, --carrier-min-coh X, --carrier-preroll N  carrier loop frequency and sweep gains per frame, minimum tap coherence, frames after which the burst starts again with the loop's carrier (0 = never)\n"
+               "  --turbo-rescue-scale X  extrinsic scale of the one rerun of a block whose loop does not settle (default 0.2, 0 = off)\n"
                "  --turbo-block-chan  experimental: re-estimate the channel as one spline over each run of frames\n"
                "  --turbo-min-raw X turbo only blocks whose hard-path raw BER is at least X (default 0.006, negative: every block)\n"
                "  --turbo N         turbo equalisation rounds on blocks the hard path decodes badly (default 16, 0 = off)\n"
@@ -101,6 +102,7 @@ int main(int argc, char** argv) {
     else if (a == "--turbo-param-nvar") cfg.turbo_param_nvar_max = std::atof(need("--turbo-param-nvar").c_str());
     else if (a == "--turbo-min-raw") cfg.turbo_min_raw_ber = std::atof(need("--turbo-min-raw").c_str());
     else if (a == "--turbo-scale") cfg.turbo_ext_scale = std::atof(need("--turbo-scale").c_str());
+    else if (a == "--turbo-rescue-scale") cfg.turbo_rescue_scale = std::atof(need("--turbo-rescue-scale").c_str());
     else if (a == "--lambda") cfg.lambda = std::atof(need("--lambda").c_str());
     else if (a == "--all") {
     } else if (a == "-h" || a == "--help") {
