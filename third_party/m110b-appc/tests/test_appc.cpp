@@ -304,6 +304,94 @@ static void test_siso_equaliser() {
   }
 }
 
+// Feedback errors in the LLRs (issue 62, docs/TURBO.md "Feedback errors"). Two fading paths of equal mean
+// power 4.8 symbols apart at 9600: the feedback tap is often about 1, so a wrong symbol comes back again and again. The variance
+// reported with each output must grow with the doubt in the symbols fed back; with one designed
+// variance per segment the wrong bits of an error run come out at the LLR clip. The channel, noise and
+// known symbols given to the equaliser are exact, so nothing else can make the LLRs too large.
+static void test_feedback_error_variance() {
+  Rng r(62);
+  SymbolMap sm(Rate::R9600);
+  const int bps = sm.bps(), n = kDataLen, H = kTurboGuard;
+  const auto scr = scrambler_frame(bps, ScramForm::FiboRight);
+  const auto rrc = rrc_taps(4, 0.35, 8);
+  double e0 = 0;
+  for (float v : rrc) e0 += double(v) * v;
+  long clipped = 0, clipped_wrong = 0, bits = 0, wrong = 0;
+  for (int frame = 0; frame < 120; ++frame) {
+    std::vector<int> val(static_cast<size_t>(n));
+    std::vector<cd> sym(size_t(n + 2 * H));
+    for (int i = 0; i < n + 2 * H; ++i) {
+      if (i >= H && i < H + n) {
+        val[size_t(i - H)] = int(r.next_u32() % unsigned(sm.size()));
+        sym[size_t(i)] = sm.point(val[size_t(i - H)], scr[size_t(i - H)]);
+      } else {
+        sym[size_t(i)] = cd(psk8(int(r.next_u32() & 7)));
+      }
+    }
+    // the paths' gains go in a straight line over the frame, with a step every 8 symbols
+    cd from[2], to[2];
+    for (int p = 0; p < 2; ++p) {
+      from[p] = 0.5 * cd(r.gauss(), r.gauss());
+      to[p] = 0.9 * from[p] + std::sqrt(1 - 0.81) * 0.5 * cd(r.gauss(), r.gauss());
+    }
+    const double nvar = 1.6e-3;
+    std::vector<TurboSeg> seg(size_t(n / 8));
+    for (size_t q = 0; q < seg.size(); ++q) {
+      const double t = (double(q) + 0.5) / double(seg.size());
+      seg[q].nvar = nvar;
+      for (int o = -kTurboG; o <= kTurboG; ++o)
+        seg[q].g.push_back((from[0] * (1 - t) + to[0] * t) * rc_pulse(o + 4.8) + (from[1] * (1 - t) + to[1] * t) * rc_pulse(o - 4.8));
+    }
+    const long k0 = 40;
+    std::vector<cd> white(size_t(4 * (k0 + n + 2 * H) + 128 + long(rrc.size())));
+    for (auto& w : white) w = std::sqrt(nvar / e0 / 2) * cd(r.gauss(), r.gauss());
+    std::vector<cf> rx(size_t(2 * (k0 + n + 2 * H) + 64));
+    for (long nn = 0; nn < long(rx.size()); ++nn) {
+      cd v(0);
+      const TurboSeg& sg = seg[size_t(std::max(0L, std::min(long(seg.size()) - 1, (nn - 2 * k0) / 16)))];
+      for (size_t i = 0; i < rrc.size(); ++i) v += double(rrc[i]) * white[size_t(2 * nn) + i];
+      for (int si = 0; si < n + 2 * H; ++si) {
+        const long o = nn - 2 * (k0 - H + si);
+        if (o >= -kTurboG && o <= kTurboG) v += sg.g[size_t(o + kTurboG)] * sym[size_t(si)];
+      }
+      rx[size_t(nn)] = cf(v);
+    }
+    SisoEqIn in;
+    in.r = &rx;
+    in.k0 = k0;
+    in.nsym = n;
+    in.mean.assign(size_t(n + 2 * H), cd(0));
+    in.var.assign(size_t(n + 2 * H), float(sm.power()));
+    for (int i = 0; i < H; ++i)
+      for (int q : {i, H + n + i}) {
+        in.mean[size_t(q)] = sym[size_t(q)];
+        in.var[size_t(q)] = 0;
+      }
+    in.seglen = 8;
+    in.seg = seg;
+    SisoEqOut out;
+    siso_dfe_soft(in, sm, scr.data(), nullptr, out);
+    for (int s = 0; s < n; ++s) {
+      float l[6];
+      sm.llrs(out.shat[size_t(s)], out.mu[size_t(s)], out.sig2[size_t(s)], scr[size_t(s)], l);
+      for (int b = 0; b < bps; ++b) {
+        const bool bad = (l[b] < 0) != (((val[size_t(s)] >> (bps - 1 - b)) & 1) != 0);
+        ++bits;
+        wrong += bad;
+        if (std::fabs(l[b]) >= 29.9f) {
+          ++clipped;
+          clipped_wrong += bad;
+        }
+      }
+    }
+  }
+  std::printf("feedback errors: %ld of %ld bits wrong, %ld of %ld at the clip\n", wrong, bits, clipped_wrong, clipped);
+  CHECK(wrong > bits / 100);  // the channel does make error runs
+  CHECK(clipped > bits / 100);
+  CHECK(clipped_wrong * 100 < clipped * 2);  // 4.7 percent with one variance per segment, 0.6 with each symbol's own
+}
+
 // End to end on the poor channel (2 ms, 1 Hz) at 9600 bit/s very long interleaver: the hard path
 // alone fails (diagnosis, docs/TURBO.md), the turbo loop delivers the message.
 static void test_turbo_poor_channel() {
@@ -1188,6 +1276,7 @@ int main(int argc, char** argv) {
   test_bcjr();
   test_symbol_map();
   test_siso_equaliser();
+  test_feedback_error_variance();
   test_turbo_poor_channel();
   test_spline_channel();
   test_param_channel();

@@ -99,10 +99,15 @@ static bool seg_filter(const TurboSeg& sg, const std::vector<cd>& cols, const do
   return true;
 }
 
+constexpr double kMinOwn = 0.2;  // least share of the designed variance an output reports
+
 // Sequential soft-feedback DFE: the first round, which has no priors. The symbols already passed
 // (m > 0) are fed back as posterior means computed from this pass's own outputs, and the filter is
 // designed for the variance that remains in them, so a doubtful decision is cancelled partly and
-// the next symbols are not driven off by a full-size wrong feedback.
+// the next symbols are not driven off by a full-size wrong feedback. The filter needs one variance per
+// tap and segment, so it takes the model's mean; the variance reported with each output is that
+// symbol's own: the variance left in every symbol fed back or cancelled, through its tap. Without that
+// an error run stays unseen and its LLRs come out at the clip (docs/TURBO.md, "Feedback errors").
 void siso_dfe_soft(const SisoEqIn& in, const SymbolMap& sm, const uint8_t* scr, const float* la, SisoEqOut& out) {
   const int n = in.nsym;
   const int D = kTurboD, Nf = kTurboNf, Nc = kTurboCols, H = kTurboGuard;
@@ -116,6 +121,8 @@ void siso_dfe_soft(const SisoEqIn& in, const SymbolMap& sm, const uint8_t* scr, 
   const double es = sm.power();
   // `mean` holds, for the symbols still ahead, their prior (zero without priors); each symbol passed
   // is replaced by its posterior (this pass's observation together with the prior).
+  // `left` is the variance that goes with it: the prior's, then the posterior's.
+  std::vector<float> left(in.var);
   if (!la)
     for (int s = 0; s < n; ++s) mean[size_t(H + s)] = cd(0);
   const int SL = std::max(1, in.seglen);
@@ -132,9 +139,8 @@ void siso_dfe_soft(const SisoEqIn& in, const SymbolMap& sm, const uint8_t* scr, 
         for (int s = s0; s < s1; ++s) {
           const int q = s - m;  // data index of the symbol k - m
           double v;
-          if (q < 0 || q >= n) v = in.var[size_t(q + H)];  // guard (known or not)
-          else if (m > 0) v = std::min<double>(vfb, in.var[size_t(q + H)]);  // passed: posterior
-          else v = in.var[size_t(q + H)];                                       // ahead: prior
+          if (m > 0 && q >= s0) v = std::min<double>(vfb, in.var[size_t(q + H)]);  // passed in this segment: the model's
+          else v = left[size_t(q + H)];  // passed before it: posterior; ahead: prior; guard: known or not
           acc += v;
         }
         vbar[size_t(mi)] = acc / double(s1 - s0);
@@ -143,16 +149,18 @@ void siso_dfe_soft(const SisoEqIn& in, const SymbolMap& sm, const uint8_t* scr, 
       vfb = sm.posterior_var((1.0 - mu) / mu);
     }
     if (f.empty()) continue;
-    const double sig2 = std::max(mu * (1.0 - es * mu), 1e-7);  // f^H (Cov - es c0 c0^H) f
+    const double sig2 = std::max(mu * (1.0 - es * mu), 1e-7);  // f^H (Cov - es c0 c0^H) f at the mean variances
     // cancellation taps b_m = f^H c_m for every symbol but the own one: the passed ones (m > 0) by
     // their posterior means, the ones ahead (m < 0) by their prior means
     std::vector<cd> b(size_t(Nc), cd(0));
+    std::vector<double> b2(size_t(Nc), 0.0);
     for (int mi = 0; mi < Nc; ++mi) {
       if (mi == H) continue;
       const cd* c = &cols[size_t(mi) * size_t(Nf)];
       cd v(0);
       for (int i = 0; i < Nf; ++i) v += std::conj(f[size_t(i)]) * c[i];
       b[size_t(mi)] = v;
+      b2[size_t(mi)] = std::norm(v);
     }
     for (int s = s0; s < s1; ++s) {
       const long c = 2 * (in.k0 + s) + in.base;
@@ -165,11 +173,15 @@ void siso_dfe_soft(const SisoEqIn& in, const SymbolMap& sm, const uint8_t* scr, 
         if (mi != H) z -= b[size_t(mi)] * mean[size_t(H + s - (mi - H))];
       out.shat[size_t(s)] = z;
       out.mu[size_t(s)] = float(mu);
-      out.sig2[size_t(s)] = float(sig2);
+      double own = sig2;  // the designed variance, with this symbol's own feedback variances for the mean ones
+      for (int mi = 0; mi < Nc; ++mi) own += b2[size_t(mi)] * (left[size_t(H + s - (mi - H))] - vbar[size_t(mi)]);
+      own = std::max(own, kMinOwn * sig2);
+      out.sig2[size_t(s)] = float(own);
       cd pm;
       float pv;
-      sm.posterior(z / mu, sig2 / (mu * mu), scr[s], la ? la + size_t(s) * size_t(bps) : nullptr, pm, pv);
+      sm.posterior(z / mu, own / (mu * mu), scr[s], la ? la + size_t(s) * size_t(bps) : nullptr, pm, pv);
       mean[size_t(H + s)] = pm;
+      left[size_t(H + s)] = pv;
     }
   }
 }

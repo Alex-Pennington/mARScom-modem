@@ -19,6 +19,7 @@ the bit groups of Tables 5 to 9 (first bit MSB) and the per-frame scrambler.
    coded-bit LLRs scaled by 0.5, re-interleave.
 3. The extrinsic LLRs become symbol priors (mean, variance) for the same equaliser (priors cancel the
    symbols ahead, posterior means the ones passed), which gives the next round.
+   In every round the variance behind an LLR is the symbol's own ("Feedback errors" below).
 4. Channel re-estimation: from rounds 0, 1 and 3 the decisions (equaliser plus prior LLRs) replace the
    hard path's in the probe-anchored least-squares estimates, then the segment channels are rebuilt.
    With the parametric channel (default, "Round 5") steps 1 and 3 use a two-path model fitted to the
@@ -26,6 +27,82 @@ the bit groups of Tables 5 to 9 (first bit MSB) and the per-frame scrambler.
 5. Up to 16 rounds, stop when the decoded block is unchanged. The block is used when it re-encodes
    with less disagreement than the hard path; only blocks the hard path decodes at raw BER >= 0.006 go
    through the loop (`RxConfig::turbo_*`, `appc_rx --turbo N`, 0 = hard path only).
+
+## Feedback errors (conformance issue 62)
+
+MIL-STD-188-110B Appendix C and 110D govern the signal and the pass lines. No standard governs the turbo
+loop: the equaliser, its soft values and the schedule are the receiver's own design.
+
+**Cause.** The equaliser feeds the symbols it has passed back through taps that are close to 1 on two
+equal paths, so a wrong symbol disturbs the one 4.8 symbols later, and so on: an error run. One variance per segment
+went with every output of the segment. It was designed from the posterior variance the constellation
+leaves on average at that output SNR, which describes a receiver whose feedback is as good as the
+model says. In an error run it is not, and the wrong bits left the equaliser with LLRs at the clip of 30. The
+decoder believed them, and its extrinsic made good frames worse in the next round.
+
+**Measurement.** 9600VL Poor, 3 dB under the row's SNR, seeds 301 and 302, 20 blocks, first pass without
+priors: squared error of the output against the sent symbols, over the variance the equaliser claims.
+
+| Designed output SNR | sent symbols fed back | own decisions fed back |
+|---|---|---|
+| 14 dB | 0.58 | 3.5 |
+| 18 dB | 0.72 | 15 |
+| 20 dB | 0.81 | 43 |
+| 22 dB | 0.87 | 29 |
+| 24 dB | 0.89 | 3.6 |
+| 27 dB and up | 0.9 | 1.0 |
+
+With the sent symbols fed back the claim holds at every SNR, so the channel, the noise and the residual
+interference are accounted for and the feedback errors are what is missing. In the frames with the most
+errors 20 percent of the bits at the clip were wrong.
+
+**Rule.** The posterior variance of every symbol fed back is kept, and the variance of an output is the
+designed one plus the sum over the taps of |b_m|^2 (v_m - vbar_m): v_m the variance left in the symbol
+behind tap m, vbar_m the mean the filter was designed with. Symbols ahead count with their prior variance in the
+same way. The sum is used for the LLRs and for the symbol's own posterior, so doubt travels along an error
+run as the errors do. The filter of a segment takes the symbols of earlier segments at the variance they
+were left with. An output reports at least 0.2 of the designed variance; that floor is
+chosen, not fitted. The rule has no other constant.
+
+**What remains.** Actual over claimed variance by claimed SNR, 9600VL Poor, 5 dB under the row's SNR,
+seed 330 (not used to choose anything), 12 blocks:
+
+| Claimed SNR | first pass, before | first pass, now | with priors, before | with priors, now |
+|---|---|---|---|---|
+| 8 dB | 1.5 | 1.2 | 1.4 | 0.9 |
+| 12 dB | 3.0 | 2.0 | 1.9 | 0.9 |
+| 14 dB | 3.9 | 4.6 | 2.1 | 1.1 |
+| 16 dB | 5.1 | 6.2 | 2.3 | 2.2 |
+| 18 dB | 20 | 5.3 | 5.3 | 1.9 |
+| 20 dB | 35 | 4.8 | 15 | 1.6 |
+| 22 dB | 24 | 2.7 | 21 | 1.3 |
+| 24 dB | 7.2 | 1.0 | 25 | 1.2 |
+| 26 dB | 1.4 | 1.0 | 2.2 | 1.1 |
+| 28 dB | 1.3 | 1.0 | 1.5 | 1.1 |
+
+The first pass still claims too little between about 12 and 22 dB. The rule adds variances; the errors of a
+run are correlated, which is the likely reason (not isolated). A larger weight on the feedback term (1.5, 2,
+3) and a small coherent sum saved up to about two rounds a block at 7 to 8 dB under the row's SNR, and the
+blocks lost stayed the same to within one: not kept, so that no constant is fitted. Redesigning a segment's filter from the variance
+measured in it gave nothing more. The max-log extrinsic is too large as well (12.5 is worth about 1 to
+1.6 after the first round); with the honest input the scales 0.35 and 0.7 are no better than 0.5.
+
+**Result.** The turbo loop replayed on stored block states, Poor channel, 300 s a seed, every full block
+counted (hard: lost, or more than 8 rounds with both runs of a block together):
+
+| Rate | under the row's SNR | seeds | blocks | lost before, now | hard before, now |
+|---|---|---|---|---|---|
+| 9600VL | 3 dB | 321-340 | 680 | 2, 0 | 94, 0 |
+| 9600VL | 5 dB | 313-315 | 102 | 3, 0 | 47, 0 |
+| 8000VL | 3 dB | 321-326 | 204 | 0, 0 | 0, 0 |
+| 6400VL | 3 dB | 321-326 | 204 | 0, 0 | 2, 0 |
+| 4800VL | 3 dB | 321-326 | 203 | 0, 0 | 0, 0 |
+| 3200VL | 3 dB | 321-326 | 204 | 0, 0 | 0, 0 |
+
+No block got worse. The loop's CPU time per 9600VL block at 3 dB under fell from 4.25 to 2.55 s. Real
+receiver, 110D-C-9600VL-poor, seed 113, 1,200 s: 0 errors on the file and the stream path; the row allows
+115. `test_feedback_error_variance` checks the rule on exact channels: 4.7 percent of the bits at the clip
+wrong with one variance per segment, 0.6 percent now.
 
 ## What did not work (appc_sim, 9600VL, poor, 33 dB)
 
