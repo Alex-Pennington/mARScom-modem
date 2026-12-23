@@ -15,9 +15,9 @@ def modes(z):
     d,v=np.linalg.eigh(kernel(u))
     return (kernel(t)@v[:,-3:]/np.sqrt(d[-3:])).T
 
-def estimated(z,W):
+def estimated(z,W,templates=None):
     y=apply(z.y[1],W)
-    A=basis(z)
+    A=basis(z) if templates is None else templates
     B=[apply(A*g,W) for g in modes(z)]
     h=words(z)[:-1]
     gram=np.empty((len(h),3,3),complex)
