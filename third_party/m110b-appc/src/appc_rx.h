@@ -59,10 +59,6 @@ struct RxConfig {
   double turbo_param_retry = 0.01;    // rerun a block with the 29-tap estimates when this fraction of its coded bits still disagrees (<0: never)
   double turbo_param_nvar_max = 2.0;  // fall back when the fit's noise estimate exceeds this times the 29-tap one
   double turbo_ext_scale = 0.5;   // max-log extrinsic scaling (docs/TURBO.md)
-  // A block whose loop never stops changing and leaves more than 0.01 of its coded bits disagreeing
-  // is run once more with this scale; the rerun is taken only when it ends at 0.01 or less
-  // (docs/TURBO.md, "Rescue of a loop that does not settle"). 0 = off.
-  double turbo_rescue_scale = 0.2;
   double pll_alpha = 0.01, pll_beta = 0.0002;
   // Carrier tracker (docs/TURBO.md, "Carrier tracking"): the channel taps' rotation between two
   // consecutive mini-probes drives a second-order loop (frequency, sweep) that corrects the samples
