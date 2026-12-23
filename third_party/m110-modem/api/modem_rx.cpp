@@ -2457,7 +2457,28 @@ private:
                                                      static_cast<size_t>(dr.start_sample) + 480 * sps);
                 if (F.size() < need && !S.eof) { S.hdr_wait = need; return; }
             }
+            // The caller's read of this preamble names another pair: weigh the two
+            const PreambleRead& h = S.cfg.heard;
+            const bool differ = found && dr.correlation >= 0.5f && h.mode != Mode::AUTO &&
+                                (dr.d1 != h.d1 || dr.d2 != h.d2);
+            Weighed w;
+            if (differ && !weigh_reads(F, dr, w)) return;  // more of the preamble is to come
             record_preamble(dr, S.result);
+            if (differ) {
+                const bool heard = w.frames > 1 ? w.heard > w.own
+                                                : m110a::mode_read_weak(dr.d1_corr, dr.d2_corr);
+                std::cout << "[RX PREAMBLE] reads differ: decoder " << dr.d1 << "," << dr.d2 << " (sum "
+                          << w.own << "), burst finder " << h.d1 << "," << h.d2 << " (sum " << w.heard
+                          << "), " << w.frames << " frame(s): " << (heard ? "the finder's" : "the decoder's")
+                          << std::endl;
+                if (heard) {
+                    dr.d1 = h.d1;
+                    dr.d2 = h.d2;
+                    dr.mode_name = ModeDatabase::get(api_to_internal_mode(h.mode)).name;
+                    S.result.d1 = h.d1;
+                    S.result.d2 = h.d2;
+                }
+            }
             if (!found || dr.mode_name == "UNKNOWN" || dr.correlation < 0.5f) {
                 S.phase = StreamState::Phase::M75;  // try the whole countdown below the shared threshold
                 return;
@@ -2536,6 +2557,54 @@ private:
             S.pt = std::make_unique<PhaseTracking>(S.u, S.k, S.bf, S.eqk != Equalizer::NONE);
         state_ = RxState::RECEIVING;
         S.phase = StreamState::Phase::DATA;
+    }
+
+    struct Weighed {
+        float own = 0.0f, heard = 0.0f;  // summed D1 and D2 correlations of each pair
+        int frames = 0;                  // preamble frames that went into them
+    };
+
+    /// Both pairs of a preamble on the same frames with the same correlator: the frame found
+    /// (dr) and every other from the caller's first to the end of the longer of the two
+    /// preambles. Each is found and read as the frame at the cut is, through its own channel
+    /// estimate where that takes one; a frame whose common segment does not pass (faded, or
+    /// past the preamble) counts for neither. False while the input does not reach the end.
+    bool weigh_reads(const std::vector<complex_t>& F, const BrainDecodeResult& dr, Weighed& w) {
+        StreamState& S = *st_;
+        const PreambleRead& h = S.cfg.heard;
+        const long sps = S.afc->sps();
+        const long frame = 480 * sps;
+        const long slack = BrainDecoder::MP_LAGS * sps;
+        const long start = dr.start_sample;
+        const long first = std::min(0L, std::lround(
+            (static_cast<double>(h.sample) - static_cast<double>(S.cut) - static_cast<double>(start)) / frame));
+        const bool long_pre = mode_is_long(h.mode) ||
+            (dr.mode_name != "UNKNOWN" && mode_is_long(internal_to_api_mode(string_to_mode_id(dr.mode_name))));
+        const long last = first + (long_pre ? 24 : 3) - 1;
+        const long need = start + last * frame + 480 * sps;
+        if (!S.eof && static_cast<long>(F.size()) < need) {
+            S.hdr_wait = static_cast<size_t>(need);
+            return false;
+        }
+        BrainDecoderConfig fc = afc_config(S.cfg);
+        fc.max_search_symbols = 2 * BrainDecoder::MP_LAGS + 1;
+        BrainDecoder reader(fc);
+        for (long k = first; k <= last; k++) {
+            BrainDecodeResult one;
+            if (k == 0) {
+                one = dr;
+            } else {
+                const long a = start + k * frame - slack;
+                const long b = std::min(static_cast<long>(F.size()), a + frame);
+                if (a < 0 || b - a < 352 * sps + 2 * slack) continue;
+                const std::vector<complex_t> x(F.begin() + a, F.begin() + b);
+                if (!reader.read_header(x, one) || one.correlation < 0.5f) continue;
+            }
+            w.frames++;
+            w.own += one.d1_all[dr.d1] + one.d2_all[dr.d2];
+            w.heard += one.d1_all[h.d1] + one.d2_all[h.d2];
+        }
+        return true;
     }
 
     void report_sync(const BrainDecodeResult& r) {

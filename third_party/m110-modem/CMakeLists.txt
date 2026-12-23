@@ -516,6 +516,13 @@ if(Python3_Interpreter_FOUND)
            COMMAND ${Python3_EXECUTABLE} -I -B ${CMAKE_SOURCE_DIR}/test/lan/appa_rx_stream.py
                    --server $<TARGET_FILE:m110_lan> --work ${CMAKE_BINARY_DIR}/lan_rx_work)
   set_tests_properties(appa_rx_stream PROPERTIES LABELS "lan" TIMEOUT 900 RUN_SERIAL TRUE SKIP_RETURN_CODE 77)
+  # The live path's two D1/D2 reads of one preamble, made to disagree: the mode decoded and the
+  # packets the DTE gets (needs numpy; 77 = skip)
+  add_test(NAME appa_mode_read
+           COMMAND ${Python3_EXECUTABLE} -I -B ${CMAKE_SOURCE_DIR}/test/lan/appa_mode_read.py
+                   --server $<TARGET_FILE:m110_lan> --tx $<TARGET_FILE:modem_tx_wav>
+                   --work ${CMAKE_BINARY_DIR}/lan_mode_work)
+  set_tests_properties(appa_mode_read PROPERTIES LABELS "lan" TIMEOUT 600 RUN_SERIAL TRUE SKIP_RETURN_CODE 77)
   # 75S and 75L both ways over the TCP data socket (transmit WAV through ModemRX and m110a_rx;
   # that WAV back in real time, clean and at -6 dB); the chunk framing of every mode
   add_test(NAME appa_lan_75

@@ -652,6 +652,25 @@ public:
         deliver_tick();  // CARRIER DETECTED now if the receiver is idle, not on the next tick
         return true;
     }
+    // The decoder names another mode than the burst finder read: the reception takes it. Before
+    // any data: the decoder reports its mode ahead of its first block. An announcement already
+    // made is closed with NO CARRIER and made again, so the DTE sees only the sequence of
+    // A.5.1.2.6 and Figure A-10 (the enhanced interface: A.5.2.6.6, Figure A-24).
+    void rx_mode(uint64_t id, Mode mode) {
+        Reception* r = held(id);
+        if (!r || r->st != Reception::DECODING || r->data_started || r->mode == mode) return;
+        logf("rx: burst %llu is %s, not %s as the burst finder read", (unsigned long long)id,
+             mode_name(mode).c_str(), mode_name(r->mode).c_str());
+        r->mode = mode;
+        r->rate = uint32_t(mode_bitrate(mode));
+        r->bf = blocking_factor(mode);
+        if (r != &cur) return;  // not announced yet: its one CARRIER DETECTED has the right rate
+        rx = RxSt::NO_CARRIER;
+        carrier_packet();
+        if (udp_have_dte) udp_status(true);
+        rx = RxSt::CARRIER_DETECTED;
+        announce_carrier();
+    }
     // The reception of burst id, while it is held; null when it is not (aborted, its DTE gone)
     Reception* held(uint64_t id) {
         if (rx != RxSt::NO_CARRIER && cur.id == id) return &cur;
@@ -748,6 +767,9 @@ public:
         rx = RxSt::CARRIER_DETECTED;  // A.5.1.2.6 step 2: the preamble is read
         deliver_off = 0;
         deliver_idx = 0;
+        announce_carrier();
+    }
+    void announce_carrier() {
         carrier_packet();
         if (udp_have_dte) {
             fec_nk(cur.rate, out_n, out_k);
@@ -1850,6 +1872,7 @@ struct DecodeJob {
     uint64_t id = 0;
     bool forced = false;     // decode as `mode` (a 75 bps burst: D1/D2 read over the whole preamble)
     Mode mode = Mode::AUTO;  // as read from the preamble
+    PreambleRead heard;      // that read, for the decoder to weigh against its own
     double t0 = 0, t1 = 0;   // seconds of input (t1 once ended)
     std::deque<std::vector<float>> chunks;  // audio not yet taken by the decoder
     bool ended = false;      // the scanner has closed the burst
@@ -1937,6 +1960,7 @@ void rx_decode_stream(DecodeJob& j) {
     RxConfig rc;
     rc.sample_rate = 48000;
     rc.mode = Mode::AUTO;
+    rc.heard = j.heard;
     // The file decoder's equaliser. ModemRX chooses by the mode the preamble names, as decode() does:
     // the MMSE turbo equaliser for the long-interleaver modes from 150 to 2400 bps, the probe-fitted MMSE
     // for uncoded 4800 bps, the DFE for the rest. The DFE loses the former in a 2-path fade (#47; 150L and
@@ -1976,6 +2000,17 @@ void rx_decode_stream(DecodeJob& j) {
             M.rx_block(j.id, b.data, b.last, b.block_quality_db, !b.passes);
         }
     };
+    // The decoder's mode, before the first block it delivers
+    auto take_mode = [&](Mode m) {
+        std::lock_guard<std::mutex> lk(M.mu);
+        M.rx_mode(j.id, m);
+    };
+    auto take_sync = [&] {
+        StreamSync sy;
+        if (!rx.take_sync(sy)) return;
+        synced = sy.mode;
+        take_mode(synced);
+    };
     long fed = 0;
     bool eom_told = false;
     for (;;) {
@@ -1991,8 +2026,7 @@ void rx_decode_stream(DecodeJob& j) {
         for (auto& c : got) {
             rx.push_samples(c);
             fed += long(c.size());
-            StreamSync sy;
-            if (rx.take_sync(sy)) synced = sy.mode;
+            take_sync();
             handle(rx.take_blocks());
             if (!eom_told && (rx.state() == RxState::COMPLETE || rx.state() == RxState::DECODE_ERROR) &&
                 rx.get_result().eom_sequence) {
@@ -2010,6 +2044,9 @@ void rx_decode_stream(DecodeJob& j) {
     }
     auto t = Clock::now();
     DecodeResult r = rx.finish();
+    take_sync();
+    // a burst decode() took over at the end reports no sync: its result names the mode
+    if (synced == Mode::AUTO && !r.data.empty() && r.mode != Mode::AUTO) take_mode(r.mode);
     handle(rx.take_blocks());
     busy += std::chrono::duration<double>(Clock::now() - t).count();
     log_rx_blocks(j.id, r);
@@ -2365,7 +2402,9 @@ private:
                 st_ = St::IDLE;
                 return;
             }
-            start_burst(mode);
+            start_burst(mode, d1, d2);
+            logf("rx: burst %llu preamble read D1 %d %.1f:1, D2 %d %.1f:1, %d frame(s)", (unsigned long long)id_,
+                 d1, r1, d2, r2, frames_used_);
             return;
         }
         if (mode_frames_ < 3 && !eof) {
@@ -2377,7 +2416,7 @@ private:
         st_ = St::IDLE;
     }
 
-    void start_burst(Mode mode) {
+    void start_burst(Mode mode, int d1, int d2) {
         Reception r;
         r.id = ++g_rx_ids;
         r.mode = mode;
@@ -2415,6 +2454,7 @@ private:
             job_ = std::make_shared<DecodeJob>();
             job_->id = id_;
             job_->mode = mode;
+            job_->heard = {mode, d1, d2, size_t(hit_a_ - a0_)};
             job_->t0 = sec(a0_);
             job_->a0 = a0_;
             pushed_a_ = a0_;
