@@ -96,11 +96,27 @@ struct TxConfig {
 // ============================================================
 
 /**
+ * A D1/D2 read of the same preamble made before the decoder's (m110_lan's burst finder), for
+ * a streaming AUTO decode. Where it differs from the decoder's own read of the frame it found,
+ * the decoder scores both pairs with its own correlator on the preamble frames from there to
+ * the end of the preamble (docs/110d-appa-lan.md, "Which read names the mode").
+ */
+struct PreambleRead {
+    Mode mode = Mode::AUTO;  ///< the mode the pair names; AUTO: no read
+    int d1 = -1;
+    int d2 = -1;
+    size_t sample = 0;       ///< input sample (from start()) of the first frame read
+};
+
+/**
  * Receiver configuration
  */
 struct RxConfig {
     /// Operating mode (AUTO for auto-detection)
     Mode mode = Mode::AUTO;
+
+    /// The caller's own read of the preamble (streaming AUTO decode; decode() ignores it)
+    PreambleRead heard;
     
     /// Input sample rate in Hz
     float sample_rate = SAMPLE_RATE_DEFAULT;

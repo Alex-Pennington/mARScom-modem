@@ -103,6 +103,9 @@ struct BrainDecodeResult {
     int d2_second = -1;
     float d1_corr2 = 0.0f;
     float d2_corr2 = 0.0f;
+    // Every D value's |correlation|, on the same scale as d1_corr and d2_corr
+    float d1_all[8] = {0.0f};
+    float d2_all[8] = {0.0f};
     // Count segment: the D value (4-7) read for each of the three digits, its
     // |correlation| and the runner-up's, normalised to 1.0 for a clean symbol;
     // filled whether or not the countdown was accepted
@@ -1118,6 +1121,7 @@ private:
                 corr2_mp = rake_corr(filtered, result, d2_start, pat, 32);
             }
             float c1 = std::abs(corr1) / std::sqrt(pow1 * 32 + 0.0001f);
+            result.d1_all[d] = c1;
             if (c1 > best_d1_corr) {
                 second_d1_corr = best_d1_corr; d1_second = d1;
                 best_d1_corr = c1; d1 = d;
@@ -1139,6 +1143,7 @@ private:
             }
             if (result.multipath) corr2 = corr2_mp;
             float c2 = std::abs(corr2) / std::sqrt(pow2 * 32 + 0.0001f);
+            result.d2_all[d] = c2;
             if (c2 > best_d2_corr) {
                 second_d2_corr = best_d2_corr; d2_second = d2;
                 best_d2_corr = c2; d2 = d;

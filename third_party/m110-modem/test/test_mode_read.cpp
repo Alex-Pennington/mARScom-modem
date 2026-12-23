@@ -11,6 +11,10 @@
  * decode took that mode (4800S, 1200H) and ran the whole record as it. Each case must read 150L or no
  * mode, never another.
  *
+ * The streaming decode is also handed a read of the preamble made before its own
+ * (RxConfig::heard, as m110_lan's burst finder makes one; issue #68 of the parent repo). Where the
+ * two differ, the mode must come from the one the preamble frames support.
+ *
  * Run: test_mode_read                 (exit 0 when every case passes)
  *      test_mode_read --scan          (prints the seed/frame pairs that read a wrong pair)
  */
@@ -116,6 +120,75 @@ static DecodeResult quiet_decode(const Samples& s) {
     return r;
 }
 
+/// The mode the streaming decode reports for s, handed the pair d1,d2 read at sample `at`
+static Mode stream_mode(const Samples& s, Mode heard, int d1, int d2, long at) {
+    RxConfig cfg;
+    cfg.sample_rate = static_cast<float>(FS);
+    cfg.mode = Mode::AUTO;
+    cfg.heard = {heard, d1, d2, static_cast<size_t>(at)};
+    std::ofstream sink;
+    std::streambuf* out = std::cout.rdbuf(sink.rdbuf());
+    std::streambuf* err = std::cerr.rdbuf(sink.rdbuf());
+    ModemRX rx(cfg);
+    rx.start();
+    rx.push_samples(s);
+    rx.finish();
+    StreamSync sy;
+    const bool synced = rx.take_sync(sy);
+    std::cout.rdbuf(out);
+    std::cerr.rdbuf(err);
+    return synced ? sy.mode : Mode::AUTO;
+}
+
+/// ModemTX audio of 40 bytes in mode m, the same bytes for every mode, without leading symbols: the
+/// preamble's first frame starts at FRAME0 in every mode
+static const long FRAME0 = 0;
+static Samples modulate(Mode m) {
+    std::vector<uint8_t> data(40, 0x55);
+    TxConfig t;
+    t.mode = m;
+    t.sample_rate = static_cast<float>(FS);
+    t.include_leading_symbols = false;
+    auto r = ModemTX(t).encode(data);
+    return r.ok() ? r.value() : Samples();
+}
+
+/// Two reads that differ: the decoder's frame and the frames after it decide between them
+static void differing_reads(const Tx& tx) {
+    char name[96];
+    auto say = [&](const char* what, Mode got) {
+        std::snprintf(name, sizeof name, "%s: 150L (reads %s)", what, mode_name(got).c_str());
+        expect(name, got == Mode::M150_LONG);
+    };
+    // a faded first frame that reads 2400S weakly; the finder read 150L
+    say("decoder's frame weak and wrong, the finder right",
+        stream_mode(channel(tx.x, 124), Mode::M150_LONG, 5, 4, tx.s0));
+    const Samples clean = modulate(Mode::M150_LONG);
+    say("finder wrong, the decoder right", stream_mode(clean, Mode::M2400_LONG, 4, 4, FRAME0));
+
+    // Caught at the last preamble frame: one frame to weigh, on which the decoder's own pair is
+    // always the best
+    const long last = FRAME0 + 23 * FRAME;
+    const long lead = FRAME / 4;
+    const Samples tail(clean.begin() + (last - lead), clean.end());
+    say("one frame left, clear: the decoder's", stream_mode(tail, Mode::M2400_LONG, 4, 4, lead));
+    // that frame's D1 and D2 (up to symbol 352, the count after them unchanged) as four modes'
+    // patterns summed: 2400L's the strongest, at a correlation under 0.6
+    const struct { Mode m; float w; } mix[] = {{Mode::M2400_LONG, 0.28f}, {Mode::M600_SHORT, 0.24f},
+                                               {Mode::M4800_SHORT, 0.24f}};
+    Samples weak = tail;
+    for (long i = 0; i < 352 * 20; i++) weak[static_cast<size_t>(lead + i)] *= 0.24f;
+    for (const auto& m : mix) {
+        const Samples x = modulate(m.m);
+        for (long i = 0; i < 352 * 20; i++)
+            weak[static_cast<size_t>(lead + i)] += m.w * x[static_cast<size_t>(FRAME0 + i)];
+    }
+    say("one frame left, weak: the finder's", stream_mode(weak, Mode::M150_LONG, 5, 4, lead));
+    const Mode alone = stream_mode(weak, Mode::AUTO, -1, -1, lead);
+    std::snprintf(name, sizeof name, "that frame by itself is another mode (reads %s)", mode_name(alone).c_str());
+    expect(name, alone != Mode::M150_LONG && alone != Mode::AUTO);
+}
+
 struct Case { unsigned seed; int frame; };
 // Found by --scan: the frame read at s0 + frame * 0.2 s names another pair of the table, weakly
 static const Case CASES[] = {
@@ -162,6 +235,7 @@ int main(int argc, char** argv) {
                       mode_name(d.mode).c_str());
         expect(name, d.mode == Mode::M150_LONG || d.mode == Mode::AUTO);
     }
+    differing_reads(tx);
     std::printf("Passed: %d  Failed: %d\n", passed, failed);
     return failed == 0 ? 0 : 1;
 }

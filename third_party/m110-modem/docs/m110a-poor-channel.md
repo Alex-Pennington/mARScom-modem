@@ -215,7 +215,8 @@ records, and 1200S, 600H, 2400L, 150S, 2400S, 75NL in the scan). So no threshold
 correlation parts the two, and the rule asks for a second frame. On noise one pattern's normalised
 correlation has a mean square of 1/32: 0.60 is over 3 sigma and 0.50 over 2.8.
 
-The rule (`src/m110a/mode_read.h`, `ModemRXImpl::decode_locked`):
+The rule (`src/m110a/mode_read.h`, `ModemRXImpl::decode_locked`; m110_lan's live path weighs two
+reads instead, docs/110d-appa-lan.md, "Which read names the mode"):
 
 - A read with both correlations at 0.60 or over names the mode, as before.
 - A weaker read names it only when a later frame of the same preamble (the frames the later-frame

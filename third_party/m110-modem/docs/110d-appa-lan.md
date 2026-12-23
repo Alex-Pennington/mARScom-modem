@@ -271,7 +271,8 @@ Enhanced/Encoded Data packets whose every codeword the test's own RS encoder con
     the mode (MIL-STD-188-110 Table XI). CARRIER DETECTED then goes up with that mode's rate and
     blocking factor (A.5.1.2.6 step 2). A peak whose mode cannot be read is ignored. So is one
     that reads 75S or 75L when the modem is configured for 75 bps, because the 75 bps finder
-    (below) takes those. The burst
+    (below) takes those. The decoder reads the preamble again, and may name another mode
+    ("Which read names the mode", below). The burst
     ends when the mean level over the last N blocks falls below its end level, at a later
     preamble, at `--rx-max`, or at the end of the input; N is the longest of `--rx-gap`, 4 s
     and 8 times the longest fade of this burst (a run of 10 ms blocks below the end level that
@@ -281,6 +282,29 @@ Enhanced/Encoded Data packets whose every codeword the test's own RS encoder con
     burst's level, when no noise was measured before it). The end level is the geometric mean of the burst's
     level over its first preamble frame and the quietest 0.1 s of the second before it, measured
     in the signal's band, and never above 1/30 of the burst's level.
+  - **Which read names the mode.** A preamble carries D1 and D2 in each of its 3 or 24 200 ms
+    segments, and the pair names the rate and interleave (MIL-STD-188-110D 5.3.2.3.7.2.1, Table
+    XI, the 110A serial-tone preamble). m110_lan reads them twice: the burst finder as above, and
+    the streaming decoder from the one frame it starts at (`ModemRX`, `stream_header`), with its
+    own correlator and, through multipath, its channel estimate. The standard does not say how a
+    receiver combines the frames. When the two reads agree, that is the mode. When they differ,
+    the decoder reads every frame from the finder's first to the end of the longer of the two
+    candidate preambles, sums the D1 and D2 correlations of both pairs over the same frames, and
+    takes the larger sum. A frame whose common segment does not pass the decoder's preamble
+    detection counts for neither. With only the decoder's own frame left (a preamble caught at
+    its end, or every other frame faded), its own pair is the larger by construction, so the
+    weak-read bound of `src/m110a/mode_read.h` decides: the finder's pair stands against a read
+    with D1 or D2 under 0.60, and a clearer read replaces it. Two reads that agree on a wrong
+    pair are not weighed. The log carries both reads and, when they differ, both sums. The file
+    decoder (`decode()`) is not handed a finder's read and keeps its own rule
+    (docs/m110a-poor-channel.md, "AUTO mode read").
+  - **A mode other than the one announced.** The DTE already has CARRIER DETECTED with the
+    finder's rate and blocking factor. Before any data, the modem sends NO CARRIER for it and
+    then CARRIER DETECTED with the decoded rate and blocking factor, so the DTE sees only the
+    sequence of A.5.1.2.6 and Figure A-10 (the enhanced interface the same way, A.5.2.6.6,
+    Figure A-24). The cost is one reception with no data in the DTE's log (`live_110a.py` counts
+    it as a failed burst). A reception still waiting behind another is announced once, with the
+    decoded mode. Test: `appa_mode_read` (TCP).
   - **With `--mode 75S` or `--mode 75L`**, the scanner also finds **75 bps bursts** with the
     75 bps acquisition (`m75::acquire`, `src/m110a/m75_acq.h`, docs/m110a-75bps.md). It
     integrates the whole preamble (3 frames for 75S, 24 for 75L), so it reaches far below the
