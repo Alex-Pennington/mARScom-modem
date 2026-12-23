@@ -438,14 +438,26 @@ int clear_variant(const std::vector<BlockDecode>& all) {
   return (all[size_t(o[1])].raw_ber - all[size_t(o[0])].raw_ber >= kVariantGapSigma * sigma) ? o[0] : -1;
 }
 
-// Search for EOM (MSB first) in bits starting at `from`; returns index of EOM start or -1.
-long find_eom(const std::vector<uint8_t>& bits, long from) {
+// Search for the EOM (MSB first) among those ending at or after bit `from`; returns the index of its
+// first bit or -1. `block` is the input data block length in bits, counted from bits[0].
+// MIL-STD-188-110D C.5.4.3 fills what is left of the EOM's block with zeros, so 32 matching bits are
+// the EOM only if what follows them there is that fill. In a block that decoded it has no ones; in
+// one that did not, half of it is ones, and the 32 bits are chance. The limit is halfway between. A
+// fill of a few bits, or none, says little or nothing, and such a match is taken as it is.
+long find_eom(const std::vector<uint8_t>& bits, long from, long block) {
   if (from < 0) from = 0;
   uint32_t reg = 0;
   long start = std::max(0L, from - 31);
   for (long i = start; i < long(bits.size()); ++i) {
     reg = (reg << 1) | (bits[i] & 1);
-    if (i - start >= 31 && reg == kEom && i - 31 >= from - 31) return i - 31;
+    if (i - start < 31 || reg != kEom || i - 31 < from - 31) continue;
+    const long end = std::min((i / block + 1) * block, long(bits.size()));
+    long ones = 0;
+    for (long j = i + 1; j < end; ++j) ones += bits[j] & 1;
+    if (ones * 4 <= end - (i + 1)) return i - 31;
+    if (std::getenv("APPC_DEBUG"))
+      std::fprintf(stderr, "EOM pattern at bit %ld is not one: %ld ones in the %ld bits of fill\n", i - 31, ones,
+                   end - (i + 1));
   }
   return -1;
 }
@@ -2015,7 +2027,7 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
         blocksB.push_back(br);
         long from = long(bitsB.size());
         bitsB.insert(bitsB.end(), bd.bits.begin(), bd.bits.end());
-        long e = find_eom(bitsB, from);
+        long e = find_eom(bitsB, from, info_bits_per_block(m));
         if (e >= 0) {
           eomB = e;
         }
@@ -2435,7 +2447,7 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
           long from = long(st.size());
           st.insert(st.end(), bd.bits.begin(), bd.bits.end());
           if (eom_at < 0 && (locked < 0 || locked == sf)) {
-            long e = find_eom(st, from);
+            long e = find_eom(st, from, info_bits_per_block(m));
             if (e >= 0) {
               eom_at = e;
               locked = sf;
@@ -2482,7 +2494,7 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
               bu.blocks[b].erased = count_erased(frames, b * size_t(fpb), fpb);
               all_bits.insert(all_bits.end(), t.bits.begin(), t.bits.end());
             }
-            long e0 = find_eom(all_bits, 0);
+            long e0 = find_eom(all_bits, 0, info_bits_per_block(m));
             if (e0 >= 0) {
               eom_at = e0;
               end_reason = "eom";
@@ -2504,7 +2516,7 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
       bu.blocks.push_back(br);
       long from = long(all_bits.size());
       all_bits.insert(all_bits.end(), bd.bits.begin(), bd.bits.end());
-      long e = find_eom(all_bits, from);
+      long e = find_eom(all_bits, from, info_bits_per_block(m));
       if (e >= 0) {
         eom_at = e;
         end_reason = "eom";

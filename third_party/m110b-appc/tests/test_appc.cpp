@@ -1067,6 +1067,44 @@ static void test_post_eom_acquisition() {
   }
 }
 
+// The EOM and the zeros that fill what is left of its block (MIL-STD-188-110D C.5.4.3). The 32 bits
+// without the fill are not an end: here they sit in the payload with data after them, as they can
+// turn up in the noise a pass that did not decode delivers. With the fill they are, wherever the
+// block boundary falls, with one pass or two, and noise after the message is not read.
+static void test_eom_and_its_fill() {
+  const Mode m{Rate::R3200, Intlv::S};
+  const size_t block = size_t(info_bits_per_block(m)) / 8;  // bytes
+  std::vector<uint8_t> eom;
+  for (int i = 31; i >= 0; --i) eom.push_back(uint8_t((kEom >> i) & 1));
+  const auto pattern = bits_to_bytes(eom, false);
+  Rng r(66);
+  // The pattern in the first block of a longer message; then messages whose EOM leaves fill, ends
+  // exactly at the block's end, and lies across two blocks.
+  const size_t sizes[] = {3 * block, 2 * block - 40, 2 * block - 4, 2 * block - 2};
+  for (size_t n = 0; n < 4; ++n) {
+    std::vector<uint8_t> pay(sizes[n]);
+    for (auto& v : pay) v = uint8_t(r.next_u32());
+    if (n == 0) std::copy(pattern.begin(), pattern.end(), pay.begin() + 40);
+    TxConfig tc;
+    tc.mode = m;
+    auto audio = tx_passband(tc, pay);
+    for (size_t i = 0; i < size_t(2 * kTxRate); ++i) audio.push_back(float(0.08 * r.gauss()));
+    for (bool two_pass : {true, false}) {  // false: the first pass alone finds the end
+      RxConfig cfg;
+      cfg.two_pass = two_pass;
+      const auto bursts = decode_audio(audio, kTxRate, cfg);
+      const size_t frames = (sizes[n] + 4 + block - 1) / block * size_t(intlv_frames(m.intlv));
+      const bool ok = bursts.size() == 1 && bursts[0].eom_seen && bursts[0].bytes == pay &&
+                      size_t(bursts[0].frames) == frames;
+      if (!ok)
+        std::printf("EOM case %zu, two_pass %d: %zu bursts, eom %d, %zu bytes of %zu\n", n, int(two_pass), bursts.size(),
+                    bursts.empty() ? 0 : int(bursts[0].eom_seen), bursts.empty() ? 0 : bursts[0].bytes.size(),
+                    pay.size());
+      CHECK(ok);
+    }
+  }
+}
+
 static void test_streaming() {
   constexpr double rate = 48000;
   TxConfig tx;
@@ -1099,6 +1137,10 @@ int main(int argc, char** argv) {
     test_post_eom_acquisition();
     return g_fail ? 1 : 0;
   }
+  if (argc > 1 && std::string(argv[1]) == "--eom") {
+    test_eom_and_its_fill();
+    return g_fail ? 1 : 0;
+  }
   if (argc > 1 && std::string(argv[1]) == "--stream") {
     test_streaming();
     return g_fail ? 1 : 0;
@@ -1123,6 +1165,7 @@ int main(int argc, char** argv) {
   test_reencode_counts();
   test_variant_auto();
   test_found_under_sync_threshold();
+  test_eom_and_its_fill();
   int pass = 0, total = 0;
   for (int r = 1; r <= 6; ++r)
     for (int i = 1; i <= 6; ++i) {
