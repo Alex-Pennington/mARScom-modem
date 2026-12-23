@@ -47,7 +47,7 @@ endif()
 if(BUILD_TESTING)
   add_test(NAME appc_quick COMMAND appc_test --quick)
   find_package(Python3 COMPONENTS Interpreter REQUIRED)
-  foreach(test appa_tx m110a_check payload)
+  foreach(test appa_tx m110a_check payload archive_check)
     add_test(NAME ${test} COMMAND "${Python3_EXECUTABLE}" -IB
       "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_${test}.py")
   endforeach()
