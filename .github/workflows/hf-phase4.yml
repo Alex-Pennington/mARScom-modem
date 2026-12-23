@@ -1,0 +1,35 @@
+name: HF Phase 4 native validation
+on:
+  push:
+    branches: [enhancement/72-phase4]
+    paths:
+      - 'experiments/hf-phase4/**'
+      - 'third_party/m110-modem/**'
+      - '.github/workflows/hf-phase4.yml'
+permissions:
+  contents: read
+jobs:
+  arm64:
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    uses: Alex-Pennington/greybeard-pi-cluster/.github/workflows/build-bundle.yml@97aa0113b30ec78f03f569b25403330906d6212f
+    with:
+      job-name: hf-phase4-arm64
+      architecture: arm64
+      source-commit: ${{ github.sha }}
+      build-command: bash experiments/hf-phase4/build.sh
+      bundle: hf-phase4.zip
+  x86:
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    uses: Alex-Pennington/greybeard-pi-cluster/.github/workflows/build-bundle.yml@97aa0113b30ec78f03f569b25403330906d6212f
+    with:
+      job-name: hf-phase4-x86
+      architecture: x86_64
+      source-commit: ${{ github.sha }}
+      build-command: bash experiments/hf-phase4/build.sh
+      bundle: hf-phase4.zip

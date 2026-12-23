@@ -13,6 +13,9 @@ namespace detail {
 
 template<class F>
 void ranges(long first, long last, F run) {
+#ifdef M110A_SERIAL_REPLAY
+    run(first, last);
+#else
     const long workers = std::min<long>({8, std::thread::hardware_concurrency(), last - first});
     std::vector<std::future<void>> jobs;
     long from = first;
@@ -23,6 +26,7 @@ void ranges(long first, long last, F run) {
     }
     run(from, last);
     for (auto& job : jobs) job.get();
+#endif
 }
 
 }  // namespace detail

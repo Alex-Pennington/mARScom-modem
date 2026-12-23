@@ -684,7 +684,9 @@ inline long receive_data(const std::vector<float>& in, ModeId mode, float fs, fl
         t2.per_tap_noise = t.alt_per_tap_noise;
         advance(state.second, t2);
     };
+#ifndef M110A_SERIAL_REPLAY
     if (parallel && t.alt_profile_alpha > 0.0) other = std::async(alternate);
+#endif
     advance(state.first, t);
     long shift = eof ? state.first->finish(r) : 0;
     alt = false;

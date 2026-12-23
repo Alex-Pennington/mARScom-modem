@@ -74,7 +74,29 @@ public:
     
     DecodeResult decode(const Samples& buffer) {
         std::lock_guard<std::mutex> lock(mutex_);
-        return decode_locked(buffer);
+        auto stock = decode_locked(buffer);
+        const auto& feedback = config_.mmse_feedback;
+        if (feedback.policy != FeedbackPolicy::Guarded4800 ||
+            config_.equalizer != Equalizer::MMSE || stock.mode != Mode::M4800_SHORT ||
+            !marginal_file(stock)) return stock;
+
+        // Streaming fallback calls decode_locked directly, so it cannot retry.
+        // Both results must be accepted and have equal length. Account bytes once.
+        auto cfg = config_;
+        cfg.mmse_feedback.policy = FeedbackPolicy::ProbeGuided;
+        auto counters = std::make_shared<FeedbackStats>();
+        cfg.mmse_feedback.stats = counters;
+        auto retry = ModemRXImpl(cfg).decode(buffer);
+        const bool select = counters->reduced && prefer_retry(stock, retry);
+        if (feedback.stats) {
+            feedback.stats->frames += counters->frames;
+            feedback.stats->reduced += counters->reduced;
+            ++feedback.stats->retries;
+            if (select) ++feedback.stats->selected;
+        }
+        if (!select) return stock;
+        last_result_ = retry;
+        return retry;
     }
 
     DecodeResult decode_locked(const Samples& buffer) {
