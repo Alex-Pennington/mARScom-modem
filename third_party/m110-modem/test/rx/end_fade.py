@@ -17,13 +17,30 @@ SNR of the unfaded signal -> I/Q (test/harris/modem.py) -> m110a_rx (AUTO).
   paths    two paths 2 ms (4.8 symbols) apart whose gains swap every preamble frame, so
            the correlation peak moves 4.8 symbols from frame to frame and every frame is a
            chain of its own: one message, exact with EOM, from at least 12 chains.
+  deepfade a 6 s fade of 12 dB with sharp edges, inside a 5 block message: a power step the old
+           end rule took for the end of the signal, though the probes still correlate past it:
+           one message, exact with EOM, the window ending at most 1 s after the signal does
+           (issue 15: a 1 Hz two-path Rayleigh fade does the same).
+  dropfade the same fade, then the carrier stops halfway through the fourth block: the
+           power step after the fade is skipped, the carrier drop is the end: success, no EOM,
+           a whole-block prefix of the payload, the window ending within 1.5 s of the drop.
   lowsnr   the message at 0 dB, then 70 s of noise: the end is a 3 dB step the step test
            misses, so the window would run to the end of the input; its first 30 s are
            decoded first and kept, since the signal ends inside them: one message, exact
            with EOM, the window ending at most 31 s after the start.
+  paths5   as paths with 5 ms (12 symbols) between the paths, so the chains lie on two frame grids:
+           still one message, exact with EOM (issue 60).
+  close5   two short 600S messages, the second starting within 0.2 s of the first's end with its
+           frame grid 5 ms off, through two paths 5 ms apart: two messages, both exact with EOM.
+  lookfade a 64 s 600S message with a 3 s dropout across the 30 s mark, in a window over 60 s: the
+           probes stop short of 30 s at the first look, and the signal comes back: one message, all
+           the bytes and the EOM, exact outside the dropout (issue 61).
+  lookcut  a message cut in its third block (no EOM) at 0 dB, then 70 s of noise: the message does
+           end inside the first look: one message, the whole blocks only, no byte from the noise.
 
 Usage: python3 -I -B test/rx/end_fade.py --tool MODEM_TX_WAV --rx M110A_RX --work DIR
-           [--snr 18] [--seed 1] [--cases fade,leadin,end,cut,two,split,paths,lowsnr]
+           [--snr 18] [--seed 1] [--cases fade,leadin,end,cut,two,split,paths,deepfade,dropfade,lowsnr,
+                                      lookfade,lookcut,paths5,close5]
 The payload text starts "DE AAM402".
 """
 import argparse
@@ -50,11 +67,11 @@ def payload(n, seed):
     return head + bytes(rng.randrange(256) for _ in range(n - len(head)))
 
 
-def tx(a, data, tag):
+def tx(a, data, tag, mode=MODE):
     binf, wav = (os.path.join(a.work, tag + e) for e in (".bin", ".tx.wav"))
     with open(binf, "wb") as f:
         f.write(data)
-    subprocess.run([a.tool, "--mode", MODE, "--lead", "0", "--tail", "0", binf, wav],
+    subprocess.run([a.tool, "--mode", mode, "--lead", "0", "--tail", "0", binf, wav],
                    check=True, capture_output=True)
     sr, x = wavfile.read(wav)
     os.remove(binf)
@@ -214,6 +231,77 @@ def case_paths(a):
     return show("paths", msgs, ok, f"preamble chains {ch}")
 
 
+def case_paths5(a):
+    data = payload(300, a.seed)
+    sr, s = tx(a, data, "paths5")
+    sigma = sigma_for(s, sr, a.snr)
+    d = int(round(0.005 * sr))                       # 12 symbols
+    late = np.concatenate([np.zeros(d), s[:-d]])
+    t = np.arange(len(s)) / sr
+    g = np.where((t // 0.2) % 2 == 0, 1.0, 0.3)
+    y = g * s + (1.3 - g) * late
+    x = np.concatenate([np.zeros(int(1.0 * sr)), y, np.zeros(int(6 * sr))])
+    x = x + noise(sr, len(x) / sr, sigma, a.seed + 1300)
+    msgs = rx(a, x, sr, "paths5")
+    ch = int(msgs[0].get("preamble_chains", 0)) if msgs else 0
+    ok = len(msgs) == 1 and exact(msgs[0], data) and ch >= 12
+    return show("paths5", msgs, ok, f"preamble chains {ch}")
+
+
+def case_close5(a):
+    d1, d2 = payload(75, a.seed), payload(75, a.seed + 1)
+    sr, s1 = tx(a, d1, "close_1", "600S")
+    _, s2 = tx(a, d2, "close_2", "600S")
+    sigma = sigma_for(s1, sr, a.snr)
+    # the second follows within a frame (0.2 s), its frame grid 5 ms off the first's
+    gap = int(round(((0.005 - len(s1) / sr) % 0.2) * sr))
+    y = np.concatenate([np.zeros(int(1.0 * sr)), s1, np.zeros(gap), s2, np.zeros(int(5 * sr))])
+    d = int(round(0.005 * sr))
+    y = y + 0.7 * np.concatenate([np.zeros(d), y[:-d]])
+    x = y + noise(sr, len(y) / sr, sigma, a.seed + 1400)
+    msgs = rx(a, x, sr, "close5")
+    ok = len(msgs) == 2 and [m["data"] for m in msgs] == [d1, d2] and all(
+        m.get("success") == "1" and m.get("eom") == "1" and m.get("mode") == "600S" for m in msgs)
+    return show("close5", msgs, ok, f"gap {gap / sr:.3f} s")
+
+
+def sharp_fade_gain(n, sr):
+    t = np.arange(n) / sr - PREAMBLE_S       # seconds into the data
+    return np.where((t >= 8.0) & (t < 14.0), 10 ** (-12 / 20), 1.0)
+
+
+def case_deepfade(a):
+    data = payload(900, a.seed)                  # 5 blocks
+    sr, s = tx(a, data, "deepfade")
+    sigma = sigma_for(s, sr, a.snr)
+    lead = 1.0
+    x = np.concatenate([np.zeros(int(lead * sr)), s * sharp_fade_gain(len(s), sr), np.zeros(int(15 * sr))])
+    x = x + noise(sr, len(x) / sr, sigma, a.seed + 900)
+    msgs = rx(a, x, sr, "deepfade")
+    true_end = lead + len(s) / sr
+    late = float(msgs[0]["end_s"]) - true_end if msgs else float("inf")
+    ok = len(msgs) == 1 and exact(msgs[0], data) and 0.0 <= late <= 1.0
+    return show("deepfade", msgs, ok, f"signal end {true_end:.3f} s, window end {late:+.3f} s from it")
+
+
+def case_dropfade(a):
+    data = payload(900, a.seed)
+    sr, s = tx(a, data, "dropfade")
+    sigma = sigma_for(s, sr, a.snr)
+    lead = 1.0
+    stop = int((PREAMBLE_S + 3.5 * BLOCK_S) * sr)
+    x = np.concatenate([np.zeros(int(lead * sr)), (s * sharp_fade_gain(len(s), sr))[:stop], np.zeros(int(15 * sr))])
+    x = x + noise(sr, len(x) / sr, sigma, a.seed + 1000)
+    msgs = rx(a, x, sr, "dropfade")
+    m = msgs[0] if msgs else {"data": b""}
+    got = m["data"]
+    drop = lead + stop / sr
+    late = float(m["end_s"]) - drop if msgs else float("inf")
+    ok = (len(msgs) == 1 and m.get("success") == "1" and m.get("eom") == "0" and 0 < len(got) <= 3 * BLOCK_BYTES
+          and len(got) % BLOCK_BYTES == 0 and got == data[:len(got)] and -1.5 <= late <= 1.5)
+    return show("dropfade", msgs, ok, f"bytes {len(got)}, window end {late:+.3f} s from the drop")
+
+
 def case_lowsnr(a):
     data = payload(300, a.seed)
     sr, s = tx(a, data, "lowsnr")
@@ -226,8 +314,43 @@ def case_lowsnr(a):
     return show("lowsnr", msgs, ok, f"window {win:.1f} s")
 
 
+def case_lookfade(a):
+    data = payload(4800, a.seed)                 # 64 s at 600S
+    sr, s = tx(a, data, "lookfade", "600S")
+    sigma = sigma_for(s, sr, a.snr)
+    t = np.arange(len(s)) / sr                   # seconds from the message's start
+    g = np.where((t >= 27.5) & (t < 30.5), 10 ** (-30 / 20), 1.0)
+    x = np.concatenate([np.zeros(int(1.0 * sr)), s * g, np.zeros(int(3 * sr))])
+    x = x + noise(sr, len(x) / sr, sigma, a.seed + 1100)
+    msgs = rx(a, x, sr, "lookfade")
+    m = msgs[0] if msgs else {"data": b""}
+    got = m["data"]
+    head, tail = 25 * 75, 30 * 75                # bytes well before and well after the fade
+    ok = (len(msgs) == 1 and m.get("eom") == "1" and len(got) == len(data) and got[:head] == data[:head]
+          and got[-tail:] == data[-tail:])
+    return show("lookfade", msgs, ok, f"bytes {len(got)} of {len(data)}")
+
+
+def case_lookcut(a):
+    data = payload(900, a.seed)                  # 5 blocks; stop in the third, no EOM
+    sr, s = tx(a, data, "lookcut")
+    sigma = sigma_for(s, sr, 0.0)                # the end is a 3 dB step, which the step test misses
+    stop = int((PREAMBLE_S + 2.5 * BLOCK_S) * sr)
+    x = np.concatenate([np.zeros(int(1.0 * sr)), s[:stop], np.zeros(int(70 * sr))])
+    x = x + noise(sr, len(x) / sr, sigma, a.seed + 1200)
+    msgs = rx(a, x, sr, "lookcut")
+    m = msgs[0] if msgs else {"data": b""}
+    got = m["data"]
+    win = float(m["end_s"]) - float(m["start_s"]) if msgs else float("inf")
+    ok = (len(msgs) == 1 and m.get("eom") == "0" and 0 < len(got) <= 2 * BLOCK_BYTES
+          and len(got) % BLOCK_BYTES == 0 and got == data[:len(got)] and win <= 31.0)
+    return show("lookcut", msgs, ok, f"bytes {len(got)}, window {win:.1f} s")
+
+
 CASES = {"fade": case_fade, "leadin": case_leadin, "end": case_end, "cut": case_cut, "two": case_two, "split": case_split,
-         "paths": case_paths, "lowsnr": case_lowsnr}
+         "paths": case_paths, "deepfade": case_deepfade, "dropfade": case_dropfade, "lowsnr": case_lowsnr,
+         "lookfade": case_lookfade, "lookcut": case_lookcut,
+         "paths5": case_paths5, "close5": case_close5}
 
 
 def main():

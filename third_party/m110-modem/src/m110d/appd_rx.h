@@ -27,6 +27,7 @@
 #include "m110d/appd_eq.h"
 
 #include <algorithm>
+#include <array>
 #include <cstdio>
 #include <cstring>
 #include <fstream>
@@ -101,11 +102,11 @@ inline std::vector<double> srrc_taps(int sps, int span, double beta) {
     return h;
 }
 
-inline std::vector<cplx> to_baseband(const std::vector<double>& x, int fs, int sps) {
+inline std::vector<cplx> to_baseband(const std::vector<double>& x, int fs, int sps, size_t phase0 = 0) {
     size_t n = x.size();
     std::vector<cplx> mix(n);
     double w = 2 * M_PI * kCarrierHz / fs;
-    for (size_t i = 0; i < n; i++) mix[i] = 2.0 * x[i] * std::polar(1.0, -w * (double)(i % (size_t)fs));
+    for (size_t i = 0; i < n; i++) mix[i] = 2.0 * x[i] * std::polar(1.0, -w * (double)((i + phase0) % (size_t)fs));
     std::vector<double> h = srrc_taps(sps, 8, kRolloff);
     int L = (int)h.size(), half = L / 2;
     std::vector<cplx> y(n);
@@ -291,6 +292,27 @@ struct RxOptions {
     bool verbose = false;
 };
 
+// WID 0 loop state between blocks (decode_walsh), so a stream can resume at a block boundary.
+struct WalshCarry {
+    bool valid = false;
+    long pos = 0;                 // first symbol of the next block
+    cplx h = 1.0;
+    double wr = 0, tau = 0;
+    std::vector<cplx> g;
+    std::vector<double> pw;
+    std::vector<int> pending;     // weak block held back until a good one follows
+    double pending_agreement = 0, pending_quality = 0;
+    int pending_alt = 0;
+    bool delay_measured = false;
+    int delay = 0;
+};
+
+// Tracker state a continuing decode starts from (track_probes).
+struct TrackInit {
+    bool valid = false;
+    double fr = 0, dfr = 0, tau = 0, dtau = 0;
+};
+
 struct RxResult {
     bool acquired = false;
     double acq_metric = 0;
@@ -337,6 +359,11 @@ struct RxResult {
     double end_sample = -1;             // end of the last probe (or Walsh block) used
     bool end_by_input = false;
     long end_sym = -1;                  // the same, symbols from the acquired super-frame
+    // Stream continuation (appd_stream.h): every decoded information bit, the tracker state after
+    // each probe (fr, dfr, tau, dtau), and the Walsh loop state after the last block.
+    std::vector<uint8_t> bits;
+    std::vector<std::array<double, 4>> track;
+    WalshCarry walsh_carry;
 };
 
 }  // namespace m110d
@@ -356,12 +383,49 @@ public:
         if (sps_ * (int)kSymbolRate != fs) { r.payload_skip_reason = "sample rate not a multiple of 2400"; return r; }
         y_ = to_baseband(audio, fs, sps_);
         if (!acquire_and_read(r)) return r;
+        decode_data(r);
+        return r;
+    }
+
+    // Where the acquired transmission sits, for a stream that continues it (appd_stream.h).
+    struct Anchor {
+        long t0 = 0;
+        double t0f = 0, rate = 1, fo = 0;
+        long data_start_sym = 0;
+        int nfixed = 0;
+    };
+    Anchor anchor() const { return {t0_, t0f_, rate_, fo_, data_start_sym_, nfixed_}; }
+
+    // Decode from an interleaver block boundary of a transmission already acquired: audio is a
+    // window of its samples whose index 0 is index `n0` of the sample numbering a.t0 refers to
+    // (a.t0 is given in the window's own numbering); a.data_start_sym is the mini-probe before
+    // the first frame of the block (WID 1-13) or the first symbol of the block (WID 0).
+    RxResult run_anchored(const std::vector<double>& audio, int fs, const Anchor& a, const WidField& wid,
+                          size_t n0, const TrackInit& ti, const WalshCarry* wc) {
+        RxResult r;
+        sps_ = fs / (int)kSymbolRate;
+        fs_ = fs;
+        y_ = to_baseband(audio, fs, sps_, n0);
+        t0_ = a.t0; t0f_ = a.t0f; rate_ = a.rate; fo_ = a.fo; nfixed_ = a.nfixed;
+        sf_len_ = 0; data_start_sym_ = a.data_start_sym; n0_ = (double)n0;
+        track_init_ = ti;
+        walsh_in_ = wc;
+        r.acquired = true;
+        r.wid = wid;
+        decode_data(r);
+        return r;
+    }
+
+private:
+    const WalshCarry* walsh_in_ = nullptr;
+
+    void decode_data(RxResult& r) {
         r.data_start_sample = spos((double)data_start_sym_);
 
         r.end_sym = data_start_sym_;
         if (r.wid.waveform == 0) {  // WID 0: Walsh data, no frames or probes (Tables D-XI, D-XII)
             decode_walsh({[this](double n, double tau) { return sample(n, tau); }, data_start_sym_, h_last_,
-                          (long)(((double)y_.size() - spos(0)) / (sps_ * rate_)), sps_, opt_.verbose, [this] { return recovery_path_delay(); }, rate_}, r);
+                          (long)(((double)y_.size() - spos(0)) / (sps_ * rate_)), sps_, opt_.verbose, [this] { return recovery_path_delay(); }, rate_, walsh_in_}, r);
         } else {
             if (opt_.eq && r.wid.waveform == 10 && r.wid.interleaver == 1)
                 decode_payload_with_phase_retry(r);
@@ -371,9 +435,9 @@ public:
                 decode_payload(r);
         }
         r.end_sample = spos((double)r.end_sym);
-        return r;
     }
 
+public:
     // The streaming detector checks the down-count and WID checksum at each lock.
     // A single-symbol lock below single_min also needs the first mini-probe.
     // Returns 1 and t at a valid lock, 2 and t if a strong lock needs more samples,
@@ -430,6 +494,8 @@ private:
     int sf_len_ = 0;    // super-frame length in symbols
     int nfixed_ = 0;    // Walsh symbols in the fixed subsection
     double fo_ = 0;     // frequency offset, Hz
+    TrackInit track_init_;  // tracker state a continuing decode starts from (run_anchored)
+    double n0_ = 0;     // index of y_[0] in the transmission's own sample numbering (run_anchored)
     double rate_ = 1;   // receive samples per nominal sample (clock ratio, 1 + ppm*1e-6)
     double t0f_ = 0;    // fractional correction to t0_, samples
     cplx h0_ = 1.0;     // channel gain from the fixed subsection
@@ -442,7 +508,7 @@ private:
         double f = n - (double)i;
         cplx v = f > 0 && i + 1 < (long)y_.size() ? y_[i] * (1 - f) + y_[i + 1] * f : y_[i];
         if (fo_ == 0) return v;
-        return v * std::polar(1.0, -2 * M_PI * fo_ * n / fs_);
+        return v * std::polar(1.0, -2 * M_PI * fo_ * (n + n0_) / fs_);
     }
 
     // Sample index of symbol position sym_pos (from t0_) under the clock ratio, plus tau samples.
@@ -1291,6 +1357,9 @@ private:
             }
         }
         if (!r.eom && lost_b) r.boundary_frames.push_back(nframes);
+        r.bits.assign(outbits.begin(), outbits.end());
+        r.track.clear();
+        for (const ProbeRec& p : recs) r.track.push_back({p.s_fr, p.s_dfr, p.s_tau, p.s_dtau});
         r.code_reversed = code_rev;
         r.retry_weighted_agree = r.blocks_decoded ? weighted_sum / r.blocks_decoded : 0;
         r.reencode_agree = r.blocks_decoded ? agree_sum / r.blocks_decoded : 0;
@@ -1314,6 +1383,7 @@ private:
         double th = 0;     // unwrapped rotation from the previous probe centre to this one
         double th_pred = 0;  // that rotation as the frequency loop predicted it
         double q = 0;      // normalised one-tap correlation
+        double s_fr = 0, s_dfr = 0, s_tau = 0, s_dtau = 0;  // tracker state after this probe
     };
 
     // Residual frequency tracking on the mini-probes (D.5.2.2). fr is the residual in cycles
@@ -1333,7 +1403,7 @@ private:
         ProbeRec p0;
         p0.pos = data_start_sym_;
         const double Tf = (double)(U + K);  // symbols between probe centres
-        double fr = 0, dfr = 0;
+        double fr = track_init_.valid ? track_init_.fr : 0, dfr = track_init_.valid ? track_init_.dfr : 0;
         // Within-probe correlation distinguishes offsets that alias between
         // probe centres. Start with four unshifted probes. If they are in
         // a fade, longer interleavers allow a second estimate before their
@@ -1358,7 +1428,7 @@ private:
             }
             return best < initial + 0.05 || best < probe_q_track(K) ? 0.0 : residual;
         };
-        if (w.waveform == 1) {
+        if (w.waveform == 1 && !track_init_.valid) {
             constexpr int fade_probes = 32;
             fr = initial_frequency(4);
             if (fr == 0 && frames_per_block >= fade_probes)
@@ -1400,9 +1470,11 @@ private:
             fr = (first + alias)/Tf;
             return true;
         };
-        const bool tracking = moving_carrier();
+        const bool tracking = !track_init_.valid && moving_carrier();
         p0.fr = fr;
-        p0.h = probe_gain(p0.pos, probe, &p0.q, fr);
+        p0.tau = track_init_.valid ? track_init_.tau : 0;
+        p0.h = probe_gain(p0.pos, probe, &p0.q, fr, p0.tau);
+        p0.s_fr = fr; p0.s_dfr = dfr; p0.s_tau = p0.tau; p0.s_dtau = track_init_.valid ? track_init_.dtau : 0;
         recs.push_back(p0);
         long pos = p0.pos + K;
         cplx h_prev = p0.h;
@@ -1412,7 +1484,7 @@ private:
         const bool slow_frequency_loop = w.waveform == 1 || (w.interleaver == 3 && !local);
         const double kFrA = tracking ? .75 : slow_frequency_loop ? 0.15 : 0.5;
         const double kFrB = tracking ? .35 : slow_frequency_loop ? 0.01 : 0.15;
-        double tau = 0, dtau = 0;
+        double tau = p0.tau, dtau = p0.s_dtau;
         // Low gains: the preamble fit carries the clock ratio, the loop only trims it. Gains of
         // 0.5 / 0.1 cost seeds on the fading channels, where multipath moves the probe peak
         // (measured on files 29 and 41, ITU good, 10 seeds).
@@ -1421,10 +1493,21 @@ private:
         const double dtau_max = 1e-3 * Tf * sps_;
         for (;;) {
             long next_probe = pos + U;
-            if (spos((double)(next_probe + K)) >= (double)y_.size()) break;
+            // D.5.2.2: a mini-probe is its base sequence cyclically extended to K symbols, so
+            // the last K - L symbols are the delay margin and a path delayed by up to K - L
+            // symbols still shows one whole base period of the probe in the first L symbols.
+            // D.5.4.4 has the transmitter send the final mini-probe in full; a recording that
+            // ends at the transmitter's last symbol (a simulated or captured burst with no
+            // trailing samples) loses the late paths' share of it. Track a probe while its
+            // first L symbols are in the input, so the last data frame keeps its closing probe.
+            const int probe_whole = probe_base_len(K) ? probe_base_len(K) : K;
+            // The probe is in the input where the loop expects it, not only at the preamble's
+            // clock fit: over a long file a small error of that fit exceeds the delay margin
+            // (#56). Early timing only, so a late path never holds a probe back.
+            const double tau_pred = tau + dtau;
+            if (spos((double)(next_probe + probe_whole), std::min(0.0, tau_pred)) >= (double)y_.size()) break;
             const double fr_pred = fr + dfr;
             const double th_pred = 2 * M_PI * 0.5 * (fr + fr_pred) * Tf;
-            const double tau_pred = tau + dtau;
             double qa, qb;
             cplx ha = probe_gain(next_probe, probe, &qa, fr_pred, tau_pred);
             cplx hb = probe_gain(next_probe, probe_b, &qb, fr_pred, tau_pred);
@@ -1472,6 +1555,7 @@ private:
                 if (hold_freq_on_fade) dfr = 0;
                 h_prev *= std::polar(1.0, th_pred);  // phase reference advanced by the prediction
                 tau = tau_next;
+                recs.back().s_fr = fr; recs.back().s_dfr = dfr; recs.back().s_tau = tau; recs.back().s_dtau = dtau;
                 pos = next_probe + K;
                 continue;
             }
@@ -1481,6 +1565,7 @@ private:
             dfr += kFrB * ef;
             h_prev = pr_.h;
             tau = tau_next;
+            recs.back().s_fr = fr; recs.back().s_dfr = dfr; recs.back().s_tau = tau; recs.back().s_dtau = dtau;
             pos = next_probe + K;
         }
     }

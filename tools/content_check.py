@@ -56,7 +56,7 @@ def bin_path(conf, name):
 # The modem's old yardstick: right bytes give data agreement within this of the probes'. It judges
 # only a check that prints no window verdicts; where the check prints them, they decide.
 CONTENT_FIT = 0.03
-BLOCK_RE = re.compile(r"block \d+: probe agreement ([0-9.]+), data agreement ([0-9.]+)")
+BLOCK_RE = re.compile(r"block (\d+): probe agreement ([0-9.]+), data agreement ([0-9.]+)")
 HEAD_RE = re.compile(r": (\S+) start (\S+) s success=(\d) bytes=(\d+)(?: sha256 ([0-9a-f]+))?")
 # A message the check reports this close to gale-rx's start is the same message (gale-rx keeps one
 # message per second, so two are never this close).
@@ -71,6 +71,7 @@ WINDOW_VERDICT_RE = re.compile(r"  block (\d+) window check: .*; verdict (.*)$")
 WINDOW_VERDICT_OK = re.compile(r"real$|NOT REAL: .+$|NOT VERIFIABLE: .+$")
 TAIL_BLOCK_RE = re.compile(r"  tail block (\d+) \([^)]*\): probe agreement ([0-9.]+), data agreement ([0-9.]+)")
 TAIL_CHECK = "  tail check ("
+TAIL_COUNT = re.compile(r"  tail check \(eom=1, (\d+) blocks?\): (?:data start |the block lines cover the data end )")
 # With eom=1, when the block lines already reach the message's last block (a 300S block counted as
 # 22 B where it holds 22.5), one "tail check" line says they cover the data end, EOM and flush.
 TAIL_COVERED = "): the block lines cover the data end"
@@ -94,6 +95,14 @@ def block_bytes(mode):
     if rate not in ("150", "300", "600", "1200", "2400") or il not in ("L", "S"):
         return None
     return int(int(rate) * (4.8 if il == "L" else 0.6) / 8)
+
+
+def eom_blocks(mode, size):
+    """Match reencode_check.tail in bits, including the EOM and coder flush."""
+    if block_bytes(mode) is None:
+        return None
+    bits = int(mode[:-1]) * (48 if mode.endswith("L") else 6) // 10
+    return (size * 8 + 32 + 144 + bits - 1) // bits
 
 
 def _lower_priority(n):
@@ -127,12 +136,14 @@ def run_content_check(conf, x, a0, end, offset_hz, sr=8000, nice=0, work_dir=Non
     from scipy.io import wavfile
     import tempfile
     work = tempfile.mkdtemp(prefix="gale-rx-rc-", dir=work_dir)  # in the work dir (decode() points tempfile there)
+    strict = conf.get("require-pass-reports")
     code, failed, stdout = None, None, ""
     try:
         cut = os.path.join(work, "cut.wav")
         wavfile.write(cut, sr, x[int(a0 * sr):int(end * sr)])  # decode_cut's own slice
+        options = ["--require-rx-success"] if strict else []
         p = subprocess.run([sys.executable, "-I", rc, cut, "--rx", rx, "--tx", tx,
-                            "--offset-hz", str(offset_hz), "--work", work],
+                            "--offset-hz", str(offset_hz), "--work", work, *options],
                            capture_output=True, text=True, timeout=CONTENT_TIMEOUT_S, preexec_fn=_lower_priority(nice))
         code, stdout = p.returncode, p.stdout
         if code != 0:
@@ -154,6 +165,12 @@ def run_content_check(conf, x, a0, end, offset_hz, sr=8000, nice=0, work_dir=Non
         if w or ln.startswith((TAIL_CHECK, TAIL_NOT_CHECKED)):
             if msgs:
                 m = msgs[-1]
+                if strict and ln.startswith(TAIL_CHECK):
+                    count = TAIL_COUNT.match(ln)
+                    if not count or "tail_count" in m or m["tail"]:
+                        m["garbled"] = True
+                    else:
+                        m["tail_count"] = int(count.group(1))
                 if ln.startswith(TAIL_NOT_CHECKED):
                     m["tail"] = "not checked"
                 elif ln.startswith(TAIL_CHECK) and TAIL_COVERED in ln:
@@ -174,9 +191,14 @@ def run_content_check(conf, x, a0, end, offset_hz, sr=8000, nice=0, work_dir=Non
         if b:
             if msgs:
                 try:
-                    msgs[-1]["blocks"].append((float(b.group(1)), float(b.group(2))))
+                    if strict and (b.start() != 2 or int(b.group(1)) != len(msgs[-1]["blocks"]) + 1):
+                        msgs[-1]["garbled"] = True
+                    msgs[-1]["blocks"].append((float(b.group(2)), float(b.group(3))))
                 except ValueError:
                     msgs[-1]["garbled"] = True
+            continue
+        if strict and msgs and ln.startswith(("  block ", "  tail block ")):
+            msgs[-1]["garbled"] = True  # truncated block or window verdict
             continue
         h = HEAD_RE.search(ln)
         if h:
@@ -189,6 +211,9 @@ def run_content_check(conf, x, a0, end, offset_hz, sr=8000, nice=0, work_dir=Non
             msgs.append({"start_s": start, "mode": h.group(1), "bytes": int(h.group(4)), "sha": h.group(5),
                          "skipped": ": not checked (" in ln, "blocks": [], "garbled": False,
                          "window": {}, "tail_blocks": [], "tail": None})
+            if strict:
+                msgs[-1]["success"] = h.group(3) == "1" and ln[h.end():].startswith(
+                    (": data start ", ": not checked ("))
     for m in msgs:  # the check prints one row per whole block of its bytes, or none when it skips
         bb = block_bytes(m["mode"])
         want = 0 if m["skipped"] else (m["bytes"] // bb if bb else None)
@@ -212,7 +237,23 @@ def run_content_check(conf, x, a0, end, offset_hz, sr=8000, nice=0, work_dir=Non
                 m["garbled"] = True  # covered by the block lines, yet tail blocks or none to cover it
                 continue
             m["tail"] = "covered by the blocks"
-        if m["window"] and sorted(m["window"]) != list(range(1, want + 1 + len(nums))):
+        # The strict checker emits a verdict for every whole and tail
+        # block. No verdicts at all must not select the older flat test.
+        if strict:
+            if m["skipped"] and bb and m["bytes"] >= bb:
+                m["garbled"] = True
+            # A truncated report can lose the last tail block AND its
+            # verdict. Contiguous row numbers alone cannot expose that.
+            if m["tail"] or "tail_count" in m:
+                total = eom_blocks(m["mode"], m["bytes"])
+                if (total is None or m.get("tail_count", total) != total
+                        or (nums and want + len(nums) != total)
+                        or (m.get("tail_covered") and total > want)):
+                    m["garbled"] = True
+            rows = m["blocks"] + [(pa, da) for _, pa, da in m["tail_blocks"]]
+            if any(not (0 <= pa <= 1 and 0 <= da <= 1) for pa, da in rows):
+                m["garbled"] = True
+        if (strict or m["window"]) and sorted(m["window"]) != list(range(1, want + 1 + len(nums))):
             m["garbled"] = True
     return code, failed, msgs
 
@@ -257,6 +298,10 @@ def content_check(conf, x, rec, payload, a0, end, cache=None, sr=8000, nice=0, w
         return {"verdict": "not checked", "why": "re-encode check not installed"}
     code, failed, msgs = r
     out = {"exit": code, "cut_s": [round(a0, 3), round(end, 3)], "blocks": []}
+    strict = conf.get("require-pass-reports")
+    if strict and (code != 0 or failed):
+        out.update(verdict="not checked", why=f"{CHECK_FAILED}: {failed or 'unsuccessful receiver'}")
+        return out
     if rec.get("start_s") is None:
         def ours(m):
             n = m["bytes"]
@@ -269,7 +314,7 @@ def content_check(conf, x, rec, payload, a0, end, cache=None, sr=8000, nice=0, w
         missing = "the check found no message at gale-rx's start"
     if not near:
         # A run that failed may have stopped before this message: that is no evidence of no message.
-        out.update(verdict="not checked", why=f"{CHECK_FAILED}: {failed}" if failed else missing)
+        out.update(verdict="not checked", why=f"{CHECK_FAILED}: {failed or missing}" if failed or strict else missing)
         return out
     m = near[0] if rec.get("start_s") is None else min(near, key=lambda m: abs(m["start_s"] - rec["start_s"]))
     if m["garbled"]:
@@ -283,6 +328,19 @@ def content_check(conf, x, rec, payload, a0, end, cache=None, sr=8000, nice=0, w
             and hashlib.sha256(payload).hexdigest().startswith(m["sha"]))
     prefix = (mode_ok and bool(m["sha"]) and 0 < n < len(payload)
               and hashlib.sha256(payload[:n]).hexdigest().startswith(m["sha"]))
+    if strict:
+        # The checker prints the first 12 hex characters. Require all of
+        # them for the exact bytes it claims, including a shorter prefix.
+        if not (m.get("success") and (same or prefix) and len(m["sha"]) == 12):
+            out.update(verdict="not checked", why=f"{CHECK_FAILED}: no matching successful receiver report")
+            return out
+        # With EOM, the re-encoder always describes the tail, even if
+        # it had no room to check it. Do not mistake a missing section
+        # for an ordinary no-EOM report or a genuine shorter prefix.
+        if same and rec.get("eom") == 1 and block_bytes(m["mode"]) and not m["tail"]:
+            out.update(verdict="not checked", why=f"{CHECK_FAILED}: missing EOM tail report")
+            return out
+        out.update(report_bytes=n, report_sha256_prefix=m["sha"])
     if not (same or prefix):
         out.update(verdict="not checked", why=OTHER_BYTES, check_bytes=n)
         return out

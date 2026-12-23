@@ -91,6 +91,7 @@ struct WalshInput {
     bool verbose;
     std::function<int()> path_delay;
     double clock_ratio;
+    const WalshCarry* carry = nullptr;  // resume at a block boundary (appd_stream.h)
 };
 
 // D.5.4.5.1: scan the decoded bits for the 32-bit EOM.
@@ -439,8 +440,20 @@ inline void decode_walsh(const WalshInput& in, RxResult& r) {
     long accepted_end = pos;
     int recovery_delay = 0;
     bool recovery_delay_measured = false;
+    if (in.carry && in.carry->valid) {
+        const WalshCarry& c = *in.carry;
+        pos = c.pos; h = c.h; wr = c.wr; tau = c.tau; g = c.g; pw = c.pw; pending = c.pending;
+        pending_agreement = c.pending_agreement; pending_quality = c.pending_quality; pending_alt = c.pending_alt;
+        recovery_delay_measured = c.delay_measured; recovery_delay = c.delay;
+        accepted_end = pos;
+    }
     for (;;) {
-        if (pos + (long)nsym * kWalshLen > in.max_sym) { r.end_by_input = true; break; }
+        // D.5.4.3 sends the last block in full, so it is in the input if it fits at the
+        // timing the loop has tracked. max_sym counts at the preamble's clock fit, and over a
+        // long file a small error of that fit exceeds the transmitter's filter tail (#56).
+        // Early timing only: a late path's truncated tail must not hold the block back.
+        const long early = std::lround(std::min(0.0, tau) / (in.sps * in.clock_ratio));
+        if (pos + (long)nsym * kWalshLen + early > in.max_sym) { r.end_by_input = true; break; }
         const double recovery_timing = tau;
         std::vector<double> blk(nbits), evidence(nbits);
         std::vector<std::array<cplx, NF * 4>> corr(nsym);
@@ -546,7 +559,7 @@ inline void decode_walsh(const WalshInput& in, RxResult& r) {
         // No Walsh signal where a block is due. On noise the block mean is 0.183 +- 0.003; a
         // signal at a 3 kHz SNR of -6 dB gives 0.50 and at -12 dB 0.31 (Monte Carlo, 640 symbols).
         const bool weak_block = bq < 0.25;
-        if (weak_block && (r.blocks_decoded == 0 || !pending.empty())) break;
+        if (weak_block && ((r.blocks_decoded == 0 && !(in.carry && in.carry->valid)) || !pending.empty())) break;
         pos += (long)nsym * kWalshLen;
         // D.5.3.3.2 load / D.5.3.3.3 fetch: coded bit n sits at (n*inc) mod size
         std::vector<double> coded(nbits);
@@ -649,6 +662,9 @@ inline void decode_walsh(const WalshInput& in, RxResult& r) {
         if (walsh_find_eom(outbits, r)) break;
     }
     r.end_sym = accepted_end;  // end of the last block decoded (appd_stream.h)
+    r.bits.assign(outbits.begin(), outbits.end());
+    r.walsh_carry = {true, pos, h, wr, tau, g, pw, pending, pending_agreement, pending_quality, pending_alt,
+                     recovery_delay_measured, recovery_delay};
     r.code_reversed = 0;
     r.reencode_agree = r.blocks_decoded ? agree_sum / r.blocks_decoded : 0;
     r.probe_quality = qn ? qsum / qn : 0;  // WID 0 has no probes: mean Walsh correlation

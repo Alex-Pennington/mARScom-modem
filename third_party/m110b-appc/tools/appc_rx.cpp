@@ -30,6 +30,15 @@ static void usage() {
                "  --floor X         below the threshold, down to X, take a detection whose probes are there\n"
                "  --presence X      probe match those need (see docs/RESULTS.md)\n"
                "  --lambda X        RLS forgetting factor (default 0.99)\n"
+               "  --recentre N      second pass moves its timing reference to the channel centroid once it is N or more samples off (default 3, 0 = first pass's)\n"
+               "  --turbo-reest N   channel re-estimations from the turbo loop's decisions (default 2)\n"
+               "  --turbo-param / --no-turbo-param  parametric two-path channel (2 gains + 2 delays) for the turbo equaliser (default on)\n"
+               "  --turbo-param-seg N  symbols per channel segment with --turbo-param (default 8)\n"
+               "  --no-carrier-track  keep the carrier from the sync preamble (default: a loop on the mini-probes corrects offset and sweep)\n"
+               "  --carrier-g1 X, --carrier-g2 X, --carrier-min-coh X, --carrier-preroll N  carrier loop frequency and sweep gains per frame, minimum tap coherence, frames after which the burst starts again with the loop's carrier (0 = never)\n"
+               "  --turbo-block-chan  experimental: re-estimate the channel as one spline over each run of frames\n"
+               "  --turbo-min-raw X turbo only blocks whose hard-path raw BER is at least X (default 0.006, negative: every block)\n"
+               "  --turbo N         turbo equalisation rounds on blocks the hard path decodes badly (default 16, 0 = off)\n"
                "  --all             also print bursts that are not clean (default prints all; kept for symmetry)\n");
 }
 
@@ -76,6 +85,22 @@ int main(int argc, char** argv) {
     else if (a == "--threshold") cfg.detect_threshold = std::atof(need("--threshold").c_str());
     else if (a == "--floor") cfg.detect_floor = std::atof(need("--floor").c_str());
     else if (a == "--presence") cfg.probe_presence_min = std::atof(need("--presence").c_str());
+    else if (a == "--turbo") cfg.turbo_iters = std::atoi(need("--turbo").c_str());
+    else if (a == "--recentre") cfg.recentre = std::atoi(need("--recentre").c_str());
+    else if (a == "--turbo-reest") cfg.turbo_reest = std::atoi(need("--turbo-reest").c_str());
+    else if (a == "--turbo-block-chan") cfg.turbo_block_chan = true;
+    else if (a == "--turbo-param") cfg.turbo_param = true;
+    else if (a == "--no-turbo-param") cfg.turbo_param = false;
+    else if (a == "--turbo-param-seg") cfg.turbo_param_seg = std::atoi(need("--turbo-param-seg").c_str());
+    else if (a == "--no-carrier-track") cfg.carrier_track = false;
+    else if (a == "--carrier-g1") cfg.carrier_g1 = std::atof(need("--carrier-g1").c_str());
+    else if (a == "--carrier-g2") cfg.carrier_g2 = std::atof(need("--carrier-g2").c_str());
+    else if (a == "--carrier-preroll") cfg.carrier_preroll = std::atoi(need("--carrier-preroll").c_str());
+    else if (a == "--carrier-min-coh") cfg.carrier_min_coh = std::atof(need("--carrier-min-coh").c_str());
+    else if (a == "--turbo-param-retry") cfg.turbo_param_retry = std::atof(need("--turbo-param-retry").c_str());
+    else if (a == "--turbo-param-nvar") cfg.turbo_param_nvar_max = std::atof(need("--turbo-param-nvar").c_str());
+    else if (a == "--turbo-min-raw") cfg.turbo_min_raw_ber = std::atof(need("--turbo-min-raw").c_str());
+    else if (a == "--turbo-scale") cfg.turbo_ext_scale = std::atof(need("--turbo-scale").c_str());
     else if (a == "--lambda") cfg.lambda = std::atof(need("--lambda").c_str());
     else if (a == "--all") {
     } else if (a == "-h" || a == "--help") {
@@ -99,7 +124,11 @@ int main(int argc, char** argv) {
   int clean = 0;
   auto report = [&](const Burst& b, size_t i) {
     std::string path;
-    if (!out_dir.empty() && (!stream || b.clean)) {
+    // Every decoded burst's payload is written, in stream mode as in file mode. Burst::clean is a
+    // quality flag, not a delivery gate: it rides in the JSON line (clean, block_snr_db) beside the
+    // payload. MIL-STD-188-110D A.5.1.2.8.2.2: "The data is sent directly to the DTE as it is
+    // decoded from the waveform".
+    if (!out_dir.empty()) {
       char nm[64];
       std::snprintf(nm, sizeof nm, "_b%03zu_", i);
       path = out_dir + "/" + base + nm + mode_name(b.mode) + ".bin";

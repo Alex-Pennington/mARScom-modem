@@ -7,12 +7,17 @@ if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release)
 endif()
 
+# Match the separate rounding of the serial conformance reference on ARM64.
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+  add_compile_options(-fno-fast-math -ffp-contract=off)
+endif()
+
 find_package(Threads REQUIRED)
 
 set(APPC_DIR ${CMAKE_CURRENT_SOURCE_DIR}/third_party/m110b-appc)
 add_library(appc STATIC
   ${APPC_DIR}/src/appc_rx.cpp ${APPC_DIR}/src/appc_tx.cpp ${APPC_DIR}/src/dsp.cpp
-  ${APPC_DIR}/src/fec.cpp ${APPC_DIR}/src/tables.cpp ${APPC_DIR}/src/wav.cpp)
+  ${APPC_DIR}/src/fec.cpp ${APPC_DIR}/src/turbo.cpp ${APPC_DIR}/src/chanest.cpp ${APPC_DIR}/src/paramchan.cpp ${APPC_DIR}/src/tables.cpp ${APPC_DIR}/src/wav.cpp)
 target_include_directories(appc PUBLIC ${APPC_DIR}/src)
 target_compile_options(appc PRIVATE -Wall -Wextra)
 add_executable(appc_rx ${APPC_DIR}/tools/appc_rx.cpp)
@@ -42,7 +47,7 @@ endif()
 if(BUILD_TESTING)
   add_test(NAME appc_quick COMMAND appc_test --quick)
   find_package(Python3 COMPONENTS Interpreter REQUIRED)
-  foreach(test appa_tx m110a_check payload)
+  foreach(test appa_tx m110a_check payload archive_check)
     add_test(NAME ${test} COMMAND "${Python3_EXECUTABLE}" -IB
       "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_${test}.py")
   endforeach()

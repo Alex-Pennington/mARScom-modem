@@ -173,7 +173,8 @@ For later #23 results, see [WID 0 on ITU Poor (#23)](#wid-0-on-itu-poor-23),
   - a probe-aided block MMSE-DFE equaliser for WID 1-13;
   - any input rate from 6840 Hz up, and a WAV on stdin;
   - streaming: `--stream` decodes a continuous feed on stdin and prints each transmission
-    when it completes, with memory bounded by `--max-message` (default 120 s).
+    when it completes, with memory bounded by one window of audio (a transmission of any length,
+    continued block by block after 45 s; `--max-message`, default 120 s, bounds only what cannot be continued).
 - **Not implemented:** K=9 coding.
 - **WID 0 in AWGN** (file 1, SHORT, 10 seeds per SNR): 10/10 from -6 dB up, the Table D-LXIV
   value; 8/10 at -7 and -8 dB, 7/10 at -9 dB. Master `40683df` gave 0/10 at -6 dB and below,
@@ -1705,15 +1706,41 @@ prints each one as soon as it is complete. The design is in `src/m110d/appd_stre
 - **Complete.** A transmission is printed when the EOM decodes. Without an EOM it is printed
   once 1 s of input has followed the last probe or Walsh block the decoder used, where the
   decoder found the signal lost (`RxResult::end_by_input` false). A K=9 transmission is
-  printed 1 s after its preamble. One that reaches `--max-message` seconds (default 120) is
-  printed as decoded so far, with `stream_note=cut`. Anything still open is printed at EOF.
+  printed 1 s after its preamble. A K=7 transmission is not cut: see Continuation. One that
+  cannot be continued and reaches `--max-message` seconds (default 120) is printed as decoded
+  so far, with `stream_note=cut`. Anything still open is printed at EOF.
   Search resumes where the printed transmission ended.
 - **Output.** Each transmission is the file-mode block, opened by `message=N` and closed by
   an empty line. `acq_time_s` is the time in the feed, and `stream_end_s` is where the decoded
   signal ended. stdout is flushed after each block.
-- **Memory.** Between transmissions it is a few MB. During one it is about 40 bytes per
-  internal-rate sample of the segment: the input, its copy to baseband and the mixer product.
-  At 48 kHz that is 1.9 MB per second, so the 120 s cap bounds it near 230 MB.
+- **Continuation.** D.5.4.4 ends a transmission with the EOM and Appendix D sets no maximum
+  length, so the stream receiver does not cap one. Once the segment reaches 45 s (or
+  `--max-message` when that is shorter) and the file decoder has decoded at least one
+  interleaver block with the signal still running, the decoded information bits are kept and
+  the audio before the next block boundary is dropped. Each later window of audio (every
+  `max(1 s, segment/4)`, 11.25 s at the defaults) starts at the next block boundary and is decoded
+  by `AppDRx::run_anchored` from the symbol grid, carrier and clock rate the first segment
+  acquired, with the tracker state after the last block kept (`TrackInit`: residual frequency,
+  its drift, timing and its drift; for WID 0 `WalshCarry`: gain, carrier and timing loops, RAKE
+  fingers, held-back weak block). The equaliser support of a window (WID 1-13) is measured on its
+  own probes, not on the whole transmission as the file decoder does. The EOM is scanned across
+  window boundaries. The figures a record prints cover the whole transmission: `reencode_agree`
+  and `probe_quality` weighted by blocks, `boundary_probe_after_frames` and `walsh_alt_last`
+  summed over the windows, the `qam_*`/`evm_db`/`points_unused` statistics merged, `eq_taps` the
+  union of the windows' supports and `eq_snr_db` their block-weighted mean (a window may add a tap
+  the whole-message fit of file mode leaves out), and `input_level_dbfs` (`-v`) the mean power
+  from the preamble to the end. The bytes are file mode's whenever both decode the transmission without
+  errors; a block the equaliser or tracker cannot decode may differ between the two paths.
+- **Memory.** Between transmissions it is a few MB. During the first segment it is about 40
+  bytes per internal-rate sample of the segment: the input, its copy to baseband and the mixer
+  product. At 48 kHz that is 1.9 MB per second, so the 45 s segment peaks near 90 MB. A
+  continued transmission then holds one window (the next block plus up to 11.25 s) and the
+  decoded bits packed eight to a byte, which is the transmission itself: the data rate over 8
+  times its length, and nothing else grows. The highest rate, WID 12 at 16,000 bit/s, is 2 kB per
+  second, 36 MB at 18,000 s. Measured at 8 kHz input with `-v`: 93 MB peak at 1,445 s of WID 1 Long
+  (150 bit/s), 112.5 MB at 1,752 s of WID 12 Long (3.5 MB of payload; 53 and 101 s of CPU, 0.037 and
+  0.058 x real time). Extrapolated to 18,000 s of WID 12: about 110 MB plus 36 MB, 145 MB. The record
+  is printed as it is escaped, without a copy of the message.
 - **File mode is unchanged.** It searches the whole input as before. The new `RxResult`
   fields are not printed.
 

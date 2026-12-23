@@ -9,10 +9,12 @@
 #include <sstream>
 
 #include "appc_tx.h"
+#include "turbo.h"
+#include "chanest.h"
+#include "paramchan.h"
 #include <cstdlib>
 
 namespace appc {
-
 namespace {
 
 constexpr double kFs = 9600.0;
@@ -436,14 +438,26 @@ int clear_variant(const std::vector<BlockDecode>& all) {
   return (all[size_t(o[1])].raw_ber - all[size_t(o[0])].raw_ber >= kVariantGapSigma * sigma) ? o[0] : -1;
 }
 
-// Search for EOM (MSB first) in bits starting at `from`; returns index of EOM start or -1.
-long find_eom(const std::vector<uint8_t>& bits, long from) {
+// Search for the EOM (MSB first) among those ending at or after bit `from`; returns the index of its
+// first bit or -1. `block` is the input data block length in bits, counted from bits[0].
+// MIL-STD-188-110D C.5.4.3 fills what is left of the EOM's block with zeros, so 32 matching bits are
+// the EOM only if what follows them there is that fill. In a block that decoded it has no ones; in
+// one that did not, half of it is ones, and the 32 bits are chance. The limit is halfway between. A
+// fill of a few bits, or none, says little or nothing, and such a match is taken as it is.
+long find_eom(const std::vector<uint8_t>& bits, long from, long block) {
   if (from < 0) from = 0;
   uint32_t reg = 0;
   long start = std::max(0L, from - 31);
   for (long i = start; i < long(bits.size()); ++i) {
     reg = (reg << 1) | (bits[i] & 1);
-    if (i - start >= 31 && reg == kEom && i - 31 >= from - 31) return i - 31;
+    if (i - start < 31 || reg != kEom || i - 31 < from - 31) continue;
+    const long end = std::min((i / block + 1) * block, long(bits.size()));
+    long ones = 0;
+    for (long j = i + 1; j < end; ++j) ones += bits[j] & 1;
+    if (ones * 4 <= end - (i + 1)) return i - 31;
+    if (std::getenv("APPC_DEBUG"))
+      std::fprintf(stderr, "EOM pattern at bit %ld is not one: %ld ones in the %ld bits of fill\n", i - 31, ones,
+                   end - (i + 1));
   }
   return -1;
 }
@@ -466,6 +480,14 @@ constexpr int kD = kG + 2;           // FFE half-span in T/2 samples
 constexpr int kNf = 2 * kD + 1;
 constexpr int kNb = (kG + kD) / 2 + 1;  // feedback taps: every post-cursor the FFE window sees
 constexpr int kSegLen = 32;
+// +-T/2 samples around the first pass's timing within which the end-of-burst checks look for the probes: the
+// reference can walk 10 or more samples off the burst in a fade that wipes out its probes (docs/TURBO.md)
+constexpr int kEndSearch = 20;
+// How far ahead, in frames, a burst is looked for before it is declared lost: one superframe (72 data
+// frames and the reinserted preamble, 8.64 s, 110B C.5.2). C.5.4.5 lists what returns the modem to
+// acquisition (EOM, a command, a number of blocks, a transmission of its own); loss of signal is not on
+// the list and no clause says how to tell it, so a fade must not count as the end.
+constexpr int kEndHorizon = kFramesPerSuper;
 
 struct Cir {
   int base = 0;              // r[n] ~ sum_k s_k g[n - 2k - base + kG]
@@ -516,7 +538,7 @@ std::vector<cd> cir_at_base(const Cir& c, int base) {
 // Least-squares CIR from symbols known or decided over [ka, ka + syms.size()); `valid` marks
 // usable entries. A ridge term pulls towards `prior` (when given) where the data say little.
 Cir estimate_cir(const std::vector<cf>& r, int base, long ka, const std::vector<cd>& syms,
-                 const std::vector<uint8_t>& valid, const Cir* prior, double kc) {
+                 const std::vector<uint8_t>& valid, const Cir* prior, double kc, double omega = 0) {
   Cir out;
   out.base = base;
   out.kc = kc;
@@ -548,6 +570,7 @@ Cir estimate_cir(const std::vector<cf>& r, int base, long ka, const std::vector<
     }
     if (!good) continue;
     cd rv(r[size_t(n)]);
+    if (omega != 0) rv *= std::polar(1.0, -omega * (double(n - base) / 2.0 - kc));
     for (auto& a : row) {
       Atr[size_t(a.first)] += std::conj(a.second) * rv;
       for (auto& b2 : row) AtA[size_t(a.first) * kNg + b2.first] += std::conj(a.second) * b2.second;
@@ -559,6 +582,10 @@ Cir estimate_cir(const std::vector<cf>& r, int base, long ka, const std::vector<
   if (neq < 8) return out;
   const double mu = prior && prior->ok ? 2.0 : 0.05;
   std::vector<cd> pg = prior && prior->ok ? cir_at_base(*prior, base) : std::vector<cd>(kNg, cd(0));
+  if (omega != 0 && prior) {
+    const cd turn = std::polar(1.0, omega * (kc - prior->kc));
+    for (auto& v : pg) v *= turn;
+  }
   for (int i = 0; i < kNg; ++i) {
     AtA[size_t(i) * kNg + i] += mu;
     Atr[size_t(i)] += mu * pg[size_t(i)];
@@ -653,6 +680,23 @@ DfeDesign design_dfe(const std::vector<cd>& g, double nvar) {
 }
 
 // Interpolate between two CIRs (both re-expressed on `base`), following their common rotation.
+// The angle the taps turned between two channel estimates on one timing base, and in *coh how much of
+// them turned together (1: the same channel, rotated). A carrier error turns every tap alike; fading
+// changes the taps' shape.
+constexpr double kCarrierTurn = 0.35;  // rad between estimates: less is left in them
+constexpr double kCarrierCoh = 0.95;
+double cir_turn(const std::vector<cd>& a, const std::vector<cd>& b, double* coh = nullptr) {
+  cd x(0);
+  double ea = 0, eb = 0;
+  for (int i = 0; i < kNg; ++i) {
+    x += b[size_t(i)] * std::conj(a[size_t(i)]);
+    ea += std::norm(a[size_t(i)]);
+    eb += std::norm(b[size_t(i)]);
+  }
+  if (coh) *coh = std::abs(x) / std::sqrt(std::max(ea * eb, 1e-30));
+  return std::arg(x);
+}
+
 std::vector<cd> cir_interp(const Cir& a, const Cir& b, int base, double t) {
   auto ga = cir_at_base(a, base), gb = cir_at_base(b, base);
   cd x(0);
@@ -679,14 +723,37 @@ std::vector<cd> cir_at(const std::vector<Cir>& est, size_t j, int base, double k
     return cir_interp(a, b, base, std::min(1.0, std::max(0.0, t)));
   }
   const Cir* c[4] = {&est[j - 1], &a, &b, &est[j + 2]};
+  std::vector<cd> gi[4];
+  for (int i = 0; i < 4; ++i) gi[i] = cir_at_base(*c[i], base);
+  // A carrier error left in the samples (a sweep's reversal) turns the estimates past what a cubic
+  // through complex taps follows: all three gaps turn the same way, far, and the shape holds. Then
+  // the turn is taken out, the taps and the turn are interpolated apart and the turn put back.
+  double step[3], coh = 1;
+  for (int i = 0; i < 3; ++i) {
+    double q = 0;
+    step[i] = cir_turn(gi[i], gi[i + 1], &q);
+    coh = std::min(coh, q);
+  }
+  const bool carrier = coh >= kCarrierCoh && std::fabs(step[0]) > kCarrierTurn && std::fabs(step[1]) > kCarrierTurn &&
+                       std::fabs(step[2]) > kCarrierTurn && step[0] * step[1] > 0 && step[1] * step[2] > 0;
+  double th[4] = {0, 0, 0, 0};
+  if (carrier) {
+    th[0] = -step[0];
+    th[2] = step[1];
+    th[3] = step[1] + step[2];
+  }
   std::vector<cd> g(kNg, cd(0));
+  double thq = 0;
   for (int i = 0; i < 4; ++i) {
     double w = 1;
     for (int q = 0; q < 4; ++q)
       if (q != i) w *= (kq - c[q]->kc) / (c[i]->kc - c[q]->kc);
-    auto gi = cir_at_base(*c[i], base);
-    for (int t = 0; t < kNg; ++t) g[size_t(t)] += w * gi[size_t(t)];
+    thq += w * th[i];
+    const cd rot = std::polar(w, -th[i]);
+    for (int t = 0; t < kNg; ++t) g[size_t(t)] += rot * gi[i][size_t(t)];
   }
+  const cd back = std::polar(1.0, thq);
+  for (auto& v : g) v *= back;
   return g;
 }
 
@@ -694,8 +761,10 @@ std::vector<cd> cir_at(const std::vector<Cir>& est, size_t j, int base, double k
 // for frame j uses the CIR at j+2, which uses decisions from frame j+2.
 class SecondPass {
  public:
-  SecondPass(const std::vector<cf>& r_, const Mode& m, long sync, int base, bool debug, bool cubic)
+  SecondPass(const std::vector<cf>& r_, const Mode& m, long sync, int base, bool debug, bool cubic, int recentre_step)
       : r(r_), rate(m.rate), k_sync(sync), base0(base), dbg(debug), cubic_ok(cubic) {
+    recentre = recentre_step > 0;
+    recentre_min = recentre_step;
     auto sy = psk_seq(std::vector<uint8_t>(kSyncSyms.begin(), kSyncSyms.end()));
     auto mb = psk_seq(mode_block(m));
     pre = sy;
@@ -703,10 +772,43 @@ class SecondPass {
     for (size_t i = 0; i < pre.size(); ++i) hat[k_sync + long(i)] = pre[i];
   }
 
-  void append(const FrameRec& frame) {
+  void append(const FrameRec& frame_in) {
+    FrameRec frame = frame_in;
+    // The first pass's timing reference walks (it follows the stronger path, and drifts when a fade
+    // wipes its probes out). A channel window of +-kG samples around a reference 4 or more samples
+    // off the energy's centre cuts one path off: the fit then explains none of it and the noise
+    // estimate comes out at the received power (docs/TURBO.md). This pass keeps its own reference:
+    // it carries the previous frame's, moved to the centroid of the channel estimate by at most 3
+    // samples a frame. A frame that slipped, or one more than 40 samples from the carried
+    // reference, takes the first pass's.
+    if (recentre && have_b2 && !frame.slipped && !prev_slipped && std::abs(b2 - frame.base) <= 40) {
+      frame.pbase += b2 - frame.base;
+      frame.base = b2;
+    }
     frames.push_back(frame);
     const size_t n = frames.size();
     estimate(n - 1);
+    if (recentre) {
+      if (n >= 2 && est[n - 1].ok && !frame.slipped) {
+        const Cir& c = est[n - 1];
+        double e = 0, m1 = 0;
+        for (int i = 0; i < kNg; ++i) {
+          const double w = std::norm(c.g[size_t(i)]);
+          e += w;
+          m1 += w * double(i - kG);
+        }
+        int sh = e > 0 ? int(std::lround(m1 / e)) : 0;
+        sh = std::max(-3, std::min(3, sh));
+        if (std::abs(sh) >= recentre_min) {
+          frames[n - 1].base += sh;
+          frames[n - 1].pbase += sh;
+          estimate(n - 1, true);
+        }
+      }
+      b2 = frames[n - 1].base;
+      have_b2 = true;
+      prev_slipped = frame.slipped;
+    }
     if (n >= 3) equalize(n - 3);
   }
 
@@ -720,9 +822,373 @@ class SecondPass {
   }
 
   std::vector<FrameRec> frames;
+  bool recentre = false;
+  int recentre_min = 3;
+  int b2 = 0;  // this pass's own timing reference, carried from frame to frame
+  bool have_b2 = false, prev_slipped = false;
+
+  // Turbo equalisation of one interleaver block of this pass's frames (needs their channel
+  // estimates, so only after they were equalized here). Returns the decoded block, with the same
+  // report fields decode_block gives; `used` says whether any frame was equalized softly.
+  // With the parametric channel (cfg.turbo_param) a block whose loop ends with more than
+  // cfg.turbo_param_retry of its coded bits disagreeing is run again with the 29-tap estimates from the
+  // state it started in, and the run that re-encodes with less disagreement is kept: the model has two
+  // paths, and a stretch it does not describe (docs/TURBO.md, "Round 5") must not cost the block.
+  BlockDecode turbo_block(const Mode& m, size_t f0, int variant, const RxConfig& cfg, bool& used) {
+    if (!cfg.turbo_param || cfg.turbo_param_retry < 0) return turbo_block_once(m, f0, variant, cfg, used);
+    const size_t fpb = size_t(intlv_frames(m.intlv));
+    const std::vector<Cir> est_save = est;
+    std::vector<std::vector<cd>> dec_save;
+    for (size_t j = f0; j < f0 + fpb && j < frames.size(); ++j) dec_save.push_back(frames[j].dec);
+    BlockDecode a = turbo_block_once(m, f0, variant, cfg, used);
+    if (!used || a.raw_ber <= cfg.turbo_param_retry) return a;
+    est = est_save;
+    for (size_t j = f0; j < f0 + fpb && j < frames.size(); ++j) frames[j].dec = dec_save[j - f0];
+    RxConfig c2 = cfg;
+    c2.turbo_param = false;
+    bool used2 = false;
+    BlockDecode b = turbo_block_once(m, f0, variant, c2, used2);
+    static const bool dbg = std::getenv("APPC_TURBO_DEBUG") != nullptr;
+    if (dbg) std::fprintf(stderr, "    param retry: parametric left %.4f, 29-tap left %.4f\n", a.raw_ber, b.raw_ber);
+    return (used2 && b.raw_ber < a.raw_ber) ? b : a;
+  }
+
+  BlockDecode turbo_block_once(const Mode& m, size_t f0, int variant, const RxConfig& cfg, bool& used) {
+    used = false;
+    const int fpb = intlv_frames(m.intlv);
+    const int bps = bits_per_symbol(m.rate);
+    const int N = intlv_size(m);
+    const int nb = info_bits_per_block(m);
+    const int inc = intlv_increment(m);
+    const int scr_bits = (m.rate == Rate::R3200 || m.rate == Rate::R4800) ? 3 : bps;
+    const auto scr = scrambler_frame(scr_bits, variant_scram(variant));
+    const FecOpts fo = variant_fec(variant);
+    SymbolMap sm(m.rate);
+    // the hard path's LLRs: first round input, and the fixed input of frames the soft equaliser skips
+    std::vector<float> dfe(size_t(N), 0.f);
+    std::vector<char> act(size_t(fpb), 0);
+    std::vector<SisoEqIn> in(static_cast<size_t>(fpb));
+    // channel of every 32-symbol segment of frame f, from the (re-estimated) probe estimates
+    auto segs_of = [&](int f) {
+      const size_t j = f0 + size_t(f);
+      const FrameRec& fr = frames[j];
+      const Cir& a = est[j];
+      const Cir& b = est[j + 1];
+      SisoEqIn& q = in[size_t(f)];
+      q.seg.clear();
+      for (int s0 = 0; s0 < kDataLen; s0 += kTurboSeg) {
+        double kcen = double(fr.k0 + s0) + kTurboSeg / 2.0;
+        double t = (b.kc > a.kc) ? (kcen - a.kc) / (b.kc - a.kc) : 0.5;
+        t = std::min(1.0, std::max(0.0, t));
+        TurboSeg sg;
+        sg.g = cubic_ok ? cir_at(est, j, fr.base, kcen) : cir_interp(a, b, fr.base, t);
+        sg.nvar = (1 - t) * a.nvar + t * b.nvar;
+        q.seg.push_back(std::move(sg));
+      }
+    };
+    for (int f = 0; f < fpb; ++f) {
+      const size_t j = f0 + size_t(f);
+      const FrameRec& fr = frames[j];
+      for (int s = 0; s < kDataLen; ++s)
+        if (fr.erased.empty() || !fr.erased[size_t(s)])
+          symbol_llrs(m.rate, fr.y[size_t(s)], scr[size_t(s)], fr.s2.empty() ? fr.sigma2 : double(fr.s2[size_t(s)]),
+                      &dfe[(size_t(f) * kDataLen + size_t(s)) * size_t(bps)]);
+      if (j + 1 >= est.size() || !est[j].ok || !est[j + 1].ok || fr.slipped) continue;
+      SisoEqIn& q = in[size_t(f)];
+      q.r = &r;
+      q.k0 = fr.k0;
+      q.base = fr.base;
+      q.nsym = kDataLen;
+      q.mean.assign(size_t(kDataLen + 2 * kTurboGuard), cd(0));
+      q.var.assign(size_t(kDataLen + 2 * kTurboGuard), float(sm.power()));
+      auto known = [&](long kk, cd& v) {
+        if (j == 0) {
+          long i = kk - k_sync;
+          if (i >= 0 && i < long(pre.size())) {
+            v = pre[size_t(i)];
+            return true;
+          }
+        } else {
+          const FrameRec& pf = frames[j - 1];
+          long i = kk - pf.pk;
+          if (i >= 0 && i < long(pf.probe.size())) {
+            v = pf.probe[size_t(i)];
+            return true;
+          }
+        }
+        long i = kk - fr.pk;
+        if (i >= 0 && i < long(fr.probe.size())) {
+          v = fr.probe[size_t(i)];
+          return true;
+        }
+        return false;
+      };
+      for (int i = 0; i < kTurboGuard; ++i) {
+        cd v;
+        if (known(fr.k0 - kTurboGuard + i, v)) {
+          q.mean[size_t(i)] = v;
+          q.var[size_t(i)] = 0;
+        }
+        if (known(fr.k0 + kDataLen + i, v)) {
+          q.mean[size_t(kTurboGuard + kDataLen + i)] = v;
+          q.var[size_t(kTurboGuard + kDataLen + i)] = 0;
+        }
+      }
+      act[size_t(f)] = 1;
+      used = true;
+      segs_of(f);
+    }
+    BlockDecode out;
+    if (!used) return out;
+    // Parametric channel (cfg.turbo_param): fit over the frames of this block and a margin either
+    // side, in runs that a gap in the recording does not break; frames the fit does not cover, or
+    // that it does not explain, keep the 29-tap estimates.
+    std::vector<ParamChannel> pcs;
+    std::vector<int> pc_of(static_cast<size_t>(fpb), -1);
+    auto set_param_segs = [&](int f, const ParamChannel& pc) {
+      const FrameRec& fr = frames[f0 + size_t(f)];
+      SisoEqIn& q = in[size_t(f)];
+      q.seglen = std::max(1, cfg.turbo_param_seg);
+      q.seg.clear();
+      for (int s0 = 0; s0 < kDataLen; s0 += q.seglen) {
+        TurboSeg sg;
+        sg.g.assign(size_t(kNg), cd(0));
+        double ev = 0, nvh = 0;
+        pc.eval(double(fr.k0 + s0) + q.seglen / 2.0, fr.base, sg.g.data(), &ev, &nvh);
+        sg.nvar = std::max(nvh, 1e-5) + ev * sm.power();
+        q.seg.push_back(std::move(sg));
+      }
+    };
+    if (cfg.turbo_param) {
+      static const bool dbg_param = std::getenv("APPC_TURBO_DEBUG") != nullptr;
+      constexpr size_t kMargin = 8;
+      const size_t ja = f0 > kMargin ? f0 - kMargin : 0;
+      const size_t jb = std::min(frames.size(), f0 + size_t(fpb) + kMargin);
+      size_t ja2 = ja;
+      while (ja2 < jb) {
+        if (frames[ja2].slipped) {
+          ++ja2;
+          continue;
+        }
+        size_t jz = ja2;
+        while (jz < jb && !frames[jz].slipped) ++jz;
+        std::vector<KnownRun> runs;
+        if (ja2 == 0) {
+          KnownRun kr;
+          const size_t nk = std::min<size_t>(40, pre.size());
+          kr.k = k_sync + long(pre.size() - nk);
+          kr.s.assign(pre.end() - long(nk), pre.end());
+          runs.push_back(kr);
+        } else if (frames[ja2 - 1].probe.size() >= size_t(kProbeLen)) {
+          KnownRun kr;
+          kr.k = frames[ja2 - 1].pk;
+          kr.s.assign(frames[ja2 - 1].probe.begin(), frames[ja2 - 1].probe.begin() + kProbeLen);
+          runs.push_back(kr);
+        }
+        int bmin = frames[ja2].base, bmax = bmin;
+        for (size_t j = ja2; j < jz; ++j) {
+          if (frames[j].probe.size() >= size_t(kProbeLen)) {
+            KnownRun kr;
+            kr.k = frames[j].pk;
+            kr.s.assign(frames[j].probe.begin(), frames[j].probe.begin() + kProbeLen);
+            runs.push_back(kr);
+          }
+          bmin = std::min({bmin, frames[j].base, frames[j].pbase});
+          bmax = std::max({bmax, frames[j].base, frames[j].pbase});
+        }
+        ParamFitOpt po;
+        po.dlo = bmin - (kG - 3);
+        po.dhi = bmax + (kG - 3);
+        ParamChannel pc;
+        bool good = jz - ja2 >= 3 && fit_param_channel(r, runs, po, pc);
+        if (good) {
+          std::vector<double> lnv;
+          for (size_t j = ja2; j < jz && j < est.size(); ++j)
+            if (est[j].ok) lnv.push_back(est[j].nvar);
+          std::sort(lnv.begin(), lnv.end());
+          const double med = lnv.empty() ? 1e9 : lnv[lnv.size() / 2];
+          if (dbg_param)
+            std::fprintf(stderr, "    param frames %zu-%zu: sigma %.2f Hz f0 %.2f kappa %.1f nvar %.5f (29-tap median %.5f) D0 %.2f D1 %.2f%s\n",
+                         ja2, jz, pc.sigma_hz, pc.f0_hz, pc.kappa, pc.nvar, med, pc.win[0].D[0], pc.win[0].D[1],
+                         pc.nvar > cfg.turbo_param_nvar_max * med ? " REJECT" : "");
+          if (pc.nvar > cfg.turbo_param_nvar_max * med) good = false;
+        }
+        if (good) {
+          pcs.push_back(std::move(pc));
+          for (size_t j = std::max(ja2, f0); j < jz && j < f0 + size_t(fpb); ++j) {
+            const int f = int(j - f0);
+            if (!act[size_t(f)]) continue;
+            pc_of[size_t(f)] = int(pcs.size()) - 1;
+            set_param_segs(f, pcs.back());
+          }
+        }
+        ja2 = jz;
+      }
+    }
+    std::vector<float> le(dfe), la(static_cast<size_t>(N), 0.f);
+    std::vector<float> dl;
+    SisoEqOut eo;
+    auto equalize_all = [&](bool with_prior) {
+      for (int f = 0; f < fpb; ++f) {
+        if (!act[size_t(f)]) continue;
+        SisoEqIn& q = in[size_t(f)];
+        for (int s = 0; s < kDataLen; ++s) {
+          cd mean(0);
+          float var = float(sm.power());
+          if (with_prior) sm.prior(&la[(size_t(f) * kDataLen + size_t(s)) * size_t(bps)], scr[size_t(s)], mean, var);
+          q.mean[size_t(kTurboGuard + s)] = mean;
+          q.var[size_t(kTurboGuard + s)] = var;
+        }
+        siso_dfe_soft(q, sm, scr.data(), with_prior ? &la[size_t(f) * kDataLen * size_t(bps)] : nullptr, eo);
+        for (int s = 0; s < kDataLen; ++s)
+          sm.llrs(eo.shat[size_t(s)], eo.mu[size_t(s)], eo.sig2[size_t(s)], scr[size_t(s)],
+                  &le[(size_t(f) * kDataLen + size_t(s)) * size_t(bps)]);
+      }
+    };
+    // Experimental (cfg.turbo_block_chan): the channel as one cubic spline in time over each run of
+    // frames whose timing reference stays within 3 T/2 samples of the run's first (the reference
+    // follows the strongest path, so it walks), fitted to the known symbols and to the posterior
+    // mean and variance of the data symbols from the loop's current LLRs (src/chanest.h).
+    auto fit_block = [&]() {
+      int fa = 0;
+      while (fa < fpb) {
+        int fe = fa;
+        if (act[size_t(fa)])
+          while (fe < fpb && act[size_t(fe)] && std::abs(frames[f0 + size_t(fe)].base - frames[f0 + size_t(fa)].base) <= 3) ++fe;
+        if (fe - fa < 2) {
+          fa = std::max(fe, fa + 1);
+          continue;
+        }
+        const size_t ja = f0 + size_t(fa), jl = f0 + size_t(fe) - 1;
+        const long ka = (ja == 0) ? k_sync : frames[ja - 1].pk;
+        const long kb = frames[jl].pk + long(frames[jl].probe.size());
+        const size_t L = size_t(kb - ka);
+        std::vector<cd> mean(L, cd(0));
+        std::vector<float> var(L, 0.f);
+        std::vector<uint8_t> use(L, 0);
+        auto put = [&](long k0, const std::vector<cd>& v) {
+          for (size_t i = 0; i < v.size(); ++i) {
+            const long k = k0 + long(i) - ka;
+            if (k >= 0 && k < long(L)) {
+              mean[size_t(k)] = v[i];
+              use[size_t(k)] = 1;
+            }
+          }
+        };
+        if (ja == 0) put(k_sync, pre);
+        else put(frames[ja - 1].pk, frames[ja - 1].probe);
+        std::vector<float> tl(static_cast<size_t>(bps));
+        for (int f = fa; f < fe; ++f) {
+          const FrameRec& fr = frames[f0 + size_t(f)];
+          put(fr.pk, fr.probe);
+          for (int sy = 0; sy < kDataLen; ++sy) {
+            const size_t ix0 = (size_t(f) * kDataLen + size_t(sy)) * size_t(bps);
+            for (int b = 0; b < bps; ++b) tl[size_t(b)] = std::min(30.f, std::max(-30.f, le[ix0 + size_t(b)] + la[ix0 + size_t(b)]));
+            cd mn;
+            float vr;
+            sm.prior(tl.data(), scr[size_t(sy)], mn, vr);
+            const long k = fr.k0 + sy - ka;
+            mean[size_t(k)] = mn;
+            var[size_t(k)] = vr;
+            use[size_t(k)] = 1;
+          }
+        }
+        const SplineChannel sc = fit_spline_channel(r, frames[ja].base, ka, mean, var, use, SplineFit());
+        if (!sc.ok) {
+          fa = fe;
+          continue;
+        }
+        for (int f = fa; f < fe; ++f) {
+          const FrameRec& fr = frames[f0 + size_t(f)];
+          SisoEqIn& q = in[size_t(f)];
+          q.seg.clear();
+          for (int s0 = 0; s0 < kDataLen; s0 += kTurboSeg) {
+            TurboSeg sg;
+            sg.g.assign(size_t(kNg), cd(0));
+            sc.eval(double(fr.k0 + s0) + kTurboSeg / 2.0, sg.g.data(), fr.base - sc.base);
+            sg.nvar = sc.nvar;
+            q.seg.push_back(std::move(sg));
+          }
+        }
+        fa = fe;
+      }
+    };
+    auto reestimate = [&]() {
+        for (int f = 0; f < fpb; ++f) {
+          if (!act[size_t(f)]) continue;
+          FrameRec& fr = frames[f0 + size_t(f)];
+          for (int s = 0; s < kDataLen; ++s) {
+            int v = 0;
+            for (int b = 0; b < bps; ++b) {
+              const size_t ix = (size_t(f) * kDataLen + size_t(s)) * size_t(bps) + size_t(b);
+              v = (v << 1) | ((le[ix] + la[ix]) < 0 ? 1 : 0);
+            }
+            fr.dec[size_t(s)] = sm.point(v, scr[size_t(s)]);
+          }
+        }
+        for (size_t p = f0; p <= f0 + size_t(fpb) && p < est.size(); ++p) estimate(p, true);
+        for (int f = 0; f < fpb; ++f)
+          if (act[size_t(f)] && pc_of[size_t(f)] < 0 && est[f0 + size_t(f)].ok && est[f0 + size_t(f) + 1].ok) segs_of(f);
+        if (cfg.turbo_block_chan) fit_block();
+    };
+    equalize_all(false);
+    if (cfg.turbo_reest > 0) {  // the DFE round's own decisions already beat the hard path's
+      reestimate();
+      equalize_all(false);
+    }
+    static const bool dbg_turbo_it = std::getenv("APPC_TURBO_DEBUG") != nullptr;
+    SisoOut dec;
+    std::vector<uint8_t> prev;
+    const int iters = std::max(1, cfg.turbo_iters);
+    for (int it = 0; it < iters; ++it) {
+      dl = deinterleave(le, inc);
+      dec = conv_bcjr_tb_r34(dl, nb, fo, float(cfg.turbo_ext_scale));
+      if (dbg_turbo_it) {
+        long flips = 0, neg = 0;
+        for (size_t i = 0; i < dec.bits.size() && !prev.empty(); ++i) flips += dec.bits[i] != prev[i];
+        auto re0 = conv_encode_tb_r34(dec.bits, fo);
+        for (size_t i = 0; i < re0.size(); ++i) neg += (dl[i] < 0) != (re0[i] != 0);
+        std::fprintf(stderr, "    round %d: %ld decoded bits changed, %ld of %zu coded bits disagree with the decoded word\n", it,
+                     flips, neg, re0.size());
+      }
+      const bool same = it > 0 && dec.bits == prev;
+      prev = dec.bits;
+      if (same || it + 1 == iters) break;
+      for (int n = 0; n < N; ++n) la[size_t((long long)n * inc % N)] = dec.ext[size_t(n)];
+      equalize_all(true);
+      // channel re-estimation from the decisions the loop has so far (every second round, a few
+      // times): the first estimates were fitted to the hard path's decisions, 25-30 percent of them
+      // wrong on a two-path fade, and so carry model error the SISO equaliser would take for noise
+      if (it < 2 * cfg.turbo_reest && it % 2 == 1) {
+        reestimate();
+        equalize_all(true);
+      }
+    }
+    // the report: how well the decoded word explains the equaliser's last LLRs
+    dl = deinterleave(le, inc);
+    out.bits = dec.bits;
+    auto re = conv_encode_tb_r34(out.bits, fo);
+    long bad = 0, tot = 0;
+    double sbad = 0, stot = 0;
+    for (size_t i = 0; i < re.size() && i < dl.size(); ++i) {
+      if (dl[i] == 0) continue;
+      ++tot;
+      double a2 = std::fabs(dl[i]);
+      stot += a2;
+      if ((dl[i] < 0) != (re[i] != 0)) {
+        ++bad;
+        sbad += a2;
+      }
+    }
+    out.raw_ber = tot ? double(bad) / tot : 1.0;
+    out.errors = bad;
+    out.nbits = tot;
+    out.soft_ber = stot > 0 ? sbad / stot : 1.0;
+    return out;
+  }
 
  private:
-  void estimate(size_t p) {
+  void estimate(size_t p, bool redo = false) {
     const size_t F = frames.size();
     const long ext = 32;
     auto window = [&](long ka, long kb, const std::vector<std::pair<long, const std::vector<cd>*>>& known,
@@ -739,7 +1205,7 @@ class SecondPass {
         }
       }
     };
-    est.emplace_back();
+    if (!redo) est.emplace_back();
     long ka, kb;
     std::vector<std::pair<long, const std::vector<cd>*>> known;
     int base;
@@ -766,6 +1232,14 @@ class SecondPass {
     const Cir* prior = (p > 0 && est[p - 1].ok && std::abs(est[p - 1].base - base) <= kG / 2) ? &est[p - 1] : nullptr;
     long kc = (p == 0) ? (k_sync + long(pre.size()) - 16) : (frames[p - 1].pk + long(frames[p - 1].probe.size()) / 2);
     est[p] = estimate_cir(r, base, ka, syms, valid, prior, double(kc));
+    // An estimate that turned far from the one before with its shape held was fitted across a carrier
+    // error: fit it again with that rotation taken out of the window.
+    if (est[p].ok && prior && double(kc) > prior->kc) {
+      double coh = 0;
+      const double turn = cir_turn(cir_at_base(*prior, base), est[p].g, &coh);
+      if (coh >= kCarrierCoh && std::fabs(turn) > kCarrierTurn)
+        est[p] = estimate_cir(r, base, ka, syms, valid, prior, double(kc), turn / (double(kc) - prior->kc));
+    }
     if (!est[p].ok && prior) {
       est[p] = *prior;
       est[p].kc = double(kc);
@@ -969,6 +1443,11 @@ int find_slip(const std::vector<cf>& r, long pk, int base, bool is_super, int ma
   if (probe_fit(r, pk, base, p31) >= kAbsent) return 0;
   const long pk2 = pk + (is_super ? kModeBlockLen : kProbeLen) + kDataLen;
   if (probe_fit(r, pk2, base, p31) >= kAbsent) return 0;
+  // The probe may sit a little off the equalizer's timing (a fade of the stronger path leaves the
+  // energy on the other path, up to 10 T/2 away): where it fits within the span the equalizer can
+  // follow, this is a fade, not a gap.
+  for (int d = -kNear; d <= kNear; d += 4)
+    if (d != 0 && probe_fit(r, pk, base + d, p31) >= kAbsent && probe_fit(r, pk2, base + d, p31) >= kAbsent) return 0;
   // whole symbols first (the 13-tap fit covers +-1 T/2 either way), then the T/2 step
   int best = 0;
   double bf = kPresent;
@@ -1316,11 +1795,34 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
     long start2 = n0 - 64 * kSps;  // keep some history before the preamble
     if (start2 < 0) start2 = n0 % 2;
     std::vector<cf> r;
+    // Carrier correction: r = bb * exp(-j phi(idx)) / gain, with phi quadratic from the checkpoint
+    // (nco_i, nco_ph, nco_w rad per sample, nco_a rad per sample^2): the frequency from the sync
+    // preamble, then what the carrier tracker below learns from the mini-probes (offset and sweep).
+    // A change takes effect from the checkpoint on and the samples already built are rebuilt.
+    long nco_i = start2;
+    double nco_ph = 2 * kPi * f * double(start2) / kFs + ph0, nco_w = 2 * kPi * f / kFs, nco_a = 0;
+    auto nco_phase = [&](long idx) {
+      const double d = double(idx - nco_i);
+      return nco_ph + nco_w * d + 0.5 * nco_a * d * d;
+    };
     auto extend_r = [&](long upto) {  // fill r from start2 up to input sample `upto`
       upto = std::min(upto, ensure(upto));
       for (long idx = start2 + 2 * long(r.size()); idx < upto; idx += 2) {
-        cd v = cd(bb[idx]) * std::polar(1.0 / gain, -2 * kPi * f * double(idx) / kFs - ph0);
+        cd v = cd(bb[idx]) * std::polar(1.0 / gain, -nco_phase(idx));
         r.push_back(cf(v));
+      }
+    };
+    // From input sample idx_u on: add dw to the frequency (rad per sample) and set the sweep to a.
+    auto nco_retune = [&](long idx_u, double dw, double a) {
+      const double d = double(idx_u - nco_i);
+      nco_ph = nco_phase(idx_u);
+      nco_w += nco_a * d + dw;
+      nco_a = a;
+      nco_i = idx_u;
+      const long i0 = std::max(0L, (idx_u - start2 + 1) / 2);
+      for (long i = i0; i < long(r.size()); ++i) {
+        const long idx = start2 + 2 * i;
+        r[size_t(i)] = cf(cd(bb[idx]) * std::polar(1.0 / gain, -nco_phase(idx)));
       }
     };
     const long k_sync = (n0 - start2) / kSps;  // symbol index of first sync symbol in r (2k = sample)
@@ -1338,10 +1840,12 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
         std::fprintf(stderr, "presence n0=%ld metric=%.3f probes=%.4f\n", n0, dt.metric, pp);
       if (pp < cfg.probe_presence_min) continue;
     }
-    if (!after_eom) extend_r(long(bb.size()));
+    // r grows with the frame loop (the carrier tracker changes what is not yet consumed)
+    if (!after_eom) extend_r(std::min(long(bb.size()), n0 + long(kSyncLen + kModeBlockLen + 4 * kFrameLen) * kSps));
 
     Mode override_mode;
     bool have_override = false;
+    bool pre_rolled = false;
   restart_burst:
     Eq eq;
     eq.init(cfg.ffe_pre, cfg.ffe_post, cfg.fb_taps, cfg.lambda, cfg.pll_alpha, cfg.pll_beta);
@@ -1371,6 +1875,7 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
     // D0, D1, D2: pick the best of four candidates per 13-symbol block
     static const int barker[13] = {0, 4, 0, 4, 0, 0, 4, 4, 0, 0, 0, 0, 0};
     int dv[3];
+    double derr[3][4];  // training error of every candidate, for the mini-probe cross-check
     double dmargin = 1e30;
     for (int b = 0; b < 3; ++b) {
       double best = 1e30, second = 1e30;
@@ -1381,6 +1886,7 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
         std::vector<uint8_t> s(13);
         for (int i = 0; i < 13; ++i) s[i] = uint8_t((cand + barker[i]) & 7);
         double e = train(t, r, k, psk_seq(s));
+        derr[b][cand / 2] = e;
         if (e < best) {
           second = best;
           best = e;
@@ -1456,14 +1962,14 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
       extend_r(n0 + long(kSyncLen + kModeBlockLen + nprobes * kFrameLen + 4) * kSps);
       const double match = probe_presence(r, k_sync, int(ref_off), nprobes, &m, cfg.probe_presence_min);
       if (match < cfg.probe_presence_min) continue;
-      extend_r(long(bb.size()));
+      extend_r(std::min(long(bb.size()), n0 + long(kSyncLen + kModeBlockLen + 4 * kFrameLen) * kSps));
     }
 
     const int fpb = intlv_frames(m.intlv);
     std::vector<SecondPass> passes;
     if (cfg.two_pass && m.rate != Rate::R12800)
       for (int it = 0; it < std::max(1, cfg.second_pass_iters); ++it)
-        passes.emplace_back(r, m, k_sync, int(ref_off), dbg && it == 0, cfg.cubic_interp);
+        passes.emplace_back(r, m, k_sync, int(ref_off), dbg && it == 0, cfg.cubic_interp, cfg.recentre);
     auto advance_passes = [&](bool finish) {
       const std::vector<FrameRec>* input = &frames;
       size_t available = frames.size();
@@ -1478,6 +1984,7 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
     std::vector<uint8_t> bitsB;
     long eomB = -1;
     int vB = cfg.variant;
+    static const bool dbg_turbo = std::getenv("APPC_TURBO_DEBUG") != nullptr;
     auto decode_second_blocks = [&] {
       if (passes.empty()) return;
       auto& fb = passes.back().frames;
@@ -1499,6 +2006,16 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
         } else {
           bd = decode_block(m, fb, f0, vB);
         }
+        if (cfg.turbo_iters > 0 && vB >= 0 && m.rate != Rate::R12800 && bd.raw_ber >= cfg.turbo_min_raw_ber) {
+          bool used = false;
+          BlockDecode tb = passes.back().turbo_block(m, f0, vB, cfg, used);
+          if (used) {
+            if (dbg_turbo)
+              std::fprintf(stderr, "turbo block %zu: hard raw %.4f soft %.5f -> turbo raw %.4f soft %.5f\n", bi,
+                           bd.raw_ber, bd.soft_ber, tb.raw_ber, tb.soft_ber);
+            if (tb.raw_ber < bd.raw_ber) bd = std::move(tb);
+          }
+        }
         BlockReport br;
         br.index = int(bi);
         double ssum = 0;
@@ -1512,7 +2029,7 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
         blocksB.push_back(br);
         long from = long(bitsB.size());
         bitsB.insert(bitsB.end(), bd.bits.begin(), bd.bits.end());
-        long e = find_eom(bitsB, from);
+        long e = find_eom(bitsB, from, info_bits_per_block(m));
         if (e >= 0) {
           eomB = e;
         }
@@ -1521,10 +2038,17 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
     double prev_sigma2 = -1;
     int frame_in_super = 0;
     int bad_probes = 0, low_pow = 0;
+    // Carrier tracker state: the previous mini-probe
+    std::vector<cd> trk_known = probe_seq(-1);  // starts with the probe that ends the preamble's mode block
+    long trk_pk = k_sync + kSyncLen + kModeBlockLen - kProbeLen;
+    int trk_n = 0, trk_sat = 0;  // trk_sat: run of limited measurements (signed)
+    double trk_energy = 0;      // running mean of the taps' energy
+    double trk_sweep_hz_s = 0;  // the sweep the NCO runs at
     long eom_at = -1;
     std::string end_reason = "end_of_input";
     std::vector<cd> u;
     std::vector<int> obs_sign(size_t(kFramesPerSuper + 1), 0);
+    std::array<double, 15> probe_plus{}, probe_minus{};  // training errors of mini-probes 9..14 under each sign
     const double dd_gate2 = std::pow(0.35 * decision_dmin(m.rate), 2);
     bool dd_frozen = false;
     double last_perr = 0;
@@ -1534,10 +2058,36 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
     long eq_good_k = 0;    // the symbol it was left at
     bool have_good = false;
 
+    // Is the burst still in the input ahead of symbol `from`, the start of a data frame `to_super` frames
+    // short of the next reinserted preamble? A burst that has ended leaves only noise there: a direct
+    // least-squares fit of a mini-probe's place then explains about 0.26. Two probes of three in a row
+    // fitting at 0.55 or more, on the burst's own frame timing, mean it goes on. Nothing behind `from`
+    // can tell a fade from the end: on a two-path fading channel both last seconds. It does not depend
+    // on the adaptive equalizer. The stream reader is asked for only as far as the first hit.
+    auto goes_on = [&](long from, int to_super) {
+      static const std::vector<cd> p31 = probe_seq(+1);
+      bool hit[3] = {false, false, false};
+      for (int a = 1; a <= kEndHorizon; ++a) {
+        // probes from the next reinserted preamble on sit 72 symbols later for each one passed
+        const long passed = a >= to_super ? (a - to_super) / kFramesPerSuper + 1 : 0;
+        const long pk = from + long(a) * kFrameLen - kProbeLen + passed * (kModeBlockLen - kProbeLen);
+        extend_r(start2 + (pk + kProbeLen) * kSps + 2 * std::max(slip_t2, 0L) + 80 * kSps);
+        double best = 0;
+        for (int db = -kEndSearch; db <= kEndSearch && best < 0.55; ++db)
+          best = std::max(best, probe_fit(r, pk, eq.off + db, p31));
+        hit[a % 3] = best >= 0.55;
+        if (int(hit[0]) + int(hit[1]) + int(hit[2]) >= 2) {
+          if (dbg) std::fprintf(stderr, "  fade, not the end: probes present %d frames ahead\n", a);
+          return true;
+        }
+      }
+      return false;
+    };
+
     for (;;) {
       // Slip detection confirms the timing with the following probe. Keep that
       // lookahead, including a possible reinserted preamble, before deciding.
-      if (read) {
+      {
         long look = 2 * kFrameLen + kModeBlockLen + cfg.slip_search_syms + 32;
         extend_r(start2 + (k + look) * kSps + 2 * std::max(eq.off, 0));
       }
@@ -1573,7 +2123,10 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
       // probe (or mode block at the superframe boundary)
       std::vector<cd> known;
       bool is_super = (frame_in_super == kFramesPerSuper);
-      if (cfg.slip_search_syms > 0) {
+      // A gap in the recording leaves the power where it was; a probe missing in a deep fade (input
+      // power under a fifth of the preamble's over this frame) is a fade, and the search takes noise
+      // that fits a probe for a move of the timing.
+      if (cfg.slip_search_syms > 0 && span_pow(k + kProbeLen - kFrameLen, k + kProbeLen) >= 0.2 * ref_pow) {
         int slip = find_slip(r, k, eq.off, is_super, cfg.slip_search_syms);
         if (slip != 0) {
           if (dbg) std::fprintf(stderr, "frame %d: gap in the recording, timing moves %d T/2\n", bu.frames + 1, slip);
@@ -1633,7 +2186,29 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
           k += long(rest.size());
           fr.probe = known;
         } else {
-          pending_end = true;  // burst ended after mini-probe 72
+          // The adaptive equalizer cannot train on the reinserted preamble in a deep fade, with the
+          // burst still in the input. Ask the direct least-squares fit whether the rest of the
+          // preamble and the mini-probes of the next frames are there (the test the signal-lost
+          // check below applies): two of those four mean the burst goes on.
+          static const std::vector<cd> p31 = probe_seq(+1);
+          int present = 0;
+          for (int a = 0; a <= 3; ++a) {
+            const long pk = (a == 0) ? k : k + long(rest.size()) + long(a) * kFrameLen - kProbeLen;
+            const long len = (a == 0) ? long(rest.size()) : long(kProbeLen);
+            extend_r(start2 + (pk + len) * kSps + 2 * std::max(slip_t2, 0L) + 80 * kSps);
+            double best = 0;
+            for (int db = -10; db <= 10; ++db)
+              best = std::max(best, probe_fit(r, pk, eq.off + db, a == 0 ? rest : p31));
+            if (best >= cfg.probe_present_fit) ++present;
+          }
+          if (dbg) std::fprintf(stderr, "  preamble not trained (%.2f): %d of 4 blocks present\n", er, present);
+          if (present >= 2 || goes_on(k + long(rest.size()), kFramesPerSuper)) {
+            k += long(rest.size());
+            fr.probe = known;
+            fr.lost = true;
+          } else {
+            pending_end = true;  // burst ended after mini-probe 72
+          }
         }
         frame_in_super = 0;
       } else {
@@ -1642,6 +2217,10 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
         double ep = train(tp, r, k, probe_seq(+1));
         double em = train(tm, r, k, probe_seq(-1));
         int got = (ep <= em) ? +1 : -1;
+        if (frame_in_super >= 9 && frame_in_super <= 14) {
+          probe_plus[size_t(frame_in_super)] = ep;
+          probe_minus[size_t(frame_in_super)] = em;
+        }
         ++bu.probes;
         if (got != expect) ++bu.probe_sign_errors;
         if (frame_in_super < int(obs_sign.size())) obs_sign[size_t(frame_in_super)] = got;
@@ -1676,8 +2255,26 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
                 ++nbest;
               }
             }
-          if (dbg) std::fprintf(stderr, "probe mode check: header %s mism %d, best %s mism %d (%d)\n", mode_name(m).c_str(), cur, mode_name(bm).c_str(), best, nbest);
-          if (cur >= 2 && best == 0 && nbest == 1) {
+          // Signs alone cannot say how well a probe was received: in a fade they are coin flips, and two
+          // of them turn one code into another. Weigh both readings by their log-likelihood ratio, the
+          // difference of the training errors over the noise per symbol of the better fit: probes 9..14
+          // for the named mode against the D symbols for the header's.
+          double probe_llr = 0, header_llr = 0;
+          const auto dm = d_values(m), dn = d_values(bm);
+          for (int b = 0; b < 3; ++b) {
+            const double noise = *std::min_element(derr[b], derr[b] + 4) / 13;
+            header_llr += (derr[b][dn[size_t(b)] / 2] - derr[b][dm[size_t(b)] / 2]) / std::max(noise, 1e-9);
+          }
+          for (int i = 9; i <= 14; ++i) {
+            if (probe_sign(m, i) == probe_sign(bm, i)) continue;
+            const double ep = probe_plus[size_t(i)], em = probe_minus[size_t(i)];
+            const double noise = std::min(ep, em) / kProbeLen;
+            probe_llr += (probe_sign(bm, i) > 0 ? em - ep : ep - em) / std::max(noise, 1e-9);
+          }
+          if (dbg)
+            std::fprintf(stderr, "probe mode check: header %s mism %d, best %s mism %d (%d) probe_llr %.1f header_llr %.1f\n",
+                         mode_name(m).c_str(), cur, mode_name(bm).c_str(), best, nbest, probe_llr, header_llr);
+          if (cur >= 2 && best == 0 && nbest == 1 && probe_llr > header_llr) {
             override_mode = bm;
             have_override = true;
             goto restart_burst;
@@ -1700,6 +2297,102 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
       frames.push_back(std::move(fr));
       ++bu.frames;
 
+      // Carrier tracker. The sync preamble gives the carrier to a few Hz on a fading channel (1.5 Hz
+      // off in the worst of the tuning seeds), and a Doppler sweep moves it by 0.4 Hz a frame. The
+      // fractionally spaced equalizer's phase loop follows the first pass, but the second pass
+      // interpolates the channel between probes 120 ms apart and needs the carrier removed: a
+      // residual rotation widens the Doppler spectrum past what a cubic interpolation, or a
+      // Gaussian-spectrum model, follows (docs/TURBO.md, "Carrier tracking"). The rotation of the
+      // channel taps between two consecutive mini-probes, fitted directly on the known symbols,
+      // is the residual frequency; a second-order loop (frequency and sweep) corrects the samples
+      // not yet used.
+      if (cfg.carrier_track) {
+        const FrameRec& tf = frames.back();
+        std::vector<cd> taps, taps_prev;
+        const std::vector<cd> kn(tf.probe.begin(), tf.probe.begin() + std::min<size_t>(tf.probe.size(), size_t(kProbeLen)));
+        // The 13 taps (+-3 symbols) must hold every path: put them where they explain the probe best
+        // (the equalizer's reference can sit on one path, 4.8 symbols from the other).
+        double fitq = 0;
+        int tbase = tf.pbase;
+        for (int db = -8; db <= 8; db += 2) {
+          std::vector<cd> t;
+          const double q = probe_fit(r, tf.pk, tf.pbase + db, kn, &t);
+          if (q > fitq) {
+            fitq = q;
+            tbase = tf.pbase + db;
+            taps = std::move(t);
+          }
+        }
+        bool have = fitq >= 0.8 && !taps.empty();
+        // the previous probe's taps on the same timing (the reference moves from frame to frame)
+        if (have && trk_pk >= 0 && tf.pk - trk_pk == kFrameLen)
+          have = probe_fit(r, trk_pk, tbase, trk_known, &taps_prev) >= 0.8 && !taps_prev.empty();
+        else
+          have = have && false;
+        if (have) {
+          cd c(0);
+          double e0 = 0, e1 = 0;
+          for (size_t i = 0; i < taps.size(); ++i) {
+            c += std::conj(taps_prev[i]) * taps[i];
+            e0 += std::norm(taps_prev[i]);
+            e1 += std::norm(taps[i]);
+          }
+          const double coh = std::abs(c) / std::sqrt(std::max(e0 * e1, 1e-30));
+          // A probe in a fade says little about the carrier: the paths nearly cancel and the phase
+          // of what is left wanders (1.5 Hz in the deep fades of seed 1). Taps well under their usual
+          // energy are not used, and after the warm-up one measurement moves the loop by at most 0.8 Hz.
+          const bool strong = trk_n < 4 || std::min(e0, e1) >= cfg.carrier_min_energy * trk_energy;
+          trk_energy = trk_n < 1 ? 0.5 * (e0 + e1) : (strong ? 0.9 * trk_energy + 0.05 * (e0 + e1) : trk_energy);
+          if (coh >= cfg.carrier_min_coh && strong) {
+            const double T = double(kFrameLen) / kSymbolRate;
+            double e_hz = std::arg(c) / (2 * kPi * T);
+            if (trk_n >= cfg.carrier_warm_frames) {
+              // A sweep that reverses gives the same large error frame after frame; a fade gives
+              // one or two. The limit doubles with every limited measurement of the same sign in a
+              // row (up to 4 times), so that the second case is kept out and the first followed.
+              const double lim = cfg.carrier_max_step_hz * double(1 << std::min(std::abs(trk_sat), 2));
+              const int sgn = e_hz > 0 ? 1 : -1;
+              if (std::fabs(e_hz) > lim) {
+                e_hz = sgn * lim;
+                trk_sat = (trk_sat * sgn > 0) ? trk_sat + sgn : sgn;
+              } else {
+                trk_sat = 0;
+              }
+            }
+            // The residual rotation is the carrier error plus what the fading does to the channel
+            // taps (about 0.3 Hz rms at a 1 Hz fading bandwidth, whatever their coherence), which
+            // the loop must not follow much; the gains are a compromise between that and a sweep
+            // that reverses (+-3.5 Hz/s: 0.4 Hz a frame).
+            const bool warm = trk_n < cfg.carrier_warm_frames;
+            const double g1 = warm ? cfg.carrier_g1_warm : cfg.carrier_g1;
+            const double g2 = warm ? cfg.carrier_g2_warm : cfg.carrier_g2;
+            trk_sweep_hz_s = std::max(-20.0, std::min(20.0, trk_sweep_hz_s + g2 * coh * e_hz / T));
+            nco_retune(start2 + long(kSps) * k, 2 * kPi * g1 * coh * e_hz / kFs,
+                       2 * kPi * trk_sweep_hz_s / (kFs * kFs));
+            if (dbg) std::fprintf(stderr, "  carrier: e=%.3f Hz coh=%.2f sweep=%.3f Hz/s\n", e_hz, coh, trk_sweep_hz_s);
+            ++trk_n;
+          }
+        }
+        trk_pk = fitq >= 0.8 ? tf.pk : -1;
+        trk_known = kn;
+        // The first frames were received with the preamble's carrier, a few Hz off, and the loop needs
+        // them to converge. Once it has, take the frequency and sweep it settled on back to the
+        // preamble and start the burst again: every frame, the first block's too, then has the carrier.
+        if (!pre_rolled && cfg.carrier_preroll > 0 && bu.frames == cfg.carrier_preroll && trk_n >= cfg.carrier_preroll / 2) {
+          pre_rolled = true;
+          const long c = n0 + 92 * long(kSps);  // middle of the sync preamble
+          const double w_c = nco_w + nco_a * double(c - nco_i);
+          if (dbg) std::fprintf(stderr, "carrier: start again with %.3f Hz (preamble gave %.3f), sweep %.3f Hz/s\n",
+                                w_c * kFs / (2 * kPi), f, trk_sweep_hz_s);
+          nco_i = c;
+          nco_ph = 2 * kPi * f * double(c) / kFs + ph0;
+          nco_w = w_c;
+          r.clear();
+          extend_r(std::min(long(bb.size()), n0 + long(kSyncLen + kModeBlockLen + 4 * kFrameLen) * kSps));
+          goto restart_burst;
+        }
+      }
+
       // signal lost? Either the input power has fallen well below the preamble's for two frames
       // running, or the probes have been unusable for about a second (deep fades on a poor
       // channel can wipe out a frame or two without the burst having ended).
@@ -1712,6 +2405,15 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
         else bad_probes = 0;
         // a slow fade can take the power down 15 dB while the probes stay clean, so low power only
         // counts together with unusable probes
+        // Twelve probes in a row unusable: a diverged equalizer does not come back by itself (its phase
+        // loop winds up and its timing reference walks off the burst, out of the reach of the checks
+        // below). Put it back as the last probe that trained well left it, with the phase the loop's
+        // frequency then predicts.
+        if (have_good && bad_probes > 0 && bad_probes % 12 == 0) {
+          eq = eq_good;
+          eq.reset_P();
+          eq.phase += eq.freq * double(k - eq_good_k);
+        }
         bool lost = (low_pow >= 2 && perr > 0.5) || bad_probes >= 12;
         if (lost && bad_probes >= 12 && low_pow < 2) {
           // Twelve bad probes at full power: the adaptive equalizer may have lost a burst that is
@@ -1720,7 +2422,7 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
           // within +-10 T/2 samples (a lost equalizer's own timing wanders); if they are still
           // there, go on.
           double fit = 0;
-          for (int db = -10; db <= 10; ++db) {
+          for (int db = -kEndSearch; db <= kEndSearch; ++db) {
             double f2 = 0;
             for (size_t i = frames.size() - 12; i < frames.size(); ++i)
               f2 += probe_fit(r, frames[i].pk, eq.off + db, frames[i].probe) / 12.0;
@@ -1736,10 +2438,13 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
           // If the power comes back within ~1.5 s this was a fade.
           for (int a = 1; a <= 12 && lost; ++a) {
             const long end = k + long(a) * kFrameLen;
-            if (read) extend_r(start2 + end * kSps + 2 * std::max(slip_t2, 0L));
+            extend_r(start2 + end * kSps + 2 * std::max(slip_t2, 0L));
             if (span_pow(end - kFrameLen, end) > 0.25 * ref_pow) lost = false;
           }
         }
+        // A fade can stay deep for longer than that, with the burst still in the input below the
+        // preamble's power, or stay at full power with every probe unusable.
+        if (lost && goes_on(k, kFramesPerSuper - frame_in_super)) lost = false;
         if (lost) {
           end_reason = "signal_lost";
           break;
@@ -1767,7 +2472,7 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
           long from = long(st.size());
           st.insert(st.end(), bd.bits.begin(), bd.bits.end());
           if (eom_at < 0 && (locked < 0 || locked == sf)) {
-            long e = find_eom(st, from);
+            long e = find_eom(st, from, info_bits_per_block(m));
             if (e >= 0) {
               eom_at = e;
               locked = sf;
@@ -1814,7 +2519,7 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
               bu.blocks[b].erased = count_erased(frames, b * size_t(fpb), fpb);
               all_bits.insert(all_bits.end(), t.bits.begin(), t.bits.end());
             }
-            long e0 = find_eom(all_bits, 0);
+            long e0 = find_eom(all_bits, 0, info_bits_per_block(m));
             if (e0 >= 0) {
               eom_at = e0;
               end_reason = "eom";
@@ -1836,7 +2541,7 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
       bu.blocks.push_back(br);
       long from = long(all_bits.size());
       all_bits.insert(all_bits.end(), bd.bits.begin(), bd.bits.end());
-      long e = find_eom(all_bits, from);
+      long e = find_eom(all_bits, from, info_bits_per_block(m));
       if (e >= 0) {
         eom_at = e;
         end_reason = "eom";

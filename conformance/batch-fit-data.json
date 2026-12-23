@@ -1,0 +1,290 @@
+[
+ {
+  "row_id": "110A-2400L-1fixed",
+  "family": "serial",
+  "seconds": 300.0,
+  "exit": 0,
+  "cpu_s": 223.1,
+  "signal_s": 308.205,
+  "peak_mb": 841.8,
+  "compute_s": {
+   "tx_s": 2.395,
+   "chan_s": 3.164,
+   "rx_s": 261.022
+  },
+  "result": "pass",
+  "bit_errors": 0
+ },
+ {
+  "row_id": "110A-75L-2f-5ms-5hz",
+  "family": "serial",
+  "seconds": 300.0,
+  "exit": 0,
+  "cpu_s": 69.5,
+  "signal_s": 308.205,
+  "peak_mb": 777.3,
+  "compute_s": {
+   "tx_s": 1.827,
+   "chan_s": 5.64,
+   "rx_s": 93.844
+  },
+  "result": "pass",
+  "bit_errors": 0
+ },
+ {
+  "row_id": "110A-4800Z-1fixed",
+  "family": "serial",
+  "seconds": 300.0,
+  "exit": 0,
+  "cpu_s": 220.4,
+  "signal_s": 301.645,
+  "peak_mb": 821.9,
+  "compute_s": {
+   "tx_s": 2.658,
+   "chan_s": 0.184,
+   "rx_s": 281.121
+  },
+  "result": "pass",
+  "bit_errors": 28
+ },
+ {
+  "row_id": "110B-C-9600VL-awgn",
+  "family": "appc",
+  "seconds": 300.0,
+  "exit": 0,
+  "cpu_s": 15.7,
+  "signal_s": 302.996,
+  "peak_mb": 248.3,
+  "compute_s": {
+   "tx_s": 0.47,
+   "chan_s": 0.183,
+   "rx_s": 19.821
+  },
+  "result": "pass",
+  "bit_errors": 0
+ },
+ {
+  "row_id": "110B-C-3200VL-poor",
+  "family": "appc",
+  "seconds": 300.0,
+  "exit": 1,
+  "cpu_s": 7.0,
+  "signal_s": 302.996,
+  "peak_mb": 289.1,
+  "compute_s": {
+   "tx_s": 0.613,
+   "chan_s": 1.901,
+   "rx_s": 4.731
+  },
+  "result": "fail",
+  "bit_errors": 655879
+ },
+ {
+  "row_id": "110B-C-9600VL-doppler-sweep",
+  "family": "appc",
+  "seconds": 300.0,
+  "exit": 1,
+  "cpu_s": 5.2,
+  "signal_s": 302.996,
+  "peak_mb": 263.9,
+  "compute_s": {
+   "tx_s": 0.727,
+   "chan_s": 2.019,
+   "rx_s": 4.32
+  },
+  "result": "fail",
+  "bit_errors": 2824702
+ },
+ {
+  "row_id": "110D-D-wid10L-awgn",
+  "family": "appd",
+  "seconds": 300.0,
+  "exit": 0,
+  "cpu_s": 45.7,
+  "signal_s": 312.073,
+  "peak_mb": 201.7,
+  "compute_s": {
+   "tx_s": 0.721,
+   "chan_s": 0.275,
+   "rx_s": 32.965
+  },
+  "result": "pass",
+  "bit_errors": 0
+ },
+ {
+  "row_id": "110D-D-wid10L-poor",
+  "family": "appd",
+  "seconds": 300.0,
+  "exit": 0,
+  "cpu_s": 47.9,
+  "signal_s": 312.073,
+  "peak_mb": 289.6,
+  "compute_s": {
+   "tx_s": 0.754,
+   "chan_s": 2.576,
+   "rx_s": 34.106
+  },
+  "result": "pass",
+  "bit_errors": 0
+ },
+ {
+  "row_id": "110D-D-wid13L-poor",
+  "family": "appd",
+  "seconds": 300.0,
+  "exit": 0,
+  "cpu_s": 44.4,
+  "signal_s": 312.073,
+  "peak_mb": 289.6,
+  "compute_s": {
+   "tx_s": 0.575,
+   "chan_s": 1.88,
+   "rx_s": 22.175
+  },
+  "result": "pass",
+  "bit_errors": 0
+ },
+ {
+  "row_id": "110A-2400L-1fixed",
+  "family": "serial",
+  "seconds": 600.0,
+  "exit": 0,
+  "cpu_s": 435.7,
+  "signal_s": 610.605,
+  "peak_mb": 1370.5,
+  "compute_s": {
+   "tx_s": 7.178,
+   "chan_s": 1.026,
+   "rx_s": 518.814
+  },
+  "result": "pass",
+  "bit_errors": 0
+ },
+ {
+  "row_id": "110A-75L-2f-5ms-5hz",
+  "family": "serial",
+  "seconds": 600.0,
+  "exit": 0,
+  "cpu_s": 123.9,
+  "signal_s": 610.605,
+  "peak_mb": 1235.2,
+  "compute_s": {
+   "tx_s": 3.473,
+   "chan_s": 2.704,
+   "rx_s": 150.935
+  },
+  "result": "pass",
+  "bit_errors": 0
+ },
+ {
+  "row_id": "110A-4800Z-1fixed",
+  "family": "serial",
+  "seconds": 600.0,
+  "exit": 0,
+  "cpu_s": 463.0,
+  "signal_s": 601.645,
+  "peak_mb": 1311.3,
+  "compute_s": {
+   "tx_s": 6.13,
+   "chan_s": 0.739,
+   "rx_s": 735.084
+  },
+  "result": "pass",
+  "bit_errors": 57
+ },
+ {
+  "row_id": "110B-C-9600VL-awgn",
+  "family": "appc",
+  "seconds": 600.0,
+  "exit": 0,
+  "cpu_s": 32.5,
+  "signal_s": 605.396,
+  "peak_mb": 393.5,
+  "compute_s": {
+   "tx_s": 1.935,
+   "chan_s": 0.855,
+   "rx_s": 54.178
+  },
+  "result": "pass",
+  "bit_errors": 0
+ },
+ {
+  "row_id": "110B-C-3200VL-poor",
+  "family": "appc",
+  "seconds": 600.0,
+  "exit": 1,
+  "cpu_s": 15.0,
+  "signal_s": 605.396,
+  "peak_mb": 485.4,
+  "compute_s": {
+   "tx_s": 1.377,
+   "chan_s": 4.38,
+   "rx_s": 16.904
+  },
+  "result": "fail",
+  "bit_errors": 1367064
+ },
+ {
+  "row_id": "110B-C-9600VL-doppler-sweep",
+  "family": "appc",
+  "seconds": 600.0,
+  "exit": 1,
+  "cpu_s": 10.6,
+  "signal_s": 605.396,
+  "peak_mb": 482.3,
+  "compute_s": {
+   "tx_s": 1.472,
+   "chan_s": 4.218,
+   "rx_s": 9.929
+  },
+  "result": "fail",
+  "bit_errors": 5704659
+ },
+ {
+  "row_id": "110D-D-wid10L-awgn",
+  "family": "appd",
+  "seconds": 600.0,
+  "exit": 0,
+  "cpu_s": 91.3,
+  "signal_s": 611.593,
+  "peak_mb": 309.9,
+  "compute_s": {
+   "tx_s": 1.472,
+   "chan_s": 0.561,
+   "rx_s": 69.116
+  },
+  "result": "pass",
+  "bit_errors": 0
+ },
+ {
+  "row_id": "110D-D-wid10L-poor",
+  "family": "appd",
+  "seconds": 600.0,
+  "exit": 0,
+  "cpu_s": 95.1,
+  "signal_s": 611.593,
+  "peak_mb": 484.8,
+  "compute_s": {
+   "tx_s": 1.55,
+   "chan_s": 4.703,
+   "rx_s": 70.601
+  },
+  "result": "pass",
+  "bit_errors": 0
+ },
+ {
+  "row_id": "110D-D-wid13L-poor",
+  "family": "appd",
+  "seconds": 600.0,
+  "exit": 0,
+  "cpu_s": 90.8,
+  "signal_s": 611.593,
+  "peak_mb": 485.0,
+  "compute_s": {
+   "tx_s": 1.331,
+   "chan_s": 3.977,
+   "rx_s": 48.851
+  },
+  "result": "pass",
+  "bit_errors": 0
+ }
+]

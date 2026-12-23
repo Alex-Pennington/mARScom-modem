@@ -1,0 +1,146 @@
+{
+ "schema": "mARScom-conformance-record/1",
+ "record_class": "precheck-zero",
+ "conformance": false,
+ "edition": "110D",
+ "row_id": "110D-D-wid7L-poor",
+ "table": "Table D-LXIV",
+ "kind": "ber",
+ "source": {
+  "document": "MIL-STD-188-110D",
+  "revision": "basic document as obtained (see README)",
+  "date": "2017-12-29",
+  "page": "241",
+  "pdf_page": 246,
+  "table": "Table D-LXIV"
+ },
+ "procedure_source": null,
+ "rate_bps": 4800,
+ "interleaver": "long",
+ "waveform": {
+  "wid": 7,
+  "bandwidths_khz": [
+   3,
+   6,
+   9,
+   12,
+   24,
+   48
+  ],
+  "preamble": "20-superframe"
+ },
+ "mode_run": {
+  "mode": "WID7L",
+  "family": "appd",
+  "bandwidth_khz": 3,
+  "tx_tool": "m110d_tx",
+  "rx_tool": "m110d_rx"
+ },
+ "channel": {
+  "model": "none",
+  "note": "zero impairment: transmitter audio goes straight to the receiver"
+ },
+ "simulator": null,
+ "modem": {
+  "repository": "Alex-Pennington/mARScom-modem",
+  "commit": "7c5ac7a9ce200e8c24d3100acaf88b586b2e1d0f",
+  "tree_dirty": false,
+  "build_flags": {
+   "m110-modem": {
+    "CMAKE_BUILD_TYPE": "Release",
+    "CMAKE_CXX_FLAGS": "",
+    "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG",
+    "CMAKE_CXX_COMPILER": "/usr/bin/c++"
+   },
+   "appc": {
+    "CMAKE_BUILD_TYPE": "Release",
+    "CMAKE_CXX_FLAGS": "",
+    "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG",
+    "CMAKE_CXX_COMPILER": "/usr/bin/c++"
+   }
+  },
+  "tx_command": [
+   "<repo>/.scratch/build/bM/bin/m110d_tx",
+   "--wid",
+   "7",
+   "--il",
+   "l",
+   "--superframes",
+   "20",
+   "--rate",
+   "9600",
+   "--in",
+   "<work>/in.bin",
+   "-o",
+   "<work>/tx.wav"
+  ],
+  "rx_command": [
+   "<repo>/.scratch/build/bM/bin/m110d_rx",
+   "<work>/rx.wav"
+  ]
+ },
+ "seeds": {
+  "data": 1,
+  "channel": null
+ },
+ "data": {
+  "pattern": "prng-pcg64",
+  "sha256": "0b0e47a257d04354bb247ac13058ccdb6cc26116b4de38e0873baa1499b7cc96",
+  "bits": 144000
+ },
+ "duration": {
+  "signal_s": 35.593,
+  "full_bits": 86400000,
+  "override": "pre-check default 30 s",
+  "full_length": false
+ },
+ "bits_sent": 144000,
+ "bit_errors": 0,
+ "alignment": {
+  "method": "positional from the first delivered bit; missing and extra bits count as errors",
+  "delivered_bits": 144000,
+  "missing_bits": 0,
+  "extra_bits": 0,
+  "slip_hint": null
+ },
+ "receiver": {
+  "messages": 1,
+  "acquired": true,
+  "eom": true,
+  "success": true,
+  "mode_decoded": "WID7 long"
+ },
+ "received_sha256": "0b0e47a257d04354bb247ac13058ccdb6cc26116b4de38e0873baa1499b7cc96",
+ "pass_line": {
+  "max_ber": 0,
+  "max_errors": 0,
+  "basis": "zero-impairment pre-check: no errors allowed",
+  "table_max_ber": 1e-05
+ },
+ "result": "pass",
+ "run_status": "complete",
+ "run_time": {
+  "start": "2026-12-19T22:51:30Z",
+  "end": "2026-12-19T22:51:35Z",
+  "host_type": {
+   "machine": "x86_64",
+   "cpu": "Intel(R) Core(TM) i5-8600 CPU @ 3.10GHz",
+   "cores": 6,
+   "os": "Linux 6.8.0-147-generic",
+   "python": "3.12.3"
+  },
+  "compute_s": {
+   "tx_s": 0.031,
+   "chan_s": 0.0,
+   "rx_s": 4.473
+  },
+  "wall_s": 4.511
+ },
+ "precheck": {
+  "kind": "zero",
+  "expected": "pass",
+  "satisfied": true,
+  "snr_row_db": 19,
+  "snr_used_db": 19
+ }
+}

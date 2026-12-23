@@ -1,0 +1,3690 @@
+{
+ "edition": "110D",
+ "schema": "conformance/tables/README.md",
+ "rows": [
+  {
+   "id": "110D-4800Z-1fixed",
+   "edition": "110D",
+   "table": "Table XVI",
+   "kind": "ber",
+   "rate_bps": 4800,
+   "interleaver": "none",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model",
+    "n_paths": 1,
+    "path_delays_ms": [
+     0
+    ],
+    "equal_power": null,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null
+   },
+   "snr_db": 17,
+   "snr_bandwidth": "3 kHz (signal and noise both)",
+   "max_ber": 0.001,
+   "min_duration_s": null,
+   "duration_kind": null,
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "39",
+    "pdf_page": 44,
+    "table": "Table XVI"
+   },
+   "notes": "Standard states no test duration or bit count for this row. 4800 bps is uncoded and has no interleaver. Channel reference is now Appendix E of 110D; the 'Note 1 per ITU-R F.520-2' footnote is dropped. Fading BW is the two-sigma fading BW (clause 5.3.2.5). BER limit is 1.0E-3, not 1.0E-5. For modems embedded in a radio, 110D adds 1 dB to the SNR (not applicable to baseband tests)."
+  },
+  {
+   "id": "110D-4800Z-2f-2ms-0p5hz",
+   "edition": "110D",
+   "table": "Table XVI",
+   "kind": "ber",
+   "rate_bps": 4800,
+   "interleaver": "none",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     2
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 0.5,
+    "freq_offset_hz": null
+   },
+   "snr_db": 27,
+   "snr_bandwidth": "3 kHz (signal and noise both)",
+   "max_ber": 0.001,
+   "min_duration_s": null,
+   "duration_kind": null,
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "39",
+    "pdf_page": 44,
+    "table": "Table XVI"
+   },
+   "notes": "Standard states no test duration or bit count for this row. 4800 bps is uncoded and has no interleaver. Channel reference is now Appendix E of 110D; the 'Note 1 per ITU-R F.520-2' footnote is dropped. Fading BW is the two-sigma fading BW (clause 5.3.2.5). BER limit is 1.0E-3, not 1.0E-5. For modems embedded in a radio, 110D adds 1 dB to the SNR (not applicable to baseband tests)."
+  },
+  {
+   "id": "110D-2400L-1fixed",
+   "edition": "110D",
+   "table": "Table XVI",
+   "kind": "ber",
+   "rate_bps": 2400,
+   "interleaver": "long",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model",
+    "n_paths": 1,
+    "path_delays_ms": [
+     0
+    ],
+    "equal_power": null,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null
+   },
+   "snr_db": 10,
+   "snr_bandwidth": "3 kHz (signal and noise both)",
+   "max_ber": 1e-05,
+   "min_duration_s": null,
+   "duration_kind": null,
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "39",
+    "pdf_page": 44,
+    "table": "Table XVI"
+   },
+   "notes": "Standard states no test duration or bit count for this row. Interleaver is the maximum (long) setting required by the performance clause. Channel reference is now Appendix E of 110D; the 'Note 1 per ITU-R F.520-2' footnote is dropped. Fading BW is the two-sigma fading BW (clause 5.3.2.5). For modems embedded in a radio, 110D adds 1 dB to the SNR (not applicable to baseband tests)."
+  },
+  {
+   "id": "110D-2400L-2f-2ms-1hz",
+   "edition": "110D",
+   "table": "Table XVI",
+   "kind": "ber",
+   "rate_bps": 2400,
+   "interleaver": "long",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     2
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 1,
+    "freq_offset_hz": null
+   },
+   "snr_db": 18,
+   "snr_bandwidth": "3 kHz (signal and noise both)",
+   "max_ber": 1e-05,
+   "min_duration_s": null,
+   "duration_kind": null,
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "39",
+    "pdf_page": 44,
+    "table": "Table XVI"
+   },
+   "notes": "Standard states no test duration or bit count for this row. Interleaver is the maximum (long) setting required by the performance clause. Channel reference is now Appendix E of 110D; the 'Note 1 per ITU-R F.520-2' footnote is dropped. Fading BW is the two-sigma fading BW (clause 5.3.2.5). For modems embedded in a radio, 110D adds 1 dB to the SNR (not applicable to baseband tests)."
+  },
+  {
+   "id": "110D-2400L-2f-2ms-5hz",
+   "edition": "110D",
+   "table": "Table XVI",
+   "kind": "ber",
+   "rate_bps": 2400,
+   "interleaver": "long",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     2
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 5,
+    "freq_offset_hz": null
+   },
+   "snr_db": 30,
+   "snr_bandwidth": "3 kHz (signal and noise both)",
+   "max_ber": 0.001,
+   "min_duration_s": null,
+   "duration_kind": null,
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "39",
+    "pdf_page": 44,
+    "table": "Table XVI"
+   },
+   "notes": "Standard states no test duration or bit count for this row. Interleaver is the maximum (long) setting required by the performance clause. Channel reference is now Appendix E of 110D; the 'Note 1 per ITU-R F.520-2' footnote is dropped. Fading BW is the two-sigma fading BW (clause 5.3.2.5). BER limit is 1.0E-3, not 1.0E-5. For modems embedded in a radio, 110D adds 1 dB to the SNR (not applicable to baseband tests)."
+  },
+  {
+   "id": "110D-2400L-2f-5ms-1hz",
+   "edition": "110D",
+   "table": "Table XVI",
+   "kind": "ber",
+   "rate_bps": 2400,
+   "interleaver": "long",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     5
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 1,
+    "freq_offset_hz": null
+   },
+   "snr_db": 30,
+   "snr_bandwidth": "3 kHz (signal and noise both)",
+   "max_ber": 1e-05,
+   "min_duration_s": null,
+   "duration_kind": null,
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "39",
+    "pdf_page": 44,
+    "table": "Table XVI"
+   },
+   "notes": "Standard states no test duration or bit count for this row. Interleaver is the maximum (long) setting required by the performance clause. Channel reference is now Appendix E of 110D; the 'Note 1 per ITU-R F.520-2' footnote is dropped. Fading BW is the two-sigma fading BW (clause 5.3.2.5). For modems embedded in a radio, 110D adds 1 dB to the SNR (not applicable to baseband tests)."
+  },
+  {
+   "id": "110D-1200L-2f-2ms-1hz",
+   "edition": "110D",
+   "table": "Table XVI",
+   "kind": "ber",
+   "rate_bps": 1200,
+   "interleaver": "long",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     2
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 1,
+    "freq_offset_hz": null
+   },
+   "snr_db": 11,
+   "snr_bandwidth": "3 kHz (signal and noise both)",
+   "max_ber": 1e-05,
+   "min_duration_s": null,
+   "duration_kind": null,
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "39",
+    "pdf_page": 44,
+    "table": "Table XVI"
+   },
+   "notes": "Standard states no test duration or bit count for this row. Interleaver is the maximum (long) setting required by the performance clause. Channel reference is now Appendix E of 110D; the 'Note 1 per ITU-R F.520-2' footnote is dropped. Fading BW is the two-sigma fading BW (clause 5.3.2.5). For modems embedded in a radio, 110D adds 1 dB to the SNR (not applicable to baseband tests)."
+  },
+  {
+   "id": "110D-600L-2f-2ms-1hz",
+   "edition": "110D",
+   "table": "Table XVI",
+   "kind": "ber",
+   "rate_bps": 600,
+   "interleaver": "long",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     2
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 1,
+    "freq_offset_hz": null
+   },
+   "snr_db": 7,
+   "snr_bandwidth": "3 kHz (signal and noise both)",
+   "max_ber": 1e-05,
+   "min_duration_s": null,
+   "duration_kind": null,
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "39",
+    "pdf_page": 44,
+    "table": "Table XVI"
+   },
+   "notes": "Standard states no test duration or bit count for this row. Interleaver is the maximum (long) setting required by the performance clause. Channel reference is now Appendix E of 110D; the 'Note 1 per ITU-R F.520-2' footnote is dropped. Fading BW is the two-sigma fading BW (clause 5.3.2.5). For modems embedded in a radio, 110D adds 1 dB to the SNR (not applicable to baseband tests)."
+  },
+  {
+   "id": "110D-300L-2f-5ms-5hz",
+   "edition": "110D",
+   "table": "Table XVI",
+   "kind": "ber",
+   "rate_bps": 300,
+   "interleaver": "long",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     5
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 5,
+    "freq_offset_hz": null
+   },
+   "snr_db": 7,
+   "snr_bandwidth": "3 kHz (signal and noise both)",
+   "max_ber": 1e-05,
+   "min_duration_s": null,
+   "duration_kind": null,
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "39",
+    "pdf_page": 44,
+    "table": "Table XVI"
+   },
+   "notes": "Standard states no test duration or bit count for this row. Interleaver is the maximum (long) setting required by the performance clause. Channel reference is now Appendix E of 110D; the 'Note 1 per ITU-R F.520-2' footnote is dropped. Fading BW is the two-sigma fading BW (clause 5.3.2.5). For modems embedded in a radio, 110D adds 1 dB to the SNR (not applicable to baseband tests)."
+  },
+  {
+   "id": "110D-150L-2f-5ms-5hz",
+   "edition": "110D",
+   "table": "Table XVI",
+   "kind": "ber",
+   "rate_bps": 150,
+   "interleaver": "long",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     5
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 5,
+    "freq_offset_hz": null
+   },
+   "snr_db": 5,
+   "snr_bandwidth": "3 kHz (signal and noise both)",
+   "max_ber": 1e-05,
+   "min_duration_s": null,
+   "duration_kind": null,
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "39",
+    "pdf_page": 44,
+    "table": "Table XVI"
+   },
+   "notes": "Standard states no test duration or bit count for this row. Interleaver is the maximum (long) setting required by the performance clause. Channel reference is now Appendix E of 110D; the 'Note 1 per ITU-R F.520-2' footnote is dropped. Fading BW is the two-sigma fading BW (clause 5.3.2.5). For modems embedded in a radio, 110D adds 1 dB to the SNR (not applicable to baseband tests)."
+  },
+  {
+   "id": "110D-75L-2f-5ms-5hz",
+   "edition": "110D",
+   "table": "Table XVI",
+   "kind": "ber",
+   "rate_bps": 75,
+   "interleaver": "long",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     5
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 5,
+    "freq_offset_hz": null
+   },
+   "snr_db": 2,
+   "snr_bandwidth": "3 kHz (signal and noise both)",
+   "max_ber": 1e-05,
+   "min_duration_s": null,
+   "duration_kind": null,
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "39",
+    "pdf_page": 44,
+    "table": "Table XVI"
+   },
+   "notes": "Standard states no test duration or bit count for this row. Interleaver is the maximum (long) setting required by the performance clause. Channel reference is now Appendix E of 110D; the 'Note 1 per ITU-R F.520-2' footnote is dropped. Fading BW is the two-sigma fading BW (clause 5.3.2.5). For modems embedded in a radio, 110D adds 1 dB to the SNR (not applicable to baseband tests)."
+  },
+  {
+   "id": "110D-C-12800VL-awgn",
+   "edition": "110D",
+   "table": "Table C-XVII",
+   "kind": "ber",
+   "rate_bps": 12800,
+   "interleaver": "very-long",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model",
+    "n_paths": 1,
+    "path_delays_ms": [
+     0
+    ],
+    "equal_power": null,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null,
+    "name": "AWGN, single non-fading path"
+   },
+   "snr_db": 27,
+   "snr_bandwidth": "3 kHz (signal and noise both; signal is long-term average of data, mini-probe and reinserted preamble symbols)",
+   "max_ber": 1e-05,
+   "min_duration_s": 3600,
+   "duration_kind": "minimum",
+   "min_bits": 46080000,
+   "max_errors_at_min_bits": 460,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "134",
+    "pdf_page": 139,
+    "table": "Table C-XVII"
+   },
+   "notes": "Interleaver is the 72-frame Very Long setting. Modulation follows from the rate (Appendix C modulation table). min_bits and max_errors_at_min_bits are derived: rate x min_duration, and floor(1.0e-5 x min_bits). Embedded modem: +2 dB (+3 dB at 9600 bps and above); mismatched make/model: +1 dB; neither applies to a same-modem baseband test. No ITU-R Poor entry for 12800 bps (table shows '-')."
+  },
+  {
+   "id": "110D-C-9600VL-awgn",
+   "edition": "110D",
+   "table": "Table C-XVII",
+   "kind": "ber",
+   "rate_bps": 9600,
+   "interleaver": "very-long",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model",
+    "n_paths": 1,
+    "path_delays_ms": [
+     0
+    ],
+    "equal_power": null,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null,
+    "name": "AWGN, single non-fading path"
+   },
+   "snr_db": 21,
+   "snr_bandwidth": "3 kHz (signal and noise both; signal is long-term average of data, mini-probe and reinserted preamble symbols)",
+   "max_ber": 1e-05,
+   "min_duration_s": 3600,
+   "duration_kind": "minimum",
+   "min_bits": 34560000,
+   "max_errors_at_min_bits": 345,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "134",
+    "pdf_page": 139,
+    "table": "Table C-XVII"
+   },
+   "notes": "Interleaver is the 72-frame Very Long setting. Modulation follows from the rate (Appendix C modulation table). min_bits and max_errors_at_min_bits are derived: rate x min_duration, and floor(1.0e-5 x min_bits). Embedded modem: +2 dB (+3 dB at 9600 bps and above); mismatched make/model: +1 dB; neither applies to a same-modem baseband test."
+  },
+  {
+   "id": "110D-C-9600VL-poor",
+   "edition": "110D",
+   "table": "Table C-XVII",
+   "kind": "ber",
+   "rate_bps": 9600,
+   "interleaver": "very-long",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     2
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 1,
+    "freq_offset_hz": null,
+    "name": "ITU-R Poor: 2 equal-power Rayleigh paths, 2 ms, 1 Hz two-sigma fading BW"
+   },
+   "snr_db": 31,
+   "snr_bandwidth": "3 kHz (signal and noise both; signal is long-term average of data, mini-probe and reinserted preamble symbols)",
+   "max_ber": 1e-05,
+   "min_duration_s": 18000,
+   "duration_kind": "minimum",
+   "min_bits": 172800000,
+   "max_errors_at_min_bits": 1728,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "134",
+    "pdf_page": 139,
+    "table": "Table C-XVII"
+   },
+   "notes": "Interleaver is the 72-frame Very Long setting. Modulation follows from the rate (Appendix C modulation table). min_bits and max_errors_at_min_bits are derived: rate x min_duration, and floor(1.0e-5 x min_bits). Embedded modem: +2 dB (+3 dB at 9600 bps and above); mismatched make/model: +1 dB; neither applies to a same-modem baseband test."
+  },
+  {
+   "id": "110D-C-8000VL-awgn",
+   "edition": "110D",
+   "table": "Table C-XVII",
+   "kind": "ber",
+   "rate_bps": 8000,
+   "interleaver": "very-long",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model",
+    "n_paths": 1,
+    "path_delays_ms": [
+     0
+    ],
+    "equal_power": null,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null,
+    "name": "AWGN, single non-fading path"
+   },
+   "snr_db": 19,
+   "snr_bandwidth": "3 kHz (signal and noise both; signal is long-term average of data, mini-probe and reinserted preamble symbols)",
+   "max_ber": 1e-05,
+   "min_duration_s": 3600,
+   "duration_kind": "minimum",
+   "min_bits": 28800000,
+   "max_errors_at_min_bits": 288,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "134",
+    "pdf_page": 139,
+    "table": "Table C-XVII"
+   },
+   "notes": "Interleaver is the 72-frame Very Long setting. Modulation follows from the rate (Appendix C modulation table). min_bits and max_errors_at_min_bits are derived: rate x min_duration, and floor(1.0e-5 x min_bits). Embedded modem: +2 dB (+3 dB at 9600 bps and above); mismatched make/model: +1 dB; neither applies to a same-modem baseband test."
+  },
+  {
+   "id": "110D-C-8000VL-poor",
+   "edition": "110D",
+   "table": "Table C-XVII",
+   "kind": "ber",
+   "rate_bps": 8000,
+   "interleaver": "very-long",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     2
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 1,
+    "freq_offset_hz": null,
+    "name": "ITU-R Poor: 2 equal-power Rayleigh paths, 2 ms, 1 Hz two-sigma fading BW"
+   },
+   "snr_db": 27,
+   "snr_bandwidth": "3 kHz (signal and noise both; signal is long-term average of data, mini-probe and reinserted preamble symbols)",
+   "max_ber": 1e-05,
+   "min_duration_s": 18000,
+   "duration_kind": "minimum",
+   "min_bits": 144000000,
+   "max_errors_at_min_bits": 1440,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "134",
+    "pdf_page": 139,
+    "table": "Table C-XVII"
+   },
+   "notes": "Interleaver is the 72-frame Very Long setting. Modulation follows from the rate (Appendix C modulation table). min_bits and max_errors_at_min_bits are derived: rate x min_duration, and floor(1.0e-5 x min_bits). Embedded modem: +2 dB (+3 dB at 9600 bps and above); mismatched make/model: +1 dB; neither applies to a same-modem baseband test."
+  },
+  {
+   "id": "110D-C-6400VL-awgn",
+   "edition": "110D",
+   "table": "Table C-XVII",
+   "kind": "ber",
+   "rate_bps": 6400,
+   "interleaver": "very-long",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model",
+    "n_paths": 1,
+    "path_delays_ms": [
+     0
+    ],
+    "equal_power": null,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null,
+    "name": "AWGN, single non-fading path"
+   },
+   "snr_db": 16,
+   "snr_bandwidth": "3 kHz (signal and noise both; signal is long-term average of data, mini-probe and reinserted preamble symbols)",
+   "max_ber": 1e-05,
+   "min_duration_s": 3600,
+   "duration_kind": "minimum",
+   "min_bits": 23040000,
+   "max_errors_at_min_bits": 230,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "134",
+    "pdf_page": 139,
+    "table": "Table C-XVII"
+   },
+   "notes": "Interleaver is the 72-frame Very Long setting. Modulation follows from the rate (Appendix C modulation table). min_bits and max_errors_at_min_bits are derived: rate x min_duration, and floor(1.0e-5 x min_bits). Embedded modem: +2 dB (+3 dB at 9600 bps and above); mismatched make/model: +1 dB; neither applies to a same-modem baseband test."
+  },
+  {
+   "id": "110D-C-6400VL-poor",
+   "edition": "110D",
+   "table": "Table C-XVII",
+   "kind": "ber",
+   "rate_bps": 6400,
+   "interleaver": "very-long",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     2
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 1,
+    "freq_offset_hz": null,
+    "name": "ITU-R Poor: 2 equal-power Rayleigh paths, 2 ms, 1 Hz two-sigma fading BW"
+   },
+   "snr_db": 23,
+   "snr_bandwidth": "3 kHz (signal and noise both; signal is long-term average of data, mini-probe and reinserted preamble symbols)",
+   "max_ber": 1e-05,
+   "min_duration_s": 18000,
+   "duration_kind": "minimum",
+   "min_bits": 115200000,
+   "max_errors_at_min_bits": 1152,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "134",
+    "pdf_page": 139,
+    "table": "Table C-XVII"
+   },
+   "notes": "Interleaver is the 72-frame Very Long setting. Modulation follows from the rate (Appendix C modulation table). min_bits and max_errors_at_min_bits are derived: rate x min_duration, and floor(1.0e-5 x min_bits). Embedded modem: +2 dB (+3 dB at 9600 bps and above); mismatched make/model: +1 dB; neither applies to a same-modem baseband test."
+  },
+  {
+   "id": "110D-C-4800VL-awgn",
+   "edition": "110D",
+   "table": "Table C-XVII",
+   "kind": "ber",
+   "rate_bps": 4800,
+   "interleaver": "very-long",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model",
+    "n_paths": 1,
+    "path_delays_ms": [
+     0
+    ],
+    "equal_power": null,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null,
+    "name": "AWGN, single non-fading path"
+   },
+   "snr_db": 13,
+   "snr_bandwidth": "3 kHz (signal and noise both; signal is long-term average of data, mini-probe and reinserted preamble symbols)",
+   "max_ber": 1e-05,
+   "min_duration_s": 3600,
+   "duration_kind": "minimum",
+   "min_bits": 17280000,
+   "max_errors_at_min_bits": 172,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "134",
+    "pdf_page": 139,
+    "table": "Table C-XVII"
+   },
+   "notes": "Interleaver is the 72-frame Very Long setting. Modulation follows from the rate (Appendix C modulation table). min_bits and max_errors_at_min_bits are derived: rate x min_duration, and floor(1.0e-5 x min_bits). Embedded modem: +2 dB (+3 dB at 9600 bps and above); mismatched make/model: +1 dB; neither applies to a same-modem baseband test."
+  },
+  {
+   "id": "110D-C-4800VL-poor",
+   "edition": "110D",
+   "table": "Table C-XVII",
+   "kind": "ber",
+   "rate_bps": 4800,
+   "interleaver": "very-long",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     2
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 1,
+    "freq_offset_hz": null,
+    "name": "ITU-R Poor: 2 equal-power Rayleigh paths, 2 ms, 1 Hz two-sigma fading BW"
+   },
+   "snr_db": 19,
+   "snr_bandwidth": "3 kHz (signal and noise both; signal is long-term average of data, mini-probe and reinserted preamble symbols)",
+   "max_ber": 1e-05,
+   "min_duration_s": 18000,
+   "duration_kind": "minimum",
+   "min_bits": 86400000,
+   "max_errors_at_min_bits": 864,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "134",
+    "pdf_page": 139,
+    "table": "Table C-XVII"
+   },
+   "notes": "Interleaver is the 72-frame Very Long setting. Modulation follows from the rate (Appendix C modulation table). min_bits and max_errors_at_min_bits are derived: rate x min_duration, and floor(1.0e-5 x min_bits). Embedded modem: +2 dB (+3 dB at 9600 bps and above); mismatched make/model: +1 dB; neither applies to a same-modem baseband test."
+  },
+  {
+   "id": "110D-C-3200VL-awgn",
+   "edition": "110D",
+   "table": "Table C-XVII",
+   "kind": "ber",
+   "rate_bps": 3200,
+   "interleaver": "very-long",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model",
+    "n_paths": 1,
+    "path_delays_ms": [
+     0
+    ],
+    "equal_power": null,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null,
+    "name": "AWGN, single non-fading path"
+   },
+   "snr_db": 9,
+   "snr_bandwidth": "3 kHz (signal and noise both; signal is long-term average of data, mini-probe and reinserted preamble symbols)",
+   "max_ber": 1e-05,
+   "min_duration_s": 3600,
+   "duration_kind": "minimum",
+   "min_bits": 11520000,
+   "max_errors_at_min_bits": 115,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "134",
+    "pdf_page": 139,
+    "table": "Table C-XVII"
+   },
+   "notes": "Interleaver is the 72-frame Very Long setting. Modulation follows from the rate (Appendix C modulation table). min_bits and max_errors_at_min_bits are derived: rate x min_duration, and floor(1.0e-5 x min_bits). Embedded modem: +2 dB (+3 dB at 9600 bps and above); mismatched make/model: +1 dB; neither applies to a same-modem baseband test."
+  },
+  {
+   "id": "110D-C-3200VL-poor",
+   "edition": "110D",
+   "table": "Table C-XVII",
+   "kind": "ber",
+   "rate_bps": 3200,
+   "interleaver": "very-long",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     2
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 1,
+    "freq_offset_hz": null,
+    "name": "ITU-R Poor: 2 equal-power Rayleigh paths, 2 ms, 1 Hz two-sigma fading BW"
+   },
+   "snr_db": 14,
+   "snr_bandwidth": "3 kHz (signal and noise both; signal is long-term average of data, mini-probe and reinserted preamble symbols)",
+   "max_ber": 1e-05,
+   "min_duration_s": 18000,
+   "duration_kind": "minimum",
+   "min_bits": 57600000,
+   "max_errors_at_min_bits": 576,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "134",
+    "pdf_page": 139,
+    "table": "Table C-XVII"
+   },
+   "notes": "Interleaver is the 72-frame Very Long setting. Modulation follows from the rate (Appendix C modulation table). min_bits and max_errors_at_min_bits are derived: rate x min_duration, and floor(1.0e-5 x min_bits). Embedded modem: +2 dB (+3 dB at 9600 bps and above); mismatched make/model: +1 dB; neither applies to a same-modem baseband test."
+  },
+  {
+   "id": "110D-C-9600VL-doppler-shift-p75",
+   "edition": "110D",
+   "table": "C.6.3 (no table)",
+   "kind": "sync",
+   "rate_bps": 9600,
+   "interleaver": "very-long",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     2
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 1,
+    "freq_offset_hz": 75,
+    "notes": "Standard gives '2 ms delay spread' and 'fading BW of 1 Hz' without stating the path count; two paths assumed."
+   },
+   "snr_db": 30,
+   "snr_bandwidth": "not stated for this test",
+   "max_ber": null,
+   "min_duration_s": 300,
+   "duration_kind": "minimum",
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "135",
+    "pdf_page": 140,
+    "table": "C.6.3 (no table)"
+   },
+   "notes": "Pass criterion: acquire and maintain synchronization for at least 5 minutes; no BER test is required. "
+  },
+  {
+   "id": "110D-C-9600VL-doppler-shift-m75",
+   "edition": "110D",
+   "table": "C.6.3 (no table)",
+   "kind": "sync",
+   "rate_bps": 9600,
+   "interleaver": "very-long",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     2
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 1,
+    "freq_offset_hz": -75,
+    "notes": "Standard gives '2 ms delay spread' and 'fading BW of 1 Hz' without stating the path count; two paths assumed."
+   },
+   "snr_db": 30,
+   "snr_bandwidth": "not stated for this test",
+   "max_ber": null,
+   "min_duration_s": 300,
+   "duration_kind": "minimum",
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "135",
+    "pdf_page": 140,
+    "table": "C.6.3 (no table)"
+   },
+   "notes": "Pass criterion: acquire and maintain synchronization for at least 5 minutes; no BER test is required. "
+  },
+  {
+   "id": "110D-C-9600VL-doppler-sweep",
+   "edition": "110D",
+   "table": "C.6.4 (no table)",
+   "kind": "ber",
+   "rate_bps": 9600,
+   "interleaver": "very-long",
+   "waveform": null,
+   "channel": {
+    "model": "awgn",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model",
+    "n_paths": 1,
+    "path_delays_ms": [
+     0
+    ],
+    "equal_power": null,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": {
+     "shape": "triangle",
+     "min": -75,
+     "max": 75,
+     "rate_hz_per_s": 3.5,
+     "period_s": 85.71428571428571
+    }
+   },
+   "snr_db": 24,
+   "snr_bandwidth": "3 kHz",
+   "max_ber": 1e-05,
+   "min_duration_s": 3600,
+   "duration_kind": "exact",
+   "min_bits": 34560000,
+   "max_errors_at_min_bits": 345,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "135",
+    "pdf_page": 140,
+    "table": "C.6.4 (no table)"
+   },
+   "notes": "Frequency offset sweeps -75 to +75 Hz at 3.5 Hz/s, period 300/3.5 s. Test duration is stated as 1 hour; bits and errors are derived. "
+  },
+  {
+   "id": "110D-D-wid0L-awgn",
+   "edition": "110D",
+   "table": "Table D-LXIV",
+   "kind": "ber",
+   "rate_bps": null,
+   "interleaver": "long",
+   "waveform": {
+    "wid": 0,
+    "bandwidths_khz": [
+     3,
+     6,
+     9,
+     12,
+     24,
+     48
+    ],
+    "preamble": "20-superframe"
+   },
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model; Poor channel shall comply with ITU-R F.1487 Mid-Latitude-Disturbed (clause D.6.1)",
+    "n_paths": 1,
+    "path_delays_ms": [
+     0
+    ],
+    "equal_power": null,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null,
+    "name": "AWGN, single non-fading path"
+   },
+   "snr_db": -6,
+   "snr_bandwidth": "the specified (waveform) bandwidth, signal and noise both",
+   "max_ber": 1e-05,
+   "min_duration_s": 3600,
+   "duration_kind": "minimum",
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "241",
+    "pdf_page": 246,
+    "table": "Table D-LXIV"
+   },
+   "notes": "Data rate depends on WID and bandwidth, so rate_bps and the bit count are null; the runner derives them. Table applies to all listed bandwidths. Exceptions column is copied to the 'exceptions' field; two exceptions name a channel ('Poor channel only'), others are bandwidth-specific. Embedded modem: +2 dB (+3 dB at 9600 bps and above); mismatched make/model: +1 dB.",
+   "exceptions": "9 kHz Poor channel only: allow +1 dB"
+  },
+  {
+   "id": "110D-D-wid0L-poor",
+   "edition": "110D",
+   "table": "Table D-LXIV",
+   "kind": "ber",
+   "rate_bps": null,
+   "interleaver": "long",
+   "waveform": {
+    "wid": 0,
+    "bandwidths_khz": [
+     3,
+     6,
+     9,
+     12,
+     24,
+     48
+    ],
+    "preamble": "20-superframe"
+   },
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model; Poor channel shall comply with ITU-R F.1487 Mid-Latitude-Disturbed (clause D.6.1)",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     2
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 1,
+    "freq_offset_hz": null,
+    "name": "Poor: 2 equal-power Rayleigh paths, 2 ms, 1 Hz two-sigma fading BW"
+   },
+   "snr_db": -1,
+   "snr_bandwidth": "the specified (waveform) bandwidth, signal and noise both",
+   "max_ber": 1e-05,
+   "min_duration_s": 18000,
+   "duration_kind": "minimum",
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "241",
+    "pdf_page": 246,
+    "table": "Table D-LXIV"
+   },
+   "notes": "Data rate depends on WID and bandwidth, so rate_bps and the bit count are null; the runner derives them. Table applies to all listed bandwidths. Exceptions column is copied to the 'exceptions' field; two exceptions name a channel ('Poor channel only'), others are bandwidth-specific. Embedded modem: +2 dB (+3 dB at 9600 bps and above); mismatched make/model: +1 dB.",
+   "exceptions": "9 kHz Poor channel only: allow +1 dB"
+  },
+  {
+   "id": "110D-D-wid1L-awgn",
+   "edition": "110D",
+   "table": "Table D-LXIV",
+   "kind": "ber",
+   "rate_bps": null,
+   "interleaver": "long",
+   "waveform": {
+    "wid": 1,
+    "bandwidths_khz": [
+     3,
+     6,
+     9,
+     12,
+     24,
+     48
+    ],
+    "preamble": "20-superframe"
+   },
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model; Poor channel shall comply with ITU-R F.1487 Mid-Latitude-Disturbed (clause D.6.1)",
+    "n_paths": 1,
+    "path_delays_ms": [
+     0
+    ],
+    "equal_power": null,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null,
+    "name": "AWGN, single non-fading path"
+   },
+   "snr_db": -3,
+   "snr_bandwidth": "the specified (waveform) bandwidth, signal and noise both",
+   "max_ber": 1e-05,
+   "min_duration_s": 3600,
+   "duration_kind": "minimum",
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "241",
+    "pdf_page": 246,
+    "table": "Table D-LXIV"
+   },
+   "notes": "Data rate depends on WID and bandwidth, so rate_bps and the bit count are null; the runner derives them. Table applies to all listed bandwidths. Exceptions column is copied to the 'exceptions' field; two exceptions name a channel ('Poor channel only'), others are bandwidth-specific. Embedded modem: +2 dB (+3 dB at 9600 bps and above); mismatched make/model: +1 dB.",
+   "exceptions": null
+  },
+  {
+   "id": "110D-D-wid1L-poor",
+   "edition": "110D",
+   "table": "Table D-LXIV",
+   "kind": "ber",
+   "rate_bps": null,
+   "interleaver": "long",
+   "waveform": {
+    "wid": 1,
+    "bandwidths_khz": [
+     3,
+     6,
+     9,
+     12,
+     24,
+     48
+    ],
+    "preamble": "20-superframe"
+   },
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model; Poor channel shall comply with ITU-R F.1487 Mid-Latitude-Disturbed (clause D.6.1)",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     2
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 1,
+    "freq_offset_hz": null,
+    "name": "Poor: 2 equal-power Rayleigh paths, 2 ms, 1 Hz two-sigma fading BW"
+   },
+   "snr_db": 3,
+   "snr_bandwidth": "the specified (waveform) bandwidth, signal and noise both",
+   "max_ber": 1e-05,
+   "min_duration_s": 18000,
+   "duration_kind": "minimum",
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "241",
+    "pdf_page": 246,
+    "table": "Table D-LXIV"
+   },
+   "notes": "Data rate depends on WID and bandwidth, so rate_bps and the bit count are null; the runner derives them. Table applies to all listed bandwidths. Exceptions column is copied to the 'exceptions' field; two exceptions name a channel ('Poor channel only'), others are bandwidth-specific. Embedded modem: +2 dB (+3 dB at 9600 bps and above); mismatched make/model: +1 dB.",
+   "exceptions": null
+  },
+  {
+   "id": "110D-D-wid2L-awgn",
+   "edition": "110D",
+   "table": "Table D-LXIV",
+   "kind": "ber",
+   "rate_bps": null,
+   "interleaver": "long",
+   "waveform": {
+    "wid": 2,
+    "bandwidths_khz": [
+     3,
+     6,
+     9,
+     12,
+     24,
+     48
+    ],
+    "preamble": "20-superframe"
+   },
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model; Poor channel shall comply with ITU-R F.1487 Mid-Latitude-Disturbed (clause D.6.1)",
+    "n_paths": 1,
+    "path_delays_ms": [
+     0
+    ],
+    "equal_power": null,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null,
+    "name": "AWGN, single non-fading path"
+   },
+   "snr_db": 0,
+   "snr_bandwidth": "the specified (waveform) bandwidth, signal and noise both",
+   "max_ber": 1e-05,
+   "min_duration_s": 3600,
+   "duration_kind": "minimum",
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "241",
+    "pdf_page": 246,
+    "table": "Table D-LXIV"
+   },
+   "notes": "Data rate depends on WID and bandwidth, so rate_bps and the bit count are null; the runner derives them. Table applies to all listed bandwidths. Exceptions column is copied to the 'exceptions' field; two exceptions name a channel ('Poor channel only'), others are bandwidth-specific. Embedded modem: +2 dB (+3 dB at 9600 bps and above); mismatched make/model: +1 dB.",
+   "exceptions": null
+  },
+  {
+   "id": "110D-D-wid2L-poor",
+   "edition": "110D",
+   "table": "Table D-LXIV",
+   "kind": "ber",
+   "rate_bps": null,
+   "interleaver": "long",
+   "waveform": {
+    "wid": 2,
+    "bandwidths_khz": [
+     3,
+     6,
+     9,
+     12,
+     24,
+     48
+    ],
+    "preamble": "20-superframe"
+   },
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model; Poor channel shall comply with ITU-R F.1487 Mid-Latitude-Disturbed (clause D.6.1)",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     2
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 1,
+    "freq_offset_hz": null,
+    "name": "Poor: 2 equal-power Rayleigh paths, 2 ms, 1 Hz two-sigma fading BW"
+   },
+   "snr_db": 5,
+   "snr_bandwidth": "the specified (waveform) bandwidth, signal and noise both",
+   "max_ber": 1e-05,
+   "min_duration_s": 18000,
+   "duration_kind": "minimum",
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "241",
+    "pdf_page": 246,
+    "table": "Table D-LXIV"
+   },
+   "notes": "Data rate depends on WID and bandwidth, so rate_bps and the bit count are null; the runner derives them. Table applies to all listed bandwidths. Exceptions column is copied to the 'exceptions' field; two exceptions name a channel ('Poor channel only'), others are bandwidth-specific. Embedded modem: +2 dB (+3 dB at 9600 bps and above); mismatched make/model: +1 dB.",
+   "exceptions": null
+  },
+  {
+   "id": "110D-D-wid3L-awgn",
+   "edition": "110D",
+   "table": "Table D-LXIV",
+   "kind": "ber",
+   "rate_bps": null,
+   "interleaver": "long",
+   "waveform": {
+    "wid": 3,
+    "bandwidths_khz": [
+     3,
+     6,
+     9,
+     12,
+     24,
+     48
+    ],
+    "preamble": "20-superframe"
+   },
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model; Poor channel shall comply with ITU-R F.1487 Mid-Latitude-Disturbed (clause D.6.1)",
+    "n_paths": 1,
+    "path_delays_ms": [
+     0
+    ],
+    "equal_power": null,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null,
+    "name": "AWGN, single non-fading path"
+   },
+   "snr_db": 3,
+   "snr_bandwidth": "the specified (waveform) bandwidth, signal and noise both",
+   "max_ber": 1e-05,
+   "min_duration_s": 3600,
+   "duration_kind": "minimum",
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "241",
+    "pdf_page": 246,
+    "table": "Table D-LXIV"
+   },
+   "notes": "Data rate depends on WID and bandwidth, so rate_bps and the bit count are null; the runner derives them. Table applies to all listed bandwidths. Exceptions column is copied to the 'exceptions' field; two exceptions name a channel ('Poor channel only'), others are bandwidth-specific. Embedded modem: +2 dB (+3 dB at 9600 bps and above); mismatched make/model: +1 dB.",
+   "exceptions": "9 kHz: allow extra 1 dB (both channels)"
+  },
+  {
+   "id": "110D-D-wid3L-poor",
+   "edition": "110D",
+   "table": "Table D-LXIV",
+   "kind": "ber",
+   "rate_bps": null,
+   "interleaver": "long",
+   "waveform": {
+    "wid": 3,
+    "bandwidths_khz": [
+     3,
+     6,
+     9,
+     12,
+     24,
+     48
+    ],
+    "preamble": "20-superframe"
+   },
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model; Poor channel shall comply with ITU-R F.1487 Mid-Latitude-Disturbed (clause D.6.1)",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     2
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 1,
+    "freq_offset_hz": null,
+    "name": "Poor: 2 equal-power Rayleigh paths, 2 ms, 1 Hz two-sigma fading BW"
+   },
+   "snr_db": 7,
+   "snr_bandwidth": "the specified (waveform) bandwidth, signal and noise both",
+   "max_ber": 1e-05,
+   "min_duration_s": 18000,
+   "duration_kind": "minimum",
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "241",
+    "pdf_page": 246,
+    "table": "Table D-LXIV"
+   },
+   "notes": "Data rate depends on WID and bandwidth, so rate_bps and the bit count are null; the runner derives them. Table applies to all listed bandwidths. Exceptions column is copied to the 'exceptions' field; two exceptions name a channel ('Poor channel only'), others are bandwidth-specific. Embedded modem: +2 dB (+3 dB at 9600 bps and above); mismatched make/model: +1 dB.",
+   "exceptions": "9 kHz: allow extra 1 dB (both channels)"
+  },
+  {
+   "id": "110D-D-wid4L-awgn",
+   "edition": "110D",
+   "table": "Table D-LXIV",
+   "kind": "ber",
+   "rate_bps": null,
+   "interleaver": "long",
+   "waveform": {
+    "wid": 4,
+    "bandwidths_khz": [
+     3,
+     6,
+     12,
+     24,
+     48
+    ],
+    "preamble": "20-superframe"
+   },
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model; Poor channel shall comply with ITU-R F.1487 Mid-Latitude-Disturbed (clause D.6.1)",
+    "n_paths": 1,
+    "path_delays_ms": [
+     0
+    ],
+    "equal_power": null,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null,
+    "name": "AWGN, single non-fading path"
+   },
+   "snr_db": 5,
+   "snr_bandwidth": "the specified (waveform) bandwidth, signal and noise both",
+   "max_ber": 1e-05,
+   "min_duration_s": 3600,
+   "duration_kind": "minimum",
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "241",
+    "pdf_page": 246,
+    "table": "Table D-LXIV"
+   },
+   "notes": "Data rate depends on WID and bandwidth, so rate_bps and the bit count are null; the runner derives them. Table applies to all listed bandwidths. Exceptions column is copied to the 'exceptions' field; two exceptions name a channel ('Poor channel only'), others are bandwidth-specific. Embedded modem: +2 dB (+3 dB at 9600 bps and above); mismatched make/model: +1 dB.",
+   "exceptions": "this waveform not available in 9 or 18 kHz"
+  },
+  {
+   "id": "110D-D-wid4L-poor",
+   "edition": "110D",
+   "table": "Table D-LXIV",
+   "kind": "ber",
+   "rate_bps": null,
+   "interleaver": "long",
+   "waveform": {
+    "wid": 4,
+    "bandwidths_khz": [
+     3,
+     6,
+     12,
+     24,
+     48
+    ],
+    "preamble": "20-superframe"
+   },
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model; Poor channel shall comply with ITU-R F.1487 Mid-Latitude-Disturbed (clause D.6.1)",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     2
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 1,
+    "freq_offset_hz": null,
+    "name": "Poor: 2 equal-power Rayleigh paths, 2 ms, 1 Hz two-sigma fading BW"
+   },
+   "snr_db": 10,
+   "snr_bandwidth": "the specified (waveform) bandwidth, signal and noise both",
+   "max_ber": 1e-05,
+   "min_duration_s": 18000,
+   "duration_kind": "minimum",
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "241",
+    "pdf_page": 246,
+    "table": "Table D-LXIV"
+   },
+   "notes": "Data rate depends on WID and bandwidth, so rate_bps and the bit count are null; the runner derives them. Table applies to all listed bandwidths. Exceptions column is copied to the 'exceptions' field; two exceptions name a channel ('Poor channel only'), others are bandwidth-specific. Embedded modem: +2 dB (+3 dB at 9600 bps and above); mismatched make/model: +1 dB.",
+   "exceptions": "this waveform not available in 9 or 18 kHz"
+  },
+  {
+   "id": "110D-D-wid5L-awgn",
+   "edition": "110D",
+   "table": "Table D-LXIV",
+   "kind": "ber",
+   "rate_bps": null,
+   "interleaver": "long",
+   "waveform": {
+    "wid": 5,
+    "bandwidths_khz": [
+     3,
+     6,
+     9,
+     12,
+     24,
+     48
+    ],
+    "preamble": "20-superframe"
+   },
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model; Poor channel shall comply with ITU-R F.1487 Mid-Latitude-Disturbed (clause D.6.1)",
+    "n_paths": 1,
+    "path_delays_ms": [
+     0
+    ],
+    "equal_power": null,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null,
+    "name": "AWGN, single non-fading path"
+   },
+   "snr_db": 6,
+   "snr_bandwidth": "the specified (waveform) bandwidth, signal and noise both",
+   "max_ber": 1e-05,
+   "min_duration_s": 3600,
+   "duration_kind": "minimum",
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "241",
+    "pdf_page": 246,
+    "table": "Table D-LXIV"
+   },
+   "notes": "Data rate depends on WID and bandwidth, so rate_bps and the bit count are null; the runner derives them. Table applies to all listed bandwidths. Exceptions column is copied to the 'exceptions' field; two exceptions name a channel ('Poor channel only'), others are bandwidth-specific. Embedded modem: +2 dB (+3 dB at 9600 bps and above); mismatched make/model: +1 dB.",
+   "exceptions": null
+  },
+  {
+   "id": "110D-D-wid5L-poor",
+   "edition": "110D",
+   "table": "Table D-LXIV",
+   "kind": "ber",
+   "rate_bps": null,
+   "interleaver": "long",
+   "waveform": {
+    "wid": 5,
+    "bandwidths_khz": [
+     3,
+     6,
+     9,
+     12,
+     24,
+     48
+    ],
+    "preamble": "20-superframe"
+   },
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model; Poor channel shall comply with ITU-R F.1487 Mid-Latitude-Disturbed (clause D.6.1)",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     2
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 1,
+    "freq_offset_hz": null,
+    "name": "Poor: 2 equal-power Rayleigh paths, 2 ms, 1 Hz two-sigma fading BW"
+   },
+   "snr_db": 11,
+   "snr_bandwidth": "the specified (waveform) bandwidth, signal and noise both",
+   "max_ber": 1e-05,
+   "min_duration_s": 18000,
+   "duration_kind": "minimum",
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "241",
+    "pdf_page": 246,
+    "table": "Table D-LXIV"
+   },
+   "notes": "Data rate depends on WID and bandwidth, so rate_bps and the bit count are null; the runner derives them. Table applies to all listed bandwidths. Exceptions column is copied to the 'exceptions' field; two exceptions name a channel ('Poor channel only'), others are bandwidth-specific. Embedded modem: +2 dB (+3 dB at 9600 bps and above); mismatched make/model: +1 dB.",
+   "exceptions": null
+  },
+  {
+   "id": "110D-D-wid6L-awgn",
+   "edition": "110D",
+   "table": "Table D-LXIV",
+   "kind": "ber",
+   "rate_bps": null,
+   "interleaver": "long",
+   "waveform": {
+    "wid": 6,
+    "bandwidths_khz": [
+     3,
+     6,
+     9,
+     12,
+     24,
+     48
+    ],
+    "preamble": "20-superframe"
+   },
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model; Poor channel shall comply with ITU-R F.1487 Mid-Latitude-Disturbed (clause D.6.1)",
+    "n_paths": 1,
+    "path_delays_ms": [
+     0
+    ],
+    "equal_power": null,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null,
+    "name": "AWGN, single non-fading path"
+   },
+   "snr_db": 9,
+   "snr_bandwidth": "the specified (waveform) bandwidth, signal and noise both",
+   "max_ber": 1e-05,
+   "min_duration_s": 3600,
+   "duration_kind": "minimum",
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "241",
+    "pdf_page": 246,
+    "table": "Table D-LXIV"
+   },
+   "notes": "Data rate depends on WID and bandwidth, so rate_bps and the bit count are null; the runner derives them. Table applies to all listed bandwidths. Exceptions column is copied to the 'exceptions' field; two exceptions name a channel ('Poor channel only'), others are bandwidth-specific. Embedded modem: +2 dB (+3 dB at 9600 bps and above); mismatched make/model: +1 dB.",
+   "exceptions": null
+  },
+  {
+   "id": "110D-D-wid6L-poor",
+   "edition": "110D",
+   "table": "Table D-LXIV",
+   "kind": "ber",
+   "rate_bps": null,
+   "interleaver": "long",
+   "waveform": {
+    "wid": 6,
+    "bandwidths_khz": [
+     3,
+     6,
+     9,
+     12,
+     24,
+     48
+    ],
+    "preamble": "20-superframe"
+   },
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model; Poor channel shall comply with ITU-R F.1487 Mid-Latitude-Disturbed (clause D.6.1)",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     2
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 1,
+    "freq_offset_hz": null,
+    "name": "Poor: 2 equal-power Rayleigh paths, 2 ms, 1 Hz two-sigma fading BW"
+   },
+   "snr_db": 14,
+   "snr_bandwidth": "the specified (waveform) bandwidth, signal and noise both",
+   "max_ber": 1e-05,
+   "min_duration_s": 18000,
+   "duration_kind": "minimum",
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "241",
+    "pdf_page": 246,
+    "table": "Table D-LXIV"
+   },
+   "notes": "Data rate depends on WID and bandwidth, so rate_bps and the bit count are null; the runner derives them. Table applies to all listed bandwidths. Exceptions column is copied to the 'exceptions' field; two exceptions name a channel ('Poor channel only'), others are bandwidth-specific. Embedded modem: +2 dB (+3 dB at 9600 bps and above); mismatched make/model: +1 dB.",
+   "exceptions": null
+  },
+  {
+   "id": "110D-D-wid7L-awgn",
+   "edition": "110D",
+   "table": "Table D-LXIV",
+   "kind": "ber",
+   "rate_bps": null,
+   "interleaver": "long",
+   "waveform": {
+    "wid": 7,
+    "bandwidths_khz": [
+     3,
+     6,
+     9,
+     12,
+     24,
+     48
+    ],
+    "preamble": "20-superframe"
+   },
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model; Poor channel shall comply with ITU-R F.1487 Mid-Latitude-Disturbed (clause D.6.1)",
+    "n_paths": 1,
+    "path_delays_ms": [
+     0
+    ],
+    "equal_power": null,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null,
+    "name": "AWGN, single non-fading path"
+   },
+   "snr_db": 13,
+   "snr_bandwidth": "the specified (waveform) bandwidth, signal and noise both",
+   "max_ber": 1e-05,
+   "min_duration_s": 3600,
+   "duration_kind": "minimum",
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "241",
+    "pdf_page": 246,
+    "table": "Table D-LXIV"
+   },
+   "notes": "Data rate depends on WID and bandwidth, so rate_bps and the bit count are null; the runner derives them. Table applies to all listed bandwidths. Exceptions column is copied to the 'exceptions' field; two exceptions name a channel ('Poor channel only'), others are bandwidth-specific. Embedded modem: +2 dB (+3 dB at 9600 bps and above); mismatched make/model: +1 dB.",
+   "exceptions": null
+  },
+  {
+   "id": "110D-D-wid7L-poor",
+   "edition": "110D",
+   "table": "Table D-LXIV",
+   "kind": "ber",
+   "rate_bps": null,
+   "interleaver": "long",
+   "waveform": {
+    "wid": 7,
+    "bandwidths_khz": [
+     3,
+     6,
+     9,
+     12,
+     24,
+     48
+    ],
+    "preamble": "20-superframe"
+   },
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model; Poor channel shall comply with ITU-R F.1487 Mid-Latitude-Disturbed (clause D.6.1)",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     2
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 1,
+    "freq_offset_hz": null,
+    "name": "Poor: 2 equal-power Rayleigh paths, 2 ms, 1 Hz two-sigma fading BW"
+   },
+   "snr_db": 19,
+   "snr_bandwidth": "the specified (waveform) bandwidth, signal and noise both",
+   "max_ber": 1e-05,
+   "min_duration_s": 18000,
+   "duration_kind": "minimum",
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "241",
+    "pdf_page": 246,
+    "table": "Table D-LXIV"
+   },
+   "notes": "Data rate depends on WID and bandwidth, so rate_bps and the bit count are null; the runner derives them. Table applies to all listed bandwidths. Exceptions column is copied to the 'exceptions' field; two exceptions name a channel ('Poor channel only'), others are bandwidth-specific. Embedded modem: +2 dB (+3 dB at 9600 bps and above); mismatched make/model: +1 dB.",
+   "exceptions": null
+  },
+  {
+   "id": "110D-D-wid8L-awgn",
+   "edition": "110D",
+   "table": "Table D-LXIV",
+   "kind": "ber",
+   "rate_bps": null,
+   "interleaver": "long",
+   "waveform": {
+    "wid": 8,
+    "bandwidths_khz": [
+     3,
+     6,
+     9,
+     12,
+     24,
+     48
+    ],
+    "preamble": "20-superframe"
+   },
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model; Poor channel shall comply with ITU-R F.1487 Mid-Latitude-Disturbed (clause D.6.1)",
+    "n_paths": 1,
+    "path_delays_ms": [
+     0
+    ],
+    "equal_power": null,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null,
+    "name": "AWGN, single non-fading path"
+   },
+   "snr_db": 16,
+   "snr_bandwidth": "the specified (waveform) bandwidth, signal and noise both",
+   "max_ber": 1e-05,
+   "min_duration_s": 3600,
+   "duration_kind": "minimum",
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "241",
+    "pdf_page": 246,
+    "table": "Table D-LXIV"
+   },
+   "notes": "Data rate depends on WID and bandwidth, so rate_bps and the bit count are null; the runner derives them. Table applies to all listed bandwidths. Exceptions column is copied to the 'exceptions' field; two exceptions name a channel ('Poor channel only'), others are bandwidth-specific. Embedded modem: +2 dB (+3 dB at 9600 bps and above); mismatched make/model: +1 dB.",
+   "exceptions": null
+  },
+  {
+   "id": "110D-D-wid8L-poor",
+   "edition": "110D",
+   "table": "Table D-LXIV",
+   "kind": "ber",
+   "rate_bps": null,
+   "interleaver": "long",
+   "waveform": {
+    "wid": 8,
+    "bandwidths_khz": [
+     3,
+     6,
+     9,
+     12,
+     24,
+     48
+    ],
+    "preamble": "20-superframe"
+   },
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model; Poor channel shall comply with ITU-R F.1487 Mid-Latitude-Disturbed (clause D.6.1)",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     2
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 1,
+    "freq_offset_hz": null,
+    "name": "Poor: 2 equal-power Rayleigh paths, 2 ms, 1 Hz two-sigma fading BW"
+   },
+   "snr_db": 23,
+   "snr_bandwidth": "the specified (waveform) bandwidth, signal and noise both",
+   "max_ber": 1e-05,
+   "min_duration_s": 18000,
+   "duration_kind": "minimum",
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "241",
+    "pdf_page": 246,
+    "table": "Table D-LXIV"
+   },
+   "notes": "Data rate depends on WID and bandwidth, so rate_bps and the bit count are null; the runner derives them. Table applies to all listed bandwidths. Exceptions column is copied to the 'exceptions' field; two exceptions name a channel ('Poor channel only'), others are bandwidth-specific. Embedded modem: +2 dB (+3 dB at 9600 bps and above); mismatched make/model: +1 dB.",
+   "exceptions": null
+  },
+  {
+   "id": "110D-D-wid9L-awgn",
+   "edition": "110D",
+   "table": "Table D-LXIV",
+   "kind": "ber",
+   "rate_bps": null,
+   "interleaver": "long",
+   "waveform": {
+    "wid": 9,
+    "bandwidths_khz": [
+     3,
+     6,
+     9,
+     12,
+     24,
+     48
+    ],
+    "preamble": "20-superframe"
+   },
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model; Poor channel shall comply with ITU-R F.1487 Mid-Latitude-Disturbed (clause D.6.1)",
+    "n_paths": 1,
+    "path_delays_ms": [
+     0
+    ],
+    "equal_power": null,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null,
+    "name": "AWGN, single non-fading path"
+   },
+   "snr_db": 19,
+   "snr_bandwidth": "the specified (waveform) bandwidth, signal and noise both",
+   "max_ber": 1e-05,
+   "min_duration_s": 3600,
+   "duration_kind": "minimum",
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "241",
+    "pdf_page": 246,
+    "table": "Table D-LXIV"
+   },
+   "notes": "Data rate depends on WID and bandwidth, so rate_bps and the bit count are null; the runner derives them. Table applies to all listed bandwidths. Exceptions column is copied to the 'exceptions' field; two exceptions name a channel ('Poor channel only'), others are bandwidth-specific. Embedded modem: +2 dB (+3 dB at 9600 bps and above); mismatched make/model: +1 dB.",
+   "exceptions": null
+  },
+  {
+   "id": "110D-D-wid9L-poor",
+   "edition": "110D",
+   "table": "Table D-LXIV",
+   "kind": "ber",
+   "rate_bps": null,
+   "interleaver": "long",
+   "waveform": {
+    "wid": 9,
+    "bandwidths_khz": [
+     3,
+     6,
+     9,
+     12,
+     24,
+     48
+    ],
+    "preamble": "20-superframe"
+   },
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model; Poor channel shall comply with ITU-R F.1487 Mid-Latitude-Disturbed (clause D.6.1)",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     2
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 1,
+    "freq_offset_hz": null,
+    "name": "Poor: 2 equal-power Rayleigh paths, 2 ms, 1 Hz two-sigma fading BW"
+   },
+   "snr_db": 27,
+   "snr_bandwidth": "the specified (waveform) bandwidth, signal and noise both",
+   "max_ber": 1e-05,
+   "min_duration_s": 18000,
+   "duration_kind": "minimum",
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "241",
+    "pdf_page": 246,
+    "table": "Table D-LXIV"
+   },
+   "notes": "Data rate depends on WID and bandwidth, so rate_bps and the bit count are null; the runner derives them. Table applies to all listed bandwidths. Exceptions column is copied to the 'exceptions' field; two exceptions name a channel ('Poor channel only'), others are bandwidth-specific. Embedded modem: +2 dB (+3 dB at 9600 bps and above); mismatched make/model: +1 dB.",
+   "exceptions": null
+  },
+  {
+   "id": "110D-D-wid10L-awgn",
+   "edition": "110D",
+   "table": "Table D-LXIV",
+   "kind": "ber",
+   "rate_bps": null,
+   "interleaver": "long",
+   "waveform": {
+    "wid": 10,
+    "bandwidths_khz": [
+     3,
+     6,
+     9,
+     12,
+     24,
+     48
+    ],
+    "preamble": "20-superframe"
+   },
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model; Poor channel shall comply with ITU-R F.1487 Mid-Latitude-Disturbed (clause D.6.1)",
+    "n_paths": 1,
+    "path_delays_ms": [
+     0
+    ],
+    "equal_power": null,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null,
+    "name": "AWGN, single non-fading path"
+   },
+   "snr_db": 21,
+   "snr_bandwidth": "the specified (waveform) bandwidth, signal and noise both",
+   "max_ber": 1e-05,
+   "min_duration_s": 3600,
+   "duration_kind": "minimum",
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "241",
+    "pdf_page": 246,
+    "table": "Table D-LXIV"
+   },
+   "notes": "Data rate depends on WID and bandwidth, so rate_bps and the bit count are null; the runner derives them. Table applies to all listed bandwidths. Exceptions column is copied to the 'exceptions' field; two exceptions name a channel ('Poor channel only'), others are bandwidth-specific. Embedded modem: +2 dB (+3 dB at 9600 bps and above); mismatched make/model: +1 dB.",
+   "exceptions": "24 kHz Poor channel only: test for BER <= 1.0E-4 and allow 33 dB"
+  },
+  {
+   "id": "110D-D-wid10L-poor",
+   "edition": "110D",
+   "table": "Table D-LXIV",
+   "kind": "ber",
+   "rate_bps": null,
+   "interleaver": "long",
+   "waveform": {
+    "wid": 10,
+    "bandwidths_khz": [
+     3,
+     6,
+     9,
+     12,
+     24,
+     48
+    ],
+    "preamble": "20-superframe"
+   },
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model; Poor channel shall comply with ITU-R F.1487 Mid-Latitude-Disturbed (clause D.6.1)",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     2
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 1,
+    "freq_offset_hz": null,
+    "name": "Poor: 2 equal-power Rayleigh paths, 2 ms, 1 Hz two-sigma fading BW"
+   },
+   "snr_db": 31,
+   "snr_bandwidth": "the specified (waveform) bandwidth, signal and noise both",
+   "max_ber": 1e-05,
+   "min_duration_s": 18000,
+   "duration_kind": "minimum",
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "241",
+    "pdf_page": 246,
+    "table": "Table D-LXIV"
+   },
+   "notes": "Data rate depends on WID and bandwidth, so rate_bps and the bit count are null; the runner derives them. Table applies to all listed bandwidths. Exceptions column is copied to the 'exceptions' field; two exceptions name a channel ('Poor channel only'), others are bandwidth-specific. Embedded modem: +2 dB (+3 dB at 9600 bps and above); mismatched make/model: +1 dB.",
+   "exceptions": "24 kHz Poor channel only: test for BER <= 1.0E-4 and allow 33 dB"
+  },
+  {
+   "id": "110D-D-wid11L-awgn",
+   "edition": "110D",
+   "table": "Table D-LXIV",
+   "kind": "ber",
+   "rate_bps": null,
+   "interleaver": "long",
+   "waveform": {
+    "wid": 11,
+    "bandwidths_khz": [
+     3,
+     6,
+     9,
+     12,
+     24,
+     48
+    ],
+    "preamble": "20-superframe"
+   },
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model; Poor channel shall comply with ITU-R F.1487 Mid-Latitude-Disturbed (clause D.6.1)",
+    "n_paths": 1,
+    "path_delays_ms": [
+     0
+    ],
+    "equal_power": null,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null,
+    "name": "AWGN, single non-fading path"
+   },
+   "snr_db": 24,
+   "snr_bandwidth": "the specified (waveform) bandwidth, signal and noise both",
+   "max_ber": 1e-05,
+   "min_duration_s": 3600,
+   "duration_kind": "minimum",
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "241",
+    "pdf_page": 246,
+    "table": "Table D-LXIV"
+   },
+   "notes": "Data rate depends on WID and bandwidth, so rate_bps and the bit count are null; the runner derives them. Table applies to all listed bandwidths. Exceptions column is copied to the 'exceptions' field; two exceptions name a channel ('Poor channel only'), others are bandwidth-specific. Embedded modem: +2 dB (+3 dB at 9600 bps and above); mismatched make/model: +1 dB.",
+   "exceptions": null
+  },
+  {
+   "id": "110D-D-wid12L-awgn",
+   "edition": "110D",
+   "table": "Table D-LXIV",
+   "kind": "ber",
+   "rate_bps": null,
+   "interleaver": "long",
+   "waveform": {
+    "wid": 12,
+    "bandwidths_khz": [
+     3,
+     6,
+     9,
+     12,
+     24,
+     48
+    ],
+    "preamble": "20-superframe"
+   },
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model; Poor channel shall comply with ITU-R F.1487 Mid-Latitude-Disturbed (clause D.6.1)",
+    "n_paths": 1,
+    "path_delays_ms": [
+     0
+    ],
+    "equal_power": null,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null,
+    "name": "AWGN, single non-fading path"
+   },
+   "snr_db": 30,
+   "snr_bandwidth": "the specified (waveform) bandwidth, signal and noise both",
+   "max_ber": 1e-05,
+   "min_duration_s": 3600,
+   "duration_kind": "minimum",
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "241",
+    "pdf_page": 246,
+    "table": "Table D-LXIV"
+   },
+   "notes": "Data rate depends on WID and bandwidth, so rate_bps and the bit count are null; the runner derives them. Table applies to all listed bandwidths. Exceptions column is copied to the 'exceptions' field; two exceptions name a channel ('Poor channel only'), others are bandwidth-specific. Embedded modem: +2 dB (+3 dB at 9600 bps and above); mismatched make/model: +1 dB.",
+   "exceptions": null
+  },
+  {
+   "id": "110D-D-wid13L-awgn",
+   "edition": "110D",
+   "table": "Table D-LXIV",
+   "kind": "ber",
+   "rate_bps": null,
+   "interleaver": "long",
+   "waveform": {
+    "wid": 13,
+    "bandwidths_khz": [
+     3
+    ],
+    "preamble": "20-superframe"
+   },
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model; Poor channel shall comply with ITU-R F.1487 Mid-Latitude-Disturbed (clause D.6.1)",
+    "n_paths": 1,
+    "path_delays_ms": [
+     0
+    ],
+    "equal_power": null,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null,
+    "name": "AWGN, single non-fading path"
+   },
+   "snr_db": 6,
+   "snr_bandwidth": "the specified (waveform) bandwidth, signal and noise both",
+   "max_ber": 1e-05,
+   "min_duration_s": 3600,
+   "duration_kind": "minimum",
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "241",
+    "pdf_page": 246,
+    "table": "Table D-LXIV"
+   },
+   "notes": "Data rate depends on WID and bandwidth, so rate_bps and the bit count are null; the runner derives them. Table applies to all listed bandwidths. Exceptions column is copied to the 'exceptions' field; two exceptions name a channel ('Poor channel only'), others are bandwidth-specific. Embedded modem: +2 dB (+3 dB at 9600 bps and above); mismatched make/model: +1 dB.",
+   "exceptions": "this waveform available in 3 kHz only"
+  },
+  {
+   "id": "110D-D-wid13L-poor",
+   "edition": "110D",
+   "table": "Table D-LXIV",
+   "kind": "ber",
+   "rate_bps": null,
+   "interleaver": "long",
+   "waveform": {
+    "wid": 13,
+    "bandwidths_khz": [
+     3
+    ],
+    "preamble": "20-superframe"
+   },
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model; Poor channel shall comply with ITU-R F.1487 Mid-Latitude-Disturbed (clause D.6.1)",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     2
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 1,
+    "freq_offset_hz": null,
+    "name": "Poor: 2 equal-power Rayleigh paths, 2 ms, 1 Hz two-sigma fading BW"
+   },
+   "snr_db": 11,
+   "snr_bandwidth": "the specified (waveform) bandwidth, signal and noise both",
+   "max_ber": 1e-05,
+   "min_duration_s": 18000,
+   "duration_kind": "minimum",
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "241",
+    "pdf_page": 246,
+    "table": "Table D-LXIV"
+   },
+   "notes": "Data rate depends on WID and bandwidth, so rate_bps and the bit count are null; the runner derives them. Table applies to all listed bandwidths. Exceptions column is copied to the 'exceptions' field; two exceptions name a channel ('Poor channel only'), others are bandwidth-specific. Embedded modem: +2 dB (+3 dB at 9600 bps and above); mismatched make/model: +1 dB.",
+   "exceptions": "this waveform available in 3 kHz only"
+  },
+  {
+   "id": "110D-D-static-3k-wid2L",
+   "edition": "110D",
+   "table": "Table D-LXV",
+   "kind": "ber",
+   "rate_bps": null,
+   "interleaver": "long",
+   "waveform": {
+    "wid": 2,
+    "bandwidths_khz": [
+     3
+    ],
+    "preamble": "20-superframe"
+   },
+   "channel": {
+    "model": "static-multipath",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model",
+    "n_paths": 3,
+    "path_delays_ms": [
+     0.0,
+     3.0,
+     9.0
+    ],
+    "equal_power": true,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null,
+    "name": "Static 3-path, equal power, no fading"
+   },
+   "snr_db": 50,
+   "snr_bandwidth": "the specified (waveform) bandwidth",
+   "max_ber": 1e-05,
+   "min_duration_s": 600,
+   "duration_kind": "nominal",
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "242",
+    "pdf_page": 247,
+    "table": "Table D-LXV (with clause D.6.2)"
+   },
+   "notes": "Clause D.6.2: BER no more than 1.0E-5 at SNR 50 dB; test period 'should be' 10 minutes; up to 3 opportunities per test are allowed to achieve BER < 1e-5 (the clause prints '<', the limit is stated as 'no more than'). Delays are relative to the first path."
+  },
+  {
+   "id": "110D-D-static-3k-wid10L",
+   "edition": "110D",
+   "table": "Table D-LXV",
+   "kind": "ber",
+   "rate_bps": null,
+   "interleaver": "long",
+   "waveform": {
+    "wid": 10,
+    "bandwidths_khz": [
+     3
+    ],
+    "preamble": "20-superframe"
+   },
+   "channel": {
+    "model": "static-multipath",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model",
+    "n_paths": 3,
+    "path_delays_ms": [
+     0.0,
+     2.0,
+     4.5
+    ],
+    "equal_power": true,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null,
+    "name": "Static 3-path, equal power, no fading"
+   },
+   "snr_db": 50,
+   "snr_bandwidth": "the specified (waveform) bandwidth",
+   "max_ber": 1e-05,
+   "min_duration_s": 600,
+   "duration_kind": "nominal",
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "242",
+    "pdf_page": 247,
+    "table": "Table D-LXV (with clause D.6.2)"
+   },
+   "notes": "Clause D.6.2: BER no more than 1.0E-5 at SNR 50 dB; test period 'should be' 10 minutes; up to 3 opportunities per test are allowed to achieve BER < 1e-5 (the clause prints '<', the limit is stated as 'no more than'). Delays are relative to the first path."
+  },
+  {
+   "id": "110D-D-static-3k-wid12L",
+   "edition": "110D",
+   "table": "Table D-LXV",
+   "kind": "ber",
+   "rate_bps": null,
+   "interleaver": "long",
+   "waveform": {
+    "wid": 12,
+    "bandwidths_khz": [
+     3
+    ],
+    "preamble": "20-superframe"
+   },
+   "channel": {
+    "model": "static-multipath",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0.0,
+     1.5
+    ],
+    "equal_power": true,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null,
+    "name": "Static 2-path, equal power, no fading"
+   },
+   "snr_db": 50,
+   "snr_bandwidth": "the specified (waveform) bandwidth",
+   "max_ber": 1e-05,
+   "min_duration_s": 600,
+   "duration_kind": "nominal",
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "242",
+    "pdf_page": 247,
+    "table": "Table D-LXV (with clause D.6.2)"
+   },
+   "notes": "Clause D.6.2: BER no more than 1.0E-5 at SNR 50 dB; test period 'should be' 10 minutes; up to 3 opportunities per test are allowed to achieve BER < 1e-5 (the clause prints '<', the limit is stated as 'no more than'). Delays are relative to the first path."
+  },
+  {
+   "id": "110D-D-static-6k-wid2L",
+   "edition": "110D",
+   "table": "Table D-LXV",
+   "kind": "ber",
+   "rate_bps": null,
+   "interleaver": "long",
+   "waveform": {
+    "wid": 2,
+    "bandwidths_khz": [
+     6
+    ],
+    "preamble": "20-superframe"
+   },
+   "channel": {
+    "model": "static-multipath",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model",
+    "n_paths": 3,
+    "path_delays_ms": [
+     0.0,
+     2.0,
+     9.0
+    ],
+    "equal_power": true,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null,
+    "name": "Static 3-path, equal power, no fading"
+   },
+   "snr_db": 50,
+   "snr_bandwidth": "the specified (waveform) bandwidth",
+   "max_ber": 1e-05,
+   "min_duration_s": 600,
+   "duration_kind": "nominal",
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "242",
+    "pdf_page": 247,
+    "table": "Table D-LXV (with clause D.6.2)"
+   },
+   "notes": "Clause D.6.2: BER no more than 1.0E-5 at SNR 50 dB; test period 'should be' 10 minutes; up to 3 opportunities per test are allowed to achieve BER < 1e-5 (the clause prints '<', the limit is stated as 'no more than'). Delays are relative to the first path."
+  },
+  {
+   "id": "110D-D-static-6k-wid10L",
+   "edition": "110D",
+   "table": "Table D-LXV",
+   "kind": "ber",
+   "rate_bps": null,
+   "interleaver": "long",
+   "waveform": {
+    "wid": 10,
+    "bandwidths_khz": [
+     6
+    ],
+    "preamble": "20-superframe"
+   },
+   "channel": {
+    "model": "static-multipath",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model",
+    "n_paths": 4,
+    "path_delays_ms": [
+     0.0,
+     1.5,
+     3.0,
+     5.0
+    ],
+    "equal_power": true,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null,
+    "name": "Static 4-path, equal power, no fading"
+   },
+   "snr_db": 50,
+   "snr_bandwidth": "the specified (waveform) bandwidth",
+   "max_ber": 1e-05,
+   "min_duration_s": 600,
+   "duration_kind": "nominal",
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "242",
+    "pdf_page": 247,
+    "table": "Table D-LXV (with clause D.6.2)"
+   },
+   "notes": "Clause D.6.2: BER no more than 1.0E-5 at SNR 50 dB; test period 'should be' 10 minutes; up to 3 opportunities per test are allowed to achieve BER < 1e-5 (the clause prints '<', the limit is stated as 'no more than'). Delays are relative to the first path."
+  },
+  {
+   "id": "110D-D-static-6k-wid12L",
+   "edition": "110D",
+   "table": "Table D-LXV",
+   "kind": "ber",
+   "rate_bps": null,
+   "interleaver": "long",
+   "waveform": {
+    "wid": 12,
+    "bandwidths_khz": [
+     6
+    ],
+    "preamble": "20-superframe"
+   },
+   "channel": {
+    "model": "static-multipath",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0.0,
+     1.5
+    ],
+    "equal_power": true,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null,
+    "name": "Static 2-path, equal power, no fading"
+   },
+   "snr_db": 50,
+   "snr_bandwidth": "the specified (waveform) bandwidth",
+   "max_ber": 1e-05,
+   "min_duration_s": 600,
+   "duration_kind": "nominal",
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "242",
+    "pdf_page": 247,
+    "table": "Table D-LXV (with clause D.6.2)"
+   },
+   "notes": "Clause D.6.2: BER no more than 1.0E-5 at SNR 50 dB; test period 'should be' 10 minutes; up to 3 opportunities per test are allowed to achieve BER < 1e-5 (the clause prints '<', the limit is stated as 'no more than'). Delays are relative to the first path."
+  },
+  {
+   "id": "110D-D-static-9k-wid3L",
+   "edition": "110D",
+   "table": "Table D-LXV",
+   "kind": "ber",
+   "rate_bps": null,
+   "interleaver": "long",
+   "waveform": {
+    "wid": 3,
+    "bandwidths_khz": [
+     9
+    ],
+    "preamble": "20-superframe"
+   },
+   "channel": {
+    "model": "static-multipath",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model",
+    "n_paths": 3,
+    "path_delays_ms": [
+     0.0,
+     3.0,
+     8.0
+    ],
+    "equal_power": true,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null,
+    "name": "Static 3-path, equal power, no fading"
+   },
+   "snr_db": 50,
+   "snr_bandwidth": "the specified (waveform) bandwidth",
+   "max_ber": 1e-05,
+   "min_duration_s": 600,
+   "duration_kind": "nominal",
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "242",
+    "pdf_page": 247,
+    "table": "Table D-LXV (with clause D.6.2)"
+   },
+   "notes": "Clause D.6.2: BER no more than 1.0E-5 at SNR 50 dB; test period 'should be' 10 minutes; up to 3 opportunities per test are allowed to achieve BER < 1e-5 (the clause prints '<', the limit is stated as 'no more than'). Delays are relative to the first path."
+  },
+  {
+   "id": "110D-D-static-9k-wid10L",
+   "edition": "110D",
+   "table": "Table D-LXV",
+   "kind": "ber",
+   "rate_bps": null,
+   "interleaver": "long",
+   "waveform": {
+    "wid": 10,
+    "bandwidths_khz": [
+     9
+    ],
+    "preamble": "20-superframe"
+   },
+   "channel": {
+    "model": "static-multipath",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model",
+    "n_paths": 3,
+    "path_delays_ms": [
+     0.0,
+     2.0,
+     4.5
+    ],
+    "equal_power": true,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null,
+    "name": "Static 3-path, equal power, no fading"
+   },
+   "snr_db": 50,
+   "snr_bandwidth": "the specified (waveform) bandwidth",
+   "max_ber": 1e-05,
+   "min_duration_s": 600,
+   "duration_kind": "nominal",
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "242",
+    "pdf_page": 247,
+    "table": "Table D-LXV (with clause D.6.2)"
+   },
+   "notes": "Clause D.6.2: BER no more than 1.0E-5 at SNR 50 dB; test period 'should be' 10 minutes; up to 3 opportunities per test are allowed to achieve BER < 1e-5 (the clause prints '<', the limit is stated as 'no more than'). Delays are relative to the first path."
+  },
+  {
+   "id": "110D-D-static-9k-wid12L",
+   "edition": "110D",
+   "table": "Table D-LXV",
+   "kind": "ber",
+   "rate_bps": null,
+   "interleaver": "long",
+   "waveform": {
+    "wid": 12,
+    "bandwidths_khz": [
+     9
+    ],
+    "preamble": "20-superframe"
+   },
+   "channel": {
+    "model": "static-multipath",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0.0,
+     1.5
+    ],
+    "equal_power": true,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null,
+    "name": "Static 2-path, equal power, no fading"
+   },
+   "snr_db": 50,
+   "snr_bandwidth": "the specified (waveform) bandwidth",
+   "max_ber": 1e-05,
+   "min_duration_s": 600,
+   "duration_kind": "nominal",
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "242",
+    "pdf_page": 247,
+    "table": "Table D-LXV (with clause D.6.2)"
+   },
+   "notes": "Clause D.6.2: BER no more than 1.0E-5 at SNR 50 dB; test period 'should be' 10 minutes; up to 3 opportunities per test are allowed to achieve BER < 1e-5 (the clause prints '<', the limit is stated as 'no more than'). Delays are relative to the first path."
+  },
+  {
+   "id": "110D-D-static-12k-wid2L",
+   "edition": "110D",
+   "table": "Table D-LXV",
+   "kind": "ber",
+   "rate_bps": null,
+   "interleaver": "long",
+   "waveform": {
+    "wid": 2,
+    "bandwidths_khz": [
+     12
+    ],
+    "preamble": "20-superframe"
+   },
+   "channel": {
+    "model": "static-multipath",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model",
+    "n_paths": 3,
+    "path_delays_ms": [
+     0.0,
+     2.5,
+     8.5
+    ],
+    "equal_power": true,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null,
+    "name": "Static 3-path, equal power, no fading"
+   },
+   "snr_db": 50,
+   "snr_bandwidth": "the specified (waveform) bandwidth",
+   "max_ber": 1e-05,
+   "min_duration_s": 600,
+   "duration_kind": "nominal",
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "242",
+    "pdf_page": 247,
+    "table": "Table D-LXV (with clause D.6.2)"
+   },
+   "notes": "Clause D.6.2: BER no more than 1.0E-5 at SNR 50 dB; test period 'should be' 10 minutes; up to 3 opportunities per test are allowed to achieve BER < 1e-5 (the clause prints '<', the limit is stated as 'no more than'). Delays are relative to the first path."
+  },
+  {
+   "id": "110D-D-static-12k-wid10L",
+   "edition": "110D",
+   "table": "Table D-LXV",
+   "kind": "ber",
+   "rate_bps": null,
+   "interleaver": "long",
+   "waveform": {
+    "wid": 10,
+    "bandwidths_khz": [
+     12
+    ],
+    "preamble": "20-superframe"
+   },
+   "channel": {
+    "model": "static-multipath",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model",
+    "n_paths": 4,
+    "path_delays_ms": [
+     0.0,
+     1.5,
+     3.0,
+     5.0
+    ],
+    "equal_power": true,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null,
+    "name": "Static 4-path, equal power, no fading"
+   },
+   "snr_db": 50,
+   "snr_bandwidth": "the specified (waveform) bandwidth",
+   "max_ber": 1e-05,
+   "min_duration_s": 600,
+   "duration_kind": "nominal",
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "242",
+    "pdf_page": 247,
+    "table": "Table D-LXV (with clause D.6.2)"
+   },
+   "notes": "Clause D.6.2: BER no more than 1.0E-5 at SNR 50 dB; test period 'should be' 10 minutes; up to 3 opportunities per test are allowed to achieve BER < 1e-5 (the clause prints '<', the limit is stated as 'no more than'). Delays are relative to the first path."
+  },
+  {
+   "id": "110D-D-static-12k-wid12L",
+   "edition": "110D",
+   "table": "Table D-LXV",
+   "kind": "ber",
+   "rate_bps": null,
+   "interleaver": "long",
+   "waveform": {
+    "wid": 12,
+    "bandwidths_khz": [
+     12
+    ],
+    "preamble": "20-superframe"
+   },
+   "channel": {
+    "model": "static-multipath",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0.0,
+     1.5
+    ],
+    "equal_power": true,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null,
+    "name": "Static 2-path, equal power, no fading"
+   },
+   "snr_db": 50,
+   "snr_bandwidth": "the specified (waveform) bandwidth",
+   "max_ber": 1e-05,
+   "min_duration_s": 600,
+   "duration_kind": "nominal",
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "242",
+    "pdf_page": 247,
+    "table": "Table D-LXV (with clause D.6.2)"
+   },
+   "notes": "Clause D.6.2: BER no more than 1.0E-5 at SNR 50 dB; test period 'should be' 10 minutes; up to 3 opportunities per test are allowed to achieve BER < 1e-5 (the clause prints '<', the limit is stated as 'no more than'). Delays are relative to the first path."
+  },
+  {
+   "id": "110D-D-static-24k-wid5L",
+   "edition": "110D",
+   "table": "Table D-LXV",
+   "kind": "ber",
+   "rate_bps": null,
+   "interleaver": "long",
+   "waveform": {
+    "wid": 5,
+    "bandwidths_khz": [
+     24
+    ],
+    "preamble": "20-superframe"
+   },
+   "channel": {
+    "model": "static-multipath",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model",
+    "n_paths": 3,
+    "path_delays_ms": [
+     0.0,
+     2.5,
+     5.5
+    ],
+    "equal_power": true,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null,
+    "name": "Static 3-path, equal power, no fading"
+   },
+   "snr_db": 50,
+   "snr_bandwidth": "the specified (waveform) bandwidth",
+   "max_ber": 1e-05,
+   "min_duration_s": 600,
+   "duration_kind": "nominal",
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "242",
+    "pdf_page": 247,
+    "table": "Table D-LXV (with clause D.6.2)"
+   },
+   "notes": "Clause D.6.2: BER no more than 1.0E-5 at SNR 50 dB; test period 'should be' 10 minutes; up to 3 opportunities per test are allowed to achieve BER < 1e-5 (the clause prints '<', the limit is stated as 'no more than'). Delays are relative to the first path."
+  },
+  {
+   "id": "110D-D-static-24k-wid10L",
+   "edition": "110D",
+   "table": "Table D-LXV",
+   "kind": "ber",
+   "rate_bps": null,
+   "interleaver": "long",
+   "waveform": {
+    "wid": 10,
+    "bandwidths_khz": [
+     24
+    ],
+    "preamble": "20-superframe"
+   },
+   "channel": {
+    "model": "static-multipath",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model",
+    "n_paths": 4,
+    "path_delays_ms": [
+     0.0,
+     1.5,
+     3.0,
+     5.0
+    ],
+    "equal_power": true,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null,
+    "name": "Static 4-path, equal power, no fading"
+   },
+   "snr_db": 50,
+   "snr_bandwidth": "the specified (waveform) bandwidth",
+   "max_ber": 1e-05,
+   "min_duration_s": 600,
+   "duration_kind": "nominal",
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "242",
+    "pdf_page": 247,
+    "table": "Table D-LXV (with clause D.6.2)"
+   },
+   "notes": "Clause D.6.2: BER no more than 1.0E-5 at SNR 50 dB; test period 'should be' 10 minutes; up to 3 opportunities per test are allowed to achieve BER < 1e-5 (the clause prints '<', the limit is stated as 'no more than'). Delays are relative to the first path."
+  },
+  {
+   "id": "110D-D-static-24k-wid12L",
+   "edition": "110D",
+   "table": "Table D-LXV",
+   "kind": "ber",
+   "rate_bps": null,
+   "interleaver": "long",
+   "waveform": {
+    "wid": 12,
+    "bandwidths_khz": [
+     24
+    ],
+    "preamble": "20-superframe"
+   },
+   "channel": {
+    "model": "static-multipath",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0.0,
+     1.5
+    ],
+    "equal_power": true,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null,
+    "name": "Static 2-path, equal power, no fading"
+   },
+   "snr_db": 50,
+   "snr_bandwidth": "the specified (waveform) bandwidth",
+   "max_ber": 1e-05,
+   "min_duration_s": 600,
+   "duration_kind": "nominal",
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "242",
+    "pdf_page": 247,
+    "table": "Table D-LXV (with clause D.6.2)"
+   },
+   "notes": "Clause D.6.2: BER no more than 1.0E-5 at SNR 50 dB; test period 'should be' 10 minutes; up to 3 opportunities per test are allowed to achieve BER < 1e-5 (the clause prints '<', the limit is stated as 'no more than'). Delays are relative to the first path."
+  },
+  {
+   "id": "110D-D-static-48k-wid5L",
+   "edition": "110D",
+   "table": "Table D-LXV",
+   "kind": "ber",
+   "rate_bps": null,
+   "interleaver": "long",
+   "waveform": {
+    "wid": 5,
+    "bandwidths_khz": [
+     48
+    ],
+    "preamble": "20-superframe"
+   },
+   "channel": {
+    "model": "static-multipath",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model",
+    "n_paths": 3,
+    "path_delays_ms": [
+     0.0,
+     2.5,
+     4.0
+    ],
+    "equal_power": true,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null,
+    "name": "Static 3-path, equal power, no fading"
+   },
+   "snr_db": 50,
+   "snr_bandwidth": "the specified (waveform) bandwidth",
+   "max_ber": 1e-05,
+   "min_duration_s": 600,
+   "duration_kind": "nominal",
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "242",
+    "pdf_page": 247,
+    "table": "Table D-LXV (with clause D.6.2)"
+   },
+   "notes": "Clause D.6.2: BER no more than 1.0E-5 at SNR 50 dB; test period 'should be' 10 minutes; up to 3 opportunities per test are allowed to achieve BER < 1e-5 (the clause prints '<', the limit is stated as 'no more than'). Delays are relative to the first path."
+  },
+  {
+   "id": "110D-D-static-48k-wid10L",
+   "edition": "110D",
+   "table": "Table D-LXV",
+   "kind": "ber",
+   "rate_bps": null,
+   "interleaver": "long",
+   "waveform": {
+    "wid": 10,
+    "bandwidths_khz": [
+     48
+    ],
+    "preamble": "20-superframe"
+   },
+   "channel": {
+    "model": "static-multipath",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model",
+    "n_paths": 4,
+    "path_delays_ms": [
+     0.0,
+     1.5,
+     3.0,
+     4.0
+    ],
+    "equal_power": true,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null,
+    "name": "Static 4-path, equal power, no fading"
+   },
+   "snr_db": 50,
+   "snr_bandwidth": "the specified (waveform) bandwidth",
+   "max_ber": 1e-05,
+   "min_duration_s": 600,
+   "duration_kind": "nominal",
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "242",
+    "pdf_page": 247,
+    "table": "Table D-LXV (with clause D.6.2)"
+   },
+   "notes": "Clause D.6.2: BER no more than 1.0E-5 at SNR 50 dB; test period 'should be' 10 minutes; up to 3 opportunities per test are allowed to achieve BER < 1e-5 (the clause prints '<', the limit is stated as 'no more than'). Delays are relative to the first path."
+  },
+  {
+   "id": "110D-D-static-48k-wid12L",
+   "edition": "110D",
+   "table": "Table D-LXV",
+   "kind": "ber",
+   "rate_bps": null,
+   "interleaver": "long",
+   "waveform": {
+    "wid": 12,
+    "bandwidths_khz": [
+     48
+    ],
+    "preamble": "20-superframe"
+   },
+   "channel": {
+    "model": "static-multipath",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0.0,
+     1.5
+    ],
+    "equal_power": true,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null,
+    "name": "Static 2-path, equal power, no fading"
+   },
+   "snr_db": 50,
+   "snr_bandwidth": "the specified (waveform) bandwidth",
+   "max_ber": 1e-05,
+   "min_duration_s": 600,
+   "duration_kind": "nominal",
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "242",
+    "pdf_page": 247,
+    "table": "Table D-LXV (with clause D.6.2)"
+   },
+   "notes": "Clause D.6.2: BER no more than 1.0E-5 at SNR 50 dB; test period 'should be' 10 minutes; up to 3 opportunities per test are allowed to achieve BER < 1e-5 (the clause prints '<', the limit is stated as 'no more than'). Delays are relative to the first path."
+  },
+  {
+   "id": "110D-D-wid10L-doppler-shift-p75",
+   "edition": "110D",
+   "table": "D.6.4 (no table)",
+   "kind": "sync",
+   "rate_bps": null,
+   "interleaver": "long",
+   "waveform": {
+    "wid": 10,
+    "bandwidths_khz": [
+     3,
+     6,
+     9,
+     12,
+     24,
+     48
+    ],
+    "preamble": "20-superframe"
+   },
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     2
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 1,
+    "freq_offset_hz": 75,
+    "notes": "Standard gives '2 ms delay spread' and 'fading BW of 1 Hz' without stating the path count; two paths assumed."
+   },
+   "snr_db": 30,
+   "snr_bandwidth": "not stated for this test",
+   "max_ber": null,
+   "min_duration_s": 300,
+   "duration_kind": "minimum",
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "243",
+    "pdf_page": 248,
+    "table": "D.6.4 (no table)"
+   },
+   "notes": "Pass criterion: acquire and maintain synchronization for at least 5 minutes; no BER test is required. Run in each of the 3, 6, 9, 12, 24 and 48 kHz channels. Rate follows from WID 10 and bandwidth, so the bit count is null."
+  },
+  {
+   "id": "110D-D-wid10L-doppler-shift-m75",
+   "edition": "110D",
+   "table": "D.6.4 (no table)",
+   "kind": "sync",
+   "rate_bps": null,
+   "interleaver": "long",
+   "waveform": {
+    "wid": 10,
+    "bandwidths_khz": [
+     3,
+     6,
+     9,
+     12,
+     24,
+     48
+    ],
+    "preamble": "20-superframe"
+   },
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     2
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 1,
+    "freq_offset_hz": -75,
+    "notes": "Standard gives '2 ms delay spread' and 'fading BW of 1 Hz' without stating the path count; two paths assumed."
+   },
+   "snr_db": 30,
+   "snr_bandwidth": "not stated for this test",
+   "max_ber": null,
+   "min_duration_s": 300,
+   "duration_kind": "minimum",
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "243",
+    "pdf_page": 248,
+    "table": "D.6.4 (no table)"
+   },
+   "notes": "Pass criterion: acquire and maintain synchronization for at least 5 minutes; no BER test is required. Run in each of the 3, 6, 9, 12, 24 and 48 kHz channels. Rate follows from WID 10 and bandwidth, so the bit count is null."
+  },
+  {
+   "id": "110D-D-wid10L-doppler-sweep",
+   "edition": "110D",
+   "table": "D.6.5 (no table)",
+   "kind": "ber",
+   "rate_bps": null,
+   "interleaver": "long",
+   "waveform": {
+    "wid": 10,
+    "bandwidths_khz": [
+     3,
+     6,
+     9,
+     12,
+     24,
+     48
+    ],
+    "preamble": "20-superframe"
+   },
+   "channel": {
+    "model": "awgn",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model",
+    "n_paths": 1,
+    "path_delays_ms": [
+     0
+    ],
+    "equal_power": null,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": {
+     "shape": "triangle",
+     "min": -75,
+     "max": 75,
+     "rate_hz_per_s": 3.5,
+     "period_s": 85.71428571428571
+    }
+   },
+   "snr_db": 24,
+   "snr_bandwidth": "not stated for this test",
+   "max_ber": 1e-05,
+   "min_duration_s": 3600,
+   "duration_kind": "exact",
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "243",
+    "pdf_page": 248,
+    "table": "D.6.5 (no table)"
+   },
+   "notes": "Frequency offset sweeps -75 to +75 Hz at 3.5 Hz/s, period 300/3.5 s. Test duration is stated as 1 hour; bits and errors are derived. Run in each of the 3, 6, 9, 12, 24 and 48 kHz channels. Rate follows from WID 10 and bandwidth, so the bit count is null."
+  },
+  {
+   "id": "110D-F-19200VL-awgn",
+   "edition": "110D",
+   "table": "Table F-V",
+   "kind": "ber",
+   "rate_bps": 19200,
+   "interleaver": "very-long",
+   "waveform": {
+    "wid": null,
+    "bandwidths_khz": [
+     3
+    ],
+    "preamble": null,
+    "mode": "2-ISB"
+   },
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model (clause cites Appendix H; see README)",
+    "n_paths": 1,
+    "path_delays_ms": [
+     0
+    ],
+    "equal_power": null,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null,
+    "name": "AWGN, single non-fading path per sideband"
+   },
+   "snr_db": 21,
+   "snr_bandwidth": "3 kHz per sideband (signal and noise both)",
+   "max_ber": 1e-05,
+   "min_duration_s": 3600,
+   "duration_kind": "minimum",
+   "min_bits": 69120000,
+   "max_errors_at_min_bits": 691,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "263",
+    "pdf_page": 268,
+    "table": "Table F-V"
+   },
+   "notes": "Appendix F two-sideband (2-ISB) mode; SNR values are per sideband. Bit count assumes the stated user rate across both sidebands. Embedded modem: +3 dB for all rates (clause cites 'Table F-xyz')."
+  },
+  {
+   "id": "110D-F-19200VL-poor",
+   "edition": "110D",
+   "table": "Table F-V",
+   "kind": "ber",
+   "rate_bps": 19200,
+   "interleaver": "very-long",
+   "waveform": {
+    "wid": null,
+    "bandwidths_khz": [
+     3
+    ],
+    "preamble": null,
+    "mode": "2-ISB"
+   },
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model (clause cites Appendix H; see README)",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     2
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 1,
+    "freq_offset_hz": null,
+    "name": "Poor: 2 equal-power Rayleigh paths per sideband, 2 ms, 1 Hz two-sigma fading BW, separate simulator per sideband"
+   },
+   "snr_db": 34,
+   "snr_bandwidth": "3 kHz per sideband (signal and noise both)",
+   "max_ber": 1e-05,
+   "min_duration_s": 18000,
+   "duration_kind": "minimum",
+   "min_bits": 345600000,
+   "max_errors_at_min_bits": 3456,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "263",
+    "pdf_page": 268,
+    "table": "Table F-V"
+   },
+   "notes": "Appendix F two-sideband (2-ISB) mode; SNR values are per sideband. Bit count assumes the stated user rate across both sidebands. Embedded modem: +3 dB for all rates (clause cites 'Table F-xyz')."
+  },
+  {
+   "id": "110D-F-16000VL-awgn",
+   "edition": "110D",
+   "table": "Table F-V",
+   "kind": "ber",
+   "rate_bps": 16000,
+   "interleaver": "very-long",
+   "waveform": {
+    "wid": null,
+    "bandwidths_khz": [
+     3
+    ],
+    "preamble": null,
+    "mode": "2-ISB"
+   },
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model (clause cites Appendix H; see README)",
+    "n_paths": 1,
+    "path_delays_ms": [
+     0
+    ],
+    "equal_power": null,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null,
+    "name": "AWGN, single non-fading path per sideband"
+   },
+   "snr_db": 19,
+   "snr_bandwidth": "3 kHz per sideband (signal and noise both)",
+   "max_ber": 1e-05,
+   "min_duration_s": 3600,
+   "duration_kind": "minimum",
+   "min_bits": 57600000,
+   "max_errors_at_min_bits": 576,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "263",
+    "pdf_page": 268,
+    "table": "Table F-V"
+   },
+   "notes": "Appendix F two-sideband (2-ISB) mode; SNR values are per sideband. Bit count assumes the stated user rate across both sidebands. Embedded modem: +3 dB for all rates (clause cites 'Table F-xyz')."
+  },
+  {
+   "id": "110D-F-16000VL-poor",
+   "edition": "110D",
+   "table": "Table F-V",
+   "kind": "ber",
+   "rate_bps": 16000,
+   "interleaver": "very-long",
+   "waveform": {
+    "wid": null,
+    "bandwidths_khz": [
+     3
+    ],
+    "preamble": null,
+    "mode": "2-ISB"
+   },
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model (clause cites Appendix H; see README)",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     2
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 1,
+    "freq_offset_hz": null,
+    "name": "Poor: 2 equal-power Rayleigh paths per sideband, 2 ms, 1 Hz two-sigma fading BW, separate simulator per sideband"
+   },
+   "snr_db": 29,
+   "snr_bandwidth": "3 kHz per sideband (signal and noise both)",
+   "max_ber": 1e-05,
+   "min_duration_s": 18000,
+   "duration_kind": "minimum",
+   "min_bits": 288000000,
+   "max_errors_at_min_bits": 2880,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "263",
+    "pdf_page": 268,
+    "table": "Table F-V"
+   },
+   "notes": "Appendix F two-sideband (2-ISB) mode; SNR values are per sideband. Bit count assumes the stated user rate across both sidebands. Embedded modem: +3 dB for all rates (clause cites 'Table F-xyz')."
+  },
+  {
+   "id": "110D-F-12800VL-awgn",
+   "edition": "110D",
+   "table": "Table F-V",
+   "kind": "ber",
+   "rate_bps": 12800,
+   "interleaver": "very-long",
+   "waveform": {
+    "wid": null,
+    "bandwidths_khz": [
+     3
+    ],
+    "preamble": null,
+    "mode": "2-ISB"
+   },
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model (clause cites Appendix H; see README)",
+    "n_paths": 1,
+    "path_delays_ms": [
+     0
+    ],
+    "equal_power": null,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null,
+    "name": "AWGN, single non-fading path per sideband"
+   },
+   "snr_db": 16,
+   "snr_bandwidth": "3 kHz per sideband (signal and noise both)",
+   "max_ber": 1e-05,
+   "min_duration_s": 3600,
+   "duration_kind": "minimum",
+   "min_bits": 46080000,
+   "max_errors_at_min_bits": 460,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "263",
+    "pdf_page": 268,
+    "table": "Table F-V"
+   },
+   "notes": "Appendix F two-sideband (2-ISB) mode; SNR values are per sideband. Bit count assumes the stated user rate across both sidebands. Embedded modem: +3 dB for all rates (clause cites 'Table F-xyz')."
+  },
+  {
+   "id": "110D-F-12800VL-poor",
+   "edition": "110D",
+   "table": "Table F-V",
+   "kind": "ber",
+   "rate_bps": 12800,
+   "interleaver": "very-long",
+   "waveform": {
+    "wid": null,
+    "bandwidths_khz": [
+     3
+    ],
+    "preamble": null,
+    "mode": "2-ISB"
+   },
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model (clause cites Appendix H; see README)",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     2
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 1,
+    "freq_offset_hz": null,
+    "name": "Poor: 2 equal-power Rayleigh paths per sideband, 2 ms, 1 Hz two-sigma fading BW, separate simulator per sideband"
+   },
+   "snr_db": 25,
+   "snr_bandwidth": "3 kHz per sideband (signal and noise both)",
+   "max_ber": 1e-05,
+   "min_duration_s": 18000,
+   "duration_kind": "minimum",
+   "min_bits": 230400000,
+   "max_errors_at_min_bits": 2304,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "263",
+    "pdf_page": 268,
+    "table": "Table F-V"
+   },
+   "notes": "Appendix F two-sideband (2-ISB) mode; SNR values are per sideband. Bit count assumes the stated user rate across both sidebands. Embedded modem: +3 dB for all rates (clause cites 'Table F-xyz')."
+  },
+  {
+   "id": "110D-F-9600VL-awgn",
+   "edition": "110D",
+   "table": "Table F-V",
+   "kind": "ber",
+   "rate_bps": 9600,
+   "interleaver": "very-long",
+   "waveform": {
+    "wid": null,
+    "bandwidths_khz": [
+     3
+    ],
+    "preamble": null,
+    "mode": "2-ISB"
+   },
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model (clause cites Appendix H; see README)",
+    "n_paths": 1,
+    "path_delays_ms": [
+     0
+    ],
+    "equal_power": null,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null,
+    "name": "AWGN, single non-fading path per sideband"
+   },
+   "snr_db": 13,
+   "snr_bandwidth": "3 kHz per sideband (signal and noise both)",
+   "max_ber": 1e-05,
+   "min_duration_s": 3600,
+   "duration_kind": "minimum",
+   "min_bits": 34560000,
+   "max_errors_at_min_bits": 345,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "263",
+    "pdf_page": 268,
+    "table": "Table F-V"
+   },
+   "notes": "Appendix F two-sideband (2-ISB) mode; SNR values are per sideband. Bit count assumes the stated user rate across both sidebands. Embedded modem: +3 dB for all rates (clause cites 'Table F-xyz')."
+  },
+  {
+   "id": "110D-F-9600VL-poor",
+   "edition": "110D",
+   "table": "Table F-V",
+   "kind": "ber",
+   "rate_bps": 9600,
+   "interleaver": "very-long",
+   "waveform": {
+    "wid": null,
+    "bandwidths_khz": [
+     3
+    ],
+    "preamble": null,
+    "mode": "2-ISB"
+   },
+   "channel": {
+    "model": "watterson",
+    "reference": "MIL-STD-188-110D Appendix E Watterson model (clause cites Appendix H; see README)",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     2
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 1,
+    "freq_offset_hz": null,
+    "name": "Poor: 2 equal-power Rayleigh paths per sideband, 2 ms, 1 Hz two-sigma fading BW, separate simulator per sideband"
+   },
+   "snr_db": 21,
+   "snr_bandwidth": "3 kHz per sideband (signal and noise both)",
+   "max_ber": 1e-05,
+   "min_duration_s": 18000,
+   "duration_kind": "minimum",
+   "min_bits": 172800000,
+   "max_errors_at_min_bits": 1728,
+   "source": {
+    "document": "MIL-STD-188-110D",
+    "revision": "basic document as obtained (see README)",
+    "date": "2017-12-29",
+    "page": "263",
+    "pdf_page": 268,
+    "table": "Table F-V"
+   },
+   "notes": "Appendix F two-sideband (2-ISB) mode; SNR values are per sideband. Bit count assumes the stated user rate across both sidebands. Embedded modem: +3 dB for all rates (clause cites 'Table F-xyz')."
+  }
+ ]
+}

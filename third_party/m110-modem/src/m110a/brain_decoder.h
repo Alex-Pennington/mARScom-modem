@@ -103,6 +103,9 @@ struct BrainDecodeResult {
     int d2_second = -1;
     float d1_corr2 = 0.0f;
     float d2_corr2 = 0.0f;
+    // Every D value's |correlation|, on the same scale as d1_corr and d2_corr
+    float d1_all[8] = {0.0f};
+    float d2_all[8] = {0.0f};
     // Count segment: the D value (4-7) read for each of the three digits, its
     // |correlation| and the runner-up's, normalised to 1.0 for a clean symbol;
     // filled whether or not the countdown was accepted
@@ -125,6 +128,9 @@ struct BrainDecodeResult {
     // Extracted symbols
     std::vector<complex_t> preamble_symbols;
     std::vector<complex_t> data_symbols;
+    // Data frames at which the data grid stepped (DataGrid::steps(), frame > 0): the symbols from
+    // there on are sampled on a grid moved by whole paths, so a channel fit must not span them.
+    std::vector<long> grid_step_frames;
     // The zero segment of the last preamble frame: the P_ZERO_LENGTH symbols just
     // before data_symbols[0], on the same grid. Each is PSK8[pscramble[i]], whatever
     // the mode, so an equalizer can enter the data with its delay lines full.
@@ -132,6 +138,30 @@ struct BrainDecodeResult {
     
     // Decoded data
     std::vector<uint8_t> data;
+};
+
+/**
+ * The filtered input as the data grid reads it: absolute sample indices as for the whole buffer, the
+ * samples from base on held. A stream that drops the samples the grid no longer reads (a burst of
+ * minutes would otherwise hold all of them) gives the grid this view; a whole vector converts to
+ * one with base 0, and reads exactly as before.
+ */
+struct FilteredView {
+    const complex_t* p;
+    long base;
+    long n;
+    FilteredView(const std::vector<complex_t>& v) : p(v.data()), base(0), n(static_cast<long>(v.size())) {}
+    FilteredView(const std::vector<complex_t>& v, long b) : p(v.data()), base(b), n(static_cast<long>(v.size())) {}
+    long size() const { return base + n; }
+    // Bounds check in debug builds only (M110_DEBUG_BOUNDS). The project's Release flags are -O2
+    // without -DNDEBUG, so a plain assert would stay live in the station receiver's hot loop and
+    // embed the build directory in the binary, breaking reproducible builds (greybeard-pi-cluster#26).
+    const complex_t& operator[](long i) const {
+#ifdef M110_DEBUG_BOUNDS
+        if (!(i >= base && i - base < n)) { std::fprintf(stderr, "FilteredView: index %ld outside [%ld, %ld)\n", i, base, base + (long)n); std::abort(); }
+#endif
+        return p[i - base];
+    }
 };
 
 /**
@@ -162,8 +192,8 @@ public:
     /// number of outputs held.
     size_t run(bool eof) {
         const long nt = static_cast<long>(taps_.size());
-        while (static_cast<long>(out_.size()) < in_) {
-            const long i = static_cast<long>(out_.size());
+        while (out_base_ + static_cast<long>(out_.size()) < in_) {
+            const long i = out_base_ + static_cast<long>(out_.size());
             if (!eof && i + nt - half_ > in_) break;
             complex_t sum(0, 0);
             if (i - half_ >= 0 && i - half_ + nt <= in_) {
@@ -179,7 +209,7 @@ public:
             }
             out_.push_back(sum);
             // the mixed input is needed from the next output's first tap on
-            const long keep = static_cast<long>(out_.size()) - half_;
+            const long keep = out_base_ + static_cast<long>(out_.size()) - half_;
             if (keep - bb_base_ > 65536 && static_cast<size_t>(keep - bb_base_) > bb_.size() / 2) {
                 bb_.erase(bb_.begin(), bb_.begin() + (keep - bb_base_));
                 bb_base_ = keep;
@@ -188,8 +218,19 @@ public:
         return out_.size();
     }
 
+    /// The outputs held; output i is out()[i - out_base()]
     const std::vector<complex_t>& out() const { return out_; }
     std::vector<complex_t>& out() { return out_; }
+    long out_base() const { return out_base_; }
+    FilteredView view() const { return FilteredView(out_, out_base_); }
+    /// Drop the outputs before index n (in blocks of 64 Ki, so the erase is rare) for a reader that
+    /// asks for none of them again
+    void drop_out_before(long n) {
+        if (n - out_base_ < 65536) return;
+        const long drop = std::min<long>(n - out_base_, static_cast<long>(out_.size()));
+        out_.erase(out_.begin(), out_.begin() + drop);
+        out_base_ += drop;
+    }
     long input_samples() const { return in_; }
 
 private:
@@ -201,6 +242,7 @@ private:
     long bb_base_ = 0;
     long in_ = 0;
     std::vector<complex_t> out_;
+    long out_base_ = 0;
 };
 
 /**
@@ -225,76 +267,61 @@ public:
     /**
      * Decode RF samples
      */
-    BrainDecodeResult decode(const std::vector<float>& rf_samples) {
+    BrainDecodeResult decode(const std::vector<float>& rf_samples, bool header_only = false) {
         BrainDecodeResult result;
         
-        // Step 1: Two-stage AFC (if enabled)
+        // Step 1: Two-stage AFC (if enabled). A candidate offset is scored on the head of its
+        // filtered input (afc_head): what the scores read is the same there as in the whole
+        // input, so the winner is the same; only the winner is filtered over the whole input.
         float best_freq_offset = 0.0f;
         float best_preamble_corr = 0.0f;
+        bool found = false;
         std::vector<complex_t> best_filtered;
         
-        if (config_.use_fft_coarse_afc && config_.coarse_search_range > 0.0f) {
-            // STAGE 1: coarse frequency from the common preamble (coarse_afc)
-            const float coarse_freq_offset = coarse_afc(downconvert_and_filter(rf_samples));
-            
-            // STAGE 2: Fine preamble-based search around coarse estimate
-            // Search Â±fine_search_range around the coarse estimate
-            for (float freq_off : fine_offsets(coarse_freq_offset)) {
-                auto filtered = downconvert_and_filter_with_offset(rf_samples, freq_off);
-                if (filtered.size() < 288 * sps_) continue;
+        // The candidates freq_offs, scored; the best sets best_freq_offset
+        auto search = [&](const std::vector<float>& freq_offs) {
+            for (float freq_off : freq_offs) {
+                const auto head = afc_head(rf_samples, freq_off);
+                if (head.size() < 288 * sps_) continue;
                 
-                float corr = quick_preamble_correlation(filtered, freq_off);
+                float corr = quick_preamble_correlation(head, freq_off);
                 
                 if (corr > best_preamble_corr) {
                     best_preamble_corr = corr;
                     best_freq_offset = freq_off;
-                    best_filtered = std::move(filtered);
+                    found = true;
                 }
             }
+        };
+        auto range = [&](float lo, float hi, float step) {
+            std::vector<float> v;
+            for (float freq_off = lo; freq_off <= hi; freq_off += step) v.push_back(freq_off);
+            return v;
+        };
+        
+        if (config_.use_fft_coarse_afc && config_.coarse_search_range > 0.0f) {
+            // STAGE 1: coarse frequency from the common preamble (coarse_afc)
+            const float coarse_freq_offset = coarse_afc(afc_head(rf_samples, 0.0f));
             
-            if (best_filtered.empty()) {
+            // STAGE 2: Fine preamble-based search around coarse estimate
+            // Search Â±fine_search_range around the coarse estimate
+            search(fine_offsets(coarse_freq_offset));
+            
+            if (!found) {
                 // Fine search failed, try full range fallback
                 if (config_.verbose) {
                     printf("Fine AFC failed, trying full range search\n");
                 }
-                for (float freq_off = -config_.freq_search_range; 
-                     freq_off <= config_.freq_search_range; 
-                     freq_off += config_.freq_search_step) {
-                    
-                    auto filtered = downconvert_and_filter_with_offset(rf_samples, freq_off);
-                    if (filtered.size() < 288 * sps_) continue;
-                    
-                    float corr = quick_preamble_correlation(filtered, freq_off);
-                    
-                    if (corr > best_preamble_corr) {
-                        best_preamble_corr = corr;
-                        best_freq_offset = freq_off;
-                        best_filtered = std::move(filtered);
-                    }
-                }
+                search(range(-config_.freq_search_range, config_.freq_search_range, config_.freq_search_step));
             }
             
             result.freq_offset_hz = best_freq_offset;
             
         } else if (config_.freq_search_range > 0.0f) {
             // Legacy single-stage preamble-only AFC
-            for (float freq_off = -config_.freq_search_range; 
-                 freq_off <= config_.freq_search_range; 
-                 freq_off += config_.freq_search_step) {
-                
-                auto filtered = downconvert_and_filter_with_offset(rf_samples, freq_off);
-                if (filtered.size() < 288 * sps_) continue;
-                
-                float corr = quick_preamble_correlation(filtered, freq_off);
-                
-                if (corr > best_preamble_corr) {
-                    best_preamble_corr = corr;
-                    best_freq_offset = freq_off;
-                    best_filtered = std::move(filtered);
-                }
-            }
+            search(range(-config_.freq_search_range, config_.freq_search_range, config_.freq_search_step));
             
-            if (best_filtered.empty()) {
+            if (!found) {
                 return result;  // No valid frequency found
             }
             
@@ -305,10 +332,23 @@ public:
             if (best_filtered.empty() || best_filtered.size() < 288 * sps_) {
                 return result;  // Signal too short
             }
+            found = true;
         }
 
-        if (best_filtered.empty()) {
+        if (!found) {
             return result;  // AFC failed
+        }
+        if (best_filtered.empty()) {
+            // The header is read from the first frames; the whole input is filtered for the data
+            size_t n = rf_samples.size();
+            if (header_only) {
+                const size_t frames = static_cast<size_t>(brain::P_FRAME_LENGTH) * 25;  // the longest preamble and a frame
+                n = std::min(n, (config_.max_search_symbols + 288 + frames) * sps_ + rrc_taps_.size() + 16);
+            }
+            BasebandFilter f = baseband_filter(best_freq_offset);
+            f.push(rf_samples.data(), n);
+            f.run(true);
+            best_filtered = std::move(f.out());
         }
 
         auto& filtered = best_filtered;
@@ -317,8 +357,8 @@ public:
             return result;
         }
 
-        // Step 5: Extract data symbols
-        extract_data_symbols(filtered, result);
+        // Step 5: Extract data symbols (the mode detection of ModemRX needs the header only)
+        if (!header_only) extract_data_symbols(filtered, result);
         
         return result;
     }
@@ -443,10 +483,21 @@ public:
      */
     size_t first_preamble_cut(const std::vector<float>& rf_samples, float threshold = 0.45f,
                               int margin_symbols = 96) {
-        const auto bb = downconvert_and_filter(rf_samples);
+        // The scan stops at the first start reaching threshold, which is near the front of any
+        // input with a preamble: filter the input a piece at a time (the same outputs as all at
+        // once, BasebandFilter) and scan each piece as it arrives.
+        BasebandFilter f = baseband_filter();
+        constexpr size_t PIECE = 65536;
         size_t t = 0;
-        const long cut = scan_first_preamble(bb, t, threshold, margin_symbols);
-        return cut < 0 ? 0 : static_cast<size_t>(cut);
+        for (size_t at = 0; at < rf_samples.size();) {
+            const size_t n = std::min(PIECE, rf_samples.size() - at);
+            f.push(rf_samples.data() + at, n);
+            at += n;
+            f.run(at == rf_samples.size());
+            const long cut = scan_first_preamble(f.out(), t, threshold, margin_symbols);
+            if (cut >= 0) return static_cast<size_t>(cut);
+        }
+        return 0;
     }
 
     /**
@@ -503,6 +554,17 @@ private:
         }
     }
     
+    /// The first samples of rf_samples downconverted by freq_offset_hz and filtered, enough for
+    /// everything the AFC reads (coarse_afc_need(), fine_afc_need()) with the filter's own reach
+    /// to spare: its outputs are those of the whole input, which it is when that is shorter.
+    std::vector<complex_t> afc_head(const std::vector<float>& rf_samples, float freq_offset_hz) {
+        const size_t need = std::max(coarse_afc_need(), fine_afc_need()) + rrc_taps_.size() + 16;
+        BasebandFilter f = baseband_filter(freq_offset_hz);
+        f.push(rf_samples.data(), std::min(rf_samples.size(), need));
+        f.run(true);
+        return std::move(f.out());
+    }
+
     /**
      * Downconvert to baseband and apply RRC matched filter
      */
@@ -1059,6 +1121,7 @@ private:
                 corr2_mp = rake_corr(filtered, result, d2_start, pat, 32);
             }
             float c1 = std::abs(corr1) / std::sqrt(pow1 * 32 + 0.0001f);
+            result.d1_all[d] = c1;
             if (c1 > best_d1_corr) {
                 second_d1_corr = best_d1_corr; d1_second = d1;
                 best_d1_corr = c1; d1 = d;
@@ -1080,6 +1143,7 @@ private:
             }
             if (result.multipath) corr2 = corr2_mp;
             float c2 = std::abs(corr2) / std::sqrt(pow2 * 32 + 0.0001f);
+            result.d2_all[d] = c2;
             if (c2 > best_d2_corr) {
                 second_d2_corr = best_d2_corr; d2_second = d2;
                 best_d2_corr = c2; d2 = d;
@@ -1220,6 +1284,16 @@ public:
         const std::vector<Step>& steps() const { return steps_; }
 
         /**
+         * For a reader whose equaliser spans `symbols` of delay either side of the cursor: a jump
+         * that short is not taken. On a two-path channel the stronger path changes with the fade and
+         * the search moves the grid to it and back (4.75 symbols for 2 ms); every move shifts all
+         * the taps at once under a channel fit that runs over several frames, though the taps hold
+         * both paths where they were. Sample-by-sample clock tracking and longer jumps (an audio
+         * underrun) are followed as ever. 0, the default: every step is taken.
+         */
+        void absorb_jumps(long symbols) { absorb_ = symbols * d_.sps_; }
+
+        /**
          * Steps in the data's timing: (first frame, grid shift in samples), in frame order.
          * A sender or recorder whose audio skips or repeats a few milliseconds (a sound-card
          * underrun) moves every later symbol at once; on air a 300L burst moved 36.8 symbols
@@ -1235,7 +1309,7 @@ public:
          *
          * filtered holds final filtered samples only; eof says no more will come.
          */
-        void advance(const std::vector<complex_t>& filtered, bool eof) {
+        void advance(const FilteredView& filtered, bool eof) {
             if (done_) return;
             const long size = static_cast<long>(filtered.size());
             if (no_steps_) { done_ = true; return; }
@@ -1285,6 +1359,18 @@ public:
         /// True once extract() has filled pre_data
         bool pre_data_done() const { return pre_done_; }
 
+        /// The first filtered sample a later advance() or extract() can read: the search looks back
+        /// TW frames from frame f_ and tries grids up to MAX_STEP symbols either side of the current one;
+        /// extract() reads on from its next symbol. A margin of 2 frames and 4 symbols on top.
+        long keep_from() const {
+            const long ex = ds_ + n_ * d_.sps_ + std::min(shift_ex_, 0L);
+            if (!initial_grid_ || !pre_done_) return 0;
+            if (done_) return ex - 4 * d_.sps_;
+            const long fr = std::max(0L, f_ - TW - 2);
+            const long se = ds_ + fr * p_ * d_.sps_ + std::min(shift_, 0L) - (MAX_STEP + 4) * d_.sps_;
+            return std::min(ex, se) - 4 * d_.sps_;
+        }
+
         /// Data frames whose grid no later step can move: all with eof (after advance(eof))
         long settled_frames() const {
             if (done_) return std::numeric_limits<long>::max();
@@ -1297,7 +1383,7 @@ public:
          * also fills pre_data: the last preamble frame's zero segment, which ends where the
          * data begins, on the grid of data symbol 0 (empty when it is not all in filtered).
          */
-        void extract(const std::vector<complex_t>& filtered, bool eof, std::vector<complex_t>& out,
+        void extract(const FilteredView& filtered, bool eof, std::vector<complex_t>& out,
                      std::vector<complex_t>* pre_data = nullptr) {
             if (ended_) return;
             const long size = static_cast<long>(filtered.size());
@@ -1348,7 +1434,7 @@ public:
 
         /// One pass of the search at frame f_, nothing changed: what it adds and where it goes
         /// next, or that it reads past the input so far (not at eof)
-        Iteration iterate(const std::vector<complex_t>& filtered, bool eof) const {
+        Iteration iterate(const FilteredView& filtered, bool eof) const {
             Iteration it;
             const long f = f_;
             long shift = shift_;
@@ -1403,7 +1489,7 @@ public:
                 if (it.need_more) return it;
                 if (c >= bc) { bc = c; best = s; }
             }
-            if (best == shift) return it;
+            if (std::labs(best - shift) <= absorb_) return it;
             const long coarse = best;
             for (long s = coarse - d_.sps_ / 4; s <= coarse + d_.sps_ / 4; s++) {
                 const double c = fit(s);
@@ -1459,6 +1545,7 @@ public:
         long wait_ = 0;  // input past frame f_'s start the last attempt needed
         bool done_ = false;
         std::vector<Step> steps_;
+        long absorb_ = 0;   // samples (absorb_jumps)
         // the extraction
         long n_ = 0;
         size_t next_step_ = 0;
@@ -1488,6 +1575,7 @@ private:
         grid.advance(filtered, true);
         result.pre_data_symbols.clear();
         grid.extract(filtered, true, result.data_symbols, &result.pre_data_symbols);
+        for (const auto& st : grid.steps()) if (st.frame > 0) result.grid_step_frames.push_back(st.frame);
         
         std::cout << "[RX] extracted " << result.data_symbols.size() << " data symbols" << std::endl;
     }
@@ -1497,7 +1585,7 @@ private:
      * data grid moved by shift samples: s / (1 + s) at probe SNR s, about 1/K on noise (K the
      * probes counted). -1 when a probe falls before the buffer, -2 when one falls past its end.
      */
-    double grid_coherence(const std::vector<complex_t>& filtered, const BrainDecodeResult& r,
+    double grid_coherence(const FilteredView& filtered, const BrainDecodeResult& r,
                           long data_start, long f0, long f1, long shift, complex_t* correlation = nullptr) const {
         const long u = config_.unknown_data_len, p = u + config_.known_data_len;
         complex_t num(0, 0);
@@ -1506,8 +1594,8 @@ private:
         for (long n = f0 * p; n < f1 * p; n++) {
             if (n % p < u) continue;
             const long idx = data_start + n * sps_ + shift;
-            if (idx < 0) return -1.0;
-            if (idx >= static_cast<long>(filtered.size())) return -2.0;
+            if (idx < filtered.base) return -1.0;
+            if (idx >= filtered.size()) return -2.0;
             const complex_t x = filtered[idx] * derotation(r, (idx - r.start_sample) / sps_);
             const uint8_t c = data_scrambler_[n % 160];
             num += x * std::conj(complex_t(brain::psk8_i[c], brain::psk8_q[c]));

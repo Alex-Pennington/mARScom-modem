@@ -905,6 +905,7 @@ private:
         return (fours_count > zeros_count) ? 4 : 0;
     }
     
+public:
     /**
      * Complete soft bits to bytes decoding
      * Handles symbol repetition by combining repeated FEC bit pairs after deinterleaving
@@ -948,6 +949,8 @@ private:
         // Step 4: Convert bits to bytes (LSB first!)
         return bits_to_bytes_lsb(decoded_bits);
     }
+
+private:
 
     /**
      * Combine repeated FEC bit pairs of deinterleaved soft bits (for modes with rep > 1)

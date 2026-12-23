@@ -17,9 +17,15 @@ Phases
            greybeard-ale's audio relay sets it): no carrier on noise alone, the burst found by
            its preamble at -2 dB, found and decoded exact at 2 dB
   lowq     a 2400S burst at 4 dB SNR, which the decoder scores below its quality gate: no data
-           without --rx-low-quality, the bytes delivered and logged as below the gate with it
+           with --rx-strict-quality, the bytes delivered and logged as below the gate by default
+  fade     a 600S burst with a 1.5 s dropout to the noise floor in its data (3 times --rx-gap, as a
+           Watterson fade can be): one burst, the whole message delivered, its ends outside the
+           dropout exact, the burst ended at its EOM and not by level (MIL-STD-188-110A 5.3.2.3.7:
+           the message ends at its EOM; 110D A.5.1.2.8.2.2: the data goes to the DTE as decoded)
+  b2b      two bursts 0.3 s apart, 600S and 600L: two receptions, both messages exact, so a burst still ends at the next
+           preamble when no gap separates them
 
-Usage: python3 -I -B test/lan/appa_rx_stream.py --server BUILD/bin/m110_lan --work DIR [--phases stream,noise,lowq]
+Usage: python3 -I -B test/lan/appa_rx_stream.py --server BUILD/bin/m110_lan --work DIR [--phases stream,noise,lowq,fade,b2b]
 Exit 77 (skipped) when numpy is not installed.
 """
 import argparse
@@ -309,30 +315,101 @@ def phase_lowq(a):
             cache["x"] = sig + band_noise(len(sig), 4.0, 21)
         return cache["x"]
 
-    msg, rx, log = lowq_case(a, "rxlowq_off", [], noisy)
+    msg, rx, log = lowq_case(a, "rxlowq_off", ["--rx-strict-quality"], noisy)
     gate = re.search(r"not decoded \((Decode quality [^)]*)\)", log)
     A.check(len(rx) == 1 and rx[0][2] == b"" and rx[0][4] is not None, "brief: gap 5",
-            f"2400S at 4 dB, default: CARRIER DETECTED then NO CARRIER, no data "
+            f"2400S at 4 dB, --rx-strict-quality: CARRIER DETECTED then NO CARRIER, no data "
             f"({gate.group(1) if gate else 'decoder verdict not found'})")
-    msg, rx, log = lowq_case(a, "rxlowq_on", ["--rx-low-quality"], noisy)
+    msg, rx, log = lowq_case(a, "rxlowq_on", [], noisy)
     line = re.search(r"BELOW THE QUALITY GATE.*", log)
     data = rx[0][2] if rx else b""
     errs = sum(1 for i in range(min(len(data), len(msg))) if data[i] != msg[i]) + abs(len(data) - len(msg))
     A.check(len(rx) == 1 and len(data) > 0 and rx[0][4] is not None and line is not None, "brief: gap 5",
-            f"--rx-low-quality: {len(data)} bytes delivered, {errs} differ from the {len(msg)} sent; "
+            f"default (the gate is advisory): {len(data)} bytes delivered, {errs} differ from the {len(msg)} sent; "
             f"log: {line.group(0) if line else None}")
+
+
+# ======================================================================== fade
+def phase_fade(a):
+    srv, d = start(a, "rxfade")
+    try:
+        msg = text(900, "FADE")
+        w = make_wav(srv, d, msg, 1)
+        lead, tail = 2.0, 3.0
+        sig = np.concatenate([np.zeros(int(lead * FS)), w, np.zeros(int(tail * FS))])
+        f0, f1 = int((lead + 6.0) * FS), int((lead + 7.5) * FS)   # in the data: 600S's preamble ends at 1.1 s
+        g = np.ones(len(sig))
+        g[f0:f1] = 0.0
+        edge = int(0.05 * FS)
+        ramp = 0.5 - 0.5 * np.cos(np.linspace(0, np.pi, edge))
+        g[f0 - edge:f0] = 1.0 - ramp
+        g[f1:f1 + edge] = ramp
+        x = sig * g + band_noise(len(sig), 25.0, 31)
+        col = Collector(d)
+        fd = Feeder(srv.p, to_pcm(x), {})
+        fd.done.wait(len(x) / FS + 30)
+        time.sleep(1.5)
+        col.stop = True
+        rx = col.receptions()
+        A.check(len(rx) == 1, "5.3.2.3.7", f"a 1.5 s dropout in the data does not split the burst ({len(rx)} receptions)")
+        if rx:
+            t_cd, rb, data, orders, t_nc, t_d = rx[0]
+            # 600S: 600 bps, 75 bytes a second; the dropout covers data bytes 75 * (6.0 - 1.6 - 0.1 ...) on
+            bad0, bad1 = int(75 * (6.0 - 1.1 - 0.5 - 0.7)), int(75 * (7.5 - 1.1 - 0.5 + 0.7))
+            A.check(len(data) == len(msg), "A.5.1.2.8.2.2", f"the whole message is delivered: {len(data)} of {len(msg)} bytes")
+            A.check(data[:bad0] == msg[:bad0] and data[bad1:] == msg[bad1:], "5.3.2.3.7",
+                    f"the bytes either side of the dropout exact (bytes 0-{bad0} and {bad1}-{len(msg)})")
+            A.check(t_nc is not None, "A.5.1.2.6 step 7", "NO CARRIER after it")
+        log = log_text(srv)
+        A.check(re.search(r"burst 1 ends at [0-9.]+ s of input \(EOM\)", log) is not None, "5.3.2.3.7",
+                "the burst ended at its EOM, not by level: " + "; ".join(re.findall(r"burst 1 ends at.*", log)))
+    finally:
+        d.close()
+        srv.stop()
+
+
+# ======================================================================== b2b
+def phase_b2b(a):
+    msgs, wavs = [], []
+    for n, (mode, size) in enumerate([("600S", 200), ("600L", 120)], 1):
+        gen, dg = start(a, f"rxb2b_tx{n}", ["--mode", mode])
+        try:
+            msgs.append(text(size, f"B2B{n}"))
+            wavs.append(make_wav(gen, dg, msgs[-1], 1))
+        finally:
+            dg.close()
+            gen.stop()
+    srv, d = start(a, "rxb2b")
+    try:
+        gap = int(0.3 * FS)
+        lead = int(LEAD_S * FS)   # each transmit WAV starts with the modem's lead of silence
+        sig = np.concatenate([np.zeros(2 * FS), wavs[0], np.zeros(gap), wavs[1][lead:], np.zeros(10 * FS)])
+        x = sig + band_noise(len(sig), 30.0, 41)
+        col = Collector(d)
+        fd = Feeder(srv.p, to_pcm(x), {})
+        fd.done.wait(len(x) / FS + 30)
+        time.sleep(30.0)
+        col.stop = True
+        rx = col.receptions()
+        A.check(len(rx) == 2, "burst separation", f"two bursts 0.3 s apart are two receptions ({len(rx)})")
+        for i, r in enumerate(rx[:2]):
+            A.check(r[2] == msgs[i], "burst separation", f"message {i + 1} exact ({len(r[2])} of {len(msgs[i])} bytes)")
+    finally:
+        d.close()
+        srv.stop()
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--server", required=True)
     ap.add_argument("--work", required=True)
-    ap.add_argument("--phases", default="stream,noise,lowq")
+    ap.add_argument("--phases", default="stream,noise,lowq,fade,b2b")
     a = ap.parse_args()
     os.makedirs(a.work, exist_ok=True)
     for ph in a.phases.split(","):
         print(f"--- {ph}", flush=True)
-        {"stream": phase_stream, "noise": phase_noise, "lowq": phase_lowq}[ph](a)
+        {"stream": phase_stream, "noise": phase_noise, "lowq": phase_lowq, "fade": phase_fade,
+         "b2b": phase_b2b}[ph](a)
     print(f"\n{A.PASSED}/{A.PASSED + A.FAILED} receive stream checks passed")
     return 0 if A.FAILED == 0 else 1
 

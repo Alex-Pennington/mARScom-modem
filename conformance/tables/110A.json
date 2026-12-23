@@ -1,0 +1,433 @@
+{
+ "edition": "110A",
+ "schema": "conformance/tables/README.md",
+ "rows": [
+  {
+   "id": "110A-4800Z-1fixed",
+   "edition": "110A",
+   "table": "Table XX",
+   "kind": "ber",
+   "rate_bps": 4800,
+   "interleaver": "none",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "CCIR 549-2 Watterson model",
+    "n_paths": 1,
+    "path_delays_ms": [
+     0
+    ],
+    "equal_power": null,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null
+   },
+   "snr_db": 17,
+   "snr_bandwidth": "3 kHz (signal and noise both)",
+   "max_ber": 0.001,
+   "min_duration_s": null,
+   "duration_kind": null,
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110A",
+    "revision": "basic document as obtained (see README)",
+    "date": "1991-09-30",
+    "page": "43",
+    "pdf_page": 49,
+    "table": "Table XX"
+   },
+   "notes": "Standard states no test duration or bit count for this row. 4800 bps is uncoded and has no interleaver. Fading bandwidth is the two-sigma fading BW (clause 5.3.2.5); channel reference is CCIR 549-2 (Note 1). Frequency-hopping operation allows an extra 2 dB SNR (not applicable to fixed-frequency tests). BER limit is 1.0E-3, not 1.0E-5."
+  },
+  {
+   "id": "110A-4800Z-2f-2ms-0p5hz",
+   "edition": "110A",
+   "table": "Table XX",
+   "kind": "ber",
+   "rate_bps": 4800,
+   "interleaver": "none",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "CCIR 549-2 Watterson model",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     2
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 0.5,
+    "freq_offset_hz": null
+   },
+   "snr_db": 27,
+   "snr_bandwidth": "3 kHz (signal and noise both)",
+   "max_ber": 0.001,
+   "min_duration_s": null,
+   "duration_kind": null,
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110A",
+    "revision": "basic document as obtained (see README)",
+    "date": "1991-09-30",
+    "page": "43",
+    "pdf_page": 49,
+    "table": "Table XX"
+   },
+   "notes": "Standard states no test duration or bit count for this row. 4800 bps is uncoded and has no interleaver. Fading bandwidth is the two-sigma fading BW (clause 5.3.2.5); channel reference is CCIR 549-2 (Note 1). Frequency-hopping operation allows an extra 2 dB SNR (not applicable to fixed-frequency tests). BER limit is 1.0E-3, not 1.0E-5."
+  },
+  {
+   "id": "110A-2400L-1fixed",
+   "edition": "110A",
+   "table": "Table XX",
+   "kind": "ber",
+   "rate_bps": 2400,
+   "interleaver": "long",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "CCIR 549-2 Watterson model",
+    "n_paths": 1,
+    "path_delays_ms": [
+     0
+    ],
+    "equal_power": null,
+    "fading": false,
+    "fading_type": null,
+    "fading_bw_hz_2sigma": null,
+    "freq_offset_hz": null
+   },
+   "snr_db": 10,
+   "snr_bandwidth": "3 kHz (signal and noise both)",
+   "max_ber": 1e-05,
+   "min_duration_s": null,
+   "duration_kind": null,
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110A",
+    "revision": "basic document as obtained (see README)",
+    "date": "1991-09-30",
+    "page": "43",
+    "pdf_page": 49,
+    "table": "Table XX"
+   },
+   "notes": "Standard states no test duration or bit count for this row. Interleaver is the maximum (long) setting required by the performance clause. Fading bandwidth is the two-sigma fading BW (clause 5.3.2.5); channel reference is CCIR 549-2 (Note 1). Frequency-hopping operation allows an extra 2 dB SNR (not applicable to fixed-frequency tests)."
+  },
+  {
+   "id": "110A-2400L-2f-2ms-1hz",
+   "edition": "110A",
+   "table": "Table XX",
+   "kind": "ber",
+   "rate_bps": 2400,
+   "interleaver": "long",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "CCIR 549-2 Watterson model",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     2
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 1,
+    "freq_offset_hz": null
+   },
+   "snr_db": 18,
+   "snr_bandwidth": "3 kHz (signal and noise both)",
+   "max_ber": 1e-05,
+   "min_duration_s": null,
+   "duration_kind": null,
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110A",
+    "revision": "basic document as obtained (see README)",
+    "date": "1991-09-30",
+    "page": "43",
+    "pdf_page": 49,
+    "table": "Table XX"
+   },
+   "notes": "Standard states no test duration or bit count for this row. Interleaver is the maximum (long) setting required by the performance clause. Fading bandwidth is the two-sigma fading BW (clause 5.3.2.5); channel reference is CCIR 549-2 (Note 1). Frequency-hopping operation allows an extra 2 dB SNR (not applicable to fixed-frequency tests)."
+  },
+  {
+   "id": "110A-2400L-2f-2ms-5hz",
+   "edition": "110A",
+   "table": "Table XX",
+   "kind": "ber",
+   "rate_bps": 2400,
+   "interleaver": "long",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "CCIR 549-2 Watterson model",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     2
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 5,
+    "freq_offset_hz": null
+   },
+   "snr_db": 30,
+   "snr_bandwidth": "3 kHz (signal and noise both)",
+   "max_ber": 0.001,
+   "min_duration_s": null,
+   "duration_kind": null,
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110A",
+    "revision": "basic document as obtained (see README)",
+    "date": "1991-09-30",
+    "page": "43",
+    "pdf_page": 49,
+    "table": "Table XX"
+   },
+   "notes": "Standard states no test duration or bit count for this row. Interleaver is the maximum (long) setting required by the performance clause. Fading bandwidth is the two-sigma fading BW (clause 5.3.2.5); channel reference is CCIR 549-2 (Note 1). Frequency-hopping operation allows an extra 2 dB SNR (not applicable to fixed-frequency tests). BER limit is 1.0E-3, not 1.0E-5."
+  },
+  {
+   "id": "110A-2400L-2f-5ms-1hz",
+   "edition": "110A",
+   "table": "Table XX",
+   "kind": "ber",
+   "rate_bps": 2400,
+   "interleaver": "long",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "CCIR 549-2 Watterson model",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     5
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 1,
+    "freq_offset_hz": null
+   },
+   "snr_db": 30,
+   "snr_bandwidth": "3 kHz (signal and noise both)",
+   "max_ber": 1e-05,
+   "min_duration_s": null,
+   "duration_kind": null,
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110A",
+    "revision": "basic document as obtained (see README)",
+    "date": "1991-09-30",
+    "page": "43",
+    "pdf_page": 49,
+    "table": "Table XX"
+   },
+   "notes": "Standard states no test duration or bit count for this row. Interleaver is the maximum (long) setting required by the performance clause. Fading bandwidth is the two-sigma fading BW (clause 5.3.2.5); channel reference is CCIR 549-2 (Note 1). Frequency-hopping operation allows an extra 2 dB SNR (not applicable to fixed-frequency tests)."
+  },
+  {
+   "id": "110A-1200L-2f-2ms-1hz",
+   "edition": "110A",
+   "table": "Table XX",
+   "kind": "ber",
+   "rate_bps": 1200,
+   "interleaver": "long",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "CCIR 549-2 Watterson model",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     2
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 1,
+    "freq_offset_hz": null
+   },
+   "snr_db": 11,
+   "snr_bandwidth": "3 kHz (signal and noise both)",
+   "max_ber": 1e-05,
+   "min_duration_s": null,
+   "duration_kind": null,
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110A",
+    "revision": "basic document as obtained (see README)",
+    "date": "1991-09-30",
+    "page": "43",
+    "pdf_page": 49,
+    "table": "Table XX"
+   },
+   "notes": "Standard states no test duration or bit count for this row. Interleaver is the maximum (long) setting required by the performance clause. Fading bandwidth is the two-sigma fading BW (clause 5.3.2.5); channel reference is CCIR 549-2 (Note 1). Frequency-hopping operation allows an extra 2 dB SNR (not applicable to fixed-frequency tests)."
+  },
+  {
+   "id": "110A-600L-2f-2ms-1hz",
+   "edition": "110A",
+   "table": "Table XX",
+   "kind": "ber",
+   "rate_bps": 600,
+   "interleaver": "long",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "CCIR 549-2 Watterson model",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     2
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 1,
+    "freq_offset_hz": null
+   },
+   "snr_db": 7,
+   "snr_bandwidth": "3 kHz (signal and noise both)",
+   "max_ber": 1e-05,
+   "min_duration_s": null,
+   "duration_kind": null,
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110A",
+    "revision": "basic document as obtained (see README)",
+    "date": "1991-09-30",
+    "page": "43",
+    "pdf_page": 49,
+    "table": "Table XX"
+   },
+   "notes": "Standard states no test duration or bit count for this row. Interleaver is the maximum (long) setting required by the performance clause. Fading bandwidth is the two-sigma fading BW (clause 5.3.2.5); channel reference is CCIR 549-2 (Note 1). Frequency-hopping operation allows an extra 2 dB SNR (not applicable to fixed-frequency tests)."
+  },
+  {
+   "id": "110A-300L-2f-5ms-5hz",
+   "edition": "110A",
+   "table": "Table XX",
+   "kind": "ber",
+   "rate_bps": 300,
+   "interleaver": "long",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "CCIR 549-2 Watterson model",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     5
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 5,
+    "freq_offset_hz": null
+   },
+   "snr_db": 7,
+   "snr_bandwidth": "3 kHz (signal and noise both)",
+   "max_ber": 1e-05,
+   "min_duration_s": null,
+   "duration_kind": null,
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110A",
+    "revision": "basic document as obtained (see README)",
+    "date": "1991-09-30",
+    "page": "43",
+    "pdf_page": 49,
+    "table": "Table XX"
+   },
+   "notes": "Standard states no test duration or bit count for this row. Interleaver is the maximum (long) setting required by the performance clause. Fading bandwidth is the two-sigma fading BW (clause 5.3.2.5); channel reference is CCIR 549-2 (Note 1). Frequency-hopping operation allows an extra 2 dB SNR (not applicable to fixed-frequency tests)."
+  },
+  {
+   "id": "110A-150L-2f-5ms-5hz",
+   "edition": "110A",
+   "table": "Table XX",
+   "kind": "ber",
+   "rate_bps": 150,
+   "interleaver": "long",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "CCIR 549-2 Watterson model",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     5
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 5,
+    "freq_offset_hz": null
+   },
+   "snr_db": 5,
+   "snr_bandwidth": "3 kHz (signal and noise both)",
+   "max_ber": 1e-05,
+   "min_duration_s": null,
+   "duration_kind": null,
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110A",
+    "revision": "basic document as obtained (see README)",
+    "date": "1991-09-30",
+    "page": "43",
+    "pdf_page": 49,
+    "table": "Table XX"
+   },
+   "notes": "Standard states no test duration or bit count for this row. Interleaver is the maximum (long) setting required by the performance clause. Fading bandwidth is the two-sigma fading BW (clause 5.3.2.5); channel reference is CCIR 549-2 (Note 1). Frequency-hopping operation allows an extra 2 dB SNR (not applicable to fixed-frequency tests)."
+  },
+  {
+   "id": "110A-75L-2f-5ms-5hz",
+   "edition": "110A",
+   "table": "Table XX",
+   "kind": "ber",
+   "rate_bps": 75,
+   "interleaver": "long",
+   "waveform": null,
+   "channel": {
+    "model": "watterson",
+    "reference": "CCIR 549-2 Watterson model",
+    "n_paths": 2,
+    "path_delays_ms": [
+     0,
+     5
+    ],
+    "equal_power": true,
+    "fading": true,
+    "fading_type": "rayleigh",
+    "fading_bw_hz_2sigma": 5,
+    "freq_offset_hz": null
+   },
+   "snr_db": 2,
+   "snr_bandwidth": "3 kHz (signal and noise both)",
+   "max_ber": 1e-05,
+   "min_duration_s": null,
+   "duration_kind": null,
+   "min_bits": null,
+   "max_errors_at_min_bits": null,
+   "source": {
+    "document": "MIL-STD-188-110A",
+    "revision": "basic document as obtained (see README)",
+    "date": "1991-09-30",
+    "page": "43",
+    "pdf_page": 49,
+    "table": "Table XX"
+   },
+   "notes": "Standard states no test duration or bit count for this row. Interleaver is the maximum (long) setting required by the performance clause. Fading bandwidth is the two-sigma fading BW (clause 5.3.2.5); channel reference is CCIR 549-2 (Note 1). Frequency-hopping operation allows an extra 2 dB SNR (not applicable to fixed-frequency tests)."
+  }
+ ]
+}

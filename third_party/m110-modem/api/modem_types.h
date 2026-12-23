@@ -319,7 +319,9 @@ enum class Equalizer {
     MLSE_L2,    // MLSE with L=2 (8 states)
     MLSE_L3,    // MLSE with L=3 (64 states)
     MLSE_ADAPTIVE,  // Adaptive MLSE with continuous tracking (100x better on fast fading)
-    TURBO       // Full turbo equalization (best performance, highest complexity)
+    TURBO,      // Full turbo equalization (best performance, highest complexity)
+    MMSE        // Probe-fitted channel, MMSE equalizer, BCJR turbo loop (src/equalizer/mmse_turbo.h);
+                // long-interleaver coded modes, the others take the DFE
 };
 
 // ============================================================

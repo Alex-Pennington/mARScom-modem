@@ -21,9 +21,11 @@
  * (z, found at 9 or more), where other modes give the correlator's hits and metric.
  *
  * A message's end, for the decode window: the power steps down and stays down
- * (see Receiver::find_step). Measured only from the message's own audio, so it is
+ * (see Receiver::find_step) and the probes no longer cover the signal after it
+ * (see Receiver::signal_through). Measured only from the message's own audio, so it is
  * the same whatever lead-in precedes the preamble, and a fade, however deep or
- * slow, is not a step. Without a step the window runs to the next message's
+ * slow, is not an end: a two-path Rayleigh fade can hold 3 dB or more down for 4 s
+ * with the signal still there. Without a step the window runs to the next message's
  * preamble, --max-secs or the end of the input. Inside the window ModemRX ends
  * the bytes at the EOM, or at the last interleaver block the probes cover.
  *
@@ -43,7 +45,7 @@
  *                    clock only: the sender's symbol clock is followed by the data
  *                    grid's drift tracking (docs/m110a-timing-steps.md), not by --ppm.
  *   --format F       cs16 | cf32 (default: by extension, else cs16)
- *   --eq E           NONE DFE DFE_RLS MLSE_L2 MLSE_L3 MLSE_ADAPTIVE TURBO (DFE)
+ *   --eq E           NONE DFE DFE_RLS MLSE_L2 MLSE_L3 MLSE_ADAPTIVE TURBO MMSE (MMSE)
  *   --threshold T    preamble detection metric, 0..1 (default 0.45)
  *   --max-secs S     longest message to decode, seconds (default 120)
  *   --expect TEXT    exit 0 only if a message decodes to exactly TEXT with EOM
@@ -88,19 +90,33 @@ constexpr long BLOCK = 4800;                   // 0.1 s power blocks
 // STEP_HOLD blocks from it.
 constexpr int STEP_HOLD = 40;                  // 4 s
 constexpr double STEP_RATIO = 2.0;             // 3 dB
+// A power step is tested by decoding the window to the audio at hand (Receiver::signal_through).
+// The decode needs a whole interleaver block past the step (4.8 s at most) to show the signal
+// there, so the audio must reach STEP_HOLD plus STEP_SETTLE seconds past the step first; and
+// after a test that found the signal past a step, the next one waits until the audio has
+// grown by TRIAL_MIN (at least) or doubled (the window's length), so a long message
+// that fades often is decoded a few times, not at every fade.
+constexpr long STEP_SETTLE = static_cast<long>(5.0 * FS);
+constexpr long TRIAL_MIN = static_cast<long>(60.0 * FS);
 constexpr long END_PAD = static_cast<long>(0.5 * FS);  // audio kept after the step
 constexpr float TARGET_RMS = 7000.0f / 32768.0f;  // MS-DMT reference level
 constexpr long MARGIN = static_cast<long>(0.04 * FS);  // audio before frame 1
 // A window with no power step at its end, longer than twice this, is decoded over its first
-// FIRST_WINDOW before the whole of it (Receiver::decode); a message that runs past it costs
-// at most half a decode more.
+// FIRST_WINDOW before the whole of it (Receiver::decode): a message with its EOM inside costs
+// only that; any other costs at most half a decode more.
 constexpr long FIRST_WINDOW = static_cast<long>(30 * FS);
 // A decode of a split preamble that clears its block threshold by less than this needs other
 // chains to agree on its bytes (Receiver::process_messages).
 constexpr float CORROBORATE_DB = 0.75f;
 // Chains on one preamble's frame grid: within this of a whole number of frames apart.
-// Two Watterson paths 2 ms apart move the correlation peak by 4.8 symbols.
-constexpr long GRID_TOL = 10L * SPS_SCAN;
+// Chains that lock to different paths of one transmission differ by the path spread: 4.8
+// symbols for two Watterson paths 2 ms apart, 12 for 5 ms (the widest in MIL-STD-188-110A
+// Table XX). 14 symbols (5.8 ms) covers 12 and the 2 symbols a chain's frames may wander
+// (TOL_SCAN). It merges nothing sent after a message: the group also starts inside the front
+// preamble (Receiver::process_messages), and a message outlasts its own preamble.
+constexpr long GRID_TOL = 14L * SPS_SCAN;
+// A correlator chain this far outside a 75 bps preamble still belongs to it (m75_claims).
+constexpr long M75_CLAIM_TOL = 10L * SPS_SCAN;
 // 75 bps acquisition (Receiver::m75_detect): m75::acquire over the M75_WINDOW of audio before
 // each point of a grid M75_STEP apart, run only when the sliding coarse search
 // (m75::SlidingAcq) holds an end of preamble there at M75_PRESCREEN of acquire's threshold.
@@ -115,10 +131,10 @@ constexpr long M75_FRAME = 480L * SPS_AUDIO;
 constexpr long M75_SAME = M75_FRAME;
 
 struct Options {
-    std::string input, mode_s = "AUTO", eq_s = "DFE", format, expect, dump_audio;
+    std::string input, mode_s = "AUTO", eq_s = "MMSE", format, expect, dump_audio;
     double rate = 0, offset = NAN, dial = NAN, ppm = 0;
     double threshold = 0.45, max_secs = 120;
-    bool have_expect = false, verbose = false;
+    bool have_expect = false, verbose = false, single_decode = true;
 };
 
 [[noreturn]] void usage(const char* msg) {
@@ -126,7 +142,7 @@ struct Options {
     fprintf(stderr,
         "usage: m110a_rx [--mode AUTO|M] [--rate HZ] [--offset HZ] [--dial HZ] [--ppm P]\n"
         "                [--format cs16|cf32] [--eq E] [--threshold T] [--max-secs S]\n"
-        "                [--expect TEXT] [--dump-audio FILE] [-v] INPUT|-\n");
+        "                [--expect TEXT] [--dump-audio FILE] [--all-chains] [-v] INPUT|-\n");
     exit(2);
 }
 
@@ -150,8 +166,8 @@ bool parse_mode(const std::string& s, Mode& m) {
 }
 
 bool parse_eq(const std::string& s, Equalizer& e) {
-    const char* n[] = {"NONE", "DFE", "DFE_RLS", "MLSE_L2", "MLSE_L3", "MLSE_ADAPTIVE", "TURBO"};
-    for (int i = 0; i < 7; i++)
+    const char* n[] = {"NONE", "DFE", "DFE_RLS", "MLSE_L2", "MLSE_L3", "MLSE_ADAPTIVE", "TURBO", "MMSE"};
+    for (int i = 0; i < 8; i++)
         if (s == n[i]) { e = static_cast<Equalizer>(i); return true; }
     return false;
 }
@@ -205,6 +221,14 @@ struct Message {
     float metric, freq;   // mean over the hits
     long end_audio = -1;  // decided end, absolute audio index
     bool end_at_step = false;  // end_audio is a power step
+    long step_k0 = 0;     // power steps before this block were refuted (signal still present)
+    long trial_end = 0;   // audio end of the last decode that tested a power step (0: none)
+    Decoded trial;        // that decode, kept for the same window (decode_window)
+    long trial_a1 = -1;
+    long followed_abs = -1;  // where the last step test followed the signal to (absolute audio index; -1: no test)
+    int first_pass = 0;      // the first-window decode: 1 kept it, 2 the whole window's (Receiver::decode)
+    bool ends_early = false; // the message is known to end inside the first window
+    long refuted_abs = 0;    // power steps before this audio index were refuted by a step test
     std::vector<double> pw;  // 0.1 s block power from first_frame * DECIM on
     bool done = false;    // decoded, result in out
     Decoded out;
@@ -491,7 +515,7 @@ private:
     // (the 75 bps acquisition takes a preamble once its end has passed, later than the chain
     // is due), and a 75 bps preamble found there becomes the message.
     bool m75_claims(const Message& m) {
-        const long a = m.first_hit * DECIM, tol = GRID_TOL * DECIM;
+        const long a = m.first_hit * DECIM, tol = M75_CLAIM_TOL * DECIM;
         auto inside = [&](long pre0, long ds) { return a >= pre0 - tol && a <= ds + tol; };
         for (const auto& p : m75_pre_)
             if (inside(p.first, p.second)) return true;
@@ -545,8 +569,28 @@ private:
         return -1;
     }
 
+    // End of the signal the decoder can follow in the window [m's start, a1): the preamble and
+    // the whole interleaver blocks whose probes it decoded (MIL-STD-188-110A 5.3.2.1-5.3.2.2:
+    // every data frame carries known probe symbols, the 110A's mini-probes, and the message
+    // ends with the EOM). Absolute audio index; 0 when the window cannot be decoded or the
+    // mode is not read, which leaves a power step as the end.
+    long signal_through(Message& m, long a1) {
+        const Decoded o = decode_window(m, a1);
+        m.trial = o;
+        m.trial_a1 = a1;
+        if (!o.ran) return 0;
+        const int pf = preamble_frames(o.r.mode);
+        if (pf == 0) return 0;
+        const double block_s = pf == 24 ? 4.8 : 0.6;
+        const double covered = pf * 0.2 + static_cast<double>(o.r.block_quality_db.size()) * block_s;
+        if (opt_.verbose)
+            fprintf(stderr, "m110a_rx: msg %d: step test decoded %.1f s of window, signal covered %.1f s\n", m.id,
+                    (a1 - m.first_frame * DECIM) / FS, covered);
+        return m.first_frame * DECIM + static_cast<long>(covered * FS);
+    }
+
     // next: the next message whose preamble is already known, else nullptr.
-    bool decide_end(Message& m, const Message* next, bool eof) {
+    bool decide_end(Message& m, const Message* next, bool eof, const Message* lead = nullptr) {
         const long a_first = m.first_frame * DECIM;
         long limit = a_first + static_cast<long>(opt_.max_secs * FS);
         if (next) limit = std::min(limit, next->first_frame * DECIM - MARGIN);
@@ -554,7 +598,44 @@ private:
         const long k0 = (m.preamble_end * DECIM - a_first + BLOCK - 1) / BLOCK + 1;
         const long kmax = std::min<long>(static_cast<long>(m.pw.size()),
                                          (limit - a_first) / BLOCK);
-        long k = find_step(m.pw, k0, kmax);
+        // A chain of a message already decided (lead: the front chain of its preamble) takes
+        // the front chain's step tests: the signal's coverage is the message's, not the
+        // chain's entry point's, and one decode per window answers for all of them.
+        if (lead && lead->followed_abs >= 0 && !m.m75)
+            m.step_k0 = std::max(m.step_k0, (lead->refuted_abs - a_first + BLOCK - 1) / BLOCK);
+        long k = find_step(m.pw, std::max(k0, m.step_k0), kmax);
+        // A power step ends the message only when the decoder cannot follow the signal past it.
+        // A two-path 1 Hz Rayleigh fade holds 3 dB or more down for over 4 s with the signal
+        // still there, and the probes still correlate; a transmitter unkeying leaves noise,
+        // where they do not. The decode of the window to the audio at hand says which. Steps
+        // inside the signal it follows are skipped, and the search resumes where it stops.
+        // 75 bps messages keep the step alone (their own floor test below).
+        long followed = -1;
+        while (!m.m75 && k >= 0) {
+            const long step_a = a_first + k * BLOCK;
+            const bool final_audio = eof || audio_end_ >= limit;
+            if (!final_audio && audio_end_ < step_a + STEP_HOLD * BLOCK + STEP_SETTLE) return false;
+            const bool shared = lead && lead->followed_abs >= 0;
+            if (!shared && !final_audio && m.trial_end > 0 &&
+                audio_end_ < m.trial_end + std::max(TRIAL_MIN, m.trial_end - a_first))
+                return false;
+            if (followed < 0) {
+                if (shared) {
+                    followed = lead->followed_abs;
+                } else {
+                    m.trial_end = std::min(audio_end_, limit);
+                    followed = signal_through(m, m.trial_end);
+                    m.followed_abs = followed;
+                }
+            }
+            if (followed <= step_a + 2 * END_PAD) break;
+            if (opt_.verbose)
+                fprintf(stderr, "m110a_rx: msg %d: power step at %.3f s, signal still followed to %.3f s\n",
+                        m.id, step_a / FS, followed / FS);
+            m.step_k0 = std::max(k + 1, (followed - a_first) / BLOCK - 5);
+            m.refuted_abs = std::max(m.refuted_abs, followed - 5 * BLOCK);
+            k = find_step(m.pw, std::max(k0, m.step_k0), kmax);
+        }
         // A pause in a loud interferer can look like unkeying. At 75 bps
         // require the hold to fall below even the quietest earlier block.
         while (m.m75 && k >= 0) {
@@ -596,6 +677,16 @@ private:
         if (a.r.block_quality_min_db != b.r.block_quality_min_db)
             return a.r.block_quality_min_db > b.r.block_quality_min_db;
         return a.r.quality_db > b.r.quality_db;
+    }
+
+    // The front chain's decode settles the message: it found the EOM, cleared the gate, and its
+    // worst block clears the block threshold by CORROBORATE_DB, so no vote of the other chains
+    // is needed (they would only decide between byte strings, and none could lack the margin
+    // that would make the message untrusted). One decode per message, not one per chain.
+    static bool settled(const Message& m) {
+        const Decoded& o = m.out;
+        return m.done && o.ran && o.eom && o.r.success &&
+               o.r.block_quality_min_db >= o.r.block_quality_threshold_db + CORROBORATE_DB;
     }
 
     // One transmission, one message. A fade, or multipath moving the correlation peak by
@@ -661,6 +752,7 @@ private:
             for (size_t i : cand) {
                 Message& c = pending_[i];
                 if (c.done) continue;
+                if (i > 0 && opt_.single_decode && settled(pending_[0])) continue;  // see settled()
                 // A preamble that starts within 24 frames (the longest preamble) of c's first
                 // frame may be c's own: only a later one is a different message, and bounds c.
                 // A 75 bps preamble the 75 bps acquisition found does not: inside another mode's
@@ -670,15 +762,19 @@ private:
                 for (size_t j = i + 1; j < pending_.size() && !next; j++)
                     if (!pending_[j].m75 && pending_[j].first_frame >= c.first_frame + 24 * FRAME_SCAN)
                         next = &pending_[j];
-                if (!decide_end(c, next, eof)) return;
+                if (!decide_end(c, next, eof, i == 0 ? nullptr : &pending_[0])) return;
                 c.end_audio = std::min(c.end_audio, audio_end_);
-                c.out = decode(c);
+                c.out = decode(c, i == 0 ? nullptr : &pending_[0]);
                 c.done = true;
             }
             const int pm = preamble_frames_of(m.out);
-            std::vector<size_t> group;
+            std::vector<size_t> group, skipped;
             for (size_t i : cand) {
                 const Message& c = pending_[i];
+                if (!c.done) {  // not decoded: the front chain was settled
+                    if (c.first_hit <= m.first_hit + (pm - 1) * FRAME_SCAN + GRID_TOL) skipped.push_back(i);
+                    continue;
+                }
                 const int p = std::min(pm, preamble_frames_of(c.out));
                 if (i == 0 || c.first_hit <= m.first_hit + (p - 1) * FRAME_SCAN + GRID_TOL) group.push_back(i);
             }
@@ -735,7 +831,8 @@ private:
                         m.first_frame * DECIM / FS, group.size(), pending_[best].first_frame * DECIM / FS);
             int hits = 0;
             for (size_t i : group) hits += pending_[i].hits;
-            report(m, out, hits, static_cast<int>(group.size()), std::max(1, votes[bi]));
+            for (size_t i : skipped) hits += pending_[i].hits;
+            report(m, out, hits, static_cast<int>(group.size() + skipped.size()), std::max(1, votes[bi]));
             // a message of another mode: its decode read a mode, not 75 bps
             const bool other = out.ran && out.r.mode != Mode::AUTO && out.r.mode != Mode::M75_SHORT &&
                                out.r.mode != Mode::M75_LONG;
@@ -747,7 +844,10 @@ private:
                 corr_win_.push_back({first * DECIM, end});
                 if (corr_win_.size() > 64) corr_win_.erase(corr_win_.begin());
             }
-            for (auto it = group.rbegin(); it != group.rend(); ++it)
+            std::vector<size_t> gone = group;
+            gone.insert(gone.end(), skipped.begin(), skipped.end());
+            std::sort(gone.begin(), gone.end());
+            for (auto it = gone.rbegin(); it != gone.rend(); ++it)
                 pending_.erase(pending_.begin() + static_cast<long>(*it));
             // 75 bps preambles found starting a frame or more before that window ends are inside
             // the message just reported (a 75 bps transmission's own chain ends it first)
@@ -767,12 +867,19 @@ private:
 
     // A window not ended by a power step (at about 0 dB SNR the end is a 3 dB step, which the
     // step test can miss) runs to the next preamble, --max-secs or the end of the input. When
-    // it is longer than twice FIRST_WINDOW, decode its first FIRST_WINDOW first, and keep that
-    // decode when it found the EOM, read no mode, or its signal (the whole blocks the probes
-    // cover) ends at least two blocks before that window does: the rest is noise. Otherwise
-    // decode the whole window.
-    Decoded decode(const Message& m) {
+    // it is longer than twice FIRST_WINDOW, decode its first FIRST_WINDOW first. That decode
+    // stands when it found the EOM (MIL-STD-188-110A 5.3.2.3.1: the message ends there) or
+    // read no mode. Without the EOM, probes that stop short of FIRST_WINDOW are not an end: a
+    // fade there looks the same. Only the whole window says whether the signal comes back (the
+    // decoder looks for its last frame from the end), so it is decoded too, and the first
+    // decode stands only when the first look's signal ended at least two blocks early and the
+    // whole window covers no further: the rest is noise. Otherwise the whole window's decode
+    // is the message.
+    Decoded decode(Message& m, const Message* lead = nullptr) {
         const long a_first = m.first_frame * DECIM;
+        // A chain behind the front chain of its preamble takes the front chain's verdict on the
+        // first window: the signal runs past it for the message, whatever the entry point.
+        if (lead && lead->first_pass == 2 && !m.end_at_step) return decode_window(m, m.end_audio);
         if (!m.end_at_step && m.end_audio - a_first > 2 * FIRST_WINDOW) {
             const long a1 = a_first + FIRST_WINDOW;
             Decoded o = decode_window(m, a1);
@@ -780,17 +887,35 @@ private:
             const int pf = preamble_frames(o.r.mode);
             const double block_s = pf == 24 ? 4.8 : 0.6;
             const double covered = pf * 0.2 + static_cast<double>(o.r.block_quality_db.size()) * block_s;
-            const bool ended = covered + 2 * block_s <= static_cast<double>(a1 - a_first) / FS;
+            const bool quiet = covered + 2 * block_s <= static_cast<double>(a1 - a_first) / FS;
             if (opt_.verbose)
                 fprintf(stderr, "m110a_rx: msg at %.3f s: first %.0f s decoded, eom=%d, signal %.1f s: %s\n",
                         a_first / FS, FIRST_WINDOW / FS, o.eom ? 1 : 0, covered,
-                        o.eom || pf == 0 || ended ? "kept" : "decoding the whole window");
-            if (o.eom || pf == 0 || ended) return o;
+                        o.eom || pf == 0 ? "kept" : "decoding the whole window");
+            if (o.eom || pf == 0) {
+                m.first_pass = 1;
+                m.ends_early = o.eom;
+                return o;
+            }
+            // The front chain has already seen that the message ends inside the first window:
+            // that is the message's, not the chain's entry point's.
+            if (quiet && lead && lead->ends_early) return o;
+            const Decoded whole = decode_window(m, m.end_audio);
+            const bool ended = quiet && !whole.eom &&
+                               whole.r.block_quality_db.size() <= o.r.block_quality_db.size();
+            if (opt_.verbose)
+                fprintf(stderr, "m110a_rx: msg at %.3f s: whole window covers %zu blocks, first %.0f s %zu: %s\n",
+                        a_first / FS, whole.r.block_quality_db.size(), FIRST_WINDOW / FS,
+                        o.r.block_quality_db.size(), ended ? "ended there" : "keeping the whole window");
+            m.first_pass = ended ? 1 : 2;
+            m.ends_early = ended;
+            return ended ? o : whole;
         }
         return decode_window(m, m.end_audio);
     }
 
     Decoded decode_window(const Message& m, long a1) {
+        if (m.trial_a1 == a1) return m.trial;  // the step test decoded this window already
         Decoded o;
         const long a_first = m.first_frame * DECIM;
         const long a0 = std::max(a_first - MARGIN, audio_base_);
@@ -942,6 +1067,7 @@ int main(int argc, char** argv) {
         else if (a == "--expect") { o.expect = val(); o.have_expect = true; }
         else if (a == "--dump-audio") o.dump_audio = val();
         else if (a == "-v") o.verbose = true;
+        else if (a == "--all-chains") o.single_decode = false;
         else if (a == "-h" || a == "--help") usage(nullptr);
         else if (!a.empty() && a[0] == '-' && a != "-") usage(("unknown option " + a).c_str());
         else if (o.input.empty()) o.input = a;

@@ -87,7 +87,10 @@ struct Config {
     double rx_gap = 0.5;  // seconds below the burst's own end level that end a burst
     double rx_max = 120.0;  // longest burst, seconds
     double rx_threshold = 0.45;  // preamble correlation metric that starts a burst (0..1)
-    bool rx_low_quality = false;  // deliver bytes the decoder scores below its quality gate
+    // Deliver the bytes the decoder scores below its quality gate. The gate is advisory (Alex,
+    // 2026-12-21): MIL-STD-188-110D A.5.1.2.8.2.2, "The data is sent directly to the DTE as it is
+    // decoded from the waveform". --rx-strict-quality withholds them.
+    bool rx_low_quality = true;
     bool rx_110d = false;       // also run the 110D receiver
     int rx_verdict_fd = -1;     // private socket to the local receive process
     bool rx_realtime = true;   // pace delivery at the over-the-air rate
@@ -311,6 +314,7 @@ struct Reception {
     std::vector<uint8_t> data;
     std::optional<float> quality_db;  // weakest delivered block, or the whole-burst score
     bool cut = false;              // delivery ended at a block below the quality gate
+    bool below_gate = false;       // bytes were delivered that the quality gate scored below its threshold
     appa::AsyncSerialReader serial_reader;
     tcp::PacketId last_tcp_id{};
     RxVerdict verdict = RxVerdict::DECODE_FAILED;
@@ -588,7 +592,10 @@ public:
         std::copy(cur.last_tcp_id.begin(), cur.last_tcp_id.end(), record.begin());
         record[12] = static_cast<char>(verdict);
         size_t size = 13;
-        if (verdict == RxVerdict::ACCEPTED && cur.quality_db) {
+        // The quality reading rides with an accepted verdict, and with the gate's verdict on bytes
+        // that were delivered anyway (the gate is advisory)
+        if ((verdict == RxVerdict::ACCEPTED || (verdict == RxVerdict::QUALITY_REJECTED && cur.below_gate)) &&
+            cur.quality_db) {
             const int n = snprintf(record.data() + size, record.size() - size, "%.6g", *cur.quality_db);
             if (n > 0 && static_cast<size_t>(n) < record.size() - size) size += n;
         }
@@ -645,6 +652,25 @@ public:
         deliver_tick();  // CARRIER DETECTED now if the receiver is idle, not on the next tick
         return true;
     }
+    // The decoder names another mode than the burst finder read: the reception takes it. Before
+    // any data: the decoder reports its mode ahead of its first block. An announcement already
+    // made is closed with NO CARRIER and made again, so the DTE sees only the sequence of
+    // A.5.1.2.6 and Figure A-10 (the enhanced interface: A.5.2.6.6, Figure A-24).
+    void rx_mode(uint64_t id, Mode mode) {
+        Reception* r = held(id);
+        if (!r || r->st != Reception::DECODING || r->data_started || r->mode == mode) return;
+        logf("rx: burst %llu is %s, not %s as the burst finder read", (unsigned long long)id,
+             mode_name(mode).c_str(), mode_name(r->mode).c_str());
+        r->mode = mode;
+        r->rate = uint32_t(mode_bitrate(mode));
+        r->bf = blocking_factor(mode);
+        if (r != &cur) return;  // not announced yet: its one CARRIER DETECTED has the right rate
+        rx = RxSt::NO_CARRIER;
+        carrier_packet();
+        if (udp_have_dte) udp_status(true);
+        rx = RxSt::CARRIER_DETECTED;
+        announce_carrier();
+    }
     // The reception of burst id, while it is held; null when it is not (aborted, its DTE gone)
     Reception* held(uint64_t id) {
         if (rx != RxSt::NO_CARRIER && cur.id == id) return &cur;
@@ -665,7 +691,7 @@ public:
     }
     // The decoder's verdict on burst id (a whole-burst decode). A burst no longer held is ignored.
     void rx_result(uint64_t id, bool ok, std::vector<uint8_t> data,
-                   std::optional<float> quality = {}, bool no_eom = false) {
+                   std::optional<float> quality = {}, bool no_eom = false, bool below_gate = false) {
         Reception* r = held(id);
         if (!r) return;
         if (!udp_rx_room(*r, data.size())) {
@@ -674,7 +700,9 @@ public:
             return;
         }
         r->st = ok ? Reception::READY : Reception::FAILED;
-        r->verdict = no_eom ? RxVerdict::NO_EOM : ok ? RxVerdict::ACCEPTED : RxVerdict::DECODE_FAILED;
+        r->verdict = no_eom ? RxVerdict::NO_EOM : ok ? (below_gate ? RxVerdict::QUALITY_REJECTED : RxVerdict::ACCEPTED)
+                                                      : RxVerdict::DECODE_FAILED;
+        r->below_gate = ok && below_gate && !no_eom;
         if (ok && quality && std::isfinite(*quality)) r->quality_db = *quality;
         if (ok && cfg.serial_framed()) {
             ok = r->serial_reader.append(cfg.serial, data, r->data) && r->serial_reader.complete();
@@ -690,9 +718,10 @@ public:
         deliver_tick();
     }
     // One decoded interleaver block of burst id: its bytes, and whether it is the last
-    void rx_block(uint64_t id, const std::vector<uint8_t>& bytes, bool last, float quality) {
+    void rx_block(uint64_t id, const std::vector<uint8_t>& bytes, bool last, float quality, bool below_gate = false) {
         Reception* r = held(id);
         if (!r || r->st != Reception::DECODING) return;
+        if (below_gate && !bytes.empty()) r->below_gate = true;
         if (!udp_rx_room(*r, bytes.size())) return;
         if (!bytes.empty() && std::isfinite(quality) && (!r->quality_db || quality < *r->quality_db))
             r->quality_db = quality;
@@ -725,7 +754,9 @@ public:
         Reception* r = held(id);
         if (!r) return;
         if (cfg.serial_framed() && !r->serial_reader.complete()) ok = false;
-        if (!r->cut) r->verdict = ok ? RxVerdict::ACCEPTED : RxVerdict::DECODE_FAILED;
+        if (!r->cut)
+            r->verdict = ok ? RxVerdict::ACCEPTED
+                            : r->below_gate ? RxVerdict::QUALITY_REJECTED : RxVerdict::DECODE_FAILED;
         if (r->st == Reception::DECODING)
             r->st = r->data.empty() && !r->data_started ? Reception::FAILED : Reception::READY;
         r->air_done = true;
@@ -736,6 +767,9 @@ public:
         rx = RxSt::CARRIER_DETECTED;  // A.5.1.2.6 step 2: the preamble is read
         deliver_off = 0;
         deliver_idx = 0;
+        announce_carrier();
+    }
+    void announce_carrier() {
         carrier_packet();
         if (udp_have_dte) {
             fec_nk(cur.rate, out_n, out_k);
@@ -1722,6 +1756,26 @@ constexpr long kDecim = 5;                 // scan baseband at 9600 Hz
 constexpr int kSps = 4;                    // 9600 / 2400 baud
 constexpr long kBlock = 96;                // 10 ms of scan baseband: the burst-end level block
 constexpr long kHold = 40 * kSps;          // a correlation peak is the best within 40 symbols
+// A fade is not the end of a message (MIL-STD-188-110A 5.3.2.3.7: the message ends at its EOM;
+// 110D A.5.1.2.8.2.2: the data goes to the DTE as it is decoded). A burst ends by level only
+// when its level has been below its end level for longer than any fade of this burst: at least
+// kFadeHold seconds, and kFadeTimes times the longest fade (a run of 10 ms blocks below the end
+// level that the signal came back from) seen in the burst so far, at most kFadeHoldMax. Measured
+// on the Table XX 2 ms 2-path 1 Hz channel (300 s, 10 ms blocks below the end level): the
+// longest fade 0.48 s, one in a hundred longer than 0.38 s; the mean level over a 2 s window
+// never fell below the end level, over 0.5 s it did 458 times in 300 s.
+//
+// The signal is gone, and the burst ends sooner, when the mean level over kGoneHold has fallen to
+// kGoneTimes the noise before the burst; with no noise measured before it (a feed of the burst
+// alone, silence either side) the signal is gone at 1/1000 of its level over --rx-gap: a fade leaves
+// the noise and the faded signal. The least mean of 1 s of level, over
+// the bursts of 110D-600L-2f-2ms-1hz at 7 dB (5 audio files, 300 s and 120 s), is 1.85 times
+// that noise.
+constexpr double kFadeHold = 4.0;
+constexpr double kGoneHold = 2.0;
+constexpr double kGoneTimes = 1.3;
+constexpr double kFadeHoldMax = 30.0;
+constexpr long kFadeTimes = 8;
 constexpr long kPreroll = kFs / 4;         // decode from 0.25 s before the hit (a whole frame)
 // 75 bps acquisition (m75::acquire) over the last kM75Window of input, every kM75Step: both
 // runs that agree on a 75L preamble's end (below) hold all of it (24 frames, 4.8 s), since the
@@ -1796,6 +1850,15 @@ struct AudioQueue {
         q.pop_front();
         return true;
     }
+    /// 1: audio taken; 0: the input has ended and all is taken; -1: none came within ms
+    int pop_for(std::vector<float>& out, int ms) {
+        std::unique_lock<std::mutex> lk(mu);
+        cv.wait_for(lk, std::chrono::milliseconds(ms), [&] { return !q.empty() || eof; });
+        if (q.empty()) return eof ? 0 : -1;
+        out = std::move(q.front());
+        q.pop_front();
+        return 1;
+    }
 };
 AudioQueue g_audio;
 AudioQueue g_audio_d;                    // the same audio for the 110D receiver
@@ -1809,6 +1872,7 @@ struct DecodeJob {
     uint64_t id = 0;
     bool forced = false;     // decode as `mode` (a 75 bps burst: D1/D2 read over the whole preamble)
     Mode mode = Mode::AUTO;  // as read from the preamble
+    PreambleRead heard;      // that read, for the decoder to weigh against its own
     double t0 = 0, t1 = 0;   // seconds of input (t1 once ended)
     std::deque<std::vector<float>> chunks;  // audio not yet taken by the decoder
     bool ended = false;      // the scanner has closed the burst
@@ -1865,13 +1929,14 @@ void rx_decode_whole(DecodeJob& j) {
                  r.quality_db < r.quality_threshold_db;
     const bool no_eom = is_75(r.mode) && !r.eom_sequence;
     bool ok = r.success || (below && cfg.rx_low_quality && !no_eom);
+    const bool advisory = ok && !r.success;
     if (r.success) {
         logf("rx: burst %llu (%.2f-%.2f s of input) decoded in %.2f s: %s, %zu bytes, quality %.1f dB",
              (unsigned long long)j.id, j.t0, j.t1, took, mode_name(r.mode).c_str(), r.data.size(), r.quality_db);
     } else if (ok) {
         // Appendix A has no field to mark received data as suspect (Tables A-II, A-VI, A-XI
         // to A-XV): the bytes go out as any others, and only this line says what they are
-        logf("rx: burst %llu (%.2f-%.2f s of input) BELOW THE QUALITY GATE, delivered (--rx-low-quality): "
+        logf("rx: burst %llu (%.2f-%.2f s of input) BELOW THE QUALITY GATE, delivered (the gate is advisory): "
              "%s, %zu bytes, quality %.1f dB, threshold %.1f dB, decode %.2f s",
              (unsigned long long)j.id, j.t0, j.t1, mode_name(r.mode).c_str(), r.data.size(),
              r.quality_db, r.quality_threshold_db, took);
@@ -1883,7 +1948,7 @@ void rx_decode_whole(DecodeJob& j) {
         logf("rx: burst %llu decoded as %s, its preamble read %s", (unsigned long long)j.id,
              mode_name(r.mode).c_str(), mode_name(j.mode).c_str());
     std::lock_guard<std::mutex> lk(M.mu);
-    M.rx_result(j.id, ok, ok ? std::move(r.data) : std::vector<uint8_t>(), r.quality_db, no_eom);
+    M.rx_result(j.id, ok, ok ? std::move(r.data) : std::vector<uint8_t>(), r.quality_db, no_eom, advisory);
 }
 
 // A streaming decode: the burst's audio pushed as the scanner hands it over, each interleaver
@@ -1895,7 +1960,13 @@ void rx_decode_stream(DecodeJob& j) {
     RxConfig rc;
     rc.sample_rate = 48000;
     rc.mode = Mode::AUTO;
-    rc.equalizer = Equalizer::DFE;
+    rc.heard = j.heard;
+    // The file decoder's equaliser. ModemRX chooses by the mode the preamble names, as decode() does:
+    // the MMSE turbo equaliser for the long-interleaver modes from 150 to 2400 bps, the probe-fitted MMSE
+    // for uncoded 4800 bps, the DFE for the rest. The DFE loses the former in a 2-path fade (#47; 150L and
+    // 300L, #33; 4800, #34). All of them decode block by block, an interleaver block and the channel fit's
+    // lookahead behind the audio.
+    rc.equalizer = Equalizer::MMSE;
     ModemRX rx(rc);
     rx.start();
     double busy = 0;
@@ -1908,7 +1979,7 @@ void rx_decode_stream(DecodeJob& j) {
             if (cut || last_seen) continue;
             if (!b.passes) {
                 if (b.below_quality && cfg.rx_low_quality) {
-                    logf("rx: burst %llu block %zu BELOW THE QUALITY GATE, delivered (--rx-low-quality): %zu bytes, "
+                    logf("rx: burst %llu block %zu BELOW THE QUALITY GATE, delivered (the gate is advisory): %zu bytes, "
                          "block quality %.1f dB (threshold %.2f dB), quality %.1f dB (threshold %.1f dB)",
                          (unsigned long long)j.id, b.index, b.data.size(), b.block_quality_db,
                          b.block_quality_threshold_db, b.quality_db, b.quality_threshold_db);
@@ -1926,8 +1997,19 @@ void rx_decode_stream(DecodeJob& j) {
             delivered += b.data.size();
             if (b.last) last_seen = true;
             std::lock_guard<std::mutex> lk(M.mu);
-            M.rx_block(j.id, b.data, b.last, b.block_quality_db);
+            M.rx_block(j.id, b.data, b.last, b.block_quality_db, !b.passes);
         }
+    };
+    // The decoder's mode, before the first block it delivers
+    auto take_mode = [&](Mode m) {
+        std::lock_guard<std::mutex> lk(M.mu);
+        M.rx_mode(j.id, m);
+    };
+    auto take_sync = [&] {
+        StreamSync sy;
+        if (!rx.take_sync(sy)) return;
+        synced = sy.mode;
+        take_mode(synced);
     };
     long fed = 0;
     bool eom_told = false;
@@ -1944,8 +2026,7 @@ void rx_decode_stream(DecodeJob& j) {
         for (auto& c : got) {
             rx.push_samples(c);
             fed += long(c.size());
-            StreamSync sy;
-            if (rx.take_sync(sy)) synced = sy.mode;
+            take_sync();
             handle(rx.take_blocks());
             if (!eom_told && (rx.state() == RxState::COMPLETE || rx.state() == RxState::DECODE_ERROR) &&
                 rx.get_result().eom_sequence) {
@@ -1963,6 +2044,9 @@ void rx_decode_stream(DecodeJob& j) {
     }
     auto t = Clock::now();
     DecodeResult r = rx.finish();
+    take_sync();
+    // a burst decode() took over at the end reports no sync: its result names the mode
+    if (synced == Mode::AUTO && !r.data.empty() && r.mode != Mode::AUTO) take_mode(r.mode);
     handle(rx.take_blocks());
     busy += std::chrono::duration<double>(Clock::now() - t).count();
     log_rx_blocks(j.id, r);
@@ -1973,8 +2057,9 @@ void rx_decode_stream(DecodeJob& j) {
              (unsigned long long)j.id, j.t0, j.t1, busy, mode_name(r.mode).c_str(), r.data.size(), r.quality_db,
              blocks, delivered, r.eom_sequence ? "EOM found" : "no EOM", cut ? " (cut at a block below the quality gate)" : "");
     } else {
-        logf("rx: burst of %.2f s not decoded (%s), decode %.2f s; streamed, %zu blocks, %zu bytes delivered", len,
-             r.error ? r.error->message.c_str() : "quality below threshold", busy, blocks, delivered);
+        logf("rx: burst of %.2f s not decoded (%s), decode %.2f s; streamed, %zu blocks, %zu bytes delivered%s", len,
+             r.error ? r.error->message.c_str() : "quality below threshold", busy, blocks, delivered,
+             delivered > 0 && !cut ? " (the quality gate is advisory: the bytes went out with verdict 2)" : "");
     }
     const Mode got_mode = synced != Mode::AUTO ? synced : r.mode;
     if (delivered > 0 && got_mode != j.mode)
@@ -2028,6 +2113,10 @@ public:
         run(false);
     }
     void finish() { run(true); }
+    /// No new audio: a streaming burst may close at the EOM the decoder has decided since
+    void poll() {
+        if (st_ == St::BURST && job_) run(false);
+    }
 
 private:
     enum class St { IDLE, SYNC_WAIT, BURST };
@@ -2313,7 +2402,9 @@ private:
                 st_ = St::IDLE;
                 return;
             }
-            start_burst(mode);
+            start_burst(mode, d1, d2);
+            logf("rx: burst %llu preamble read D1 %d %.1f:1, D2 %d %.1f:1, %d frame(s)", (unsigned long long)id_,
+                 d1, r1, d2, r2, frames_used_);
             return;
         }
         if (mode_frames_ < 3 && !eof) {
@@ -2325,7 +2416,7 @@ private:
         st_ = St::IDLE;
     }
 
-    void start_burst(Mode mode) {
+    void start_burst(Mode mode, int d1, int d2) {
         Reception r;
         r.id = ++g_rx_ids;
         r.mode = mode;
@@ -2348,9 +2439,12 @@ private:
             if (p >= 0 && (pn < 0 || p < pn)) pn = p;
         }
         end_level_ = std::max(pn > 0 ? std::sqrt(pn * ps) : 0.0, ps / 30.0);
+        gone_level_ = pn > 0 ? std::min(end_level_, kGoneTimes * pn) : ps / 1000.0;
+        gone_blocks_ = pn > 0 ? std::lround(kGoneHold * 100) : gap_blocks_;
         level_from_ = hit_t_ + fr;
         gap_.clear();
-        gap_sum_ = 0;
+        fade_run_ = 0;
+        fade_longest_ = 0;
         {
             std::lock_guard<std::mutex> lk(M.mu);
             deliver_ = M.rx_sync(r);
@@ -2360,6 +2454,7 @@ private:
             job_ = std::make_shared<DecodeJob>();
             job_->id = id_;
             job_->mode = mode;
+            job_->heard = {mode, d1, d2, size_t(hit_a_ - a0_)};
             job_->t0 = sec(a0_);
             job_->a0 = a0_;
             pushed_a_ = a0_;
@@ -2375,14 +2470,29 @@ private:
         st_ = St::BURST;
     }
 
+    // The burst ends by level when the mean level of the last `hold` blocks is below the end
+    // level, `hold` being the longest of --rx-gap, kFadeHold and kFadeTimes fades of this burst.
     void burst_block(long j0) {
         if (t75_ || j0 < level_from_) return;
-        double p = bb_power(j0, j0 + kBlock);
+        const double p = bb_power(j0, j0 + kBlock);
+        if (p < end_level_) {
+            fade_run_++;
+        } else {
+            fade_longest_ = std::max(fade_longest_, fade_run_);
+            fade_run_ = 0;
+        }
+        const long hold = std::min(std::max({gap_blocks_, std::lround(kFadeHold * 100), kFadeTimes * fade_longest_}),
+                                   std::lround(kFadeHoldMax * 100));
+        const long gone = gone_blocks_;
         gap_.push_back(p);
-        gap_sum_ += p;
-        if (long(gap_.size()) > gap_blocks_) { gap_sum_ -= gap_.front(); gap_.pop_front(); }
-        if (long(gap_.size()) == gap_blocks_ && gap_sum_ / double(gap_blocks_) < end_level_)
-            close_burst((j0 + kBlock) * kDecim, "level");
+        while (long(gap_.size()) > std::max(hold, gone)) gap_.pop_front();
+        auto mean_of_last = [&](long n) {
+            double sum = 0;
+            for (long i = long(gap_.size()) - n; i < long(gap_.size()); i++) sum += gap_[size_t(i)];
+            return sum / double(n);
+        };
+        if (long(gap_.size()) >= gone && mean_of_last(gone) < gone_level_) close_burst((j0 + kBlock) * kDecim, "signal gone");
+        else if (long(gap_.size()) >= hold && mean_of_last(hold) < end_level_) close_burst((j0 + kBlock) * kDecim, "level");
     }
 
     void close_burst(long end_a, const char* why) {
@@ -2426,7 +2536,10 @@ private:
     }
 
     void trim() {
-        const long from = st_ == St::IDLE ? scan_t_ : std::min(scan_t_, hit_t_);
+        // A burst the streaming decoder has is not read again: what it was given is its own, so the
+        // burst's audio is not kept (memory follows the window, not the burst: #47)
+        const bool streaming = st_ == St::BURST && job_ && !t75_;
+        const long from = (st_ == St::IDLE || streaming) ? scan_t_ : std::min(scan_t_, hit_t_);
         long keep_bb = from - 2 * kFs / kDecim;  // 2 s: the noise before a hit
         if (keep_bb - bb_base_ > 4 * kFs / kDecim) {
             bb_.erase(bb_.begin(), bb_.begin() + (keep_bb - bb_base_));
@@ -2434,7 +2547,7 @@ private:
         }
         long keep_a = std::min(bb_end() * kDecim - half_, scan_t_ * kDecim - kPreroll - kFs);
         if (sacq_) keep_a = std::min(keep_a, audio_end_ - long((kM75Window + 1.0) * kFs));  // the 75 bps window
-        if (st_ != St::IDLE) keep_a = std::min(keep_a, std::min(a0_, hit_a_ - kPreroll));
+        if (st_ != St::IDLE) keep_a = std::min(keep_a, streaming ? pushed_a_ : std::min(a0_, hit_a_ - kPreroll));
         if (keep_a - audio_base_ > 10 * kFs) {
             audio_.erase(audio_.begin(), audio_.begin() + (keep_a - audio_base_));
             audio_base_ = keep_a;
@@ -2471,9 +2584,12 @@ private:
     int preamble_frames_ = 3;
     long a0_ = 0;
     double end_level_ = 0;
+    double gone_level_ = 0;            // the signal is gone below this, over gone_blocks_
+    long gone_blocks_ = 200;
     long level_from_ = 0;
-    std::deque<double> gap_;
-    double gap_sum_ = 0;
+    std::deque<double> gap_;           // the level of the last blocks, newest at the back
+    long fade_run_ = 0;                // blocks in a row below the end level, now
+    long fade_longest_ = 0;            // the longest such run the signal came back from
 
     // the correlator burst's streaming decode
     std::shared_ptr<DecodeJob> job_;
@@ -2493,7 +2609,13 @@ private:
 void rx_scan() {
     auto sc = std::make_unique<Scanner>();
     std::vector<float> x;
-    while (g_audio.pop(x)) {
+    for (;;) {
+        // With no audio for 100 ms the scanner still looks at its burst: the decoder may have decided
+        // the EOM that closes it after the scanner had read all the audio there was (a decode slower
+        // than the input, the MMSE's, is behind the scanner; a burst must not wait for more input)
+        const int got = g_audio.pop_for(x, 100);
+        if (got == 0) break;
+        if (got < 0) { sc->poll(); continue; }
         if (cfg.rx_110d) g_audio_d.push(x, false);
         sc->feed(x);
     }
@@ -2626,11 +2748,14 @@ void rx_reader() {
             "  --tx-out     transmit audio: a WAV file per transmission (%%d in the name numbers them)\n"
             "               or - for raw s16le 48 kHz on stdout\n"
             "  --rx-in      receive audio: WAV (16-bit mono 48 kHz) or raw s16le 48 kHz; - is stdin\n"
-            "  --rx-gap     a burst ends after S seconds below its own end level (default 0.5)\n"
+            "  --rx-gap     a burst ends after S seconds below its own end level (default 0.5); never sooner than\n"
+            "               4 s, or 8 times the longest fade of the burst: a fade is not an end of message\n"
             "  --rx-max     longest burst, seconds (default 120)\n"
             "  --rx-threshold  preamble correlation that starts a burst, 0..1 (default 0.45)\n"
-            "  --rx-low-quality  deliver bytes the decoder scores below its quality gate (default off;\n"
-            "               Appendix A has no field to mark them, so only the log says so)\n"
+            "  --rx-low-quality  accepted and has no effect: bytes the decoder scores below its quality\n"
+            "               gate are delivered by default (the gate is advisory); the log and the\n"
+            "               private verdict (2, with the quality) say so\n"
+            "  --rx-strict-quality  withhold the bytes the decoder scores below its quality gate\n"
             "  --rx-110d    also receive Appendix D (automatic WID and interleaver).\n"
             "  --rx-verdict-fd FD   send decode verdicts to a private local datagram socket\n"
             "  --rx-squelch is accepted and has no effect: bursts are found by their preamble\n");
@@ -2696,6 +2821,7 @@ int main(int argc, char** argv) {
         else if (a == "--rx-max") cfg.rx_max = atof(val().c_str());
         else if (a == "--rx-threshold") cfg.rx_threshold = atof(val().c_str());
         else if (a == "--rx-low-quality") cfg.rx_low_quality = true;
+        else if (a == "--rx-strict-quality") cfg.rx_low_quality = false;
         else if (a == "--tx-lead") cfg.tx_lead = atof(val().c_str());
         else if (a == "--tx-tail") cfg.tx_tail = atof(val().c_str());
         else if (a == "--tx-queue") cfg.tx_queue = size_t(atol(val().c_str()));

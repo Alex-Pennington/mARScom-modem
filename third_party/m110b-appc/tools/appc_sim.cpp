@@ -56,6 +56,12 @@ int main(int argc, char** argv) {
     else if (a == "--lambda") rc.lambda = std::atof(need().c_str());
     else if (a == "--one-pass") rc.two_pass = false;
     else if (a == "--iters") rc.second_pass_iters = std::atoi(need().c_str());
+    else if (a == "--turbo") rc.turbo_iters = std::atoi(need().c_str());
+    else if (a == "--recentre") rc.recentre = std::atoi(need().c_str());
+    else if (a == "--turbo-reest") rc.turbo_reest = std::atoi(need().c_str());
+    else if (a == "--turbo-block-chan") rc.turbo_block_chan = true;
+    else if (a == "--turbo-min-raw") rc.turbo_min_raw_ber = std::atof(need().c_str());
+    else if (a == "--turbo-scale") rc.turbo_ext_scale = std::atof(need().c_str());
     else if (a == "--linear") rc.cubic_interp = false;
     else if (a == "--rls-q") rc.rls_q = std::atof(need().c_str());
     else if (a == "--pll-alpha") rc.pll_alpha = std::atof(need().c_str());

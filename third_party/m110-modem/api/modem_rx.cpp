@@ -12,9 +12,12 @@
 #include "m110a/brain_decoder.h"
 #include "modem/m110a_codec.h"
 #include "m110a/mode_config.h"
+#include "m110a/mode_read.h"
 #include "m110a/m75_rx.h"
 #include "equalizer/dfe.h"
 #include "equalizer/frame_dfe.h"
+#include "equalizer/mmse_turbo.h"
+#include "equalizer/mmse_uncoded.h"
 #include "dsp/mlse_equalizer.h"
 #include "dsp/mlse_adaptive.h"
 #include "dsp/turbo_equalizer.h"
@@ -116,8 +119,55 @@ public:
             detect_cfg.fine_search_range = config_.fine_search_range;  // 2 Hz steps
             
             BrainDecoder detector(detect_cfg);
-            auto detect_result = detector.decode(samples);
+            auto detect_result = detector.decode(samples, true);  // the header only: the mode is all this pass is for
             record_preamble(detect_result, result);
+
+            // Every later frame of the longest preamble read on its own (LATER_WINDOW_S of input from
+            // it), as far as the input goes: the frames that read a mode other than 75 bps. Read once,
+            // when the weak-read test below or the later-frame search needs them.
+            struct Read { int j; BrainDecodeResult r; };
+            std::vector<Read> later;
+            bool later_done = false;
+            auto later_reads = [&]() -> const std::vector<Read>& {
+                if (later_done) return later;
+                later_done = true;
+                const size_t frame = static_cast<size_t>(std::lround(0.2 * config_.sample_rate));
+                const size_t need = static_cast<size_t>(std::lround(0.5 * config_.sample_rate));
+                const size_t window = static_cast<size_t>(std::lround(LATER_WINDOW_S * config_.sample_rate));
+                for (int j = 1; j < LATER_FRAMES_MAX; j++) {
+                    const size_t at = cut + static_cast<size_t>(j) * frame;
+                    if (at + need > buffer.size()) break;
+                    const size_t end = std::min(buffer.size(), at + window);
+                    Samples w(buffer.begin() + static_cast<long>(at), buffer.begin() + static_cast<long>(end));
+                    BrainDecoder d(detect_cfg);
+                    auto r = d.decode(w);
+                    if (r.mode_name == "UNKNOWN" || r.correlation < 0.5f) continue;
+                    // 75 bps has no probes and its own acquisition (below); not taken here
+                    if (m75::is_m75(string_to_mode_id(r.mode_name))) continue;
+                    later.push_back({j, r});
+                }
+                return later;
+            };
+
+            // A weak D1/D2 read (mode_read.h) names the mode only when a later frame of the same
+            // preamble repeats it; otherwise it is no read, and the search below for a later frame
+            // and the 75 bps acquisition go on as for a preamble that reads no mode. Over a 5 ms,
+            // 5 Hz channel a faded frame read a pair of the table (4800S, 1200H) in the middle of
+            // a 150L preamble and the chain decoded the whole record as that mode.
+            if (detect_result.mode_name != "UNKNOWN" && detect_result.correlation >= 0.5f &&
+                !m75::is_m75(string_to_mode_id(detect_result.mode_name)) &&
+                m110a::mode_read_weak(detect_result.d1_corr, detect_result.d2_corr)) {
+                bool confirmed = false;
+                for (const Read& rd : later_reads())
+                    confirmed = confirmed || m110a::mode_read_confirms(detect_result.d1, detect_result.d2, rd.r.d1, rd.r.d2,
+                                                                rd.r.d1_corr, rd.r.d2_corr);
+                if (!confirmed) {
+                    std::cout << "[RX PREAMBLE] D1/D2 read " << detect_result.d1 << "," << detect_result.d2
+                              << " (" << detect_result.d1_corr << ", " << detect_result.d2_corr
+                              << ") is weak and no later frame repeats it: no mode read" << std::endl;
+                    detect_result.mode_name = "UNKNOWN";
+                }
+            }
 
             // A 75 bps preamble below this pass's reach, found by integrating whole frames
             // (src/m110a/m75_acq.h): decode it as the mode its D1/D2 name
@@ -146,22 +196,7 @@ public:
             // Written here from that description; no MS-DMT code.
             if (detect_result.mode_name == "UNKNOWN" || detect_result.correlation < 0.5f) {
                 const size_t frame = static_cast<size_t>(std::lround(0.2 * config_.sample_rate));
-                const size_t need = static_cast<size_t>(std::lround(0.5 * config_.sample_rate));
-                const size_t window = static_cast<size_t>(std::lround(LATER_WINDOW_S * config_.sample_rate));
-                struct Read { int j; BrainDecodeResult r; };
-                std::vector<Read> reads;
-                for (int j = 1; j < LATER_FRAMES_MAX; j++) {
-                    const size_t at = cut + static_cast<size_t>(j) * frame;
-                    if (at + need > buffer.size()) break;
-                    const size_t end = std::min(buffer.size(), at + window);
-                    Samples w(buffer.begin() + static_cast<long>(at), buffer.begin() + static_cast<long>(end));
-                    BrainDecoder d(detect_cfg);
-                    auto r = d.decode(w);
-                    if (r.mode_name == "UNKNOWN" || r.correlation < 0.5f) continue;
-                    // 75 bps has no probes and its own acquisition (above); not taken here
-                    if (m75::is_m75(string_to_mode_id(r.mode_name))) continue;
-                    reads.push_back({j, r});
-                }
+                const std::vector<Read>& reads = later_reads();
                 const Read* best = nullptr;
                 for (const Read& a : reads) {
                     int agree = 0;
@@ -260,6 +295,18 @@ public:
         normalize_symbol_level(brain_result);
         dfe_probe_frames_.clear();
         
+        // The MMSE turbo equaliser (src/equalizer/mmse_turbo.h) fits the channel to the probes and
+        // the decoded data over the whole record and brings its own soft bits. It decodes the
+        // coded modes with the long interleaver; another mode takes the DFE.
+        const bool use_mmse = config_.equalizer == Equalizer::MMSE &&
+                              mode_cfg.interleave_type == InterleaveType::LONG &&
+                              m110a::mmse::MmseTurbo(mode_id, block_frames_, m110a::mmse::Options()).supported();
+        // Uncoded 4800 bps (110A 5.3.2): the same probe-fitted channel and MMSE filter with soft
+        // symbol feedback and no decoder (src/equalizer/mmse_uncoded.h, docs/m110a-4800-fading.md).
+        const bool use_unc = config_.equalizer == Equalizer::MMSE && !use_mmse && mode_id == ModeId::M4800S &&
+                             m110a::mmse_unc::MmseUncoded(mode_id, block_frames_, m110a::mmse_unc::Options()).supported();
+        const Equalizer eq_kind = (config_.equalizer == Equalizer::MMSE && !use_mmse) ? Equalizer::DFE : config_.equalizer;
+
         // Step 3: Apply phase tracking if enabled
         // Phase tracking corrects frequency offsets - only useful when no equalizer
         // (DFE/MLSE can handle small freq offsets via their adaptation)
@@ -273,10 +320,10 @@ public:
         //   (tracking_dfe_step()); the
         //   probe-only tracker in front of it cost the net's 300L burst of 2026-11-25 (01:04:15Z)
         //   its second block, 74 % of the data symbols right with the tracker and 86 % without.
-        if (config_.phase_tracking && !(config_.equalizer == Equalizer::DFE && tracking_dfe_step(mode_cfg) > 0) &&
+        if (config_.phase_tracking && !use_mmse && !(eq_kind == Equalizer::DFE && tracking_dfe_step(mode_cfg) > 0) &&
             mode_cfg.unknown_data_len > 0 && mode_cfg.known_data_len > 0) {
             
-            bool probe_only = (config_.equalizer != Equalizer::NONE);
+            bool probe_only = (eq_kind != Equalizer::NONE);
             auto [corrected, freq_off] = apply_phase_tracking(
                 brain_result.data_symbols,
                 mode_cfg.unknown_data_len,
@@ -290,7 +337,38 @@ public:
         // Step 4: Apply equalizer if enabled
         std::vector<complex_t> equalized_symbols = phase_corrected;
         
-        if (config_.equalizer == Equalizer::DFE && 
+        std::vector<soft_bit_t> mmse_soft;  // the MMSE turbo equaliser's soft bits (whole record)
+        // (it reads the symbols before the probe-only phase tracker: that tracker disturbs its fit)
+        bool unc_done = false;
+        if (use_unc) {
+            const m110a::mmse_unc::Options uo;
+            m110a::mmse_unc::Result ur;
+            m110a::mmse_unc::MmseUncoded eq(mode_id, block_frames_, uo);
+            eq.set_grid_steps(brain_result.grid_step_frames);
+            if (eq.run(brain_result.data_symbols, ur)) {
+                unc_done = true;
+                equalized_symbols.assign(ur.eq.begin(), ur.eq.end());
+                // a partial last frame is left as received
+                equalized_symbols.insert(equalized_symbols.end(), brain_result.data_symbols.begin() + static_cast<long>(ur.eq.size()),
+                                         brain_result.data_symbols.end());
+                const size_t pat = static_cast<size_t>(mode_cfg.unknown_data_len + mode_cfg.known_data_len);
+                for (size_t fi = 0; fi < ur.frame_noise.size(); fi++)
+                    dfe_probe_frames_.push_back({static_cast<double>((fi + 1) * pat), ur.frame_noise[fi], 1.0});
+            }
+        }
+        if (use_mmse) {
+            m110a::mmse::Result mr;
+            m110a::mmse::MmseTurbo eq(mode_id, block_frames_, m110a::mmse::Options());
+            if (eq.run(phase_corrected, mr)) {
+                equalized_symbols.assign(mr.eq.begin(), mr.eq.end());
+                mmse_soft = std::move(mr.soft);
+                // The gate reads the equaliser's own per-frame noise (the MMSE filter's gain),
+                // in the form the DFE reports its probe error: {end of frame, noise, signal}
+                const size_t pat = static_cast<size_t>(mode_cfg.unknown_data_len + mode_cfg.known_data_len);
+                for (size_t fi = 0; fi < mr.frame_noise.size(); fi++)
+                    dfe_probe_frames_.push_back({static_cast<double>((fi + 1) * pat), mr.frame_noise[fi], 1.0});
+            }
+        } else if (!unc_done && eq_kind == Equalizer::DFE &&
             mode_cfg.unknown_data_len > 0 && mode_cfg.known_data_len > 0) {
             
             // Apply frame-by-frame DFE with preamble pretraining
@@ -302,12 +380,12 @@ public:
                 config_.use_nlms,                // Use NLMS if enabled
                 brain_result.pre_data_symbols    // Delay-line context at the data start
             );
-        } else if ((config_.equalizer == Equalizer::MLSE_L2 || 
-                    config_.equalizer == Equalizer::MLSE_L3) &&
+        } else if ((eq_kind == Equalizer::MLSE_L2 || 
+                    eq_kind == Equalizer::MLSE_L3) &&
                    mode_cfg.unknown_data_len > 0 && mode_cfg.known_data_len > 0) {
             
             // Apply MLSE equalization with preamble pretraining
-            int channel_memory = (config_.equalizer == Equalizer::MLSE_L2) ? 2 : 3;
+            int channel_memory = (eq_kind == Equalizer::MLSE_L2) ? 2 : 3;
             equalized_symbols = apply_mlse_equalization(
                 phase_corrected,
                 mode_cfg.unknown_data_len,
@@ -315,7 +393,7 @@ public:
                 channel_memory,
                 brain_result.preamble_symbols
             );
-        } else if (config_.equalizer == Equalizer::MLSE_ADAPTIVE &&
+        } else if (eq_kind == Equalizer::MLSE_ADAPTIVE &&
                    mode_cfg.unknown_data_len > 0 && mode_cfg.known_data_len > 0) {
             
             // Apply Adaptive MLSE with continuous tracking (100x better on fast fading)
@@ -325,7 +403,7 @@ public:
                 mode_cfg.known_data_len,
                 brain_result.preamble_symbols
             );
-        } else if (config_.equalizer == Equalizer::TURBO &&
+        } else if (eq_kind == Equalizer::TURBO &&
                    mode_cfg.unknown_data_len > 0 && mode_cfg.known_data_len > 0) {
             
             // Full turbo equalization with mode-aware SISO decoder
@@ -403,6 +481,14 @@ public:
         // Step 5: Decode using M110ACodec
         M110ACodec codec(mode_id);
         auto run_codec = [&](const std::vector<complex_t>& syms) {
+            if (!mmse_soft.empty()) {
+                // the frames of syms, from the record's soft bits (decode_soft_bits pads the block)
+                const size_t frames = syms.size() / static_cast<size_t>(mode_cfg.unknown_data_len + mode_cfg.known_data_len);
+                std::vector<soft_bit_t> soft(mmse_soft.begin(),
+                    mmse_soft.begin() + static_cast<long>(std::min(mmse_soft.size(),
+                        frames * static_cast<size_t>(mode_cfg.unknown_data_len * mode_cfg.bits_per_symbol))));
+                return codec.decode_soft_bits(soft, &result.block_fec_mismatches);
+            }
             // Use SNR-weighted demapper if enabled
             if (config_.use_snr_weighted_demapper) {
                 float snr_db = config_.assumed_snr_db;
@@ -448,9 +534,9 @@ public:
         }
         const std::string other = config_.mode == Mode::AUTO ? "" : preamble_contradicts(brain_result, mode_id);
         // The DFE and the adaptive MLSE report their own a-priori probe error per frame
-        const bool eq_probes = config_.equalizer == Equalizer::DFE || config_.equalizer == Equalizer::MLSE_ADAPTIVE;
+        const bool eq_probes = eq_kind == Equalizer::DFE || eq_kind == Equalizer::MLSE_ADAPTIVE || !mmse_soft.empty();
         judge(result, decoded, eom_bit, mode_cfg, mode_id, block_frames_, sig, whole, blocks_seen,
-              equalized_symbols, dfe_probe_frames_, eq_probes, other);
+              equalized_symbols, dfe_probe_frames_, eq_probes, other, !mmse_soft.empty());
         result.snr_db = estimate_snr_from_symbols(brain_result.data_symbols);
         result.freq_offset_hz = freq_offset_hz;
 
@@ -534,8 +620,9 @@ public:
         st_->cfg = config_;
         const RxConfig& c = config_;
         // What the stream does not follow is decoded whole at finish(): the equalizers
-        // other than the DFE (and none), and the AFC other than the two-stage one.
-        if ((c.equalizer != Equalizer::DFE && c.equalizer != Equalizer::NONE) ||
+        // other than the DFE, none and the MMSE turbo equaliser (which streams, block by block, the
+        // modes it decodes: stream_header), and the AFC other than the two-stage one.
+        if ((c.equalizer != Equalizer::DFE && c.equalizer != Equalizer::NONE && c.equalizer != Equalizer::MMSE) ||
             !c.use_fft_coarse_afc || c.coarse_search_range <= 0.0f)
             st_->phase = StreamState::Phase::FALLBACK;
     }
@@ -837,6 +924,39 @@ private:
         return static_cast<float>(10.0 * std::log10(std::norm(g) / (err + 1e-12)));
     }
     
+    /// 600L read by the MMSE equaliser (docs/m110a-poor-channel.md, Quality gate of the MMSE
+    /// equaliser). Its worst block of a 600 s message reads as low as 1.3 dB with no bit error, and
+    /// a decode with errors reads up to 1.6 dB, so no worst-block threshold parts them; the mean
+    /// of the blocks does (exact decodes at the row's 7 dB: 3.8 dB and up; every decode with errors
+    /// read: 2.6 dB or less). The worst block keeps a floor that a dropout fails.
+    static constexpr float MMSE_600L_QUALITY_DB = 0.0f;
+    static constexpr float MMSE_600L_BLOCK_DB = 0.5f;
+    static constexpr float MMSE_600L_MEAN_BLOCK_DB = 3.2f;
+    /// 300L and 150L read by the MMSE equaliser (copies combined, #33). The turbo loop decodes them
+    /// exactly well under the DFE's thresholds (300L down to 9 dB under the row's 5 dB, 150L until the
+    /// preamble is lost) and reads low for it, so these are set from the readings of seeds 100 to 103
+    /// (docs/m110a-poor-channel.md, Quality gate of 300L and 150L): 300L decodes with bit errors read a
+    /// mean block of -0.9 dB or less and a worst block of -1.3 dB or less; 150L has none to part, so its
+    /// floors sit under its exact reads at 3 dB under the row (mean -0.8) and any decode that reads lower
+    /// is untrusted.
+    static constexpr float MMSE_300L_QUALITY_DB = -1.0f;
+    static constexpr float MMSE_300L_BLOCK_DB = -0.5f;
+    static constexpr float MMSE_300L_MEAN_BLOCK_DB = 0.0f;
+    static constexpr float MMSE_150L_QUALITY_DB = -3.5f;
+    static constexpr float MMSE_150L_BLOCK_DB = -2.5f;
+    static constexpr float MMSE_150L_MEAN_BLOCK_DB = -1.0f;
+    /// The mean-block floor of a mode read by the MMSE equaliser; NaN where none applies.
+    static float mmse_mean_block_threshold_db(ModeId mode) {
+        if (mode == ModeId::M600L) return MMSE_600L_MEAN_BLOCK_DB;
+        if (mode == ModeId::M300L) return MMSE_300L_MEAN_BLOCK_DB;
+        if (mode == ModeId::M150L) return MMSE_150L_MEAN_BLOCK_DB;
+        return std::numeric_limits<float>::quiet_NaN();
+    }
+    /// 2400L read by the MMSE equaliser: its worst block of a 600 s message reads 8.8 dB at the row's
+    /// 18 dB, and the decodes with errors read 6.3 dB or less (at 8 dB, 12 bit errors); the DFE's 8.25
+    /// leaves no room for the 0.75 dB margin of a settled front chain (m110a_rx, CORROBORATE_DB).
+    static constexpr float MMSE_2400L_BLOCK_DB = 7.25f;
+
     /// Minimum decode quality per mode, in dB. Set from 952 DFE decodes of the
     /// MS-DMT reference recordings with white noise (20 to -4 dB in 3 kHz):
     /// each sits above the highest quality_db of any decode with wrong bytes.
@@ -850,7 +970,17 @@ private:
     /// 440 ModemTX RRC decodes (1-400 bytes, 0-18 dB) and checked on 416 more
     /// (docs/TX_CHAIN.md): every decode it admits had BER below 1e-2 (worst 9.4e-3),
     /// and clean messages of 1-600 bytes score 13.8 dB and up.
-    static float quality_threshold_db(ModeId mode) {
+    ///
+    /// mmse: the quality read from the MMSE turbo equaliser's own per-frame noise (post-equalisation
+    /// SNR), not the DFE's probe error. The turbo loop decodes exactly well below the DFE's
+    /// thresholds, and its reading of a wrong decode is far lower than of a right one
+    /// (docs/m110a-poor-channel.md, Quality gate of the MMSE equaliser). Only 600L (the quality and
+    /// block thresholds) and the 2400L block threshold differ: the 1200L and the other thresholds
+    /// already sit above every decode with errors it read.
+    static float quality_threshold_db(ModeId mode, bool mmse = false) {
+        if (mmse && mode == ModeId::M600L) return MMSE_600L_QUALITY_DB;
+        if (mmse && mode == ModeId::M300L) return MMSE_300L_QUALITY_DB;
+        if (mmse && mode == ModeId::M150L) return MMSE_150L_QUALITY_DB;
         switch (mode) {
             case ModeId::M4800S:                      return 12.5f;
             case ModeId::M150S:  case ModeId::M150L:  return 1.5f;
@@ -875,7 +1005,11 @@ private:
     /// (docs/m110a-acq-fading.md): 300L 2.25 -> 1.75, under its cap (AWGN 300L at -2 dB, now
     /// acquired, decodes exact with worst blocks of 1.97-2.01 dB), no CCIR change; 1200S 4.75 -> 4.5,
     /// one rejected exact CCIR transmission fewer and no wrong one. 1200H, not in the sets, keeps 4.75.
-    static float block_quality_threshold_db(ModeId mode) {
+    static float block_quality_threshold_db(ModeId mode, bool mmse = false) {
+        if (mmse && mode == ModeId::M600L) return MMSE_600L_BLOCK_DB;
+        if (mmse && mode == ModeId::M300L) return MMSE_300L_BLOCK_DB;
+        if (mmse && mode == ModeId::M150L) return MMSE_150L_BLOCK_DB;
+        if (mmse && mode == ModeId::M2400L) return MMSE_2400L_BLOCK_DB;
         switch (mode) {
             case ModeId::M4800S:                      return 12.5f;
             case ModeId::M150S:  case ModeId::M150L:  return 0.5f;
@@ -939,13 +1073,17 @@ private:
      * a dropout decoded exact at 1.8 dB by the mean alone. A block degraded throughout has no
      * clean three quarters to fall back on (docs/m110a-quality-gate.md).
      */
+    /// The equalized symbols' count when the vector holding them is not kept (the MMSE stream)
+    static constexpr size_t NO_COUNT = static_cast<size_t>(-1);
+
     static void fill_block_quality(DecodeResult& r, const std::vector<complex_t>& syms, const ModeConfig& m,
                                    ModeId mode_id, size_t msg_frames, bool from_dfe, int block_frames,
-                                   const std::vector<std::array<double, 3>>& probe_frames) {
+                                   const std::vector<std::array<double, 3>>& probe_frames, bool mmse = false,
+                                   size_t eq_symbols = NO_COUNT) {
         r.block_quality_db.clear();
         const int pattern = m.unknown_data_len + m.known_data_len;
         if (m.unknown_data_len > 0 && m.known_data_len > 0) {
-            msg_frames = std::min(msg_frames, syms.size() / static_cast<size_t>(pattern));
+            msg_frames = std::min(msg_frames, (eq_symbols == NO_COUNT ? syms.size() : eq_symbols) / static_cast<size_t>(pattern));
             const size_t bf = block_frames > 0 ? static_cast<size_t>(block_frames) : std::max<size_t>(msg_frames, 1);
             const size_t nb = (msg_frames + bf - 1) / bf;
             r.block_fec_mismatches.resize(std::min(r.block_fec_mismatches.size(), nb));
@@ -961,7 +1099,7 @@ private:
         }
         r.block_quality_min_db = r.block_quality_db.empty()
             ? r.quality_db : *std::min_element(r.block_quality_db.begin(), r.block_quality_db.end());
-        r.block_quality_threshold_db = block_quality_threshold_db(mode_id);
+        r.block_quality_threshold_db = block_quality_threshold_db(mode_id, mmse);
     }
 
     /// Probe SNR (linear) of each of the first msg_frames frames, -1 where no probe is scored:
@@ -1028,14 +1166,15 @@ private:
      * signal covers (whole frames; sig the signal frames, blocks_seen the blocks begun).
      * equalized_symbols and probe_frames: what the codec read and the equalizer's per-frame
      * a-priori probe error (dfe: the DFE or the adaptive MLSE ran and reported it). other: the
-     * mode a forced decode's preamble names instead, or "".
+     * mode a forced decode's preamble names instead, or "". mmse: probe_frames is the MMSE turbo
+     * equaliser's own per-frame noise (see quality_threshold_db).
      */
     static void judge(DecodeResult& result, std::vector<uint8_t> decoded, long eom_bit,
                       const ModeConfig& mode_cfg, ModeId mode_id, int block_frames,
                       size_t sig, size_t whole, size_t blocks_seen,
                       const std::vector<complex_t>& equalized_symbols,
                       const std::vector<std::array<double, 3>>& probe_frames, bool dfe,
-                      const std::string& other) {
+                      const std::string& other, bool mmse = false, size_t eq_symbols = NO_COUNT) {
         const size_t pattern = static_cast<size_t>(mode_cfg.unknown_data_len + mode_cfg.known_data_len);
         result.eom_sequence = eom_bit >= 0;
         result.eom_detected = result.eom_sequence;
@@ -1051,7 +1190,8 @@ private:
         // the EOM says it is shorter (a 4800S message can be 2 frames long), or the
         // signal is (no signal after the preamble: nothing is scored, no success).
         const int span = std::min<int>(quality_span(mode_cfg, eom_bit),
-                                       static_cast<int>(eom_bit < 0 ? sig * pattern : equalized_symbols.size()));
+                                       static_cast<int>(eom_bit < 0 ? sig * pattern
+                                                        : (eq_symbols == NO_COUNT ? equalized_symbols.size() : eq_symbols)));
         double dfe_err = 0.0, dfe_ref = 0.0;
         for (const auto& f : probe_frames) {
             if (f[0] <= span) { dfe_err += f[1]; dfe_ref += f[2]; }
@@ -1064,17 +1204,29 @@ private:
                                              mode_cfg.known_data_len,
                                              block_frames, span);
         }
-        result.quality_threshold_db = quality_threshold_db(mode_id);
+        result.quality_threshold_db = quality_threshold_db(mode_id, mmse);
         // Every interleaver block the message occupies: up to the EOM's, or the whole
         // blocks the signal covers.
         const size_t msg_frames = eom_bit >= 0 ? message_symbols(mode_cfg, eom_bit) / pattern : whole;
         fill_block_quality(result, equalized_symbols, mode_cfg, mode_id, msg_frames,
-                           dfe && dfe_err > 0.0, block_frames, probe_frames);
+                           dfe && dfe_err > 0.0, block_frames, probe_frames, mmse, eq_symbols);
         result.success = result.quality_db >= result.quality_threshold_db;
         if (!result.success) result.error = low_quality_error(result);
         if (result.success && result.block_quality_min_db < result.block_quality_threshold_db) {
             result.success = false;
             result.error = low_block_quality_error(result);
+        }
+        const float mean_floor = mmse ? mmse_mean_block_threshold_db(mode_id) : std::numeric_limits<float>::quiet_NaN();
+        if (result.success && !std::isnan(mean_floor) && !result.block_quality_db.empty()) {
+            const float mean = std::accumulate(result.block_quality_db.begin(), result.block_quality_db.end(), 0.0f) /
+                               static_cast<float>(result.block_quality_db.size());
+            if (mean < mean_floor) {
+                result.success = false;
+                char buf[160];
+                snprintf(buf, sizeof(buf), "Mean interleaver block quality %.1f dB below %.2f dB for this mode; bytes not trusted",
+                         mean, mean_floor);
+                result.error = Error(ErrorCode::RX_DECODE_FAILED, buf);
+            }
         }
         if (result.success && eom_bit < 0 && decoded.empty()) {
             result.success = false;
@@ -1274,6 +1426,11 @@ private:
         const size_t nf = s.size() / pattern_len;
         std::vector<float> rho;
         frame_coherence(s, unknown_len, known_len, block_frames, rho, multipath, true);
+        return signal_frames_rho(rho, nf);
+    }
+
+    /// signal_frames() from the probe coherence of the nf frames (frame_coherence's rho)
+    static size_t signal_frames_rho(const std::vector<float>& rho, size_t nf) {
         for (size_t f = nf; f-- > 0;) {
             if (!signal_frame(rho, f)) continue;
             while (f + 1 < nf && rho[f + 1] < 0.0f) f++;  // the block's uncounted last frames
@@ -1286,15 +1443,16 @@ private:
     /// (-1 for a block-boundary probe's frame), as signal_frames() reads it. With multipath
     /// (the preamble was found through a channel), frame_coherence_multipath's figure.
     /// final: s will not grow (a multipath frame waits for the symbols after it until then).
+    /// base_frames: the frames dropped from the front of s (a stream that keeps a tail only)
     static void frame_coherence(const std::vector<complex_t>& s, int unknown_len, int known_len,
                                 int block_frames, std::vector<float>& rho, bool multipath = false,
-                                bool final = true) {
+                                bool final = true, size_t base_frames = 0) {
         if (multipath) {
-            frame_coherence_multipath(s, unknown_len, known_len, block_frames, rho, final);
+            frame_coherence_multipath(s, unknown_len, known_len, block_frames, rho, final, base_frames);
             return;
         }
         const int pattern_len = unknown_len + known_len;
-        const size_t nf = s.size() / pattern_len;
+        const size_t nf = base_frames + s.size() / pattern_len;
         DataScramblerFixed scrambler;
         for (size_t i = 0; i < (rho.size() * pattern_len) % 160; i++) scrambler.next();
         for (size_t f = rho.size(); f < nf; f++) {
@@ -1303,7 +1461,7 @@ private:
             double pw = 0.0;
             for (int i = 0; i < known_len; i++) {
                 const float ph = scrambler.next() * static_cast<float>(PI) / 4.0f;
-                const complex_t x = s[f * pattern_len + unknown_len + i];
+                const complex_t x = s[(f - base_frames) * pattern_len + unknown_len + i];
                 num += x * complex_t(std::cos(ph), -std::sin(ph));
                 pw += std::norm(x);
             }
@@ -1328,10 +1486,12 @@ private:
      * itself. A frame is scored once the MP_LAGS symbols after it are in s, or when final.
      */
     static void frame_coherence_multipath(const std::vector<complex_t>& s, int unknown_len, int known_len,
-                                          int block_frames, std::vector<float>& rho, bool final) {
+                                          int block_frames, std::vector<float>& rho, bool final,
+                                          size_t base_frames = 0) {
         const long p = unknown_len + known_len;
-        const long size = static_cast<long>(s.size());
-        const size_t nf = s.size() / static_cast<size_t>(p);
+        const long base = static_cast<long>(base_frames) * p;   // symbols dropped from the front of s
+        const long size = base + static_cast<long>(s.size());
+        const size_t nf = static_cast<size_t>(size / p);
         static const std::array<complex_t, 160> ref = [] {
             std::array<complex_t, 160> r{};
             DataScramblerFixed sc;
@@ -1345,7 +1505,7 @@ private:
             complex_t c(0, 0);
             for (long i = 0; i < known_len; i++) {
                 const long n = g * p + unknown_len + i, j = n + lag;
-                if (j >= 0 && j < size) c += s[static_cast<size_t>(j)] * ref[static_cast<size_t>(n % 160)];
+                if (j >= base && j < size) c += s[static_cast<size_t>(j - base)] * ref[static_cast<size_t>(n % 160)];
             }
             return c;
         };
@@ -1369,7 +1529,7 @@ private:
                 complex_t y(0, 0);
                 for (int l = -MP_LAGS; l <= MP_LAGS; l++) {
                     const long j = n + l;
-                    if (j >= 0 && j < size) y += std::conj(h[static_cast<size_t>(l + MP_LAGS)]) * s[static_cast<size_t>(j)];
+                    if (j >= base && j < size) y += std::conj(h[static_cast<size_t>(l + MP_LAGS)]) * s[static_cast<size_t>(j - base)];
                 }
                 num += y * ref[static_cast<size_t>(n % 160)];
                 pw += std::norm(y);
@@ -2123,7 +2283,20 @@ private:
         std::unique_ptr<PhaseTracking> pt;
         std::vector<complex_t> pc;    // phase corrected (with tracking)
         std::unique_ptr<FrameDfe> dfe;
-        FrameDfeOutput eq;            // equalized (with the DFE)
+        FrameDfeOutput eq;            // equalized (with the DFE); with the MMSE only probe_frames
+        // The equalizer this burst reads with: cfg.equalizer, but for the MMSE turbo equaliser the
+        // DFE where it does not decode the mode (as decode()'s eq_kind). mmse: its block-incremental
+        // form runs (src/equalizer/mmse_turbo.h), and the burst's symbols go to it, not the DFE.
+        Equalizer eqk = Equalizer::DFE;
+        bool mmse = false;
+        std::unique_ptr<m110a::mmse::MmseTurbo> mm;
+        // 4800S with Equalizer::MMSE: the uncoded equaliser's block form writes eq, as the DFE does
+        std::unique_ptr<m110a::mmse_unc::MmseUncoded> unc;
+        size_t mm_pushed = 0;         // data symbols of `data` given to it
+        size_t data_total = 0;        // data symbols the grid has produced
+        size_t data_base = 0;         // of them, the symbols dropped from the front of `data` (MMSE: whole frames)
+        size_t raw_base = 0;          // input samples dropped from the front of `raw`
+        double snr_mag = 0.0, snr_sq = 0.0;  // the MMSE's data symbols' magnitudes, for estimate_snr_from_symbols
         std::vector<float> rho;
         long last_sig = -1;           // the last frame signal_frame() counts
         std::unique_ptr<M110ACodec> codec;
@@ -2137,17 +2310,26 @@ private:
         size_t eom_scan = 0;
         long eom_bit = -1;
         size_t emitted = 0;
+        // MMSE stream: the records carry the bytes decided so far, a block at a time as it is decoded
+        size_t delivered = 0;         // bytes reported
+        bool last_sent = false;       // the last record has gone
         std::vector<BlockRecord> ready;
         DecodeResult result;
 
         const std::vector<complex_t>& pcv() const { return pt ? pc : data; }
         const std::vector<complex_t>& eqv() const {
-            return cfg.equalizer == Equalizer::DFE ? eq.symbols : pcv();
+            static const std::vector<complex_t> none;
+            if (mmse) return none;   // it keeps no symbols: eq_frames() counts them
+            return eqk == Equalizer::DFE ? eq.symbols : pcv();
         }
+        /// Whole frames the equalized stream holds (the MMSE's: the frames received; it keeps no symbols)
+        size_t eq_frames() const { return (mmse ? data_total : eqv().size()) / static_cast<size_t>(p); }
+        /// The equalizer reports its own per-frame noise (eq.probe_frames)
+        bool eq_probes() const { return eqk == Equalizer::DFE || mmse; }
         // push the input not yet given to f (fed from the cut on)
         void feed(BasebandFilter& f, size_t from) {
             const size_t have = from + static_cast<size_t>(f.input_samples());
-            if (raw.size() > have) f.push(raw.data() + have, raw.size() - have);
+            if (raw_base + raw.size() > have) f.push(raw.data() + (have - raw_base), raw_base + raw.size() - have);
             f.run(eof);
         }
     };
@@ -2275,7 +2457,28 @@ private:
                                                      static_cast<size_t>(dr.start_sample) + 480 * sps);
                 if (F.size() < need && !S.eof) { S.hdr_wait = need; return; }
             }
+            // The caller's read of this preamble names another pair: weigh the two
+            const PreambleRead& h = S.cfg.heard;
+            const bool differ = found && dr.correlation >= 0.5f && h.mode != Mode::AUTO &&
+                                (dr.d1 != h.d1 || dr.d2 != h.d2);
+            Weighed w;
+            if (differ && !weigh_reads(F, dr, w)) return;  // more of the preamble is to come
             record_preamble(dr, S.result);
+            if (differ) {
+                const bool heard = w.frames > 1 ? w.heard > w.own
+                                                : m110a::mode_read_weak(dr.d1_corr, dr.d2_corr);
+                std::cout << "[RX PREAMBLE] reads differ: decoder " << dr.d1 << "," << dr.d2 << " (sum "
+                          << w.own << "), burst finder " << h.d1 << "," << h.d2 << " (sum " << w.heard
+                          << "), " << w.frames << " frame(s): " << (heard ? "the finder's" : "the decoder's")
+                          << std::endl;
+                if (heard) {
+                    dr.d1 = h.d1;
+                    dr.d2 = h.d2;
+                    dr.mode_name = ModeDatabase::get(api_to_internal_mode(h.mode)).name;
+                    S.result.d1 = h.d1;
+                    S.result.d2 = h.d2;
+                }
+            }
             if (!found || dr.mode_name == "UNKNOWN" || dr.correlation < 0.5f) {
                 S.phase = StreamState::Phase::M75;  // try the whole countdown below the shared threshold
                 return;
@@ -2320,13 +2523,88 @@ private:
         const size_t vin = static_cast<size_t>(rep > 1 && mode_cfg.modulation == Modulation::BPSK
                                                ? S.codec->block_size() / rep : S.codec->block_size());
         S.ib = S.codec->uncoded() ? vin : vin / 2;
+        S.eqk = S.cfg.equalizer;
+        if (S.cfg.equalizer == Equalizer::MMSE) {
+            // decode()'s choice: the MMSE turbo equaliser reads the coded modes with the long
+            // interleaver it supports, the uncoded 4800S its own, any other mode the DFE
+            auto mm = std::make_unique<m110a::mmse::MmseTurbo>(S.mode_id, S.bf, m110a::mmse::Options());
+            const bool use_mmse = mode_cfg.interleave_type == InterleaveType::LONG && mm->supported();
+            const bool use_unc = !use_mmse && S.mode_id == ModeId::M4800S &&
+                m110a::mmse_unc::MmseUncoded(S.mode_id, S.bf, m110a::mmse_unc::Options()).supported();
+            if (use_mmse && !mm->stream_supported()) { S.phase = StreamState::Phase::FALLBACK; return; }
+            if (use_mmse) {
+                S.mmse = true;
+                S.eqk = Equalizer::MMSE;
+                S.mm = std::move(mm);
+                S.mm->stream_begin();
+            } else {
+                S.eqk = Equalizer::DFE;
+                if (use_unc) {
+                    S.unc = std::make_unique<m110a::mmse_unc::MmseUncoded>(S.mode_id, S.bf, m110a::mmse_unc::Options());
+                    S.unc->stream_begin();
+                }
+            }
+        }
         S.have_gain = symbol_gain(S.br, S.gain);
         if (S.have_gain) for (auto& x : S.br.preamble_symbols) x *= S.gain;
         S.grid = std::make_unique<BrainDecoder::DataGrid>(*S.dec, S.br, S.dec->data_start(S.br));
-        if (S.cfg.phase_tracking && !(S.cfg.equalizer == Equalizer::DFE && tracking_dfe_step(mode_cfg) > 0))  // as decode()
-            S.pt = std::make_unique<PhaseTracking>(S.u, S.k, S.bf, S.cfg.equalizer != Equalizer::NONE);
+        // The block equalisers hold a path jump in their taps (DataGrid::absorb_jumps): 12 symbols is
+        // MIL-STD-188-110A Table XX's longest path delay (5 ms) at 2400 symbols/s; the uncoded one
+        // has 8 taps before the cursor
+        if (S.mmse) S.grid->absorb_jumps(12);
+        else if (S.unc) S.grid->absorb_jumps(m110a::mmse_unc::Options().pre);
+        if (S.cfg.phase_tracking && !S.mmse && !(S.eqk == Equalizer::DFE && tracking_dfe_step(mode_cfg) > 0))  // as decode()
+            S.pt = std::make_unique<PhaseTracking>(S.u, S.k, S.bf, S.eqk != Equalizer::NONE);
         state_ = RxState::RECEIVING;
         S.phase = StreamState::Phase::DATA;
+    }
+
+    struct Weighed {
+        float own = 0.0f, heard = 0.0f;  // summed D1 and D2 correlations of each pair
+        int frames = 0;                  // preamble frames that went into them
+    };
+
+    /// Both pairs of a preamble on the same frames with the same correlator: the frame found
+    /// (dr) and every other from the caller's first to the end of the longer of the two
+    /// preambles. Each is found and read as the frame at the cut is, through its own channel
+    /// estimate where that takes one; a frame whose common segment does not pass (faded, or
+    /// past the preamble) counts for neither. False while the input does not reach the end.
+    bool weigh_reads(const std::vector<complex_t>& F, const BrainDecodeResult& dr, Weighed& w) {
+        StreamState& S = *st_;
+        const PreambleRead& h = S.cfg.heard;
+        const long sps = S.afc->sps();
+        const long frame = 480 * sps;
+        const long slack = BrainDecoder::MP_LAGS * sps;
+        const long start = dr.start_sample;
+        const long first = std::min(0L, std::lround(
+            (static_cast<double>(h.sample) - static_cast<double>(S.cut) - static_cast<double>(start)) / frame));
+        const bool long_pre = mode_is_long(h.mode) ||
+            (dr.mode_name != "UNKNOWN" && mode_is_long(internal_to_api_mode(string_to_mode_id(dr.mode_name))));
+        const long last = first + (long_pre ? 24 : 3) - 1;
+        const long need = start + last * frame + 480 * sps;
+        if (!S.eof && static_cast<long>(F.size()) < need) {
+            S.hdr_wait = static_cast<size_t>(need);
+            return false;
+        }
+        BrainDecoderConfig fc = afc_config(S.cfg);
+        fc.max_search_symbols = 2 * BrainDecoder::MP_LAGS + 1;
+        BrainDecoder reader(fc);
+        for (long k = first; k <= last; k++) {
+            BrainDecodeResult one;
+            if (k == 0) {
+                one = dr;
+            } else {
+                const long a = start + k * frame - slack;
+                const long b = std::min(static_cast<long>(F.size()), a + frame);
+                if (a < 0 || b - a < 352 * sps + 2 * slack) continue;
+                const std::vector<complex_t> x(F.begin() + a, F.begin() + b);
+                if (!reader.read_header(x, one) || one.correlation < 0.5f) continue;
+            }
+            w.frames++;
+            w.own += one.d1_all[dr.d1] + one.d2_all[dr.d2];
+            w.heard += one.d1_all[h.d1] + one.d2_all[h.d2];
+        }
+        return true;
     }
 
     void report_sync(const BrainDecodeResult& r) {
@@ -2342,17 +2620,35 @@ private:
     void stream_data() {
         StreamState& S = *st_;
         S.feed(*S.bb, S.cut);
-        const auto& F = S.bb->out();
+        if (S.mmse) {  // the filter has taken all the input
+            S.raw_base += S.raw.size();
+            S.raw.clear();
+        }
+        const FilteredView F = S.bb->view();
         S.grid->advance(F, S.eof);
         const size_t n0 = S.data.size();
         S.grid->extract(F, S.eof, S.data, &S.pre_data);
+        if (S.mmse) S.bb->drop_out_before(S.grid->keep_from());
         if (!S.pre_done && S.grid->pre_data_done()) {
             S.pre_done = true;
             if (S.have_gain) for (auto& x : S.pre_data) x *= S.gain;
         }
         if (S.have_gain) for (size_t i = n0; i < S.data.size(); i++) S.data[i] *= S.gain;
+        S.data_total += S.data.size() - n0;
+        if (S.mmse) {
+            for (size_t i = n0; i < S.data.size(); i++) {
+                const double m = std::abs(S.data[i]);
+                S.snr_mag += m;
+                S.snr_sq += m * m;
+            }
+        }
         if (S.pt) S.pt->advance(S.data, S.eof, S.pc);
-        if (S.cfg.equalizer == Equalizer::DFE) {
+        if (S.unc) {
+            // (it reads the symbols before the phase tracker, as decode() does)
+            std::vector<long> steps;
+            for (const auto& st : S.grid->steps()) if (st.frame > 0) steps.push_back(st.frame);
+            S.unc->stream_advance(S.data, S.eof, steps, S.eq.symbols, S.eq.probe_frames);
+        } else if (S.eqk == Equalizer::DFE) {
             if (!S.dfe && S.pre_done)
                 S.dfe = std::make_unique<FrameDfe>(S.u, S.k, S.bf, S.br.preamble_symbols, S.cfg.use_nlms,
                                                    S.pre_data, std::numeric_limits<int>::max(),
@@ -2360,8 +2656,24 @@ private:
             if (S.dfe) S.dfe->advance(S.pcv(), S.eof, S.eq);
         }
         const size_t f0 = S.rho.size();
-        frame_coherence(S.pcv(), S.u, S.k, S.bf, S.rho, S.br.multipath, S.eof);
+        frame_coherence(S.pcv(), S.u, S.k, S.bf, S.rho, S.br.multipath, S.eof,
+                        S.data_base / static_cast<size_t>(S.p));
         for (size_t f = f0; f < S.rho.size(); f++) if (signal_frame(S.rho, f)) S.last_sig = static_cast<long>(f);
+        if (S.mmse) {
+            stream_mmse(false);
+            // Drop the symbols no reader looks at again: those the equaliser has taken, and those the
+            // coherence has scored and no longer looks back at (4 frames, and its lags)
+            const size_t keep_f = S.rho.size() > 5 ? S.rho.size() - 5 : 0;
+            const size_t drop = keep_f * static_cast<size_t>(S.p) > S.data_base
+                                    ? keep_f * static_cast<size_t>(S.p) - S.data_base : 0;
+            if (drop >= 8192 && drop <= S.mm_pushed) {
+                S.data.erase(S.data.begin(), S.data.begin() + static_cast<long>(drop));
+                S.data_base += drop;
+                S.mm_pushed -= drop;
+            }
+            stream_emit();
+            return;
+        }
         const auto& E = S.eqv();
         const size_t eframes = E.size() / static_cast<size_t>(S.p);
         while ((S.blocks_fed + 1) * static_cast<size_t>(S.bf) <= eframes) {
@@ -2372,6 +2684,31 @@ private:
             stream_feed_block(S.blocks_fed * S.bf, (S.blocks_fed + 1) * S.bf);
         }
         stream_emit();
+    }
+
+    /// The MMSE turbo equaliser's blocks: the symbols not yet given to it go in, and each block
+    /// whose frames and lookahead are in is decoded and fed to the Viterbi decoder. At the end of
+    /// the input the whole blocks are decoded without the lookahead, and with partial the last,
+    /// partial block too (stream_finish_data decides, as for the DFE).
+    void stream_mmse(bool partial) {
+        StreamState& S = *st_;
+        if (S.data.size() > S.mm_pushed) {
+            S.mm->stream_push(S.data.data() + S.mm_pushed, S.data.size() - S.mm_pushed);
+            S.mm_pushed = S.data.size();
+        }
+        m110a::mmse::MmseTurbo::BlockOut bo;
+        for (;;) {
+            // Even after the EOM is decided, its flush bits can occupy another coded block.
+            if (S.eom_bit >= 0 &&
+                S.blocks_fed * static_cast<size_t>(S.bf) * S.p >= message_symbols(S.mcfg, S.eom_bit))
+                break;
+            if (!S.mm->stream_next(S.eof, partial, bo)) break;
+            const size_t pat = static_cast<size_t>(S.p);
+            for (size_t i = 0; i < bo.frame_noise.size(); i++)
+                S.eq.probe_frames.push_back({static_cast<double>((S.blocks_fed * static_cast<size_t>(S.bf) + i + 1) * pat),
+                                             bo.frame_noise[i], 1.0});
+            stream_feed_soft(bo.soft);
+        }
     }
 
     /// Demap frames [f0, f1) of the equalized data (a whole block, or at the end the last
@@ -2393,6 +2730,12 @@ private:
         if (S.blocks_fed == 0 && soft.size() == static_cast<size_t>(S.codec->block_size()) &&
             S.codec->select_zero_interleave(soft))
             S.mcfg.interleaver = S.codec->config().interleaver;
+        stream_feed_soft(soft);
+    }
+
+    /// Feed the decoder one interleaver block of soft bits (padded with zeros to the block)
+    void stream_feed_soft(std::vector<soft_bit_t>& soft) {
+        StreamState& S = *st_;
         soft.resize(static_cast<size_t>(S.codec->block_size()), 0);
         S.snaps.push_back({S.blocks_fed, S.vit, S.bits.size()});
         const auto v = S.codec->block_viterbi_input(soft);
@@ -2439,15 +2782,16 @@ private:
         const StreamState& S = *st_;
         BlockRecord r;
         r.index = b;
-        const size_t from = std::min(bytes.size(), S.ib * b / 8);
-        const size_t to = last ? bytes.size() : std::min(bytes.size(), S.ib * (b + 1) / 8);
+        // (the MMSE stream: the bytes released since the last record)
+        const size_t from = std::min(bytes.size(), S.mmse ? S.delivered : S.ib * b / 8);
+        const size_t to = (last || S.mmse) ? bytes.size() : std::min(bytes.size(), S.ib * (b + 1) / 8);
         r.data.assign(bytes.begin() + static_cast<long>(from), bytes.begin() + static_cast<long>(std::max(from, to)));
         r.quality_db = q_span;
-        r.quality_threshold_db = quality_threshold_db(S.mode_id);
-        r.block_quality_threshold_db = block_quality_threshold_db(S.mode_id);
+        r.quality_threshold_db = quality_threshold_db(S.mode_id, S.mmse);
+        r.block_quality_threshold_db = block_quality_threshold_db(S.mode_id, S.mmse);
         const auto& E = S.eqv();
         const size_t fb0 = b * S.bf,
-                     fb1 = std::min({(b + 1) * static_cast<size_t>(S.bf), E.size() / S.p, msg_frames});
+                     fb1 = std::min({(b + 1) * static_cast<size_t>(S.bf), S.eq_frames(), msg_frames});
         float q = 0.0f;
         bool scored = fb1 > fb0 &&
             block_quality(S.mcfg, frame_snr(E, S.mcfg, fb1, from_dfe, S.bf, S.eq.probe_frames, fb0), fb0, fb1, q);
@@ -2472,7 +2816,7 @@ private:
     void stream_emit() {
         StreamState& S = *st_;
         const auto& E = S.eqv();
-        const size_t eframes = E.size() / static_cast<size_t>(S.p);
+        const size_t eframes = S.eq_frames();
         if (S.eom_bit >= 0) {
             // The bytes end at the EOM: report the blocks up to the one holding the last
             // byte now (its quality is in: the EOM was decided after it), and judge the
@@ -2482,12 +2826,21 @@ private:
             bool from_dfe = false;
             const int span = quality_span(S.mcfg, S.eom_bit);
             const float q_span = span_quality(E, S.mcfg, S.bf, S.eq.probe_frames,
-                                              S.cfg.equalizer == Equalizer::DFE, span, from_dfe);
-            if (S.emitted < nrec) {
+                                              S.eq_probes(), span, from_dfe);
+            if (S.mmse ? !S.last_sent : S.emitted < nrec) {
                 const std::vector<uint8_t> bytes = M110ACodec::bits_to_bytes(
                     std::vector<uint8_t>(S.bits.begin(), S.bits.begin() + static_cast<long>(8 * msg_bytes)));
                 const size_t msg_frames = message_symbols(S.mcfg, S.eom_bit) / static_cast<size_t>(S.p);
-                for (size_t e = S.emitted; e < nrec; e++) {
+                if (S.mmse) {
+                    // the rest of the message, in the record of the block that holds its last byte
+                    BlockRecord r = stream_record(nrec - 1, bytes, true, q_span, from_dfe, msg_frames);
+                    r.eom = true;
+                    S.ready.push_back(std::move(r));
+                    S.delivered = bytes.size();
+                    S.last_sent = true;
+                    S.emitted = nrec;
+                }
+                for (size_t e = S.emitted; !S.mmse && e < nrec; e++) {
                     BlockRecord r = stream_record(e, bytes, e + 1 == nrec, q_span, from_dfe, msg_frames);
                     r.eom = r.last;
                     S.ready.push_back(std::move(r));
@@ -2512,7 +2865,29 @@ private:
         if (eframes * static_cast<size_t>(S.p) < static_cast<size_t>(span)) return;
         bool from_dfe = false;
         const float q_span = span_quality(E, S.mcfg, S.bf, S.eq.probe_frames,
-                                          S.cfg.equalizer == Equalizer::DFE, span, from_dfe);
+                                          S.eq_probes(), span, from_dfe);
+        if (S.mmse) {
+            // Report the bytes as each block is decoded (110D A.5.1.2.8.2.2: sent directly to the DTE as
+            // it is decoded), the decoder's decision delay and the EOM word held back: a byte goes out
+            // once 40 more bits are decided, so no EOM begins in it (the DFE form waits for the whole next
+            // block), and only from blocks the signal covers (a block counts when the signal frames reach
+            // to within 4 frames of its end, as finish does).
+            const size_t bf = static_cast<size_t>(S.bf);
+            const size_t nbits = S.bits.size() / 8 * 8;
+            const size_t safe = nbits >= 40 ? (nbits - 40) / 8 : 0;
+            const size_t nin = S.last_sig >= 0 ? std::min(S.blocks_fed, (static_cast<size_t>(S.last_sig) + 1 + 4) / bf) : 0;
+            const size_t upto = std::min(safe, S.ib * nin / 8);
+            if (upto > S.delivered) {
+                const std::vector<uint8_t> bytes = M110ACodec::bits_to_bytes(
+                    std::vector<uint8_t>(S.bits.begin(), S.bits.begin() + static_cast<long>(8 * upto)));
+                // the record's quality is the block just decoded's
+                S.ready.push_back(stream_record(S.blocks_fed - 1, bytes, false, q_span, from_dfe));
+                S.delivered = upto;
+                S.emitted = S.delivered * 8 / S.ib;
+                while (!S.snaps.empty() && S.snaps.front().block < S.emitted + 1) S.snaps.pop_front();
+            }
+            return;
+        }
         for (;;) {
             const size_t e = S.emitted;
             const size_t through = S.ib * (e + 1) / 8;  // bytes through block e
@@ -2534,12 +2909,17 @@ private:
         StreamState& S = *st_;
         const auto& PC = S.pcv();
         const auto& E = S.eqv();
-        const size_t sig = signal_frames(PC, S.u, S.k, S.bf, S.br.multipath);
+        // symbols the equalized stream holds (the MMSE keeps none: the whole frames it has received)
+        const size_t esym = S.mmse ? S.eq_frames() * static_cast<size_t>(S.p) : E.size();
+        // (the MMSE stream keeps a tail of the symbols: its frames and their coherence are counted)
+        const size_t nframes_in = S.mmse ? S.data_total / static_cast<size_t>(S.p) : PC.size() / S.p;
+        const size_t sig = S.mmse ? signal_frames_rho(S.rho, nframes_in)
+                                  : signal_frames(PC, S.u, S.k, S.bf, S.br.multipath);
         const size_t bf = static_cast<size_t>(S.bf);
         const size_t whole = (sig + 4) / bf * bf;
-        const size_t blocks_seen = (PC.size() / S.p + bf - 1) / bf;
+        const size_t blocks_seen = (nframes_in + bf - 1) / bf;
         std::vector<uint8_t> fbits;
-        if (whole * S.p < E.size()) {
+        if (whole * S.p < esym) {
             const size_t K = whole / bf;
             if (K > 0) {
                 ViterbiDecoder v = S.vit;
@@ -2552,8 +2932,11 @@ private:
                 else for (uint8_t b : v.flush_decoder()) fbits.push_back(b);
             }
         } else {
-            const size_t nframes = E.size() / S.p;
-            if (nframes > S.blocks_fed * bf) stream_feed_block(S.blocks_fed * bf, nframes);
+            const size_t nframes = esym / S.p;
+            if (nframes > S.blocks_fed * bf) {
+                if (S.mmse) stream_mmse(true);
+                else stream_feed_block(S.blocks_fed * bf, nframes);
+            }
             fbits = S.bits;
             if (!S.codec->uncoded()) for (uint8_t b : S.vit.flush_decoder()) fbits.push_back(b);
         }
@@ -2572,26 +2955,44 @@ private:
         DecodeResult& result = S.result;
         const auto& E = S.eqv();
         const std::string other = S.cfg.mode == Mode::AUTO ? "" : preamble_contradicts(S.br, S.mode_id);
+        const size_t esym = S.mmse ? S.eq_frames() * static_cast<size_t>(S.p) : E.size();
         judge(result, std::move(decoded), eom_bit, S.mcfg, S.mode_id, S.bf, sig, whole, blocks_seen,
-              E, S.eq.probe_frames, S.cfg.equalizer == Equalizer::DFE, other);
-        result.snr_db = estimate_snr_from_symbols(S.data);
+              E, S.eq.probe_frames, S.eq_probes(), other, S.mmse, S.mmse ? esym : NO_COUNT);
+        if (S.mmse) {
+            // estimate_snr_from_symbols over all the data symbols, from the sums (the stream dropped them)
+            const double n = static_cast<double>(S.data_total);
+            const double mean = n > 0 ? S.snr_mag / n : 0.0;
+            const double var = n > 0 ? std::max(0.0, S.snr_sq / n - mean * mean) : 0.0;
+            result.snr_db = n > 0 ? static_cast<float>(10.0 * std::log10(mean * mean / (var + 1e-10))) : 0.0f;
+        } else {
+            result.snr_db = estimate_snr_from_symbols(S.data);
+        }
         result.freq_offset_hz = S.pt ? S.pt->frequency() : S.br.freq_offset_hz;
         // the blocks of the message: up to the EOM's, or the whole blocks the signal covers
         const size_t pattern = static_cast<size_t>(S.p);
         size_t msg_frames = eom_bit >= 0 ? message_symbols(S.mcfg, eom_bit) / pattern : whole;
-        msg_frames = std::min(msg_frames, E.size() / pattern);
+        msg_frames = std::min(msg_frames, esym / pattern);
         const size_t nb = std::min((msg_frames + S.bf - 1) / S.bf, record_blocks(result.data.size()));
         const bool quality_fail = result.quality_db < result.quality_threshold_db ||
                                   result.block_quality_min_db < result.block_quality_threshold_db;
         bool from_dfe = false;
-        span_quality(E, S.mcfg, S.bf, S.eq.probe_frames, S.cfg.equalizer == Equalizer::DFE,
+        span_quality(E, S.mcfg, S.bf, S.eq.probe_frames, S.eq_probes(),
                      std::min<int>(quality_span(S.mcfg, eom_bit),
-                                   static_cast<int>(eom_bit < 0 ? sig * pattern : E.size())), from_dfe);
-        for (size_t b = S.emitted; b < nb; b++) {
+                                   static_cast<int>(eom_bit < 0 ? sig * pattern : esym)), from_dfe);
+        for (size_t b = S.emitted; !S.mmse && b < nb; b++) {
             BlockRecord r = stream_record(b, result.data, b + 1 == nb, result.quality_db, from_dfe, msg_frames);
             if (!result.success && !quality_fail) { r.passes = false; r.below_quality = false; }
             r.eom = r.last && result.eom_detected;
             S.ready.push_back(std::move(r));
+        }
+        if (S.mmse && nb > 0 && !S.last_sent) {
+            // the rest of the message, in one last record
+            BlockRecord r = stream_record(nb - 1, result.data, true, result.quality_db, from_dfe, msg_frames);
+            if (!result.success && !quality_fail) { r.passes = false; r.below_quality = false; }
+            r.eom = result.eom_detected;
+            S.ready.push_back(std::move(r));
+            S.delivered = result.data.size();
+            S.last_sent = true;
         }
         S.emitted = std::max(S.emitted, nb);
         if (result.success) { stats_.bytes_received += result.data.size(); stats_.frames_received++; }

@@ -19,7 +19,7 @@ HERE = Path(__file__).resolve().parent
 TOOLS = HERE.parent / "tools"
 sys.path[:0] = [str(HERE), str(TOOLS)]
 from test_live_110a import free_rtp_modem_base, rtp, sr
-from gale_rx import unescape_110d
+from modem_payload import unescape_110d
 from live_110d import ModemOutput
 
 

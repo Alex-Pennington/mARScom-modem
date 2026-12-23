@@ -30,6 +30,11 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
 endif()
 set(CMAKE_CXX_FLAGS_RELEASE "-O2")
 
+# Match the separate rounding of the serial conformance reference on ARM64.
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+  add_compile_options(-fno-fast-math -ffp-contract=off)
+endif()
+
 find_package(Threads REQUIRED)
 
 add_compile_definitions(_USE_MATH_DEFINES)
@@ -154,6 +159,13 @@ target_link_libraries(test_block_gate PRIVATE m110a_modem)
 add_test(NAME test_block_gate COMMAND test_block_gate)
 set_tests_properties(test_block_gate PROPERTIES LABELS "rx" TIMEOUT 3600)
 
+# The MMSE turbo equaliser decodes block by block in the streaming receiver: the bytes of the
+# whole-record decode, each block delivered as it is decoded (fix/mmse-block-stream, #47)
+add_executable(test_mmse_stream test/test_mmse_stream.cpp)
+target_link_libraries(test_mmse_stream PRIVATE m110a_modem)
+add_test(NAME test_mmse_stream COMMAND test_mmse_stream)
+set_tests_properties(test_mmse_stream PROPERTIES LABELS "rx" TIMEOUT 3600)
+
 # A 15 ms timing step mid-message (silence or replay inserted, or deleted): the data grid
 # follows it and the payload decodes exact (fix/m110a-onair-tracking)
 add_executable(test_grid_step test/test_grid_step.cpp)
@@ -183,6 +195,13 @@ add_executable(test_preamble_frames test/test_preamble_frames.cpp)
 target_link_libraries(test_preamble_frames PRIVATE m110a_modem)
 add_test(NAME test_preamble_frames COMMAND test_preamble_frames)
 set_tests_properties(test_preamble_frames PROPERTIES LABELS "rx" TIMEOUT 1800)
+
+# AUTO mode decision on the 2-path 5 ms 5 Hz channel: a weak D1/D2 read of a faded frame
+# names no mode (src/m110a/mode_read.h, issue #31)
+add_executable(test_mode_read test/test_mode_read.cpp)
+target_link_libraries(test_mode_read PRIVATE m110a_modem)
+add_test(NAME test_mode_read COMMAND test_mode_read)
+set_tests_properties(test_mode_read PROPERTIES LABELS "rx" TIMEOUT 1800)
 
 # ModemTX output level and configuration checks (docs/TX_CHAIN.md)
 add_executable(test_modem_tx test/test_modem_tx.cpp)
@@ -455,6 +474,22 @@ if(Python3_Interpreter_FOUND)
                      $<TARGET_FILE:m110d_tx> $<TARGET_FILE:m110d_chan> $<TARGET_FILE:m110d_rx> ${case})
     set_tests_properties(appd_long_${case} PROPERTIES LABELS "rx;110d" TIMEOUT 120)
   endforeach()
+  # mARScom-modem#42: a transmission longer than one stream segment is delivered whole, with file mode's bytes
+  foreach(case multi walsh impaired pending pair)
+    add_test(NAME appd_stream_long_${case}
+             COMMAND ${Python3_EXECUTABLE} -I -B ${CMAKE_SOURCE_DIR}/test/110d/stream_long.py
+                     $<TARGET_FILE:m110d_tx> $<TARGET_FILE:m110d_rx> $<TARGET_FILE:m110d_chan> ${case})
+    set_tests_properties(appd_stream_long_${case} PROPERTIES LABELS "rx;110d" TIMEOUT 900)
+  endforeach()
+  # mARScom-modem#56: a clock-fit error must not cost the file receiver its last block; needs numpy
+  execute_process(COMMAND ${Python3_EXECUTABLE} -I -c "import numpy"
+                  RESULT_VARIABLE _numpy_rc OUTPUT_QUIET ERROR_QUIET)
+  if(_numpy_rc EQUAL 0)
+    add_test(NAME appd_clock_tail
+             COMMAND ${Python3_EXECUTABLE} -I -B ${CMAKE_SOURCE_DIR}/test/110d/clock_tail.py
+                     $<TARGET_FILE:m110d_tx> $<TARGET_FILE:m110d_rx>)
+    set_tests_properties(appd_clock_tail PROPERTIES LABELS "rx;110d" TIMEOUT 300)
+  endif()
 endif()
 
 # ---- m110_lan: MIL-STD-188-110D Appendix A (docs/110d-appa-lan.md) ----
@@ -476,11 +511,18 @@ if(Python3_Interpreter_FOUND)
                    --server $<TARGET_FILE:m110_lan> --work ${CMAKE_BINARY_DIR}/lan_work)
   set_tests_properties(appa_lan_dte PROPERTIES LABELS "lan" TIMEOUT 600 RUN_SERIAL TRUE)
   # The receiver against real-time stdin audio: nothing dropped during a long decode, carrier at
-  # preamble sync, bursts found by preamble in noise, --rx-low-quality (needs numpy; 77 = skip)
+  # preamble sync, bursts found by preamble in noise, --rx-strict-quality and the advisory default (needs numpy; 77 = skip)
   add_test(NAME appa_rx_stream
            COMMAND ${Python3_EXECUTABLE} -I -B ${CMAKE_SOURCE_DIR}/test/lan/appa_rx_stream.py
                    --server $<TARGET_FILE:m110_lan> --work ${CMAKE_BINARY_DIR}/lan_rx_work)
   set_tests_properties(appa_rx_stream PROPERTIES LABELS "lan" TIMEOUT 900 RUN_SERIAL TRUE SKIP_RETURN_CODE 77)
+  # The live path's two D1/D2 reads of one preamble, made to disagree: the mode decoded and the
+  # packets the DTE gets (needs numpy; 77 = skip)
+  add_test(NAME appa_mode_read
+           COMMAND ${Python3_EXECUTABLE} -I -B ${CMAKE_SOURCE_DIR}/test/lan/appa_mode_read.py
+                   --server $<TARGET_FILE:m110_lan> --tx $<TARGET_FILE:modem_tx_wav>
+                   --work ${CMAKE_BINARY_DIR}/lan_mode_work)
+  set_tests_properties(appa_mode_read PROPERTIES LABELS "lan" TIMEOUT 600 RUN_SERIAL TRUE SKIP_RETURN_CODE 77)
   # 75S and 75L both ways over the TCP data socket (transmit WAV through ModemRX and m110a_rx;
   # that WAV back in real time, clean and at -6 dB); the chunk framing of every mode
   add_test(NAME appa_lan_75

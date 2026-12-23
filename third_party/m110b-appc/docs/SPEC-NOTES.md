@@ -66,7 +66,8 @@ could read and are flagged in the code too.
   the first data frame after each preamble. Worked example (3200 bit/s, 1 frame) checked in tests:
   0, 97, 194, 291, 388, 485, 70, 167.
 - EOM: 0x4B65A5B2, leftmost bit first, appended after the last data bit; the rest of the interleaver
-  block is zero-filled before coding.
+  block is zero-filled before coding (MIL-STD-188-110D C.5.4.3). The receiver takes the 32 bits as
+  the EOM only with that fill after them (docs/TURBO.md, issue 66).
 - 12800 bit/s: uncoded 64-QAM, "1 frame" interleaver code meaning no interleaving. Only that
   combination is defined. **INFERRED**: EOM and zero-fill handled the same way as coded modes.
 
@@ -98,6 +99,14 @@ block with more than 5% erased is never clean. Moves within +-12 T/2 are left to
 ## Not specified by the waveform text
 - How bytes map to the serial bit stream. We send and deliver bytes least-significant bit first
   (the usual synchronous serial convention); `--msb-first` flips it.
+- How the header (D0 to D2) and the rate and interleaver repeated on mini-probes 9 to 14 are weighed
+  when they disagree. The receiver restarts the burst with the mode the probes name only when their
+  signs name exactly one mode, the header's mode misses two or more of them, and the probes' evidence
+  is greater than the header's: each is a log-likelihood ratio, the difference of the two training
+  errors over the noise per symbol of the better fit, summed over the mini-probes and over the D
+  symbols where the two modes differ. A faded mini-probe carries little of it. Conformance issue 64:
+  seed 104 of 110D-C-3200VL-poor had a clear header and probes in a fade. This check has not been seen
+  to correct a misread header (conformance issue 65).
 
 ## Published performance (Table 17, BER 1e-4, average SNR in 3 kHz)
 | bit/s | AWGN | Rician | Poor |
