@@ -66,7 +66,8 @@ could read and are flagged in the code too.
   the first data frame after each preamble. Worked example (3200 bit/s, 1 frame) checked in tests:
   0, 97, 194, 291, 388, 485, 70, 167.
 - EOM: 0x4B65A5B2, leftmost bit first, appended after the last data bit; the rest of the interleaver
-  block is zero-filled before coding.
+  block is zero-filled before coding (MIL-STD-188-110D C.5.4.3). The receiver takes the 32 bits as
+  the EOM only with that fill after them (docs/TURBO.md, issue 66).
 - 12800 bit/s: uncoded 64-QAM, "1 frame" interleaver code meaning no interleaving. Only that
   combination is defined. **INFERRED**: EOM and zero-fill handled the same way as coded modes.
 

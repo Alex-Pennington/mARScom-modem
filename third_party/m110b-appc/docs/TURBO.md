@@ -315,6 +315,31 @@ turn out, interpolates the taps and the turn apart and puts it back. Without the
 turns the taps too, and changes their shape while it does. The clause governs the signal and the pass line, not how a receiver
 does this. The carrier loop is unchanged.
 
+## The EOM and the choice between the two passes (modem issue 66)
+
+The receiver keeps the second pass when it alone found the EOM, or when both or neither did and its
+worst block raw BER is no higher than the first pass's. No standard governs that choice. It trusts an
+EOM, so what counts as one matters.
+
+Row 110D-C-9600VL-poor, seeds 109 and 112, and 110D-C-4800VL-poor, seed 107 (1,200 s, file path): the
+32-bit pattern turned up in the noise a first pass delivered. The receiver stopped reading frames there
+and kept that pass over a second pass that decoded. In the full first-pass output of seeds 109 and 112
+the bits are wrong half the time; seed 107's was partly right (bit errors 0.04 to 0.50 a block). In all
+three, ones are 0.50, near matches at 3 to 7 bit errors come at the rate chance gives, and the three
+matches sit at unrelated places in their blocks. Why the exact pattern came up as often as it did is
+not explained.
+
+MIL-STD-188-110D C.5.4.3 puts zeros after the EOM to the end of its input data block. A match is now the
+EOM only if at most a quarter of the bits there are ones (`find_eom`), in either pass, at any rate and
+interleaver. A block that decoded has none; noise has half. A match the check refuses neither ends the
+burst nor counts for a pass. A fill of a few bits, or none, says little, and such a match is taken: the
+pattern has to fall on the last bits of a block for that.
+
+A real EOM in a block that only partly decoded can be refused. Row 110D-C-4800VL-poor, seed 101 (300 s):
+the first pass had the 32 bits right and 40 percent ones in the fill. The second pass found it, and the
+output is unchanged. Where neither pass finds it, the message ends with the signal and the bytes after
+the EOM are delivered too.
+
 ## Telling a fade from the end of a burst (conformance issue 54)
 
 110B C.5.4.5 returns the modem to acquisition on EOM, on command, after a stated number of blocks and
