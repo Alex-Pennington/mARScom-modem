@@ -341,7 +341,8 @@ public:
         // (it reads the symbols before the probe-only phase tracker: that tracker disturbs its fit)
         bool unc_done = false;
         if (use_unc) {
-            const m110a::mmse_unc::Options uo;
+            m110a::mmse_unc::Options uo;
+            uo.feedback = config_.mmse_feedback;
             m110a::mmse_unc::Result ur;
             m110a::mmse_unc::MmseUncoded eq(mode_id, block_frames_, uo);
             eq.set_grid_steps(brain_result.grid_step_frames);
@@ -358,7 +359,9 @@ public:
         }
         if (use_mmse) {
             m110a::mmse::Result mr;
-            m110a::mmse::MmseTurbo eq(mode_id, block_frames_, m110a::mmse::Options());
+            m110a::mmse::Options opts;
+            opts.feedback = config_.mmse_feedback;
+            m110a::mmse::MmseTurbo eq(mode_id, block_frames_, opts);
             if (eq.run(phase_corrected, mr)) {
                 equalized_symbols.assign(mr.eq.begin(), mr.eq.end());
                 mmse_soft = std::move(mr.soft);
@@ -2506,7 +2509,9 @@ private:
         if (S.cfg.equalizer == Equalizer::MMSE) {
             // decode()'s choice: the MMSE turbo equaliser reads the coded modes with the long
             // interleaver it supports, the uncoded 4800S its own, any other mode the DFE
-            auto mm = std::make_unique<m110a::mmse::MmseTurbo>(S.mode_id, S.bf, m110a::mmse::Options());
+            m110a::mmse::Options opts;
+            opts.feedback = S.cfg.mmse_feedback;
+            auto mm = std::make_unique<m110a::mmse::MmseTurbo>(S.mode_id, S.bf, opts);
             const bool use_mmse = mode_cfg.interleave_type == InterleaveType::LONG && mm->supported();
             const bool use_unc = !use_mmse && S.mode_id == ModeId::M4800S &&
                 m110a::mmse_unc::MmseUncoded(S.mode_id, S.bf, m110a::mmse_unc::Options()).supported();
@@ -2519,7 +2524,9 @@ private:
             } else {
                 S.eqk = Equalizer::DFE;
                 if (use_unc) {
-                    S.unc = std::make_unique<m110a::mmse_unc::MmseUncoded>(S.mode_id, S.bf, m110a::mmse_unc::Options());
+                    m110a::mmse_unc::Options unc_opts;
+                    unc_opts.feedback = S.cfg.mmse_feedback;
+                    S.unc = std::make_unique<m110a::mmse_unc::MmseUncoded>(S.mode_id, S.bf, unc_opts);
                     S.unc->stream_begin();
                 }
             }

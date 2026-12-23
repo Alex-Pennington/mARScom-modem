@@ -33,6 +33,8 @@
 #include <cstdint>
 #include <vector>
 
+#include "api/probe_feedback.h"
+
 namespace m110a {
 namespace mmse {
 
@@ -62,6 +64,7 @@ struct Options {
     bool derotate = true;   // remove the residual carrier offset before the fit
     bool genie_est = false; // channel fit from the true symbols
     bool genie_fb = false;  // feedback of the true symbols
+    FeedbackControl feedback;
 };
 
 struct Result {
@@ -884,6 +887,8 @@ private:
 
     void update_priors(const std::vector<float>& ext_il, size_t fa = 0, size_t fb = 0) {
         if (fb == 0 || fb > Nf_) fb = Nf_;
+        std::vector<cd> previous;
+        if (o_.feedback.policy == FeedbackPolicy::ProbeGuided) previous = sm_;
         const int nc = static_cast<int>(cand_.size());
         for (size_t n = fa * P_; n < fb * P_; n++) {
             const size_t pos = n % P_;
@@ -905,6 +910,11 @@ private:
             sm_[n] = m;
             sv_[n] = std::max(0.0, 1.0 - std::norm(m));
         }
+        // Repetition already combines independent evidence. Deep attenuation
+        // inflated the quality metric's noise floor on 150L and 300L.
+        const double floor = cfg_.symbol_repetition > 1 ? 0.98 : 0.0;
+        limit_feedback(o_.feedback, fa, fb, P_, T_, pre_, known_, r_, previous,
+                       [this](size_t n, int k) { return interp_tap(n, k); }, sm_, sv_, floor);
     }
 
     // ---- linear algebra ----------------------------------------------------------------

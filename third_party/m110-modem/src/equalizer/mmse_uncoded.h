@@ -37,6 +37,8 @@
 #include <cstdint>
 #include <vector>
 
+#include "api/probe_feedback.h"
+
 namespace m110a {
 namespace mmse_unc {
 
@@ -63,6 +65,7 @@ struct Options {
     double need_variation = 0.25;   // std / mean of the tap energy over blocks of 25 frames
     bool hard = false;      // feed back the nearest point, not the posterior mean
     double var_scale = 1.0; // scale of the residual variance in the posterior
+    FeedbackControl feedback;
 };
 
 struct Result {
@@ -575,6 +578,8 @@ private:
                 nsv[n] = std::max(0.0, 1.0 - std::norm(m));
             }
         }
+        limit_feedback(o_.feedback, fa, Nf_, P_, T_, pre_, known_, r_, sm_,
+                       [this](size_t n, int k) { return interp_tap(n, k); }, nsm, nsv);
         sm_ = nsm;
         sv_ = nsv;
         mu_mean_ = mu_cnt ? mu_sum / mu_cnt : 0;

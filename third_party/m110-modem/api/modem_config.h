@@ -7,6 +7,7 @@
 #define M110A_API_MODEM_CONFIG_H
 
 #include "modem_types.h"
+#include "probe_feedback.h"
 
 namespace m110a {
 namespace api {
@@ -166,6 +167,9 @@ struct RxConfig {
     /// Fixed SNR assumption when not estimating (dB)
     /// Only used when estimate_snr_from_probes = false
     float assumed_snr_db = 20.0f;
+
+    /// Experimental MMSE prior control. Other equalisers and acquisition are unchanged.
+    FeedbackControl mmse_feedback;
     
     /**
      * Validate configuration
