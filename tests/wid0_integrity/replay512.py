@@ -66,12 +66,12 @@ def select(path,W):
     assert len(s)==z.N
     return float(k),int(r['word'][s.argmax()])
 
-def test(t,W,restricted=False,selector=None):
+def test(t,W,restricted=False,selector=None,probe='replay512/probe'):
     seed,fade,n,mode,snr=t
     env={k:v for k,v in os.environ.items() if not k.endswith(('479','510','511','512'))}
     env.update(FADE479=str(fade),NOISE479=str(n))
     def arm():
-        p=subprocess.run(['replay512/probe',str(seed),'short',str(snr),'-75','-20','.5','-6',
+        p=subprocess.run([probe,str(seed),'short',str(snr),'-75','-20','.5','-6',
                           '300','2700',mode,'0'],env=env,capture_output=True,text=True,check=True,timeout=240)
         ref,data=p.stdout.splitlines()
         assert ref==fixture(seed)
