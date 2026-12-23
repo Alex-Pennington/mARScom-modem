@@ -68,7 +68,7 @@ block each) without EOM.
 The message framing (`Receiver::process_messages`) now merges them:
 
 - the chains that start inside the front chain's preamble and on its frame grid (within
-  ±10 symbols of a whole number of frames) are candidates;
+  ±14 symbols of a whole number of frames, which covers paths 5 ms apart) are candidates;
 - each is decoded as before. "Inside the preamble" means at most P − 1 frames after the
   front chain, where P is the preamble length of the mode that both decodes read, or 24
   when either is unread, so a short message that follows within 24 frames stays separate;

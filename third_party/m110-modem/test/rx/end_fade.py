@@ -28,6 +28,10 @@ SNR of the unfaded signal -> I/Q (test/harris/modem.py) -> m110a_rx (AUTO).
            misses, so the window would run to the end of the input; its first 30 s are
            decoded first and kept, since the signal ends inside them: one message, exact
            with EOM, the window ending at most 31 s after the start.
+  paths5   as paths with 5 ms (12 symbols) between the paths, so the chains lie on two frame grids:
+           still one message, exact with EOM (issue 60).
+  close5   two short 600S messages, the second starting within 0.2 s of the first's end with its
+           frame grid 5 ms off, through two paths 5 ms apart: two messages, both exact with EOM.
   lookfade a 64 s 600S message with a 3 s dropout across the 30 s mark, in a window over 60 s: the
            probes stop short of 30 s at the first look, and the signal comes back: one message, all
            the bytes and the EOM, exact outside the dropout (issue 61).
@@ -36,7 +40,7 @@ SNR of the unfaded signal -> I/Q (test/harris/modem.py) -> m110a_rx (AUTO).
 
 Usage: python3 -I -B test/rx/end_fade.py --tool MODEM_TX_WAV --rx M110A_RX --work DIR
            [--snr 18] [--seed 1] [--cases fade,leadin,end,cut,two,split,paths,deepfade,dropfade,lowsnr,
-                                      lookfade,lookcut]
+                                      lookfade,lookcut,paths5,close5]
 The payload text starts "DE AAM402".
 """
 import argparse
@@ -227,6 +231,40 @@ def case_paths(a):
     return show("paths", msgs, ok, f"preamble chains {ch}")
 
 
+def case_paths5(a):
+    data = payload(300, a.seed)
+    sr, s = tx(a, data, "paths5")
+    sigma = sigma_for(s, sr, a.snr)
+    d = int(round(0.005 * sr))                       # 12 symbols
+    late = np.concatenate([np.zeros(d), s[:-d]])
+    t = np.arange(len(s)) / sr
+    g = np.where((t // 0.2) % 2 == 0, 1.0, 0.3)
+    y = g * s + (1.3 - g) * late
+    x = np.concatenate([np.zeros(int(1.0 * sr)), y, np.zeros(int(6 * sr))])
+    x = x + noise(sr, len(x) / sr, sigma, a.seed + 1300)
+    msgs = rx(a, x, sr, "paths5")
+    ch = int(msgs[0].get("preamble_chains", 0)) if msgs else 0
+    ok = len(msgs) == 1 and exact(msgs[0], data) and ch >= 12
+    return show("paths5", msgs, ok, f"preamble chains {ch}")
+
+
+def case_close5(a):
+    d1, d2 = payload(75, a.seed), payload(75, a.seed + 1)
+    sr, s1 = tx(a, d1, "close_1", "600S")
+    _, s2 = tx(a, d2, "close_2", "600S")
+    sigma = sigma_for(s1, sr, a.snr)
+    # the second follows within a frame (0.2 s), its frame grid 5 ms off the first's
+    gap = int(round(((0.005 - len(s1) / sr) % 0.2) * sr))
+    y = np.concatenate([np.zeros(int(1.0 * sr)), s1, np.zeros(gap), s2, np.zeros(int(5 * sr))])
+    d = int(round(0.005 * sr))
+    y = y + 0.7 * np.concatenate([np.zeros(d), y[:-d]])
+    x = y + noise(sr, len(y) / sr, sigma, a.seed + 1400)
+    msgs = rx(a, x, sr, "close5")
+    ok = len(msgs) == 2 and [m["data"] for m in msgs] == [d1, d2] and all(
+        m.get("success") == "1" and m.get("eom") == "1" and m.get("mode") == "600S" for m in msgs)
+    return show("close5", msgs, ok, f"gap {gap / sr:.3f} s")
+
+
 def sharp_fade_gain(n, sr):
     t = np.arange(n) / sr - PREAMBLE_S       # seconds into the data
     return np.where((t >= 8.0) & (t < 14.0), 10 ** (-12 / 20), 1.0)
@@ -311,7 +349,8 @@ def case_lookcut(a):
 
 CASES = {"fade": case_fade, "leadin": case_leadin, "end": case_end, "cut": case_cut, "two": case_two, "split": case_split,
          "paths": case_paths, "deepfade": case_deepfade, "dropfade": case_dropfade, "lowsnr": case_lowsnr,
-         "lookfade": case_lookfade, "lookcut": case_lookcut}
+         "lookfade": case_lookfade, "lookcut": case_lookcut,
+         "paths5": case_paths5, "close5": case_close5}
 
 
 def main():

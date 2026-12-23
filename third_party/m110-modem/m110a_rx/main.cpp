@@ -109,8 +109,14 @@ constexpr long FIRST_WINDOW = static_cast<long>(30 * FS);
 // chains to agree on its bytes (Receiver::process_messages).
 constexpr float CORROBORATE_DB = 0.75f;
 // Chains on one preamble's frame grid: within this of a whole number of frames apart.
-// Two Watterson paths 2 ms apart move the correlation peak by 4.8 symbols.
-constexpr long GRID_TOL = 10L * SPS_SCAN;
+// Chains that lock to different paths of one transmission differ by the path spread: 4.8
+// symbols for two Watterson paths 2 ms apart, 12 for 5 ms (the widest in MIL-STD-188-110A
+// Table XX). 14 symbols (5.8 ms) covers 12 and the 2 symbols a chain's frames may wander
+// (TOL_SCAN). It merges nothing sent after a message: the group also starts inside the front
+// preamble (Receiver::process_messages), and a message outlasts its own preamble.
+constexpr long GRID_TOL = 14L * SPS_SCAN;
+// A correlator chain this far outside a 75 bps preamble still belongs to it (m75_claims).
+constexpr long M75_CLAIM_TOL = 10L * SPS_SCAN;
 // 75 bps acquisition (Receiver::m75_detect): m75::acquire over the M75_WINDOW of audio before
 // each point of a grid M75_STEP apart, run only when the sliding coarse search
 // (m75::SlidingAcq) holds an end of preamble there at M75_PRESCREEN of acquire's threshold.
@@ -509,7 +515,7 @@ private:
     // (the 75 bps acquisition takes a preamble once its end has passed, later than the chain
     // is due), and a 75 bps preamble found there becomes the message.
     bool m75_claims(const Message& m) {
-        const long a = m.first_hit * DECIM, tol = GRID_TOL * DECIM;
+        const long a = m.first_hit * DECIM, tol = M75_CLAIM_TOL * DECIM;
         auto inside = [&](long pre0, long ds) { return a >= pre0 - tol && a <= ds + tol; };
         for (const auto& p : m75_pre_)
             if (inside(p.first, p.second)) return true;
