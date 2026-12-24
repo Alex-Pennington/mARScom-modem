@@ -262,6 +262,14 @@ class Check(unittest.TestCase):
                 got = self.verdict("110d", mode, audio, payload)
                 self.assertNotEqual(got["verdict"], "NOT REAL", got)
 
+    def test_the_hold_out_cases_run(self):
+        # numbers below zero: seeds the hold-out itself never uses
+        for i, kind in enumerate(("removed", "inserted", "zeroed")):
+            rows = holdout_case((-1000 - i, ("110d", "WID2 short", "4: smoke", {"snr": 16}, (kind, 0.04, 0.5), 0)))
+            with self.subTest(kind=kind):
+                self.assertEqual([r[2] for r in rows], [True, False, False])
+                self.assertNotIn("real", [r[3] for r in rows[1:]])
+
     def test_noise_is_neither_real_nor_wrong(self):
         payload = message(5)
         noise = np.round(np.random.default_rng(8).standard_normal(8000 * 6) * 3000).astype("<i2")
@@ -653,23 +661,6 @@ if __name__ == "__main__":
     if "--loss-report" in sys.argv:
         sys.exit(loss_report([r for f in sys.argv[sys.argv.index("--loss-report") + 1:]
                               for r in json.loads(Path(f).read_text())]))
-    if "--diagnose" in sys.argv:  # the right bytes of the damaged-audio cases that read NOT REAL
-        for w, m, snr in LIMIT2:
-            if m not in ("WID1 short", "WID2 medium", "WID2 long"):
-                continue
-            for name, kw in conditions3(snr):
-                if "removed" not in name:
-                    continue
-                for t in range(TRIALS2):
-                    payload = message(6000 + t, max(28, 3 * block_bytes(w, m) - 8))
-                    audio = channel(transmit(w, m, payload), 7000 + t, **kw)
-                    r = judge(w, m, audio, payload)
-                    cut = (len(audio) / 8000 + kw["cut"]) / 2
-                    for b in r["blocks"]:
-                        if b["verdict"] == "NOT REAL":
-                            print(m, name, t, "cut at", round(cut, 3), "s;", {k: b.get(k) for k in (
-                                "block", "data", "far_data", "far_at", "far_s", "block_s", "p")}, flush=True)
-        sys.exit(0)
     if "--report" in sys.argv:  # --report FILE.json ...
         sys.exit(report([tuple(r) for f in sys.argv[sys.argv.index("--report") + 1:] for r in json.loads(Path(f).read_text())]))
     unittest.main()
