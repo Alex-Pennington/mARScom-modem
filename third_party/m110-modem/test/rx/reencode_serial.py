@@ -7,7 +7,9 @@ The same question reencode_check.py asks of 110A: are the decoded bytes the ones
 sent again with this repo's transmitter (BIN: m110d_tx or appc_tx) and its symbols are compared with
 the received ones. MODE is "WID6 long" (110D) or "3200L" (Appendix C). --start: the receiver's
 burst start, s. --offset-hz: the carrier above 1800 Hz. One line of JSON on stdout:
-  {"verdict": "real" | "NOT REAL" | "NOT VERIFIABLE", "why": "...", "blocks": [...]}
+  {"exit": 0, "verdict": "real" | "NOT REAL" | "NOT VERIFIABLE", "why": "...", "blocks": [...],
+   "report_bytes": N, "report_sha256_prefix": "12 hex digits"}
+report_*: the bytes this run read from --bytes and re-sent. blocks are numbered from 1.
 
 How a block (one interleaver block) is judged:
   - The reference symbols are placed on the audio by correlation (lag, clock drift, carrier).
@@ -29,6 +31,7 @@ are reencode_check.py's; the rest are calibrated by tests/test_reencode_serial.p
 The payload is never printed.
 """
 import argparse
+import hashlib
 import json
 import math
 import os
@@ -541,6 +544,7 @@ def main():
             out = check(a, payload, work)
         except Unverifiable as e:
             out = {"verdict": "NOT VERIFIABLE", "why": str(e), "blocks": []}
+    out.update(exit=0, report_bytes=len(payload), report_sha256_prefix=hashlib.sha256(payload).hexdigest()[:12])
     print(json.dumps(out))
 
 

@@ -13,6 +13,7 @@ A "false real" is the verdict "real" on bytes that are not the ones sent. A "fal
 is "NOT REAL" on the bytes that were sent. Both must be 0.
 """
 import collections
+import hashlib
 import importlib.util
 import json
 import multiprocessing
@@ -32,6 +33,8 @@ SCRIPT = ROOT / "third_party/m110-modem/test/rx/reencode_serial.py"
 spec = importlib.util.spec_from_file_location("reencode_serial", SCRIPT)
 check = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(check)
+sys.path.insert(0, str(ROOT / "tools"))
+import content_check  # noqa: E402
 
 
 def program(env, default):
@@ -220,6 +223,44 @@ class Check(unittest.TestCase):
             self.assertEqual(data, payload)
             r = self.verdict(waveform, m, audio, data, start=start, offset_hz=offset, variant=variant)
             self.assertEqual(r["verdict"], "real", r)
+
+
+class Record(unittest.TestCase):
+    """serial_content_check's record: the names the 110A check uses."""
+
+    def run_check(self, script):
+        with tempfile.TemporaryDirectory() as d:
+            Path(d, "reencode_serial.py").write_text(script)
+            Path(d, "m110d_tx").write_text("#!/bin/sh\n")
+            Path(d, "m110d_tx").chmod(0o700)
+            return content_check.serial_content_check({"bin-dir": d}, np.zeros(8000, "<i2"), "110D",
+                                                      {"mode": "WID6 short", "start_s": 0.1}, b"abc")
+
+    def test_the_real_script_reports_what_it_read(self):
+        payload = message(11)
+        audio = channel(transmit("110d", "WID6 short", payload), 12, snr=40)
+        with tempfile.TemporaryDirectory() as d:
+            Path(d, "reencode_serial.py").symlink_to(SCRIPT)
+            Path(d, "m110d_tx").symlink_to(TX["110d"])
+            got = content_check.serial_content_check({"bin-dir": d}, audio, "110D",
+                                                     {"mode": "WID6 short", "start_s": LEAD}, payload)
+        self.assertEqual((got["verdict"], got["exit"], got["report_bytes"], got["report_sha256_prefix"],
+                          got["payload_bytes"], got["verified_bytes"]),
+                         ("content ok", 0, len(payload), hashlib.sha256(payload).hexdigest()[:12],
+                          len(payload), len(payload)), got)
+        self.assertEqual([b["block"] for b in got["blocks"]], list(range(1, len(got["blocks"]) + 1)))
+        self.assertTrue(got["blocks"] and all(b["verdict"] for b in got["blocks"]))
+
+    def test_another_digest_is_a_failed_check(self):
+        report = {"exit": 0, "verdict": "real", "why": "", "blocks": [], "report_bytes": 3,
+                  "report_sha256_prefix": hashlib.sha256(b"abc").hexdigest()[:12]}
+        ok = self.run_check("print(%r)\n" % json.dumps(report))
+        self.assertEqual((ok["verdict"], ok["verified_bytes"]), ("content ok", 3))
+        for change in ({"report_sha256_prefix": "0" * 12}, {"report_bytes": 2}):
+            with self.subTest(change=change):
+                got = self.run_check("print(%r)\n" % json.dumps({**report, **change}))
+                self.assertEqual(got["verdict"], "not checked", got)
+                self.assertTrue(got["why"].startswith(content_check.CHECK_FAILED), got)
 
 
 def clean_case(case):

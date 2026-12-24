@@ -412,7 +412,9 @@ def serial_content_check(conf, x, waveform, rec, payload, sr=8000, nice=0, work_
     "3200S"), start_s, end_s, offset_hz (the carrier above 1800 Hz), eom, and Appendix C's variant.
     conf names the directory ("bin-dir") holding reencode_serial.py and the waveform's transmitter.
     Verdicts as content_check's: "content ok" (every byte), "content wrong", "content not
-    verifiable", "not checked" (a tool is missing or failed)."""
+    verifiable", "not checked" (a tool is missing or failed). A verdict carries the 110A record's
+    names: exit, report_bytes and report_sha256_prefix (the script's), payload_bytes,
+    verified_bytes, and blocks, numbered from 1 with one verdict each."""
     name, program = SERIAL_TX[waveform]
     script, tx = bin_path(conf, "reencode_serial.py"), bin_path(conf, program)
     if not (os.path.isfile(script) and os.access(tx, os.X_OK)):
@@ -443,14 +445,18 @@ def serial_content_check(conf, x, waveform, rec, payload, sr=8000, nice=0, work_
             return {"verdict": "not checked", "why": f"{CHECK_FAILED}: the check exited {p.returncode}"}
         out = json.loads(p.stdout)
         verdict, why, blocks = SERIAL_VERDICTS[out["verdict"]], str(out["why"]), list(out["blocks"])
+        report = {k: out[k] for k in ("report_bytes", "report_sha256_prefix")}
+        # The script's own digest of the file it read: these are the bytes it judged.
+        if report != {"report_bytes": len(payload), "report_sha256_prefix": hashlib.sha256(payload).hexdigest()[:12]}:
+            return {"verdict": "not checked", "why": f"{CHECK_FAILED}: it re-sent other bytes than these"}
     except subprocess.TimeoutExpired:
         return {"verdict": "not checked", "why": f"{CHECK_FAILED}: the check ran past {CONTENT_TIMEOUT_S} s"}
     except OSError as e:
         return {"verdict": "not checked", "why": f"{CHECK_FAILED}: the check did not run ({errno_name(e)})"}
     except (ValueError, KeyError, TypeError):
         return {"verdict": "not checked", "why": f"{CHECK_FAILED}: its output does not parse"}
-    return {"verdict": verdict, "why": why, "blocks": blocks, "payload_bytes": len(payload),
-            "verified_bytes": len(payload) if verdict == "content ok" else 0}
+    return {"verdict": verdict, "why": why, "exit": p.returncode, **report, "blocks": blocks,
+            "payload_bytes": len(payload), "verified_bytes": len(payload) if verdict == "content ok" else 0}
 
 
 def is_real(c):
