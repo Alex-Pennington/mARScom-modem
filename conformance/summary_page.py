@@ -1,8 +1,12 @@
-"""Build the M6 page beside a flat directory of final-pass records.
+"""Build the modem conformance page and its segment list from a cluster pass.
 
-python3 -IB conformance/summary_page.py records/ hours.json > records/summary.md
-Use a dedicated directory with only the canonical record JSON files. Keep the
-station hours export outside it. Missing paths remain visible during collection.
+python3 -IB conformance/summary_page.py --cluster GREYBEARD_PI_CLUSTER \\
+    --job workloads/mars-suite/modem-110-full-x86-3 [--hours hours.json] --out OUT RECEIPTS [RECEIPTS ...]
+
+RECEIPTS are folders of accepted receipts (*.zip) or runner records (*.json). OUT gets summary.md and segments.md.
+Every verdict, count and limit comes from combine.py in the cluster checkout; this file holds no pass rule.
+Exit 0: every line has a verdict and no input is refused (a fail is a verdict). Exit 1: the page is written, but a
+line is incomplete or invalid, or an input is refused. Exit 2: nothing is written (for example, mixed commits).
 """
 import argparse
 import json
@@ -11,11 +15,15 @@ import re
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import batch_lib as B
+import runner_lib as R
 
-R = B.R
 HOUR = 3_600_000_000
 ISSUES = "https://github.com/Alex-Pennington/mARScom-modem/issues/"
+CLUSTER_URL = "https://github.com/Alex-Pennington/greybeard-pi-cluster/blob/main/"
+RULE = "workloads/mars-suite/modem-110-full-x86"        # combine.py, limits.py and verify_full.py for every job
+PAGE, SEGMENTS = "summary.md", "segments.md"
+VERDICTS = ("pass", "fail", "incomplete", "invalid")
+SYNTHETIC = "**SYNTHETIC DATA. Made by test_summary_page.py to show the layout. Not a measurement of any modem.**"
 
 
 def require(condition, reason):
@@ -41,37 +49,46 @@ def catalog():
     return live, gaps
 
 
-def read_records(folder, live):
-    results = {}
-    commit = None
-    for path in sorted(folder.glob("*.json")):
-        require(path.is_file() and not path.is_symlink(), "expected regular records")
-        rec = json.loads(path.read_text(encoding="utf-8"))
-        rid, rx = rec["row_id"], rec.get("rx_path", "file")
-        require(rid in live and rx in ("file", "stream"), "unknown row or path")
-        require((rid, rx) not in results, f"duplicate {rid} {rx}")
-        pin = rec["modem"]["commit"]
-        require(re.fullmatch("[0-9a-f]{40}", pin), "invalid commit")
-        require(commit in (None, pin), "mixed modem commits")
-        commit = pin
-        seeds = rec["seeds"]
-        require(set(seeds) == {"data", "channel"} and
-                all(type(n) is int and n >= 0 for n in seeds.values()), "invalid seeds")
-        st = dict(modem_commit=pin, seeds=seeds)
-        unit = rid + ("@stream" if rx == "stream" else "")
-        require(path.name == B.record_name(unit, "conformance", st), f"name mismatch for {rid} {rx}")
-        errors = rec["bit_errors"]
-        receiver = rec["receiver"]
-        require(type(errors) is int and errors >= 0 and type(receiver["acquired"]) is bool
-                and type(receiver["eom"]) is bool and rec["conformance"] is True,
-                f"invalid metrics for {rid} {rx}")
-        require(not B.check_record(rec, {"row_id": unit}, st), f"invalid final record for {rid} {rx}")
-        limit = rec["pass_line"].get("max_errors")
-        target = "sync" if limit is None else str(int(limit))
-        eom = "yes" if receiver["eom"] else "no"
-        results[rid, rx] = f"[{rec['result']}]({path.name}) · {errors} / {target} · {eom}"
-    require(commit, "no final records")
-    return commit, results
+def load_rule(cluster):
+    """combine.py of the greybeard-pi-cluster checkout. Every verdict, count and limit comes from it."""
+    folder = (Path(cluster) / RULE).resolve()
+    require((folder / "combine.py").is_file(), f"no {RULE}/combine.py in the cluster checkout")
+    sys.path.insert(0, str(folder))
+    import combine
+    require(Path(combine.__file__).resolve() == folder / "combine.py", "another combine.py is already loaded")
+    return combine
+
+
+def check_commit(rule, folders, pin):
+    """Refuse the whole input if any readable record names another commit than the job's."""
+    count = 0
+    for folder in folders:
+        before = count
+        for _, text in rule.records([folder]):
+            count += 1
+            try:
+                commit = rule.V.load_record(text)["modem"]["commit"]
+            except (rule.V.Reject, ValueError, KeyError, TypeError):
+                continue                          # combine() refuses it and the page counts it
+            require(commit == pin, "mixed modem commits: a record is not at the job's commit")
+        require(count > before, "a receipts folder holds no *.zip or *.json")
+
+
+def read_results(rule, job, folders):
+    """combine()'s results, its refused inputs, and {(row, path, seed): received_sha256} of the records it accepted."""
+    hashes, check = {}, rule.V.check_record
+
+    def keep_hash(rec, row, path, seed, limits):
+        out = check(rec, row, path, seed, limits)
+        hashes.setdefault((row, path, seed), rec["received_sha256"])    # combine() keeps the first accepted record
+        return out
+
+    rule.V.check_record = keep_hash
+    try:
+        results, refused = rule.combine(folders, job)
+    finally:
+        rule.V.check_record = check
+    return results, refused, hashes
 
 
 # Extra logged modes may not have a runnable simulator row. Never render
@@ -98,39 +115,165 @@ def read_hours(entries, commit):
     return totals
 
 
-def render(folder, entries):
+def title(r):
+    return f"{r['row']} {r['path']}" + (" unbroken" if r["unbroken"] else "")
+
+
+def verdict(r):
+    """The verdict, linked to the row's segment list. Anything but a pass is bold capitals."""
+    link = f"{SEGMENTS}#{title(r).lower().replace(' ', '-')}"        # GitHub's anchor for the heading
+    return f"[pass]({link})" if r["verdict"] == "pass" else f"**[{r['verdict'].upper()}]({link})**"
+
+
+def errors(r):
+    if r["bits"] is None:
+        return "-"
+    return f"{r['errors']} / {'sync' if r['max_errors'] is None else r['max_errors']}"
+
+
+def segments(r):
+    have, need = r["present"], r["required"]
+    text = str(need) if r["segments"] else "whole"
+    if have != need:
+        text = f"{have} of {need}"
+    if r["problems"]:
+        text += f", {len(r['problems'])} refused"
+    if r["flagged"]:
+        text += f", {len(r['flagged'])} flagged"
+    return text
+
+
+def tally(group):
+    return ", ".join(f"{sum(r['verdict'] == v for r in group)} {v}" for v in VERDICTS)
+
+
+def yes(value):
+    return "yes" if value else "**NO**"
+
+
+def render_page(pin, results, refused, hours, synthetic=False):
     live, gaps = catalog()
-    commit, results = read_records(folder, live)
-    hours = read_hours(entries, commit)
-    modes = sorted(set(live.values()) | set(hours))
-    lines = ["# Modem conformance", "", f"Modem commit `{commit}`", "",
-             f"{len(results)} of {2*len(live)} records · {len(live)} runnable lines · {len(gaps)} gaps",
-             "", "Each cell gives the result, errors / maximum errors and EOM. "
-             "Sync rows use acquisition, EOM and exact length instead of an error limit.",
-             "", "| Line | File | Stream |", "|---|---|---|"]
+    rows = {(r["row"], r["path"]): r for r in results if not r["unbroken"]}
+    unbroken = [r for r in results if r["unbroken"]]
+    require(set(rows) == {(rid, rx) for rid in live for rx in ("file", "stream")},
+            "the job's rows are not this repository's runnable lines")
+    in_rows = sum(len(r["problems"]) for r in results)
+    total = in_rows + len(refused)
+    count = f"Refused inputs: {total} ({in_rows} counted against a line, {len(refused)} belonging to no line)"
+    lines = ["# Modem conformance", ""]
+    if synthetic:
+        lines += [SYNTHETIC, ""]
+    lines += [f"Modem commit `{pin}`", "",
+              f"{len(live)} runnable lines, {len(gaps)} gaps", "",
+              f"- Line results, file and stream: {tally(rows.values())}",
+              f"- Unbroken full-length runs: {tally(unbroken)}",
+              f"- **{count}**" if total else f"- {count}", "",
+              "## How to read this page", "",
+              "**A line with a number of segments is a sum of independent transmissions, not one unbroken transmission.** "
+              "Each segment has its own data and channel seed. Their bits and errors are summed, and the line passes if "
+              "the total errors are within the limit for the total bits. MIL-STD-188-110D C.6.1 fixes the time measured "
+              "per condition: \"Each condition shall be measured for at least 60 minutes\" (AWGN), \"at least 5 hours\" "
+              "(Poor). A line marked whole is one transmission.", "",
+              "Errors are shown as errors / allowed errors. Sync lines use acquisition, EOM and exact length instead of an "
+              "error limit. INCOMPLETE means a segment is missing. INVALID means a record was refused. Neither is a pass, "
+              "and no error total is given. A flagged segment did not acquire or lost its EOM.", "",
+              f"Each verdict links to its records in [{SEGMENTS}]({SEGMENTS}). The verdicts come from "
+              f"[combine.py]({CLUSTER_URL}{RULE}/combine.py).", "",
+              "## Unbroken full-length runs", "",
+              "Each is one transmission of the full length. It is separate from the line's result below and is never "
+              "summed into it.", "",
+              "| Line | Path | Result | Errors / allowed | Bits | Acquired | EOM |", "|---|---|---|---|---:|---|---|"]
+    for r in unbroken:
+        part = r["parts"][0] if r["parts"] else None
+        lines.append(f"| {r['row']} | {r['path']} | {verdict(r)} | {errors(r)} | {r['bits'] or '-'} | "
+                     + (f"{yes(part['acquired'])} | {yes(part['eom'])} |" if part else "- | - |"))
+    lines += ["", "## Lines", "",
+              "| Line | File | Errors / allowed | Segments | Stream | Errors / allowed | Segments |",
+              "|---|---|---|---|---|---|---|"]
     for rid in live:
-        file, stream = (results.get((rid, rx), "missing") for rx in ("file", "stream"))
-        lines.append(f"| {rid} | {file} | {stream} |")
+        cells = [f(rows[rid, rx]) for rx in ("file", "stream") for f in (verdict, errors, segments)]
+        lines.append(f"| {rid} | {' | '.join(cells)} |")
     lines += ["", "## Gaps", "", "Appendix D results cover 3 kHz only. "
               f"Wider settings remain open under [#19]({ISSUES}19).", "",
               "| Line | Issue |", "|---|---|"]
     for rid, issue in gaps.items():
         lines.append(f"| {rid} | [#{issue}]({ISSUES}{issue}) |")
-    lines += ["", "## Stage 8 airtime", "", "Airtime includes failed rounds. "
-              "The one-hour project target uses unrounded totals. 4800Z is shown as 4800S.", "", "| Mode | Hours / target | Status |", "|---|---:|---|"]
-    for mode in modes:
-        us = hours.get(mode, 0)
-        status = "met" if us >= HOUR else "pending" if mode in hours else "no log"
+    lines += ["", "## Stage 8 airtime", ""]
+    if hours is None:
+        lines += ["**Not started.** No on-air hours are logged.", ""]
+    lines += ["Airtime includes failed rounds. "
+              "The one-hour project target uses unrounded totals. 4800Z is shown as 4800S.", "",
+              "| Mode | Hours / target | Status |", "|---|---:|---|"]
+    for mode in sorted(set(live.values()) | set(hours or {})):
+        us = (hours or {}).get(mode, 0)
+        status = ("not started" if hours is None else "met" if us >= HOUR
+                  else "pending" if mode in hours else "no log")
         lines.append(f"| {mode} | {us/HOUR:.4f} / 1 | {status} |")
     return "\n".join(lines) + "\n"
 
 
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("records", type=Path)
-    parser.add_argument("hours", type=Path)
-    args = parser.parse_args()
+def render_segments(pin, results, hashes, synthetic=False):
+    lines = ["# Modem conformance: every segment", ""]
+    if synthetic:
+        lines += [SYNTHETIC, ""]
+    lines += [f"Modem commit `{pin}`", "",
+              f"The accepted records behind [{PAGE}]({PAGE}). The seed is both the data seed and the channel seed. "
+              "`received_sha256` is the hash of the received data."]
+    for r in results:
+        lines += ["", f"### {title(r)}", "", f"Result: {r['verdict']}. Records: {r['present']} of {r['required']}."]
+        if r["missing"]:
+            lines.append(f"No accepted record for seed {', '.join(map(str, r['missing']))}.")
+        if r["problems"]:
+            lines.append(f"Refused records: {len(r['problems'])}.")
+        if r["parts"]:
+            lines += ["", "| Row | Path | Seed | Bits | Errors | Acquired | EOM | received_sha256 |",
+                      "|---|---|---:|---:|---:|---|---|---|"]
+        for p in r["parts"]:
+            lines.append(f"| {r['row']} | {r['path']} | {p['seed']} | {p['bits']} | {p['errors']} | {yes(p['acquired'])} | "
+                         f"{yes(p['eom'])} | `{hashes[r['row'], r['path'], p['seed']]}` |")
+    return "\n".join(lines) + "\n"
+
+
+def build(cluster, job, folders, entries=None, synthetic=False):
+    """-> (page, segment list, results, refused). entries is the station hours list, or None without a file."""
+    cluster = Path(cluster).resolve()
+    job = (cluster / job).resolve()
+    require(cluster in job.parents and (job / "limits.tsv").is_file(), "the job is not a job folder in the cluster checkout")
+    rule = load_rule(cluster)
+    pin = rule.L.commit(job)
+    require(re.fullmatch("[0-9a-f]{40}", pin), "invalid commit in the job folder")
+    check_commit(rule, folders, pin)
+    hours = None if entries is None else read_hours(entries, pin)
+    results, refused, hashes = read_results(rule, job, folders)
+    return (render_page(pin, results, refused, hours, synthetic),
+            render_segments(pin, results, hashes, synthetic), results, refused)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--cluster", type=Path, required=True, help="greybeard-pi-cluster checkout")
+    parser.add_argument("--job", type=Path, required=True, help="job folder, relative to the checkout")
+    parser.add_argument("--hours", type=Path, help="stage 8 station hours (JSON); without it stage 8 is not started")
+    parser.add_argument("--out", type=Path, required=True, help=f"folder for {PAGE} and {SEGMENTS}")
+    parser.add_argument("receipts", type=Path, nargs="+", help="folder of receipts (*.zip) or records (*.json)")
+    args = parser.parse_args(argv)
     try:
-        sys.stdout.write(render(args.records, json.loads(args.hours.read_text(encoding="utf-8"))))
+        entries = json.loads(args.hours.read_text(encoding="utf-8")) if args.hours else None
+        require(args.hours is None or entries is not None, "expected station hours list")
+        page, listing, results, refused = build(args.cluster, args.job, args.receipts, entries)
     except (KeyError, TypeError, AttributeError, OSError, ValueError, OverflowError) as exc:
-        parser.error(str(exc) if type(exc) is ValueError else "invalid record or hours input")
+        parser.error(str(exc) if type(exc) is ValueError else f"invalid input ({type(exc).__name__}: {exc})")
+    args.out.mkdir(parents=True, exist_ok=True)
+    (args.out / PAGE).write_text(page, encoding="utf-8", newline="\n")
+    (args.out / SEGMENTS).write_text(listing, encoding="utf-8", newline="\n")
+    # The reasons can hold local paths, so they go to stderr and never into the two files.
+    for reason in [p for r in results for p in r["problems"]] + refused:
+        print(f"refused {reason}", file=sys.stderr)
+    print("lines:", tally([r for r in results if not r["unbroken"]]))
+    print("unbroken:", tally([r for r in results if r["unbroken"]]))
+    print("refused inputs:", len(refused) + sum(len(r["problems"]) for r in results))
+    return 1 if refused or any(r["verdict"] in ("incomplete", "invalid") for r in results) else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
