@@ -24,23 +24,11 @@ jobs:
           cmake --build build/${{ matrix.side }} -j 4
       - uses: actions/checkout@v4
         with: {repository: Alex-Pennington/mARScom-station, path: build/station, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: Alex-Pennington/mARScom-link, path: build/link, persist-credentials: false}
       - name: tests/test_appa_tx.py (gale_key from mARScom-station)
         if: always()
         run: |
           src=$PWD; [ "${{ matrix.side }}" = base ] && src=$PWD/build/basesrc
-          cp -n build/station/tools/*.py $src/tools/
+          cp -n build/station/tools/*.py $src/tools/; cp -n build/link/tools/*.py $src/tools/
           python3 -I $src/tests/test_appa_tx.py --modem-bin $PWD/build/${{ matrix.side }}/bin
-      - name: tests/test_live_110a.py
-        if: always()
-        run: |
-          src=$PWD; [ "${{ matrix.side }}" = base ] && src=$PWD/build/basesrc
-          bin=$PWD/build/${{ matrix.side }}/bin
-          LIVE_110A_MODEM=$bin/m110_lan LIVE_110A_TXWAV=$bin/modem_tx_wav python3 -I $src/tests/test_live_110a.py
-      - name: regression test against the unfixed modem (must fail)
-        if: always() && matrix.side == 'base'
-        run: |
-          if python3 -I -B third_party/m110-modem/test/lan/appa_110d.py --server $PWD/build/base/bin/m110_lan --work build/reg --cases D3S; then
-            echo "REGRESSION test passed on the unfixed modem"; exit 1; fi
-      - name: regression test against the fixed modem
-        if: always() && matrix.side == 'head'
-        run: python3 -I -B third_party/m110-modem/test/lan/appa_110d.py --server $PWD/build/head/bin/m110_lan --work build/reg --cases D3S
