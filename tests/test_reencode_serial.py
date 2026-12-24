@@ -26,10 +26,11 @@ import unittest
 
 import numpy as np
 from scipy.io import wavfile
-from scipy.signal import hilbert, resample_poly
+from scipy.signal import butter, hilbert, resample_poly, sosfilt
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / "third_party/m110-modem/test/rx/reencode_serial.py"
+# REENCODE_SCRIPT: another copy of the check, to compare its verdicts with this one's
+SCRIPT = Path(os.environ.get("REENCODE_SCRIPT") or ROOT / "third_party/m110-modem/test/rx/reencode_serial.py")
 spec = importlib.util.spec_from_file_location("reencode_serial", SCRIPT)
 check = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(check)
@@ -77,10 +78,11 @@ def transmit(waveform, mode, payload):
     return x.astype(float) / 32768
 
 
-def channel(x, seed, snr=None, fading=0.0, offset_hz=0.0, ppm=0.0):
+def channel(x, seed, snr=None, fading=0.0, offset_hz=0.0, ppm=0.0, ssb=False, clip=0.0, mute=0.0, cut=0.0):
     """8 kHz int16 audio: LEAD s before and 1 s after; two equal Rayleigh paths 2 ms apart with a
     Doppler spread of `fading` Hz (0: one steady path), a carrier offset, a clock error and white
-    noise at `snr` dB in 3 kHz."""
+    noise at `snr` dB in 3 kHz. ssb: a 300-2700 Hz receive filter. clip: hard limit at that many
+    times the RMS. mute / cut: that many seconds in the middle of the burst set to zero / removed."""
     rng = np.random.default_rng(seed)
     x = np.concatenate([np.zeros(int(LEAD * FS)), x, np.zeros(FS)])
     z = hilbert(x)
@@ -100,6 +102,16 @@ def channel(x, seed, snr=None, fading=0.0, offset_hz=0.0, ppm=0.0):
     if snr is not None:
         power = np.mean(x[int(LEAD * FS):-FS] ** 2)
         y = y + rng.standard_normal(len(y)) * np.sqrt(power * 10 ** (-snr / 10) * (FS / 2) / 3000)
+    if ssb:
+        y = sosfilt(butter(6, (300, 2700), "bandpass", fs=FS, output="sos"), y)
+    if clip:
+        top = clip * np.sqrt(np.mean(y[int(LEAD * FS):-FS] ** 2))
+        y = np.clip(y, -top, top)
+    middle = len(y) // 2
+    if mute:
+        y[middle:middle + int(mute * FS)] = 0
+    if cut:
+        y = np.concatenate([y[:middle], y[middle + int(cut * FS):]])
     y = resample_poly(y, 5, 6)
     y *= min(1.0, 0.9 / (np.max(np.abs(y)) + 1e-9))
     return np.round(y * 32767).astype("<i2")
@@ -318,14 +330,83 @@ def noise_case(case):
     return [("noise only", "wrong: noise", False, r["verdict"], mode)]
 
 
-def calibrate():
-    modes = [("110d", f"WID{w} short", snr) for w, snr in LIMIT_D.items()]
-    modes += [("appc", r + ("US" if r == "12800" else "S"), snr) for r, snr in LIMIT_C.items()]
-    cases = [(w, m, name, kw, t) for w, m, snr in modes for name, kw in conditions(snr) for t in range(TRIALS)]
-    noise = [(w, m, t) for w, m, _ in modes for t in range(TRIALS)]
+# ---- the second set: modes and impairments the rules were not tuned on, on new seeds -------------
+
+LIMIT2 = [("110d", f"WID{w} short", snr) for w, snr in {1: 0, 3: 4, 5: 8, 9: 19, 11: 26}.items()]
+LIMIT2 += [("appc", "8000S", 20)]
+LIMIT2 += [("110d", f"WID{w} {il}", snr) for w, snr in ((2, 2), (6, 10), (8, 17)) for il in ("medium", "long")]
+LIMIT2 += [("appc", r + il, snr) for r, snr in (("3200", 11), ("9600", 23)) for il in ("M", "L")]
+# input bits per interleaver block (appd_tables.h; Appendix C: rate x 0.12 s x frames)
+D_BLOCK = {(1, "short"): 96, (2, "medium"): 768, (2, "long"): 3072, (3, "short"): 256, (5, "short"): 768,
+           (6, "medium"): 6144, (6, "long"): 24576, (8, "medium"): 12288, (8, "long"): 49152,
+           (9, "short"): 3840, (11, "short"): 7680}
+TRIALS2 = 2
+
+
+def block_bytes(waveform, mode):
+    if waveform == "110d":
+        wid, il = mode.split()
+        return D_BLOCK[int(wid[3:]), il] // 8
+    rate = mode.rstrip("VSLMU")
+    return int(rate) * 12 * check.C_FRAMES[mode[len(rate):]] // 800
+
+
+def conditions2(limit):
+    return [("2: AWGN high (+12 dB)", {"snr": limit + 12}), ("2: AWGN limit +4 dB", {"snr": limit + 4}),
+            ("2: AWGN limit", {"snr": limit}), ("2: 2-path 1 Hz, high", {"snr": limit + 15, "fading": 1.0}),
+            ("2: 2-path 1 Hz, limit +3 dB", {"snr": limit + 3, "fading": 1.0}),
+            ("2: SSB 300-2700 Hz, high", {"snr": limit + 15, "ssb": True}),
+            ("2: clipped at 1.0 RMS, high", {"snr": limit + 15, "clip": 1.0}),
+            ("2: 100 ms muted, high", {"snr": limit + 12, "mute": 0.1}),
+            ("2: 40 ms removed, high", {"snr": limit + 12, "cut": 0.04})]
+
+
+def gap_case(case):
+    """As calibration_case, over three blocks, with one bit flipped in the first, middle and last."""
+    waveform, mode, name, kw, trial = case
+    per = block_bytes(waveform, mode)
+    payload = message(1000 + trial, max(28, 3 * per - 8))
+    audio = channel(transmit(waveform, mode, payload), 2000 + trial, **kw)
+    rows = []
+
+    def add(kind, m, data, right, **more):
+        r = judge(waveform, m, audio, data, **more)
+        rows.append((name, kind, right, r["verdict"], mode))
+
+    add("sent bytes", mode, payload, True)
+    for where, at in (("first", per // 2), ("middle", per + per // 2), ("last", len(payload) - 3)):
+        bad = bytearray(payload)
+        bad[min(at, len(payload) - 3)] ^= 1 << trial
+        add(f"wrong: one bit, {where} block", mode, bytes(bad), False)
+    add("wrong: another message", mode, message(3000 + trial, len(payload)), False)
+    add("wrong: tail cut", mode, payload[:-24], False)
+    add("wrong: wrong interleaver", other_mode(waveform, mode), payload, False)
+    got = decode(waveform, audio)
+    if got:
+        m, data, start, offset, variant = got
+        right = data == payload
+        add("receiver right" if right else "receiver WRONG", m, data, right and m == mode, start=start,
+            offset_hz=offset, variant=variant)
+    return rows
+
+
+def run_set(which, part, parts):
+    """The rows of one shard of a calibration set."""
+    if which == 1:
+        modes = [("110d", f"WID{w} short", snr) for w, snr in LIMIT_D.items()]
+        modes += [("appc", r + ("US" if r == "12800" else "S"), snr) for r, snr in LIMIT_C.items()]
+        cases = [(w, m, name, kw, t) for w, m, snr in modes for name, kw in conditions(snr) for t in range(TRIALS)]
+        one, noise = calibration_case, [(w, m, t) for w, m, _ in modes for t in range(TRIALS)]
+    else:
+        cases = [(w, m, name, kw, t) for w, m, snr in LIMIT2 for name, kw in conditions2(snr) for t in range(TRIALS2)]
+        one, noise = gap_case, []
     with multiprocessing.Pool() as pool:
-        rows = [r for rs in pool.map(calibration_case, cases, chunksize=1) for r in rs]
-        rows += [r for rs in pool.map(noise_case, noise) for r in rs]
+        rows = [r for rs in pool.map(one, cases[part::parts], chunksize=1) for r in rs]
+        rows += [r for rs in pool.map(noise_case, noise[part::parts]) for r in rs]
+    return rows
+
+
+def report(rows):
     table = collections.defaultdict(collections.Counter)
     for name, kind, right, verdict, _ in rows:
         table[(name, "sent" if right else "wrong")][verdict] += 1
@@ -348,6 +429,10 @@ def calibrate():
 
 
 if __name__ == "__main__":
-    if "--calibrate" in sys.argv:
-        sys.exit(calibrate())
+    if "--calibrate" in sys.argv:  # --calibrate SET PART PARTS OUT.json
+        which, part, parts, out = sys.argv[sys.argv.index("--calibrate") + 1:][:4]
+        Path(out).write_text(json.dumps(run_set(int(which), int(part), int(parts))))
+        sys.exit(0)
+    if "--report" in sys.argv:  # --report FILE.json ...
+        sys.exit(report([tuple(r) for f in sys.argv[sys.argv.index("--report") + 1:] for r in json.loads(Path(f).read_text())]))
     unittest.main()

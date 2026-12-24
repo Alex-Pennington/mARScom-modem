@@ -53,6 +53,8 @@ SAME = 0.003        # a squared difference under this is the sent point itself (
 GROSS_PROBE = 0.95  # the known-symbols-only fit must decide this share of known symbols to call data wrong
 GROSS_SHARE = 0.7   # ... and the data agree with less than this share of that excess over chance
 SEG = 16            # symbols held out at a time
+CHUNK = 4096        # units judged at a time: 256 candidates over a 610 s burst would not fit in memory
+TRACK = 96          # segments the first lag is taken from, and then it follows the clock
 PRE, POST = 6, 10   # channel taps before and after a symbol (symbols); 2 ms of multipath is 4.8
 WINDOWS = (64, 128, 384)  # training symbols either side of a held-out segment; the known symbols choose
 
@@ -212,9 +214,9 @@ class Reference:
                     break
         return np.array(pts)
 
-    def alternatives(self):
-        """(candidates, units x width) symbol differences from the sent unit."""
-        s = self.s[self.units]
+    def alternatives(self, first, end):
+        """(candidates, units x width) symbol differences from the sent unit, units first to end."""
+        s = self.s[self.units[first:end]]
         if self.table is not None:
             return self.table[:, None, None] - s[None]
         if self.points is not None:
@@ -230,6 +232,7 @@ class Reference:
             alts.append([np.tile(np.exp(1j * np.pi / 4 * np.array(q)), 32 // len(q)) for q in sorted(seqs)])
         width = max(len(v) for v in alts)
         turns = [np.array(v + [v[0]] * (width - len(v))) for v in alts]
+        last = last[first:end]
         return np.where(last[None, :, None], turns[1][:, None, :] - 1, turns[0][:, None, :] - 1) * s[None]
 
 
@@ -255,14 +258,16 @@ def align(x, ref, start, offset_hz):
     lo, hi = max(lo, -64), max(min(hi, len(x) - (n - 1) * SPS + 256), max(lo, -64) + 64)
     for attempt in (0, 1):
         bb = baseband(x, fc)
-        picks = np.unique(np.linspace(0, nseg - 1, min(nseg, 48)).astype(int))
+        picks = np.unique(np.linspace(0, min(nseg, TRACK) - 1, min(nseg, 48)).astype(int))
         power = sum(np.abs(correlate(bb, ref.s, lo, hi, k, size)) ** 2 for k in picks)
         lag = lo + int(np.argmax(power))
         peaks, values = [], []
         for k in range(nseg):
-            c = correlate(bb, ref.s, lag - 24, lag + 25, k, size)
+            # a clock error walks the peak away over a long burst: search about the last ones found
+            near = int(np.median(peaks[-16:])) if k >= 16 else 0
+            c = correlate(bb, ref.s, lag + near - 24, lag + near + 25, k, size)
             i = int(np.argmax(np.abs(c)))
-            peaks.append(i - 24)
+            peaks.append(near + i - 24)
             values.append(c[i])
         values = np.array(values)
         if attempt == 0 and nseg > 1:
@@ -382,8 +387,14 @@ def noise(z, known):
     return nu + 1e-12
 
 
-def judge(z, g, nu, units, alts):
+def judge(z, g, nu, units, alternatives):
     """Per unit: (far off, the odds that the nearest alternative would show had it been sent)."""
+    far, pf = zip(*(judge_some(z, g, nu, units[i:i + CHUNK], alternatives(i, i + CHUNK))
+                    for i in range(0, len(units), CHUNK)))
+    return np.concatenate(far), np.concatenate(pf)
+
+
+def judge_some(z, g, nu, units, alts):
     zz, gg, vv = z[units], g[units], nu[units]
     d2 = np.abs(alts) ** 2
     energy = np.sum(d2 * gg, -1)
@@ -395,7 +406,7 @@ def judge(z, g, nu, units, alts):
     return far, norm.sf((math.sqrt(TAU) - np.sqrt(sep)) * math.sqrt(2))
 
 
-def known_only(xp, ref, alts):
+def known_only(xp, ref):
     """The fit on the known symbols alone: (share of known symbols decided right, per unit whether
     the data decide as sent). The data take no part, so gross mismatch shows whatever was decoded."""
     s, known, n = ref.s, ref.known, len(ref.s)
@@ -442,10 +453,13 @@ def known_only(xp, ref, alts):
         turns = np.exp(2j * np.pi * np.arange(1, 8) / 8)[None, :] * s[known][:, None] - s[known][:, None]
         probe = float(np.mean(np.all(np.abs(z[known][:, None] - turns) > np.abs(z[known])[:, None], 1)))
         if best is None or probe > best[0]:
-            zz = z[ref.units]
-            favoured = 2 * np.sum(np.real(np.conj(alts) * zz), -1) > np.sum(np.abs(alts) ** 2, -1)
-            real = np.sum(np.abs(alts) ** 2, -1) > SAME
-            best = (probe, ~np.any(real & favoured, 0))
+            as_sent = []
+            for i in range(0, len(ref.units), CHUNK):
+                alts, zz = ref.alternatives(i, i + CHUNK), z[ref.units[i:i + CHUNK]]
+                d2 = np.sum(np.abs(alts) ** 2, -1)
+                favoured = 2 * np.sum(np.real(np.conj(alts) * zz), -1) > d2
+                as_sent.append(~np.any((d2 > SAME) & favoured, 0))
+            best = (probe, np.concatenate(as_sent))
     return best
 
 
@@ -462,15 +476,14 @@ def check(a, payload, work):
     xp /= math.sqrt(np.mean(np.abs(xp) ** 2)) + 1e-30
     z, g = model(xp, ref)
     nu = noise(z, ref.known)
-    alts = ref.alternatives()
-    far, pf = judge(z, g, nu, ref.units, alts)
+    far, pf = judge(z, g, nu, ref.units, ref.alternatives)
     # known symbols judged the same way, against the other 7 points of 8PSK
     kn = np.flatnonzero(ref.known)[:, None]
     far_known = np.zeros(0, bool)
     if len(kn):
         turns = (np.exp(2j * np.pi * np.arange(1, 8) / 8) - 1)[:, None, None] * ref.s[kn][None]
-        far_known = judge(z, g, nu, kn, turns)[0]
-    gross = known_only(xp, ref, alts) if ref.known.any() else None
+        far_known = judge(z, g, nu, kn, lambda i, j: turns[:, i:j])[0]
+    gross = known_only(xp, ref) if ref.known.any() else None
     chance = 1.0 / (len(ref.table) if ref.table is not None else ref.points or 4)
     blocks, wrong, weak = [], [], []
     for b in range(int(ref.blocks[-1]) + 1):

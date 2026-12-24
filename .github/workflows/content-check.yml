@@ -8,6 +8,7 @@ on:
       - tools/content_check.py
       - tools/m110a_check.py
       - tests/test_reencode_serial.py
+      - tests/bench_reencode_serial.py
       - tests/test_archive_check.py
       - tests/test_m110a_check.py
       - third_party/m110-modem/test/rx/**
@@ -22,13 +23,14 @@ jobs:
       fail-fast: false
       matrix:
         runner: [ubuntu-24.04, ubuntu-24.04-arm]
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 90
+    timeout-minutes: 30
+    runs-on: ${{ matrix.runner || 'ubuntu-24.04' }}
     env:
       OPENBLAS_NUM_THREADS: '1'
     steps:
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
@@ -45,12 +47,123 @@ jobs:
           python -I tests/test_m110a_check.py -v
       - name: 110D and Appendix C check tests
         run: python -I tests/test_reencode_serial.py -v
-      - name: Calibration
-        if: ${{ !cancelled() }}
-        run: python -I tests/test_reencode_serial.py --calibrate | tee build/calibration.txt; exit ${PIPESTATUS[0]}
-        shell: bash
-      - uses: actions/upload-artifact@v4
-        if: ${{ !cancelled() }}
+
+  calibrate:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        shard: ['1 0 2', '1 1 2', '2 0 4', '2 1 4', '2 2 4', '2 3 4']
+    timeout-minutes: 60
+    runs-on: ${{ matrix.runner || 'ubuntu-24.04' }}
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
         with:
-          name: calibration-${{ matrix.runner }}
-          path: build/calibration.txt
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.3.5 scipy==1.17.0
+      - run: |
+          cmake -S . -B build/dsp -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/dsp -j 4 --target appc_tx appc_rx
+          cmake -S third_party/m110-modem -B build/bM -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/bM -j 4 --target m110d_tx m110d_rx
+      - name: Calibration shard
+        run: python -I tests/test_reencode_serial.py --calibrate ${{ matrix.shard }} build/rows.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rows-${{ matrix.runner }}-${{ strategy.job-index }}
+          path: build/rows.json
+
+  report:
+    needs: calibrate
+    if: ${{ !cancelled() }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.3.5 scipy==1.17.0
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: rows-${{ matrix.runner }}-*
+          path: rows
+      - name: Calibration table (fails on a false real or a false content wrong)
+        run: python -I tests/test_reencode_serial.py --report rows/*/rows.json
+
+  # The first calibration set, judged by the check as it was at 521ac06 and as it is now.
+  identical:
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ['0', '1']
+    runs-on: ${{ matrix.runner || 'ubuntu-24.04' }}
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.3.5 scipy==1.17.0
+      - run: |
+          cmake -S . -B build/dsp -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/dsp -j 4 --target appc_tx appc_rx
+          cmake -S third_party/m110-modem -B build/bM -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/bM -j 4 --target m110d_tx m110d_rx
+      - name: Old and new verdicts over the calibration set
+        run: |
+          git show 521ac0669153fc0c280043bd0fe132ebabaa54d8:third_party/m110-modem/test/rx/reencode_serial.py > build/old.py
+          REENCODE_SCRIPT=$PWD/build/old.py python -I tests/test_reencode_serial.py --calibrate 1 ${{ matrix.part }} 2 build/old.json
+          python -I tests/test_reencode_serial.py --calibrate 1 ${{ matrix.part }} 2 build/new.json
+          python - <<'END'
+          import json
+          old, new = (json.load(open(f'build/{n}.json')) for n in ('old', 'new'))
+          diff = [(a, b) for a, b in zip(old, new) if a != b]
+          print(f'{len(new)} verdicts, {len(diff)} differ (old {len(old)} rows)')
+          for d in diff[:40]:
+              print(d)
+          raise SystemExit(bool(diff) or len(old) != len(new))
+          END
+
+  runtime:
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [WID0-long-1500B, WID2-long-300s, WID6-long-300s, WID6-long-600s, WID12-long-300s,
+               WID12-long-600s, 3200L-300s, 9600L-300s]
+    timeout-minutes: 60
+    runs-on: ${{ matrix.runner || 'ubuntu-24.04' }}
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.3.5 scipy==1.17.0
+      - run: |
+          cmake -S . -B build/dsp -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/dsp -j 4 --target appc_tx appc_rx
+          cmake -S third_party/m110-modem -B build/bM -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/bM -j 4 --target m110d_tx m110d_rx
+      - name: Wall time and peak memory (seconds of burst, wall s, ratio, MiB, verdict)
+        run: python -I tests/bench_reencode_serial.py ${{ matrix.case }}
