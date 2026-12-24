@@ -1,0 +1,59 @@
+name: Verify page hours (scratch)
+on:
+  push:
+    branches: [verify/page-hours-2]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: Alex-Pennington/greybeard-pi-cluster, path: cluster, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: Alex-Pennington/greybeard-pi-cluster, ref: 19fd35c8f00a3be7ee7ef8d773c66b6ce8e73d20, path: sender-cluster, persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: python -m pip install numpy==2.3.5
+      - name: Tests of summary_page.py
+        run: |
+          mv cluster sender-cluster "$RUNNER_TEMP"
+          git status --short
+          GREYBEARD_PI_CLUSTER="$RUNNER_TEMP/cluster" python -IB conformance/test_summary_page.py -v
+      - name: Mode list is the sender's
+        run: |
+          python -IB - <<'P'
+          import os, sys
+          sys.path[:0] = ["conformance", os.environ["RUNNER_TEMP"] + "/sender-cluster/workloads/mars-suite/recording-decode"]
+          import summary_page, modes
+          assert summary_page.MODES == modes.MODES and len(modes.MODES) == 99
+          print("same 99 modes in the same order")
+          P
+      - name: Regenerate the stage 8 section of the published page
+        run: |
+          git show origin/main:conformance/summary_page.py > conformance/old_page.py
+          python -IB - <<'P'
+          import re, sys
+          from pathlib import Path
+          sys.path.insert(0, "conformance")
+          import old_page, summary_page
+          page = Path("conformance/page/summary.md")
+          text = page.read_text(encoding="utf-8")
+          pin = re.search(r"Modem commit `([0-9a-f]{40})`", text)[1]
+          # The old tool's section depends on no receipt: any results give the published bytes.
+          fake = [dict(row=rid, path=rx, unbroken=False, verdict="pass", bits=1, errors=0, max_errors=1, present=1,
+                       required=1, segments=False, problems=[], flagged=[])
+                  for rid in old_page.catalog()[0] for rx in ("file", "stream")]
+          old = old_page.render_page(pin, fake, [], None)
+          at = text.index("## Stage 8 ")
+          assert old[old.index("## Stage 8 "):] == text[at:], "the old tool does not give the published section"
+          print("the old tool gives the published section byte for byte")
+          page.write_text(text[:at] + "\n".join(summary_page.render_hours(pin, None)) + "\n", encoding="utf-8", newline="\n")
+          P
+          rm conformance/old_page.py
+          git diff --stat
+      - uses: actions/upload-artifact@v4
+        with: {name: page, path: conformance/page/summary.md}
