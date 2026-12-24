@@ -1,0 +1,310 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""The 110D and Appendix C content check (third_party/m110-modem/test/rx/reencode_serial.py).
+
+  python3 -I tests/test_reencode_serial.py [-v]          the tests
+  python3 -I tests/test_reencode_serial.py --calibrate   the calibration table
+
+No radio and no recordings: the repo's transmitters make every signal, numpy the channel, and the
+repo's receivers decode it for the end-to-end counts. Build first; the programs are taken from
+M110D_TX, M110D_RX, APPC_TX, APPC_RX, else build/bM/bin and build/dsp.
+
+A "false real" is the verdict "real" on bytes that are not the ones sent. A "false content wrong"
+is "NOT REAL" on the bytes that were sent. Both must be 0.
+"""
+import collections
+import importlib.util
+import json
+import multiprocessing
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+import numpy as np
+from scipy.io import wavfile
+from scipy.signal import hilbert, resample_poly
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / "third_party/m110-modem/test/rx/reencode_serial.py"
+spec = importlib.util.spec_from_file_location("reencode_serial", SCRIPT)
+check = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(check)
+
+
+def program(env, default):
+    return os.environ.get(env) or str(ROOT / default)
+
+
+TX = {"110d": program("M110D_TX", "build/bM/bin/m110d_tx"), "appc": program("APPC_TX", "build/dsp/appc_tx")}
+RX = {"110d": program("M110D_RX", "build/bM/bin/m110d_rx"), "appc": program("APPC_RX", "build/dsp/appc_rx")}
+FS, LEAD = 9600, 0.5
+INTERLEAVERS_D = ("ultra-short", "short", "medium", "long")
+# SNR in 3 kHz (dB) near each mode's limit, AWGN. From this repo's simulator runs and the standards'
+# performance tables in round figures; they only place the calibration points.
+LIMIT_D = {0: -4, 2: 2, 4: 6, 6: 10, 7: 14, 8: 17, 10: 22, 12: 30, 13: 7}
+LIMIT_C = {"3200": 11, "4800": 14, "6400": 17, "9600": 23, "12800": 28}
+
+
+def all_modes():
+    out = [("110d", f"WID{w} {il}") for w in range(14) for il in INTERLEAVERS_D if not (w == 0 and il == "ultra-short")]
+    out += [("appc", r + il) for r in ("3200", "4800", "6400", "8000", "9600") for il in check.C_FRAMES]
+    return out + [("appc", "12800US")]
+
+
+def message(seed, n=120):
+    return np.random.default_rng(seed).integers(0, 256, n, dtype=np.uint8).tobytes()
+
+
+def transmit(waveform, mode, payload):
+    """The transmitter's audio at FS."""
+    with tempfile.TemporaryDirectory() as d:
+        b, w = os.path.join(d, "p.bin"), os.path.join(d, "t.wav")
+        Path(b).write_bytes(payload)
+        if waveform == "110d":
+            wid, il = mode.split()
+            cmd = [TX[waveform], "--wid", wid[3:], "--interleaver", il, "--in", b, "--rate", str(FS), "-o", w]
+        else:
+            cmd = [TX[waveform], "--mode", mode, "--in", b, "--out", w, "--pad-s", "0"]
+        subprocess.run(cmd, check=True, capture_output=True)
+        sr, x = wavfile.read(w)
+    assert sr == FS
+    return x.astype(float) / 32768
+
+
+def channel(x, seed, snr=None, fading=0.0, offset_hz=0.0, ppm=0.0):
+    """8 kHz int16 audio: LEAD s before and 1 s after; two equal Rayleigh paths 2 ms apart with a
+    Doppler spread of `fading` Hz (0: one steady path), a carrier offset, a clock error and white
+    noise at `snr` dB in 3 kHz."""
+    rng = np.random.default_rng(seed)
+    x = np.concatenate([np.zeros(int(LEAD * FS)), x, np.zeros(FS)])
+    z = hilbert(x)
+    if fading:
+        delay = int(round(0.002 * FS))
+        paths = []
+        for d in (0, delay):
+            f = np.fft.fftfreq(len(z), 1 / FS)
+            shape = np.exp(-(f / (fading / 2)) ** 2 / 4)
+            g = np.fft.ifft(np.fft.fft(rng.standard_normal(len(z)) + 1j * rng.standard_normal(len(z))) * shape)
+            g /= np.sqrt(np.mean(np.abs(g) ** 2))
+            paths.append(g * np.concatenate([np.zeros(d), z[:len(z) - d]]) / np.sqrt(2))
+        z = paths[0] + paths[1]
+    y = np.real(z * np.exp(2j * np.pi * offset_hz * np.arange(len(z)) / FS))
+    if ppm:
+        y = np.interp(np.arange(0, len(y) - 1, 1 + ppm * 1e-6), np.arange(len(y)), y)
+    if snr is not None:
+        power = np.mean(x[int(LEAD * FS):-FS] ** 2)
+        y = y + rng.standard_normal(len(y)) * np.sqrt(power * 10 ** (-snr / 10) * (FS / 2) / 3000)
+    y = resample_poly(y, 5, 6)
+    y *= min(1.0, 0.9 / (np.max(np.abs(y)) + 1e-9))
+    return np.round(y * 32767).astype("<i2")
+
+
+def judge(waveform, mode, audio, payload, start=LEAD, offset_hz=0.0, variant=0):
+    with tempfile.TemporaryDirectory() as d:
+        w, b = os.path.join(d, "a.wav"), os.path.join(d, "p.bin")
+        wavfile.write(w, 8000, audio)
+        Path(b).write_bytes(payload)
+        a = check.parser().parse_args([w, "--waveform", waveform, "--mode", mode, "--bytes", b, "--tx", TX[waveform],
+                                       "--start", str(start), "--offset-hz", str(offset_hz), "--work", d,
+                                       "--variant", str(variant)])
+        try:
+            return check.check(a, payload, d)
+        except check.Unverifiable as e:
+            return {"verdict": "NOT VERIFIABLE", "why": str(e), "blocks": []}
+
+
+def flipped(payload, nbytes, mask=0xFF):
+    b = bytearray(payload)
+    for i in np.random.default_rng(nbytes).choice(len(b), nbytes, replace=False):
+        b[i] ^= mask
+    return bytes(b)
+
+
+def other_mode(waveform, mode):
+    if waveform == "110d":
+        wid, il = mode.split()
+        return f"{wid} {'medium' if il != 'medium' else 'short'}"
+    rate = mode.rstrip("VSLMU")
+    return rate + ("M" if mode[len(rate):] != "M" else "S")
+
+
+def controls(waveform, mode, payload):
+    """(name, mode, bytes) that are not what was sent."""
+    return [("one bit flipped", mode, flipped(payload, 1, 0x10)), ("8 bytes flipped", mode, flipped(payload, 8)),
+            ("another message", mode, message(999, len(payload))), ("tail cut", mode, payload[:-24]),
+            ("wrong interleaver", other_mode(waveform, mode), payload)]
+
+
+def decode(waveform, audio):
+    """What the repo's receiver delivers from the audio: (mode, bytes, start, offset, variant) or None."""
+    with tempfile.TemporaryDirectory() as d:
+        w = os.path.join(d, "a.wav")
+        wavfile.write(w, 8000, audio)
+        if waveform == "110d":
+            with open(w, "rb") as f:
+                out = subprocess.run([RX[waveform], "--stream"], stdin=f, capture_output=True, text=True).stdout
+            kv = dict(line.split("=", 1) for line in out.split("\n\n")[0].splitlines() if "=" in line)
+            if kv.get("payload") != "decoded" or kv.get("eom") != "1" or kv.get("wid_checksum") != "ok":
+                return None
+            data = kv["text"].encode("latin-1").decode("unicode_escape").encode("latin-1")
+            return (f"WID{kv['wid']} {kv['interleaver']}", data, float(kv.get("stream_start_s", LEAD)),
+                    float(kv["freq_offset_hz"]), 0)
+        out = subprocess.run([RX[waveform], "--out-dir", d, w], capture_output=True, text=True).stdout
+        for line in out.splitlines():
+            r = json.loads(line) if line.startswith("{") else {}
+            if r.get("payload_file"):
+                p = Path(r["payload_file"])
+                data = (p if p.is_absolute() else Path(d) / p).read_bytes()
+                return r["mode"], data, r["start_s"], r["freq_offset_hz"], r.get("variant", 0)
+    return None
+
+
+class Check(unittest.TestCase):
+    def verdict(self, waveform, mode, audio, payload, **kw):
+        return judge(waveform, mode, audio, payload, **kw)
+
+    def test_clean_every_mode_is_real(self):
+        with multiprocessing.Pool() as pool:
+            got = pool.map(clean_case, all_modes())
+        self.assertEqual([g for g in got if g[1] != "real"], [])
+
+    def test_wrong_content_is_never_real(self):
+        payload = message(3, 160)
+        for waveform, mode in (("110d", "WID6 short"), ("110d", "WID2 short"), ("110d", "WID8 short"),
+                               ("appc", "3200S"), ("appc", "9600S")):
+            audio = channel(transmit(waveform, mode, payload), 5, snr=40, offset_hz=3.0, ppm=20)
+            right = self.verdict(waveform, mode, audio, payload, offset_hz=3.0)
+            self.assertEqual(right["verdict"], "real", (mode, right))
+            for name, m, data in controls(waveform, mode, payload):
+                with self.subTest(mode=mode, control=name):
+                    got = self.verdict(waveform, m, audio, data, offset_hz=3.0)
+                    self.assertNotEqual(got["verdict"], "real", got)
+                    if name in ("one bit flipped", "8 bytes flipped", "another message"):
+                        self.assertEqual(got["verdict"], "NOT REAL", got)
+
+    def test_wid0_wrong_bytes_are_never_real(self):
+        payload = message(4, 24)
+        audio = channel(transmit("110d", "WID0 short", payload), 6, snr=30)
+        for name, m, data in controls("110d", "WID0 short", payload):
+            if name == "tail cut":  # as long as the message
+                continue
+            with self.subTest(control=name):
+                self.assertNotEqual(self.verdict("110d", m, audio, data)["verdict"], "real")
+
+    def test_noise_is_neither_real_nor_wrong(self):
+        payload = message(5)
+        noise = np.round(np.random.default_rng(8).standard_normal(8000 * 6) * 3000).astype("<i2")
+        for waveform, mode in (("110d", "WID6 short"), ("appc", "3200S"), ("110d", "WID0 short")):
+            with self.subTest(mode=mode):
+                self.assertEqual(self.verdict(waveform, mode, noise, payload[:24])["verdict"], "NOT VERIFIABLE")
+
+    def test_weak_signal_is_not_real(self):
+        payload = message(6)
+        for waveform, mode, snr in (("110d", "WID6 short", 8), ("appc", "3200S", 8), ("110d", "WID8 short", 16)):
+            audio = channel(transmit(waveform, mode, payload), 9, snr=snr)
+            with self.subTest(mode=mode):
+                self.assertEqual(self.verdict(waveform, mode, audio, payload)["verdict"], "NOT VERIFIABLE")
+
+    def test_receiver_bytes_end_to_end(self):
+        payload = message(7)
+        for waveform, mode in (("110d", "WID6 short"), ("appc", "3200S")):
+            audio = channel(transmit(waveform, mode, payload), 10, snr=30, offset_hz=4.0)
+            got = decode(waveform, audio)
+            self.assertIsNotNone(got, mode)
+            m, data, start, offset, variant = got
+            self.assertEqual(data, payload)
+            r = self.verdict(waveform, m, audio, data, start=start, offset_hz=offset, variant=variant)
+            self.assertEqual(r["verdict"], "real", r)
+
+
+def clean_case(case):
+    waveform, mode = case
+    payload = message(1, 48)
+    r = judge(waveform, mode, channel(transmit(waveform, mode, payload), 1), payload)
+    return mode, r["verdict"], r["why"]
+
+
+# ---- calibration --------------------------------------------------------------------------------
+
+def conditions(limit):
+    return [("clean", {}), ("AWGN high (+12 dB)", {"snr": limit + 12}), ("AWGN limit +4 dB", {"snr": limit + 4}),
+            ("AWGN limit", {"snr": limit}), ("AWGN limit -3 dB", {"snr": limit - 3}),
+            ("2-path 0.1 Hz, high", {"snr": limit + 15, "fading": 0.1}),
+            ("2-path 1 Hz, high", {"snr": limit + 15, "fading": 1.0}),
+            ("2-path 1 Hz, limit +3 dB", {"snr": limit + 3, "fading": 1.0}),
+            ("offset + clock, high", {"snr": limit + 12, "offset_hz": 20.0, "ppm": 50})]
+
+
+TRIALS = 3
+
+
+def calibration_case(case):
+    """Counts for one mode, condition and trial: the sent bytes, the controls, and what the
+    receiver itself delivered."""
+    waveform, mode, name, kw, trial = case
+    payload = message(100 + trial, 24 if mode.startswith("WID0") else 160)
+    audio = channel(transmit(waveform, mode, payload), 200 + trial, **kw)
+    off = kw.get("offset_hz", 0.0)
+    rows = []
+
+    def add(kind, m, data, right, **more):
+        r = judge(waveform, m, audio, data, **{"offset_hz": off, **more})
+        rows.append((name, kind, right, r["verdict"], mode))
+
+    add("sent bytes", mode, payload, True)
+    for kind, m, data in controls(waveform, mode, payload):
+        if mode.startswith("WID0") and kind == "tail cut":
+            continue
+        add("wrong: " + kind, m, data, False)
+    got = decode(waveform, audio)
+    if got:
+        m, data, start, offset, variant = got
+        right = data == payload
+        add("receiver right" if right else "receiver WRONG", m, data, right and m == mode, start=start,
+            offset_hz=offset, variant=variant)
+    return rows
+
+
+def noise_case(case):
+    waveform, mode, trial = case
+    noise = np.round(np.random.default_rng(300 + trial).standard_normal(8000 * 8) * 3000).astype("<i2")
+    r = judge(waveform, mode, noise, message(trial, 24 if mode.startswith("WID0") else 160))
+    return [("noise only", "wrong: noise", False, r["verdict"], mode)]
+
+
+def calibrate():
+    modes = [("110d", f"WID{w} short", snr) for w, snr in LIMIT_D.items()]
+    modes += [("appc", r + ("US" if r == "12800" else "S"), snr) for r, snr in LIMIT_C.items()]
+    cases = [(w, m, name, kw, t) for w, m, snr in modes for name, kw in conditions(snr) for t in range(TRIALS)]
+    noise = [(w, m, t) for w, m, _ in modes for t in range(TRIALS)]
+    with multiprocessing.Pool() as pool:
+        rows = [r for rs in pool.map(calibration_case, cases, chunksize=1) for r in rs]
+        rows += [r for rs in pool.map(noise_case, noise) for r in rs]
+    table = collections.defaultdict(collections.Counter)
+    for name, kind, right, verdict, _ in rows:
+        table[(name, "sent" if right else "wrong")][verdict] += 1
+    print(f"{'condition':28} {'bytes':6} {'n':>5} {'real':>5} {'NOT REAL':>9} {'NOT VERIFIABLE':>15}")
+    for (name, which), c in table.items():
+        print(f"{name:28} {which:6} {sum(c.values()):5} {c['real']:5} {c['NOT REAL']:9} {c['NOT VERIFIABLE']:15}")
+    kinds = collections.defaultdict(collections.Counter)
+    for name, kind, right, verdict, _ in rows:
+        kinds[kind][verdict] += 1
+    print(f"\n{'bytes':28} {'n':>5} {'real':>5} {'NOT REAL':>9} {'NOT VERIFIABLE':>15}")
+    for kind, c in kinds.items():
+        print(f"{kind:28} {sum(c.values()):5} {c['real']:5} {c['NOT REAL']:9} {c['NOT VERIFIABLE']:15}")
+    false_real = [r for r in rows if not r[2] and r[3] == "real"]
+    false_wrong = [r for r in rows if r[2] and r[3] == "NOT REAL"]
+    n_wrong, n_right = sum(not r[2] for r in rows), sum(r[2] for r in rows)
+    print(f"\nfalse real: {len(false_real)} of {n_wrong}; false content wrong: {len(false_wrong)} of {n_right}")
+    for r in false_real + false_wrong:
+        print("  ", r)
+    return 1 if false_real or false_wrong else 0
+
+
+if __name__ == "__main__":
+    if "--calibrate" in sys.argv:
+        sys.exit(calibrate())
+    unittest.main()
