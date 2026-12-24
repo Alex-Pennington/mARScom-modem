@@ -257,7 +257,7 @@ class Page(unittest.TestCase):
         self.assertEqual(rows["150L"], ["not started", "-", "-"])
         for mode in ("300S", "300L", "600S", "600L"):
             self.assertEqual(rows[mode][0], "not counted (1 try)", mode)
-        self.assertIn("Sent whole at this commit: 2 of 99 modes.", page)
+        self.assertIn("Sent whole with this source: 2 of 99 modes.", page)
 
     def test_how_near_a_gap_may_be(self):
         cases = [(3601.6, "32", True), (-0.9, "31", True), (-0.9, "38400", False), (-0.1, "32", False), (3601.1, "32", False),
