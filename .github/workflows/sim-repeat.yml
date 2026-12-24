@@ -9,9 +9,8 @@ jobs:
       matrix:
         include:
           - {name: x86, runner: ubuntu-24.04, tun: '', flags: '', contract: 'off'}
-          - {name: arm, runner: ubuntu-24.04-arm, tun: '', flags: '', contract: 'off'}
-          - {name: x86fix, runner: ubuntu-24.04, tun: '', flags: '', contract: 'off', over: '1'}
           - {name: armfix, runner: ubuntu-24.04-arm, tun: '', flags: '', contract: 'off', over: '1'}
+          - {name: armfixabs, runner: ubuntu-24.04-arm, tun: '', flags: '', contract: 'off', over: '1', cabs: '1'}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     env: {OPENBLAS_NUM_THREADS: '1'}
@@ -25,6 +24,7 @@ jobs:
       - run: |
           sed -i 's/-ffp-contract=off/-ffp-contract=${{ matrix.contract }}/' CMakeLists.txt
           if [ -n "${{ matrix.over }}" ]; then git apply ci/fix.patch; fi
+          if [ -n "${{ matrix.cabs }}" ]; then python3 ci/over.py; fi
           cmake -S . -B build/dsp -DMODEM_AIR=ON -DCMAKE_BUILD_TYPE=Release "-DCMAKE_CXX_FLAGS=${{ matrix.flags }}"
           g++ -std=c++17 -O2 -ffp-contract=off ci/probe.cpp ci/cabs_same.cpp -o probe
           cmake --build build/dsp -j 4 --target appc_tx appc_rx
