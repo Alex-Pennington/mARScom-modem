@@ -8,6 +8,7 @@ from contextlib import chdir
 from pathlib import Path
 import json
 from weak534 import ROOT, capture, trial, block
+from template533 import chips
 
 SEEDS = (5334201, 5310201, 5331204, 5330304, 5311209)
 
@@ -28,6 +29,7 @@ def prepare():
 
 
 def main():
+    chips()  # Load the waveform table before changing the working directory.
     folder = prepare()
     for noise, seed in enumerate(SEEDS, 5340701):
         path = (ROOT/str(seed)).resolve()
