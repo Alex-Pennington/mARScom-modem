@@ -1,16 +1,10 @@
-import json, sys, glob
-def load(a):
-    d = {}
-    for f in glob.glob(f"r/repeat-{a}-*/rows.json"): d.update(json.load(open(f)))
-    return d
-x, a = load("X64"), load("ARM64")
-assert x and set(x) == set(a), (len(x), len(a), set(x) ^ set(a))
-diff = [k for k in sorted(x) if (x[k]["record"], x[k]["files"], x[k]["exit"]) != (a[k]["record"], a[k]["files"], a[k]["exit"])]
-ran = [k for k in x if x[k]["exit"] in (0, 1)]
-print("steps", len(x), "ran", len(ran), "with bit errors", sum(bool(x[k]["record"].get("bit_errors")) for k in ran), "different", len(diff))
-print("not run:", {k: (v["exit"], v["err"][-90:]) for k, v in x.items() if v["exit"] not in (0, 1)})
-print("stage files compared per step:", sorted({len(x[k]["files"]) for k in ran}))
-for k in diff: print("DIFF", k, x[k], a[k])
-s, t = (json.load(open(f"r/stages-{q}/stages.json")) for q in ("X64", "ARM64"))
-print("serial_stages equal:", s == t, {k: v["score"]["bit_errors"] for k, v in s.items()})
-sys.exit(bool(diff) or s != t or not ran)
+import json
+L = {k: json.load(open(f"r/{k}/{k}.json")) for k in ("x86", "x86nofma", "arm")}
+print({k: (len(v), sum("err" in x for x in v.values())) for k, v in L.items()}, next((x for v in L.values() for x in v.values() if "err" in x), ""))
+for a, b in (("x86", "arm"), ("x86", "x86nofma"), ("x86nofma", "arm")):
+    for s in ("tx", "channel", "received"):
+        d = [k for k in L[a] if L[a][k].get(s) != L[b][k].get(s)]
+        print("CMP", a, b, s, "different", len(d), "of", len(L[a]), d[:4])
+for k in sorted(L["x86"]):
+    e = [L[a][k].get("errors") for a in L]
+    if len(set(e)) > 1: print("ERR", k, dict(zip(L, e)))

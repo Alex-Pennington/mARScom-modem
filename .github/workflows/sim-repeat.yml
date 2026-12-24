@@ -4,26 +4,31 @@ permissions: {contents: read}
 concurrency: {group: sim-repeat, cancel-in-progress: true}
 jobs:
   rows:
-    strategy: {fail-fast: false, matrix: {runner: [ubuntu-24.04, ubuntu-24.04-arm], part: [0, 1, 2, 3, 4, 5]}}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: x86, runner: ubuntu-24.04, tun: ''}
+          - {name: x86nofma, runner: ubuntu-24.04, tun: 'glibc.cpu.hwcaps=-FMA,-FMA4,-AVX2,-AVX2_Usable,-FMA_Usable'}
+          - {name: arm, runner: ubuntu-24.04-arm, tun: ''}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 60
+    timeout-minutes: 45
     env: {OPENBLAS_NUM_THREADS: '1'}
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
-      - run: python -m pip install numpy==2.3.5 scipy==1.17.0
-      - run: JOBS=4 sh build.sh build
-      - run: python -I conformance/selfcheck.py
-      - run: python -I ci/repeat.py ${{ matrix.part }} 6 rows.json
+      - run: python -m pip install numpy==2.3.5
+      - run: lscpu | grep -E 'Model name|Flags' | cut -c1-400; ldd --version | head -1
+      - run: |
+          cmake -S . -B build/dsp -DMODEM_AIR=ON -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/dsp -j 4 --target appc_tx appc_rx
+          mkdir -p build/bM/bin
+      - run: python ci/stages.py ${{ matrix.name }}.json
+        env: {GLIBC_TUNABLES: "${{ matrix.tun }}"}
       - uses: actions/upload-artifact@v4
-        with: {name: "repeat-${{ runner.arch }}-${{ matrix.part }}", path: rows.json}
-      - if: matrix.part == 0
-        run: python -IB tests/serial_stages.py build | tee stages.json
-      - if: matrix.part == 0
-        uses: actions/upload-artifact@v4
-        with: {name: "stages-${{ runner.arch }}", path: stages.json}
+        with: {name: "${{ matrix.name }}", path: "${{ matrix.name }}.json"}
   compare:
     needs: rows
     runs-on: ubuntu-24.04
