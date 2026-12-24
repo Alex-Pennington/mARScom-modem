@@ -211,6 +211,17 @@ class Check(unittest.TestCase):
             with self.subTest(control=name):
                 self.assertNotEqual(self.verdict("110d", m, audio, data)["verdict"], "real")
 
+    def test_judging_in_chunks_changes_nothing(self):
+        payload = message(13, 100)
+        for mode in ("WID0 short", "WID8 short"):
+            audio = channel(transmit("110d", mode, payload), 14, snr=25)
+            whole = judge("110d", mode, audio, payload)
+            usual, check.CHUNK = check.CHUNK, 97
+            try:
+                self.assertEqual(judge("110d", mode, audio, payload)["blocks"], whole["blocks"], mode)
+            finally:
+                check.CHUNK = usual
+
     def test_noise_is_neither_real_nor_wrong(self):
         payload = message(5)
         noise = np.round(np.random.default_rng(8).standard_normal(8000 * 6) * 3000).astype("<i2")
@@ -372,6 +383,9 @@ def gap_case(case):
     def add(kind, m, data, right, **more):
         r = judge(waveform, m, audio, data, **more)
         rows.append((name, kind, right, r["verdict"], mode))
+        if right and r["verdict"] == "NOT REAL" and not trial:
+            bad = [b for b in r["blocks"] if b["verdict"] == "NOT REAL"]
+            print("FALSEWRONG", name, mode, kind, len(bad), "of", len(r["blocks"]), bad[:3], flush=True)
 
     add("sent bytes", mode, payload, True)
     for where, at in (("first", per // 2), ("middle", per + per // 2), ("last", len(payload) - 3)):

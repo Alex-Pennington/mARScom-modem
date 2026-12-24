@@ -223,16 +223,16 @@ class Reference:
             turn = np.exp(2j * np.pi * np.arange(1, self.points) / self.points)
             return (turn - 1)[:, None, None] * s[None]
         # WID 0: the other Walsh sequences of the set; the block's last symbol uses the other set
-        last = np.zeros(len(s), bool)
+        last = np.zeros(len(self.units), bool)
         per = np.bincount(self.blocks)[0]
         last[per - 1::per] = True
+        last = last[first:end]
         alts = []
         for w in (WALSH[0], WALSH[1]):
             seqs = {tuple((q - p) % 8 for p, q in zip(x, y)) for x in w for y in w if x != y}
             alts.append([np.tile(np.exp(1j * np.pi / 4 * np.array(q)), 32 // len(q)) for q in sorted(seqs)])
         width = max(len(v) for v in alts)
         turns = [np.array(v + [v[0]] * (width - len(v))) for v in alts]
-        last = last[first:end]
         return np.where(last[None, :, None], turns[1][:, None, :] - 1, turns[0][:, None, :] - 1) * s[None]
 
 
@@ -264,7 +264,7 @@ def align(x, ref, start, offset_hz):
         peaks, values = [], []
         for k in range(nseg):
             # a clock error walks the peak away over a long burst: search about the last ones found
-            near = int(np.median(peaks[-16:])) if k >= 16 else 0
+            near = int(np.median(peaks[-16:])) if nseg > TRACK and k >= 16 else 0
             c = correlate(bb, ref.s, lag + near - 24, lag + near + 25, k, size)
             i = int(np.argmax(np.abs(c)))
             peaks.append(near + i - 24)
