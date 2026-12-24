@@ -19,6 +19,7 @@ import json
 import multiprocessing
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -117,7 +118,7 @@ def channel(x, seed, snr=None, fading=0.0, offset_hz=0.0, ppm=0.0, ssb=False, cl
     return np.round(y * 32767).astype("<i2")
 
 
-def judge(waveform, mode, audio, payload, start=LEAD, offset_hz=0.0, variant=0):
+def judge(waveform, mode, audio, payload, start=LEAD, offset_hz=0.0, variant=0, check=check):
     with tempfile.TemporaryDirectory() as d:
         w, b = os.path.join(d, "a.wav"), os.path.join(d, "p.bin")
         wavfile.write(w, 8000, audio)
@@ -199,7 +200,9 @@ class Check(unittest.TestCase):
                 with self.subTest(mode=mode, control=name):
                     got = self.verdict(waveform, m, audio, data, offset_hz=3.0)
                     self.assertNotEqual(got["verdict"], "real", got)
-                    if name in ("one bit flipped", "8 bytes flipped", "another message"):
+                    # a QAM mode has only the far-off rule: another message need only never be real
+                    qam = mode.startswith(("WID8", "9600"))
+                    if name in ("one bit flipped", "8 bytes flipped") or (name == "another message" and not qam):
                         self.assertEqual(got["verdict"], "NOT REAL", got)
 
     def test_wid0_wrong_bytes_are_never_real(self):
@@ -357,9 +360,11 @@ LIMIT2 += [("appc", "8000S", 20)]
 LIMIT2 += [("110d", f"WID{w} {il}", snr) for w, snr in ((2, 2), (6, 10), (8, 17)) for il in ("medium", "long")]
 LIMIT2 += [("appc", r + il, snr) for r, snr in (("3200", 11), ("9600", 23)) for il in ("M", "L")]
 # input bits per interleaver block (appd_tables.h; Appendix C: rate x 0.12 s x frames)
-D_BLOCK = {(1, "short"): 96, (2, "medium"): 768, (2, "long"): 3072, (3, "short"): 256, (5, "short"): 768,
-           (6, "medium"): 6144, (6, "long"): 24576, (8, "medium"): 12288, (8, "long"): 49152,
-           (9, "short"): 3840, (11, "short"): 7680}
+_ROWS = re.findall(r"^\s*\{(\{\d+, \d+, \d+, \d+\}(?:, \{\d+, \d+, \d+, \d+\}){3})\},",
+                   (ROOT / "third_party/m110-modem/src/m110d/appd_tables.h").read_text(), re.M)
+D_BLOCK = {(wid, il): int(re.findall(r"\{(\d+), (\d+), (\d+),", row)[i][2])
+           for wid, row in enumerate(_ROWS) for i, il in enumerate(INTERLEAVERS_D)}
+assert len(_ROWS) == 14
 TRIALS2 = 2
 
 
@@ -442,6 +447,83 @@ def run_set(which, part, parts):
     return rows
 
 
+# ---- what the narrowed rule no longer calls wrong ------------------------------------------------
+
+LIMIT_ALL_D = {1: 0, 2: 2, 3: 4, 4: 6, 5: 8, 6: 10, 7: 14, 8: 17, 9: 19, 10: 22, 11: 26, 12: 30, 13: 7}
+LIMIT_ALL_C = {"3200": 11, "4800": 14, "6400": 17, "8000": 20, "9600": 23, "12800": 28}
+MODULATION = {**{f"WID{w}": m for w, m in enumerate(("Walsh", *["BPSK"] * 5, "QPSK", "8PSK", "16QAM", "32QAM", "64QAM",
+                                                    "64QAM", "256QAM", "QPSK"))},
+              "3200": "QPSK", "4800": "8PSK", "6400": "16QAM", "8000": "32QAM", "9600": "64QAM", "12800": "64QAM"}
+
+
+def modulation(mode):
+    return MODULATION[mode.split()[0] if mode.startswith("WID") else mode.rstrip("VSLMU")]
+
+
+def loss_case(case):
+    """One mode and condition: every wrong-byte control judged by the old check and by this one."""
+    waveform, mode, name, kw = case
+    per = block_bytes(waveform, mode)
+    payload = message(7000, max(28, 3 * per - 8))
+    audio = channel(transmit(waveform, mode, payload), 7001, **kw)
+    wrong = [(f"one bit, {w}", mode, flipped_at(payload, at, 2))
+             for w, at in (("first", per // 2), ("middle", per + per // 2), ("last", len(payload) - 3))]
+    wrong += [("another message", mode, message(7002, len(payload))), ("tail cut", mode, payload[:-24])]
+    if not mode.startswith("12800"):
+        wrong.append(("wrong interleaver", other_mode(waveform, mode), payload))
+    rows = []
+    for kind, m, data in wrong:
+        before = judge(waveform, m, audio, data, check=old)
+        now = judge(waveform, m, audio, data)
+        rows.append((modulation(mode), mode, name, kind, before["verdict"], now["verdict"],
+                     any(b.get("slipped") for b in now["blocks"])))
+    return rows
+
+
+def flipped_at(payload, at, mask):
+    b = bytearray(payload)
+    b[min(at, len(b) - 3)] ^= mask
+    return bytes(b)
+
+
+def loss(part, parts):
+    global old
+    spec_old = importlib.util.spec_from_file_location("reencode_old", os.environ["REENCODE_OLD"])
+    old = importlib.util.module_from_spec(spec_old)
+    spec_old.loader.exec_module(old)
+    modes = [("110d", f"WID{w} {il}", s) for w, s in LIMIT_ALL_D.items() for il in ("ultra-short", "short")]
+    modes += [("110d", f"WID{w} medium", LIMIT_ALL_D[w]) for w in (2, 6)]
+    modes += [("appc", r + il, s) for r, s in LIMIT_ALL_C.items() for il in ("US", "VS", "S")
+              if r != "12800" or il == "US"]
+    modes += [("appc", "3200M", 11)]
+    cases = [(w, m, name, kw) for w, m, snr in modes
+             for name, kw in (("high", {"snr": snr + 12}), ("limit +4", {"snr": snr + 4}),
+                              ("2-path 1 Hz", {"snr": snr + 15, "fading": 1.0}))]
+    with multiprocessing.Pool() as pool:  # fork: the workers inherit old
+        return [r for rs in pool.map(loss_case, cases[part::parts], chunksize=1) for r in rs]
+
+
+def loss_report(rows):
+    print(f"{'modulation':10} {'wrong':>6} {'real':>5} {'NOT REAL before':>16} {'NOT REAL now':>13} "
+          f"{'NOT REAL -> UNVERIFIED':>23}")
+    order = ("Walsh", "BPSK", "QPSK", "8PSK", "16QAM", "32QAM", "64QAM", "256QAM")
+    for m in order:
+        r = [x for x in rows if x[0] == m]
+        print(f"{m:10} {len(r):6} {sum(x[5] == 'real' for x in r):5} {sum(x[4] == 'NOT REAL' for x in r):16} "
+              f"{sum(x[5] == 'NOT REAL' for x in r):13} "
+              f"{sum(x[4] == 'NOT REAL' and x[5] == 'NOT VERIFIABLE' for x in r):23}")
+    print(f"\n{'PSK interleaver':16} {'wrong':>6} {'kept from NOT REAL by ELSEWHERE':>33}")
+    for name, test in (("ultra-short", lambda m: m.endswith(("ultra-short", "US"))),
+                       ("short, very short", lambda m: m.endswith((" short", "VS")) or (m.endswith("S") and not m.endswith(("US", "VS")))),
+                       ("medium", lambda m: m.endswith(("medium", "M")))):
+        r = [x for x in rows if x[0] in ("BPSK", "QPSK", "8PSK") and test(x[1])]
+        print(f"{name:16} {len(r):6} {sum(x[6] for x in r):33}")
+    for x in rows:
+        if x[6]:
+            print("  slipped:", x[1], x[2], x[3], x[5])
+    return int(any(x[5] == "real" for x in rows))
+
+
 def report(rows):
     table = collections.defaultdict(collections.Counter)
     for name, kind, right, verdict, _ in rows:
@@ -469,6 +551,13 @@ if __name__ == "__main__":
         which, part, parts, out = sys.argv[sys.argv.index("--calibrate") + 1:][:4]
         Path(out).write_text(json.dumps(run_set(int(which), int(part), int(parts))))
         sys.exit(0)
+    if "--loss" in sys.argv:  # --loss PART PARTS OUT.json, with REENCODE_OLD the script to compare with
+        part, parts, out = sys.argv[sys.argv.index("--loss") + 1:][:3]
+        Path(out).write_text(json.dumps(loss(int(part), int(parts))))
+        sys.exit(0)
+    if "--loss-report" in sys.argv:
+        sys.exit(loss_report([r for f in sys.argv[sys.argv.index("--loss-report") + 1:]
+                              for r in json.loads(Path(f).read_text())]))
     if "--report" in sys.argv:  # --report FILE.json ...
         sys.exit(report([tuple(r) for f in sys.argv[sys.argv.index("--report") + 1:] for r in json.loads(Path(f).read_text())]))
     unittest.main()

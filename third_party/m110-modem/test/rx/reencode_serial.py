@@ -32,6 +32,13 @@ How a block (one interleaver block) is judged:
 MIL-STD-188-110 does not define a content check: these rules are this project's. TAU, ALPHA and RHO
 are reencode_check.py's; the rest are calibrated by tests/test_reencode_serial.py.
 
+ELSEWHERE = 2.0 is this project's engineering choice; no standard gives it. It was chosen by
+argument, not fitted or swept: a block moved in time by lost or added samples correlates with its
+whole reference there, several times its power at the block's place, while wrong bytes correlate at
+another time no better than the probes they share do. A block's row says "slipped" when this alone
+kept it from "NOT REAL". The cases that led to the rule are no evidence for it; the hold-out
+set in tests/test_reencode_serial.py is.
+
 The payload is never printed.
 """
 import argparse
@@ -519,9 +526,11 @@ def check(a, payload, work):
         if p < ALPHA:
             row["verdict"] = "NOT REAL"
         elif (agree is not None and ref.table is None and nd >= 100 and gross[0] >= GROSS_PROBE and show < POWER
-              and agree < chance + GROSS_SHARE * (gross[0] - chance)
-              and not slipped(bb, ref, at0, sps, lo, hi)):
-            row["verdict"] = "NOT REAL"
+              and agree < chance + GROSS_SHARE * (gross[0] - chance)):
+            if slipped(bb, ref, at0, sps, lo, hi):
+                row.update(slipped=True, verdict="NOT VERIFIABLE")
+            else:
+                row["verdict"] = "NOT REAL"
         elif fd == 0 and show >= POWER and faded <= WEAK_MAX:
             row["verdict"] = "real"
         else:
