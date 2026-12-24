@@ -15,10 +15,12 @@ int main(int argc, char **argv){
     cfg.bp_lo_hz=300;
     cfg.bp_hi_hz=2700;
     for(int j=1;j<argc;++j){
-        appe::Rng rng(std::stoull(argv[j]),1);
         std::vector<double> noise(64000);
         if(std::string(argv[j])=="impulse") noise[9600]=1;
-        else for(auto &x:noise)x=rng.normal();
+        else {
+            appe::Rng rng(std::stoull(argv[j]),1);
+            for(auto &x:noise)x=rng.normal();
+        }
         appe::run_biquads(appe::audio_filter(cfg,9600),noise);
         auto y=to_baseband(noise,9600,4);
         if(std::fwrite(y.data(),sizeof(cplx),y.size(),stdout)!=y.size())return 1;
