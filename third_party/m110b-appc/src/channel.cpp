@@ -52,7 +52,10 @@ static std::vector<cd> fading_process(size_t n, double fs, double spread_hz, Rng
   for (auto& v : h) v /= std::sqrt(e);
   size_t nt = size_t(double(n) / fs * ftap) + 3;
   std::vector<cd> white(nt + h.size());
-  for (auto& w : white) w = cd(rng.gauss(), rng.gauss()) / std::sqrt(2.0);
+  for (auto& w : white) {
+    const double im = rng.gauss(), re = rng.gauss();  // a fixed order, the same on every processor
+    w = cd(re, im) / std::sqrt(2.0);
+  }
   std::vector<cd> g(nt);
   for (size_t t = 0; t < nt; ++t) {
     cd acc(0);

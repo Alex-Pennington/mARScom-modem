@@ -11,6 +11,10 @@ using cd = std::complex<double>;
 
 constexpr double kPi = 3.14159265358979323846;
 
+// |z|, the same bits on every processor. The C library's hypot (behind std::abs) takes another path
+// where the processor has a fused multiply-add, and its last bit then differs between x86-64 and ARM64.
+double mag(const cd& z);
+
 // Root-raised-cosine taps, unit energy, span in symbols each side.
 std::vector<float> rrc_taps(double sps, double alpha, int span_symbols);
 

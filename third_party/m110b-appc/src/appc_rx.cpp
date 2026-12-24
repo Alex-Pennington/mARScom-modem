@@ -157,7 +157,7 @@ struct Eq {
       }
     }
     // phase loop on the decision-directed error (only on decisions we trust)
-    if (adapt && std::abs(d) > 1e-6 && std::abs(y) > 1e-6) {
+    if (adapt && mag(d) > 1e-6 && mag(y) > 1e-6) {
       // amplitude-weighted detector: inner QAM points (noisy phase) count less
       double pe = (y * std::conj(d)).imag();
       freq += beta * pe;
@@ -693,7 +693,7 @@ double cir_turn(const std::vector<cd>& a, const std::vector<cd>& b, double* coh 
     ea += std::norm(a[size_t(i)]);
     eb += std::norm(b[size_t(i)]);
   }
-  if (coh) *coh = std::abs(x) / std::sqrt(std::max(ea * eb, 1e-30));
+  if (coh) *coh = mag(x) / std::sqrt(std::max(ea * eb, 1e-30));
   return std::arg(x);
 }
 
@@ -1734,7 +1734,7 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
       }
       if (halfA) *halfA = A;
       if (halfB) *halfB = B;
-      return std::abs(A + B);
+      return mag(A + B);
     };
     // Multipath-tolerant refinement: for each trial frequency, correlate the sync at every lag a
     // channel of up to ~2.5 ms could put a path at, and sum the energy. A single-path template
@@ -2337,7 +2337,7 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
             e0 += std::norm(taps_prev[i]);
             e1 += std::norm(taps[i]);
           }
-          const double coh = std::abs(c) / std::sqrt(std::max(e0 * e1, 1e-30));
+          const double coh = mag(c) / std::sqrt(std::max(e0 * e1, 1e-30));
           // A probe in a fade says little about the carrier: the paths nearly cancel and the phase
           // of what is left wanders (1.5 Hz in the deep fades of seed 1). Taps well under their usual
           // energy are not used, and after the warm-up one measurement moves the loop by at most 0.8 Hz.
