@@ -1,23 +1,40 @@
 """Build the modem conformance page and its segment list from a cluster pass.
 
 python3 -IB conformance/summary_page.py --cluster GREYBEARD_PI_CLUSTER \\
-    --job workloads/mars-suite/modem-110-full-x86-3 [--hours hours.json] --out OUT RECEIPTS [RECEIPTS ...]
+    --job workloads/mars-suite/modem-110-full-x86-3 [--hours DIR] --out OUT RECEIPTS [RECEIPTS ...]
 
 RECEIPTS are folders of accepted receipts (*.zip) or runner records (*.json). OUT gets summary.md and segments.md.
+--hours is the folder that holds the hours-UTC-MODE folders which greybeard-radioberry tools/hours_run.py wrote.
 Every verdict, count and limit comes from combine.py in the cluster checkout; this file holds no pass rule.
 Exit 0: every line has a verdict and no input is refused (a fail is a verdict). Exit 1: the page is written, but a
-line is incomplete or invalid, or an input is refused. Exit 2: nothing is written (for example, mixed commits).
+line is incomplete or invalid, an input is refused, or an hour is damaged or does not count for its commit. Exit 2:
+nothing is written (for example, mixed commits in the receipts). An hour of another commit counts only if git in this
+repository shows that both commits have the same source tree.
 """
 import argparse
+import collections
+import datetime
+import functools
 import json
+import math
 from pathlib import Path
 import re
+import subprocess
 import sys
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
 import runner_lib as R
 
-HOUR = 3_600_000_000
+HOUR_S = 3600
+MARGIN_S = 0.2                  # hours_run.py: a gap this near to the transmission is inside it
+FOLDER = re.compile(r"hours-\d{8}T\d{6}_\d{6}-(\w+)")
+# The 99 payload modes, in the sender's order and with its names: MODES of greybeard-pi-cluster
+# workloads/mars-suite/recording-decode/modes.py, from which greybeard-radioberry tools/bench_set.py makes the hours.
+# tools/air.py has the same modes, but ends the Appendix D ultra-short names in US, not U.
+MODES = ([f"{rate}{il}" for rate in (75, 150, 300, 600, 1200, 2400) for il in "SL"] + ["4800S"]
+         + [f"C{rate}{il}" for rate in (3200, 4800, 6400, 8000, 9600) for il in ("US", "VS", "S", "M", "L", "VL")]
+         + ["C12800US"] + [f"D{wid}{il}" for wid in range(14) for il in "USML" if (wid, il) != (0, "U")])
 ISSUES = "https://github.com/Alex-Pennington/mARScom-modem/issues/"
 CLUSTER_URL = "https://github.com/Alex-Pennington/greybeard-pi-cluster/blob/main/"
 RULE = "workloads/mars-suite/modem-110-full-x86"        # combine.py, limits.py and verify_full.py for every job
@@ -91,28 +108,120 @@ def read_results(rule, job, folders):
     return results, refused, hashes
 
 
-# Extra logged modes may not have a runnable simulator row. Never render
-# arbitrary input strings as mode labels. No station imports in the modem repo.
-STATION_MODE = re.compile(
-    r"(?:75|150|300|600|1200|2400)[SL]|4800S|C12800US|"
-    r"C(?:3200|4800|6400|8000|9600)(?:US|VS|S|M|L|VL)|D(?:[0-9]|1[0-3])[USML]")
+def gap_inside(log, start, length_s):
+    """hours_run.gap_inside: is a gap of recorder.log inside the transmission, or less than MARGIN_S from it?"""
+    for text in log.read_text(encoding="utf-8", errors="replace").splitlines():
+        if "GAP at sample" in text:
+            m = re.search(r"GAP at sample \d+, (\S+): (\d+|unknown length),", text)
+            if not m:
+                return True
+            at = datetime.datetime.fromisoformat(m[1]).timestamp()
+            size = 0 if m[2].startswith("unknown") else int(m[2]) / 48000
+            if at + size > start - MARGIN_S and at < start + length_s + MARGIN_S:
+                return True
+    return False
 
 
-def read_hours(entries, commit):
-    totals = {}
-    require(isinstance(entries, list), "expected station hours list")
-    for item in entries:
-        require(item["commit"] == commit, "mixed modem commits in hours")
-        mode, us = item["mode"], item["air_us"]
-        # The uncoded table row uses Z. The station tool and plan use S.
-        if mode == "4800Z":
-            mode = "4800S"
-        require(STATION_MODE.fullmatch(mode) and mode not in totals, "unexpected or duplicate station mode")
-        require(type(us) is int and us >= 0 and item["required_hours"] == 1
-                and item["hours"] == us / HOUR and item["airtime_met"] is (us >= HOUR),
-                "inconsistent airtime")
-        totals[mode] = us
-    return totals
+def read_try(folder, mode):
+    """One transmission's folder -> (commit, seconds of data, UTC date of a whole hour or None). None for a rehearsal.
+
+    Whole is what hours_run.whole() accepts (sent once, recording closed, no gap), with a recorder.log and 3,600 s of data.
+    """
+    row = json.loads((folder / "hour.json").read_text(encoding="utf-8"))
+    if row["how"] == "rehearse":
+        return None
+    commit, data_s = row["modem_commit"], row["data_s"]
+    require(row["how"] == "transmit" and row["schema"] == "hour/1" and row["mode"] == mode
+            and re.fullmatch("[0-9a-f]{40}", commit) and type(data_s) in (int, float) and math.isfinite(data_s),
+            "not a record of this test")
+    path, log = folder / "sent.jsonl", folder / "recorder.log"
+    sent = [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines()] if path.exists() else []
+    if len(sent) != 1 or data_s < HOUR_S or not log.is_file() or not any(folder.glob("rx-*-run.json")):
+        return commit, data_s, None
+    began = datetime.datetime.fromisoformat(sent[0]["start"])
+    require(began.tzinfo, "a start without a time zone")
+    if gap_inside(log, began.timestamp(), sent[0]["length_s"]):
+        return commit, data_s, None
+    return commit, data_s, began.astimezone(datetime.timezone.utc).date()
+
+
+def read_hours(folder):
+    """-> ({mode: its transmissions}, {mode or None: damaged folders}, reasons). Rehearsals are in neither."""
+    found = [(p, m[1]) for p in sorted(folder.iterdir()) if (m := FOLDER.fullmatch(p.name)) and p.is_dir()]
+    require(found, "no hours-UTC-MODE folder in the hours folder")
+    tries, damaged, reasons = {mode: [] for mode in MODES}, collections.Counter(), []
+    for path, mode in found:
+        try:
+            require(mode in tries, "not one of the modes")
+            if one := read_try(path, mode):
+                tries[mode].append(one)
+        except (OSError, ValueError, KeyError, TypeError, OverflowError) as exc:
+            damaged[mode if mode in tries else None] += 1
+            reasons.append(f"{path.name}: damaged record ({type(exc).__name__}: {exc})")
+    return tries, damaged, reasons
+
+
+@functools.lru_cache(maxsize=None)
+def tree(repo, commit):
+    """The source tree of a commit, or None without git, the repository or the commit."""
+    try:
+        done = subprocess.run(["git", "-C", str(repo), "rev-parse", "--verify", "--quiet", commit + "^{tree}"],
+                              capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return done.stdout.strip() if done.returncode == 0 else None
+
+
+def same_source(commit, pin):
+    """True if the commit is the pin or has its source tree, False if not, None if git cannot compare them."""
+    if commit == pin:
+        return True
+    trees = tree(HERE, commit), tree(HERE, pin)
+    return None if None in trees else trees[0] == trees[1]
+
+
+def render_hours(pin, hours):
+    """The stage 8 section. hours is read_hours() of the records, or None without them."""
+    tries, damaged, _ = hours or ({}, {}, [])
+    rows, whole = [], 0
+    for mode in MODES:
+        mine = tries.get(mode, [])
+        done = [t for t in mine if t[2]]
+        counted = [t for t in done if same_source(t[0], pin)]
+        state, data, date = "not started", "-", "-"
+        if done:
+            commit, data_s, date = (counted or done)[-1]
+            data = f"{data_s:.0f}"
+            if counted:
+                state = "sent whole" if commit == pin else f"sent whole, same source at commit `{commit[:7]}`"
+                whole += 1
+            else:
+                unknown = ", source not compared" if same_source(commit, pin) is None else ""
+                state = f"**NOT COUNTED: sent whole at another commit{unknown}** `{commit}`"
+        elif mine:
+            state = f"not counted ({len(mine)} {'try' if len(mine) == 1 else 'tries'})"
+        if damaged.get(mode):
+            note = f"**damaged records: {damaged[mode]}**"
+            state = note if state == "not started" else f"{state}; {note}"
+        rows.append(f"| {mode} | {state} | {data} | {date} |")
+    lines = ["## Stage 8 on-air hours", "",
+             "**Not started.** No on-air hours are logged." if hours is None else
+             f"**Sent whole with this source: {whole} of {len(MODES)} modes.**", ""]
+    if damaged.get(None):
+        lines += [f"**Damaged records of no known mode: {damaged[None]}**", ""]
+    return lines + [
+        "An hour is one unbroken transmission in one direction with 3,600 s of data in one mode, the 2047 test pattern. "
+        "A sum of shorter transmissions does not count. It is on-air time, not a decode result: the recordings are not "
+        "decoded for this page. The JITC test procedures for MIL-STD-188-110B, Subtest 10, Table 10.4, say: \"Send a 2047 "
+        "test pattern from system A to system B (serial data) for 1 hour.\" STANAG 4539 Edition 1, Annex B, 4.6.3, says "
+        "for the AWGN channel: \"Each condition shall be measured for at least 15 minutes for 1.0E-4 BER, and at least "
+        "60 minutes for 1.0E-5 BER.\"", "",
+        "A transmission is whole if it was sent without a break, its recording was closed, and the recording has no gap "
+        f"inside it or less than {MARGIN_S} s from it. It counts if it was made at this modem commit, or at a commit that git "
+        "shows to have the same source tree; its row then names that commit. A rehearsal never counts. A transmission that was stopped or still "
+        "runs is not counted. The record does not say whether the signal went to an antenna or through a bench cable. "
+        "4800S is the uncoded rate that the line tables call 4800Z.", "",
+        "| Mode | State | Data (s) | UTC date |", "|---|---|---:|---|", *rows]
 
 
 def title(r):
@@ -198,17 +307,7 @@ def render_page(pin, results, refused, hours, synthetic=False):
               "| Line | Issue |", "|---|---|"]
     for rid, issue in gaps.items():
         lines.append(f"| {rid} | [#{issue}]({ISSUES}{issue}) |")
-    lines += ["", "## Stage 8 airtime", ""]
-    if hours is None:
-        lines += ["**Not started.** No on-air hours are logged.", ""]
-    lines += ["Airtime includes failed rounds. "
-              "The one-hour project target uses unrounded totals. 4800Z is shown as 4800S.", "",
-              "| Mode | Hours / target | Status |", "|---|---:|---|"]
-    for mode in sorted(set(live.values()) | set(hours or {})):
-        us = (hours or {}).get(mode, 0)
-        status = ("not started" if hours is None else "met" if us >= HOUR
-                  else "pending" if mode in hours else "no log")
-        lines.append(f"| {mode} | {us/HOUR:.4f} / 1 | {status} |")
+    lines += ["", *render_hours(pin, hours)]
     return "\n".join(lines) + "\n"
 
 
@@ -234,8 +333,8 @@ def render_segments(pin, results, hashes, synthetic=False):
     return "\n".join(lines) + "\n"
 
 
-def build(cluster, job, folders, entries=None, synthetic=False):
-    """-> (page, segment list, results, refused). entries is the station hours list, or None without a file."""
+def build(cluster, job, folders, hours_folder=None, synthetic=False):
+    """-> (page, segment list, results, refused, reasons against hours). hours_folder holds the hours-* folders."""
     cluster = Path(cluster).resolve()
     job = (cluster / job).resolve()
     require(cluster in job.parents and (job / "limits.tsv").is_file(), "the job is not a job folder in the cluster checkout")
@@ -243,36 +342,37 @@ def build(cluster, job, folders, entries=None, synthetic=False):
     pin = rule.L.commit(job)
     require(re.fullmatch("[0-9a-f]{40}", pin), "invalid commit in the job folder")
     check_commit(rule, folders, pin)
-    hours = None if entries is None else read_hours(entries, pin)
+    hours = None if hours_folder is None else read_hours(Path(hours_folder))
     results, refused, hashes = read_results(rule, job, folders)
+    bad_hours = [] if hours is None else hours[2] + [
+        f"{mode}: a whole hour that does not count for its commit" for mode, tries in hours[0].items()
+        if any(t[2] for t in tries) and not any(t[2] and same_source(t[0], pin) for t in tries)]
     return (render_page(pin, results, refused, hours, synthetic),
-            render_segments(pin, results, hashes, synthetic), results, refused)
+            render_segments(pin, results, hashes, synthetic), results, refused, bad_hours)
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--cluster", type=Path, required=True, help="greybeard-pi-cluster checkout")
     parser.add_argument("--job", type=Path, required=True, help="job folder, relative to the checkout")
-    parser.add_argument("--hours", type=Path, help="stage 8 station hours (JSON); without it stage 8 is not started")
+    parser.add_argument("--hours", type=Path, help="folder with the hours-* folders of the counted run; without it stage 8 is not started")
     parser.add_argument("--out", type=Path, required=True, help=f"folder for {PAGE} and {SEGMENTS}")
     parser.add_argument("receipts", type=Path, nargs="+", help="folder of receipts (*.zip) or records (*.json)")
     args = parser.parse_args(argv)
     try:
-        entries = json.loads(args.hours.read_text(encoding="utf-8")) if args.hours else None
-        require(args.hours is None or entries is not None, "expected station hours list")
-        page, listing, results, refused = build(args.cluster, args.job, args.receipts, entries)
+        page, listing, results, refused, bad_hours = build(args.cluster, args.job, args.receipts, args.hours)
     except (KeyError, TypeError, AttributeError, OSError, ValueError, OverflowError) as exc:
         parser.error(str(exc) if type(exc) is ValueError else f"invalid input ({type(exc).__name__}: {exc})")
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / PAGE).write_text(page, encoding="utf-8", newline="\n")
     (args.out / SEGMENTS).write_text(listing, encoding="utf-8", newline="\n")
     # The reasons can hold local paths, so they go to stderr and never into the two files.
-    for reason in [p for r in results for p in r["problems"]] + refused:
+    for reason in [p for r in results for p in r["problems"]] + refused + bad_hours:
         print(f"refused {reason}", file=sys.stderr)
     print("lines:", tally([r for r in results if not r["unbroken"]]))
     print("unbroken:", tally([r for r in results if r["unbroken"]]))
     print("refused inputs:", len(refused) + sum(len(r["problems"]) for r in results))
-    return 1 if refused or any(r["verdict"] in ("incomplete", "invalid") for r in results) else 0
+    return 1 if refused or bad_hours or any(r["verdict"] in ("incomplete", "invalid") for r in results) else 0
 
 
 if __name__ == "__main__":
