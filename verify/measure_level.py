@@ -70,7 +70,7 @@ def decode(exe, mode, wav, msg, tag):
     finally:
         d.close()
         s.stop()
-    return got[:len(msg)] == msg, len(got)
+    return got == msg, len(got)
 
 
 def transmit(mode):
