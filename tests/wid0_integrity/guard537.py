@@ -8,7 +8,7 @@ import os
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 import numpy as np
-from phase537 import grid, passes, root, freeze, union, WORK, trace
+from phase537 import PhaseBoundary, grid, passes, root, freeze, union, WORK, trace
 from drift537 import measure, clock, warped, LENGTH
 from clock537 import run
 from mix535 import entry, marker, decode, unpack, outcome
@@ -72,7 +72,11 @@ def intervene(seed,stock,reuse=False):
         return stock,spec
     r,band,pair,_ = spec
     case = (s,i-1,(i,),None)
-    phase = freeze(case)
+    try:
+        phase = freeze(case)
+    except PhaseBoundary as exc:
+        print('phase boundary',exc,flush=True)
+        return stock,'phase boundary'
     fits = measure(case,phase)
     if not fits or min(x['improvement'] for x in fits)<=0:
         return stock,'clock validation'
