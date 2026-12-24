@@ -12,9 +12,11 @@ import os
 from pathlib import Path
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -276,10 +278,64 @@ class Page(unittest.TestCase):
         hour(root, "75L", 2, commit="b" * 40)
         page, _ = self.build([record(SPLIT, 101)], root)
         rows = self.rows(page)
-        self.assertEqual(rows["75S"][0], f"**NOT COUNTED: sent whole at another commit** `{'b' * 40}`")
+        self.assertEqual(rows["75S"][0], f"**NOT COUNTED: sent whole at another commit, source not compared** `{'b' * 40}`")
         self.assertEqual(rows["75L"][0], "sent whole")
-        self.assertIn("Sent whole at this commit: 1 of 99 modes.", page)
-        self.assertEqual(self.bad_hours, ["75S: a whole hour at another commit"])
+        self.assertIn("Sent whole with this source: 1 of 99 modes.", page)
+        self.assertEqual(self.bad_hours, ["75S: a whole hour that does not count for its commit"])
+        with mock.patch.object(S, "tree", lambda repo, commit: "one tree"):
+            self.build([record(SPLIT, 101)], root)
+        self.assertEqual(self.bad_hours, [])
+
+    def repository(self):
+        """A throwaway git repository -> (its folder, a commit, one with the same tree, one with another tree)."""
+        repo = self.root / "repo"
+        repo.mkdir()
+
+        def git(*args):
+            return subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@invalid", "-c",
+                                   "commit.gpgsign=false", *args], check=True, capture_output=True, text=True).stdout.strip()
+
+        def commit(text):
+            (repo / "source").write_text(text)
+            git("add", "source")
+            git("commit", "-q", "--allow-empty", "-m", "c")
+            return git("rev-parse", "HEAD")
+
+        git("init", "-q")
+        return repo, commit("one"), commit("one"), commit("two")
+
+    def test_same_source(self):
+        repo, pin, same, other = self.repository()
+        self.assertEqual(len({pin, same, other}), 3)
+        root = self.root / "hours"
+        for mode, commit in (("75S", pin), ("75L", same), ("150S", other), ("150L", "b" * 40)):
+            hour(root, mode, commit=commit)
+        with mock.patch.object(S, "HERE", repo):
+            page = "\n".join(S.render_hours(pin, S.read_hours(root)))
+        rows = self.rows(page)
+        self.assertEqual(rows["75S"][0], "sent whole")
+        self.assertEqual(rows["75L"], [f"sent whole, same source at commit `{same[:7]}`", "3600", "2027-01-02"])
+        self.assertEqual(rows["150S"][0], f"**NOT COUNTED: sent whole at another commit** `{other}`")
+        self.assertEqual(rows["150L"][0], f"**NOT COUNTED: sent whole at another commit, source not compared** `{'b' * 40}`")
+        self.assertIn("Sent whole with this source: 2 of 99 modes.", page)
+        self.assertIn("the same source tree", page)
+        S.tree.cache_clear()
+        with mock.patch.object(S, "HERE", repo), mock.patch.dict(os.environ, PATH=""):          # no git
+            rows = self.rows("\n".join(S.render_hours(pin, S.read_hours(root))))
+        S.tree.cache_clear()
+        self.assertIn("source not compared", rows["75L"][0])
+        self.assertEqual(rows["75S"][0], "sent whole")
+
+    def test_underrun(self):
+        """Exit code 6 of the player: hours_run.py writes not-counted.jsonl and no sent.jsonl; the recording is closed."""
+        root = self.root / "hours"
+        folder = hour(root, "75S", sent=False)
+        (folder / "player.log").write_text("PRIVATE\n")
+        (folder / "rb_play_1.json").write_text('{"exit_code": 6, "underruns": 1, "cutoff": "not needed"}')
+        (folder / "75S.bin").write_bytes(b"data")
+        self.assertFalse((folder / "sent.jsonl").exists())
+        self.assertEqual(S.read_try(folder, "75S"), (PIN, 3600.0, None))
+        self.assertEqual(self.table(root)[1]["75S"], ["not counted (1 try)", "-", "-"])
 
     def test_damaged_records(self):
         root = self.root / "hours"

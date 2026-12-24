@@ -7,19 +7,23 @@ RECEIPTS are folders of accepted receipts (*.zip) or runner records (*.json). OU
 --hours is the folder that holds the hours-UTC-MODE folders which greybeard-radioberry tools/hours_run.py wrote.
 Every verdict, count and limit comes from combine.py in the cluster checkout; this file holds no pass rule.
 Exit 0: every line has a verdict and no input is refused (a fail is a verdict). Exit 1: the page is written, but a
-line is incomplete or invalid, an input is refused, or an hour is damaged or was sent at another commit. Exit 2: nothing
-is written (for example, mixed commits in the receipts).
+line is incomplete or invalid, an input is refused, or an hour is damaged or does not count for its commit. Exit 2:
+nothing is written (for example, mixed commits in the receipts). An hour of another commit counts only if git in this
+repository shows that both commits have the same source tree.
 """
 import argparse
 import collections
 import datetime
+import functools
 import json
 import math
 from pathlib import Path
 import re
+import subprocess
 import sys
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
 import runner_lib as R
 
 HOUR_S = 3600
@@ -157,6 +161,25 @@ def read_hours(folder):
     return tries, damaged, reasons
 
 
+@functools.lru_cache(maxsize=None)
+def tree(repo, commit):
+    """The source tree of a commit, or None without git, the repository or the commit."""
+    try:
+        done = subprocess.run(["git", "-C", str(repo), "rev-parse", "--verify", "--quiet", commit + "^{tree}"],
+                              capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return done.stdout.strip() if done.returncode == 0 else None
+
+
+def same_source(commit, pin):
+    """True if the commit is the pin or has its source tree, False if not, None if git cannot compare them."""
+    if commit == pin:
+        return True
+    trees = tree(HERE, commit), tree(HERE, pin)
+    return None if None in trees else trees[0] == trees[1]
+
+
 def render_hours(pin, hours):
     """The stage 8 section. hours is read_hours() of the records, or None without them."""
     tries, damaged, _ = hours or ({}, {}, [])
@@ -164,13 +187,17 @@ def render_hours(pin, hours):
     for mode in MODES:
         mine = tries.get(mode, [])
         done = [t for t in mine if t[2]]
-        here = [t for t in done if t[0] == pin]
+        counted = [t for t in done if same_source(t[0], pin)]
         state, data, date = "not started", "-", "-"
         if done:
-            commit, data_s, date = (here or done)[-1]
+            commit, data_s, date = (counted or done)[-1]
             data = f"{data_s:.0f}"
-            state = "sent whole" if here else f"**NOT COUNTED: sent whole at another commit** `{commit}`"
-            whole += bool(here)
+            if counted:
+                state = "sent whole" if commit == pin else f"sent whole, same source at commit `{commit[:7]}`"
+                whole += 1
+            else:
+                unknown = ", source not compared" if same_source(commit, pin) is None else ""
+                state = f"**NOT COUNTED: sent whole at another commit{unknown}** `{commit}`"
         elif mine:
             state = f"not counted ({len(mine)} {'try' if len(mine) == 1 else 'tries'})"
         if damaged.get(mode):
@@ -179,7 +206,7 @@ def render_hours(pin, hours):
         rows.append(f"| {mode} | {state} | {data} | {date} |")
     lines = ["## Stage 8 on-air hours", "",
              "**Not started.** No on-air hours are logged." if hours is None else
-             f"**Sent whole at this commit: {whole} of {len(MODES)} modes.**", ""]
+             f"**Sent whole with this source: {whole} of {len(MODES)} modes.**", ""]
     if damaged.get(None):
         lines += [f"**Damaged records of no known mode: {damaged[None]}**", ""]
     return lines + [
@@ -190,7 +217,8 @@ def render_hours(pin, hours):
         "for the AWGN channel: \"Each condition shall be measured for at least 15 minutes for 1.0E-4 BER, and at least "
         "60 minutes for 1.0E-5 BER.\"", "",
         "A transmission is whole if it was sent without a break, its recording was closed, and the recording has no gap "
-        f"inside it or less than {MARGIN_S} s from it. A rehearsal never counts. A transmission that was stopped or still "
+        f"inside it or less than {MARGIN_S} s from it. It counts if it was made at this modem commit, or at a commit that git "
+        "shows to have the same source tree; its row then names that commit. A rehearsal never counts. A transmission that was stopped or still "
         "runs is not counted. The record does not say whether the signal went to an antenna or through a bench cable. "
         "4800S is the uncoded rate that the line tables call 4800Z.", "",
         "| Mode | State | Data (s) | UTC date |", "|---|---|---:|---|", *rows]
@@ -317,8 +345,8 @@ def build(cluster, job, folders, hours_folder=None, synthetic=False):
     hours = None if hours_folder is None else read_hours(Path(hours_folder))
     results, refused, hashes = read_results(rule, job, folders)
     bad_hours = [] if hours is None else hours[2] + [
-        f"{mode}: a whole hour at another commit" for mode, tries in hours[0].items()
-        if any(t[2] for t in tries) and not any(t[2] and t[0] == pin for t in tries)]
+        f"{mode}: a whole hour that does not count for its commit" for mode, tries in hours[0].items()
+        if any(t[2] for t in tries) and not any(t[2] and same_source(t[0], pin) for t in tries)]
     return (render_page(pin, results, refused, hours, synthetic),
             render_segments(pin, results, hashes, synthetic), results, refused, bad_hours)
 
