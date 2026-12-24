@@ -222,6 +222,15 @@ class Check(unittest.TestCase):
             finally:
                 check.CHUNK = usual
 
+    def test_right_bytes_on_damaged_audio_are_not_wrong(self):
+        for waveform, mode, size, kw in (("110d", "WID2 medium", 280, {"cut": 0.04}),
+                                         ("appc", "9600S", 3000, {"clip": 1.0})):
+            payload = message(15, size)
+            audio = channel(transmit(waveform, mode, payload), 16, snr=30, **kw)
+            with self.subTest(mode=mode, **kw):
+                got = self.verdict(waveform, mode, audio, payload)
+                self.assertNotEqual(got["verdict"], "NOT REAL", got)
+
     def test_noise_is_neither_real_nor_wrong(self):
         payload = message(5)
         noise = np.round(np.random.default_rng(8).standard_normal(8000 * 6) * 3000).astype("<i2")
@@ -372,18 +381,30 @@ def conditions2(limit):
             ("2: 40 ms removed, high", {"snr": limit + 12, "cut": 0.04})]
 
 
+def conditions3(limit):
+    """Damaged audio, other lengths and depths than the second set's."""
+    return [("3: SSB 300-2700 Hz, high", {"snr": limit + 15, "ssb": True}),
+            ("3: clipped at 0.8 RMS, high", {"snr": limit + 15, "clip": 0.8}),
+            ("3: clipped at 1.4 RMS, high", {"snr": limit + 15, "clip": 1.4}),
+            ("3: 40 ms muted, high", {"snr": limit + 12, "mute": 0.04}),
+            ("3: 20 ms removed, high", {"snr": limit + 12, "cut": 0.02}),
+            ("3: 40 ms removed, high", {"snr": limit + 12, "cut": 0.04}),
+            ("3: 80 ms removed, high", {"snr": limit + 12, "cut": 0.08})]
+
+
 def gap_case(case):
     """As calibration_case, over three blocks, with one bit flipped in the first, middle and last."""
     waveform, mode, name, kw, trial = case
     per = block_bytes(waveform, mode)
-    payload = message(1000 + trial, max(28, 3 * per - 8))
-    audio = channel(transmit(waveform, mode, payload), 2000 + trial, **kw)
+    base = 5000 if name.startswith("3:") else 0
+    payload = message(base + 1000 + trial, max(28, 3 * per - 8))
+    audio = channel(transmit(waveform, mode, payload), base + 2000 + trial, **kw)
     rows = []
 
     def add(kind, m, data, right, **more):
         r = judge(waveform, m, audio, data, **more)
         rows.append((name, kind, right, r["verdict"], mode))
-        if right and r["verdict"] == "NOT REAL" and not trial:
+        if right and r["verdict"] == "NOT REAL":
             bad = [b for b in r["blocks"] if b["verdict"] == "NOT REAL"]
             print("FALSEWRONG", name, mode, kind, len(bad), "of", len(r["blocks"]), bad[:3], flush=True)
 
@@ -412,7 +433,8 @@ def run_set(which, part, parts):
         cases = [(w, m, name, kw, t) for w, m, snr in modes for name, kw in conditions(snr) for t in range(TRIALS)]
         one, noise = calibration_case, [(w, m, t) for w, m, _ in modes for t in range(TRIALS)]
     else:
-        cases = [(w, m, name, kw, t) for w, m, snr in LIMIT2 for name, kw in conditions2(snr) for t in range(TRIALS2)]
+        conditions_of = conditions2 if which == 2 else conditions3
+        cases = [(w, m, name, kw, t) for w, m, snr in LIMIT2 for name, kw in conditions_of(snr) for t in range(TRIALS2)]
         one, noise = gap_case, []
     with multiprocessing.Pool() as pool:
         rows = [r for rs in pool.map(one, cases[part::parts], chunksize=1) for r in rs]

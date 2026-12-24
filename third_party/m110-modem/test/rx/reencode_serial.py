@@ -22,6 +22,10 @@ How a block (one interleaver block) is judged:
   - "NOT REAL": far-off data symbols less likely than ALPHA for right bytes, given the far-off
     known symbols (RHO); or the known symbols alone give a channel that decides them (GROSS_PROBE
     right) while the data it decides agree with less than GROSS_SHARE of the excess over chance.
+    This second rule holds for PSK only (a dense QAM constellation is not comparable with the
+    8PSK probes: clipping alone took right 64QAM bytes to 0.39 agreement with probes at 1.0), and
+    not where the block's symbols fit the audio ELSEWHERE times better at another time: samples
+    lost or added (a whole frame leaves the probes fitting and every data symbol wrong).
   - "real": no data symbol far off, AND the smallest error of the mode's code (dsym symbols, from
     the free distance) would show with odds POWER, measured on the block.
   - Anything else: "NOT VERIFIABLE".
@@ -49,6 +53,8 @@ FS, SPS, FC, BAUD = 9600, 4, 1800.0, 2400.0
 TAU, ALPHA, RHO = 15, 1e-6, 2.0
 POWER = 0.999       # "real": the smallest code error shows with these odds
 WEAK_MAX = 0.1      # "real": at most this share of units where one wrong symbol shows with odds under 0.5
+ELSEWHERE = 2.0     # correlation power at another time, over that at the block's place, that shows a timing fault
+SLIP = FS           # samples either side searched for it (1 s)
 SAME = 0.003        # a squared difference under this is the sent point itself (256QAM's closest are 0.01 apart)
 GROSS_PROBE = 0.95  # the known-symbols-only fit must decide this share of known symbols to call data wrong
 GROSS_SHARE = 0.7   # ... and the data agree with less than this share of that excess over chance
@@ -285,6 +291,15 @@ def align(x, ref, start, offset_hz):
     return bb, lag + icept, SPS + slope, fc - FC
 
 
+def slipped(bb, ref, at0, sps, first, last):
+    """True when the symbols first..last of the reference fit the audio far better at another time."""
+    size, power = 256, 0.0
+    for k in range(first // size, last // size + 1):
+        base = int(round(at0 + k * size * (sps - SPS)))
+        power = power + np.abs(correlate(bb, ref.s, base - SLIP, base + SLIP + 1, k, size)) ** 2
+    return bool(np.max(power) > ELSEWHERE * np.max(power[SLIP - 8:SLIP + 9]))
+
+
 def sample(bb, at):
     i = np.arange(len(bb))
     return np.interp(at, i, bb.real, left=0, right=0) + 1j * np.interp(at, i, bb.imag, left=0, right=0)
@@ -503,8 +518,9 @@ def check(a, payload, work):
             row.update(probe_only=round(gross[0], 3), data_only=round(agree, 3))
         if p < ALPHA:
             row["verdict"] = "NOT REAL"
-        elif (agree is not None and nd >= 100 and gross[0] >= GROSS_PROBE and show < POWER
-              and agree < chance + GROSS_SHARE * (gross[0] - chance)):
+        elif (agree is not None and ref.table is None and nd >= 100 and gross[0] >= GROSS_PROBE and show < POWER
+              and agree < chance + GROSS_SHARE * (gross[0] - chance)
+              and not slipped(bb, ref, at0, sps, lo, hi)):
             row["verdict"] = "NOT REAL"
         elif fd == 0 and show >= POWER and faded <= WEAK_MAX:
             row["verdict"] = "real"
