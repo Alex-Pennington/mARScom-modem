@@ -558,6 +558,23 @@ if __name__ == "__main__":
     if "--loss-report" in sys.argv:
         sys.exit(loss_report([r for f in sys.argv[sys.argv.index("--loss-report") + 1:]
                               for r in json.loads(Path(f).read_text())]))
+    if "--diagnose" in sys.argv:  # the right bytes of the damaged-audio cases that read NOT REAL
+        for w, m, snr in LIMIT2:
+            if m not in ("WID1 short", "WID2 medium", "WID2 long"):
+                continue
+            for name, kw in conditions3(snr):
+                if "removed" not in name:
+                    continue
+                for t in range(TRIALS2):
+                    payload = message(6000 + t, max(28, 3 * block_bytes(w, m) - 8))
+                    audio = channel(transmit(w, m, payload), 7000 + t, **kw)
+                    r = judge(w, m, audio, payload)
+                    cut = (len(audio) / 8000 + kw["cut"]) / 2
+                    for b in r["blocks"]:
+                        if b["verdict"] == "NOT REAL":
+                            print(m, name, t, "cut at", round(cut, 3), "s;", {k: b.get(k) for k in (
+                                "block", "data", "far_data", "far_at", "far_s", "block_s", "p")}, flush=True)
+        sys.exit(0)
     if "--report" in sys.argv:  # --report FILE.json ...
         sys.exit(report([tuple(r) for f in sys.argv[sys.argv.index("--report") + 1:] for r in json.loads(Path(f).read_text())]))
     unittest.main()

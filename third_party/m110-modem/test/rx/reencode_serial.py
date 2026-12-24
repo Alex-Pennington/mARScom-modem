@@ -519,6 +519,11 @@ def check(a, payload, work):
         faded = float(np.mean(pf[sel] < 0.5))
         row = dict(block=b + 1, data=nd, far_data=fd, known=npr, far_known=fp, p=float(f"{p:.3g}"),
                    power=round(show, 4), weak=round(faded, 4))
+        if fd:  # where they are: unit numbers in the block and their times in the audio
+            which = np.flatnonzero(far[sel])[:32]
+            row.update(far_at=[int(i) for i in which],
+                       far_s=[round(float(at[ref.units[sel][i, 0]]) / FS, 3) for i in which],
+                       block_s=[round(float(at[lo]) / FS, 3), round(float(at[hi]) / FS, 3)])
         agree = None
         if gross is not None:
             agree = float(np.mean(gross[1][sel]))
