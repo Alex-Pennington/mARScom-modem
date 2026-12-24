@@ -32,11 +32,14 @@ jobs:
           assert summary_page.MODES == modes.MODES and len(modes.MODES) == 99
           print("same 99 modes in the same order")
           P
+      - name: The sender's commit has the pin's source, in this repository
+        run: |
+          python -IB -c 'import sys; sys.path.insert(0, "conformance"); import summary_page as S; assert S.same_source("60b761e02412290ef3103170ef14234890f1d859", "6f356975890c8c88e1f98a892c98695283dd6328") is True; print("same source: True")'
       - name: Regenerate the stage 8 section of the published page
         run: |
           git show origin/main:conformance/summary_page.py > conformance/old_page.py
           python -IB - <<'P'
-          import re, sys
+          import re, subprocess, sys
           from pathlib import Path
           sys.path.insert(0, "conformance")
           import old_page, summary_page
@@ -48,8 +51,9 @@ jobs:
                        required=1, segments=False, problems=[], flagged=[])
                   for rid in old_page.catalog()[0] for rx in ("file", "stream")]
           old = old_page.render_page(pin, fake, [], None)
+          published = subprocess.check_output(["git", "show", "origin/main:conformance/page/summary.md"], text=True)
+          assert old[old.index("## Stage 8 "):] == published[published.index("## Stage 8 "):], "the old tool does not give the published section"
           at = text.index("## Stage 8 ")
-          assert old[old.index("## Stage 8 "):] == text[at:], "the old tool does not give the published section"
           print("the old tool gives the published section byte for byte")
           page.write_text(text[:at] + "\n".join(summary_page.render_hours(pin, None)) + "\n", encoding="utf-8", newline="\n")
           P
