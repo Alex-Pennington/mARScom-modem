@@ -19,15 +19,19 @@ The cases take every modulation (Walsh, BPSK, QPSK, 8PSK, 16-QAM, 32-QAM, 64-QAM
 a short interleaver, and a long one for five of them. The expected rate and blocking factor
 are written here from the standard's tables, not read from the modem.
 
+Level: the WAV of D9L, D10L, D11S and D12S peaks at or under -6 dBFS (mARScom-modem#6).
+
 Also: a waveform the standard does not define (D14S, D0U) and 4800L are refused with exit 2.
 
 Usage: python3 -I -B test/lan/appa_110d.py --server BUILD/bin/m110_lan --work DIR [--cases D3S,D3L]
 """
 import argparse
+import math
 import os
 import struct
 import subprocess
 import sys
+import wave
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import appa_dte as A  # noqa: E402  packets, CRC, handshake, server process
@@ -113,6 +117,28 @@ def case(a, name):
         rx.stop()
 
 
+def level(a, name):
+    """The transmit WAV peaks at or under -6 dBFS (half of full scale). The high-order QAM
+    waveforms exceed that at 0.2136 RMS, so the modem scales their bursts down."""
+    tx = A.Server(a.server, a.work, f"d110_level_{name}", ["--mode", name, "--rx-fast"])
+    d = A.TcpDte(tx.tcp)
+    try:
+        A.handshake(d)
+        A.send_message(d, A.payload_bytes(3200, 6))
+        p, _ = A.wait_tx_state(d, 1, 180)
+        wav = tx.wav_n(1)
+        ok = p is not None and A.wait_file(wav, 120)
+        peak = 0
+        if ok:
+            with wave.open(wav, "rb") as w:
+                peak = max(abs(v) for v, in struct.iter_unpack("<h", w.readframes(w.getnframes())))
+        dbfs = 20 * math.log10(peak / 32767) if peak else float("-inf")
+        A.check(ok and 0 < peak <= 16384, "modem#6: transmit level", f"{name}: the WAV peaks at {dbfs:.2f} dBFS, at most -6")
+    finally:
+        d.close()
+        tx.stop()
+
+
 def refused(a, mode):
     p = subprocess.run([a.server, "--mode", mode, "--tx-out", os.path.join(a.work, "refused_%d.wav")],
                        capture_output=True, text=True, timeout=30)
@@ -131,6 +157,9 @@ def main():
     for name in a.cases.split(","):
         print(f"--- {name}", flush=True)
         case(a, name)
+    for name in ("D9L", "D10L", "D11S", "D12S"):
+        print(f"--- level {name}", flush=True)
+        level(a, name)
     print(f"\n{A.PASSED}/{A.PASSED + A.FAILED} 110D Appendix A LAN checks passed")
     return 0 if A.FAILED == 0 else 1
 
