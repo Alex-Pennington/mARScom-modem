@@ -8,32 +8,48 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: x86, runner: ubuntu-24.04, tun: '', flags: '', contract: 'off'}
-          - {name: armfix, runner: ubuntu-24.04-arm, tun: '', flags: '', contract: 'off', over: '1'}
-          - {name: armfixabs, runner: ubuntu-24.04-arm, tun: '', flags: '', contract: 'off', over: '1', cabs: '1'}
+          - {name: x86, runner: ubuntu-24.04}
+          - {name: x86new, runner: ubuntu-24.04, new: '1'}
+          - {name: armnew, runner: ubuntu-24.04-arm, new: '1'}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     env: {OPENBLAS_NUM_THREADS: '1'}
     steps:
       - uses: actions/checkout@v4
-        with: {persist-credentials: false}
+        with: {persist-credentials: false, fetch-depth: 0}
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - run: python -m pip install numpy==2.3.5
-      - run: lscpu | grep -E 'Model name|Flags' | cut -c1-400; ldd --version | head -1
       - run: |
-          sed -i 's/-ffp-contract=off/-ffp-contract=${{ matrix.contract }}/' CMakeLists.txt
-          if [ -n "${{ matrix.over }}" ]; then git apply ci/fix.patch; fi
-          if [ -n "${{ matrix.cabs }}" ]; then python3 ci/over.py; fi
-          cmake -S . -B build/dsp -DMODEM_AIR=ON -DCMAKE_BUILD_TYPE=Release "-DCMAKE_CXX_FLAGS=${{ matrix.flags }}"
-          g++ -std=c++17 -O2 -ffp-contract=off ci/probe.cpp ci/cabs_same.cpp -o probe
+          if [ -n "${{ matrix.new }}" ]; then git checkout origin/fix/appc-table-order-32 -- third_party/m110b-appc; fi
+          cmake -S . -B build/dsp -DMODEM_AIR=ON -DCMAKE_BUILD_TYPE=Release
           cmake --build build/dsp -j 4 --target appc_tx appc_rx
-          nm -C build/dsp/appc_rx 2>/dev/null | grep -oE "(U|T) (cabsf?|hypotf?|__divdc3|__divsc3|__muldc3|__mulsc3)(@.*)?$" | tr " " ":" | sort -u > nm.txt || true
           mkdir -p build/bM/bin
       - run: g++ -std=c++17 -O2 -ffp-contract=off -Ithird_party/m110b-appc/src ci/table.cpp build/dsp/libappc.a -o table && ./table | tee tab.txt
       - run: python ci/stages.py ${{ matrix.name }}.json
       - uses: actions/upload-artifact@v4
         with: {name: "${{ matrix.name }}", path: "${{ matrix.name }}.json\ntab.txt"}
+  unit:
+    strategy:
+      fail-fast: false
+      matrix: {runner: [ubuntu-24.04, ubuntu-24.04-arm]}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - name: new test with the old draw order (must fail on ARM64)
+        run: |
+          git checkout origin/fix/appc-table-order-32 -- third_party/m110b-appc
+          git checkout origin/main -- third_party/m110b-appc/src/turbo.cpp
+          cmake -S . -B build/old && cmake --build build/old -j 4 --target appc_test
+          ./build/old/appc_test --quick | sed 's/^/CMP OLD /' || true
+      - name: new test with the fix
+        run: |
+          set -o pipefail
+          git checkout origin/fix/appc-table-order-32 -- third_party/m110b-appc
+          cmake -S . -B build/new && cmake --build build/new -j 4 --target appc_test
+          ./build/new/appc_test --quick | sed 's/^/CMP NEW /'
   compare:
     needs: rows
     runs-on: ubuntu-24.04
