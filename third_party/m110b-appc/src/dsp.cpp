@@ -5,6 +5,34 @@
 
 namespace appc {
 
+// Borges, "An Improved Algorithm for hypot(a,b)" (2019): one square root and a correction, every step rounded
+// by itself (the build sets -ffp-contract=off). ax >= ay > 0.
+static double mag_kernel(double ax, double ay) {
+  const double h = std::sqrt(ax * ax + ay * ay);
+  double t1, t2;
+  if (h <= 2.0 * ay) {
+    const double d = h - ay;
+    t1 = ax * (2.0 * d - ax);
+    t2 = (d - 2.0 * (ax - ay)) * d;
+  } else {
+    const double d = h - ax;
+    t1 = 2.0 * d * (ax - 2.0 * ay);
+    t2 = (4.0 * d - ay) * ay + d * d;
+  }
+  return h - (t1 + t2) / (2.0 * h);
+}
+
+double mag(const cd& z) {
+  const double x = std::fabs(z.real()), y = std::fabs(z.imag());
+  if (std::isinf(x) || std::isinf(y)) return HUGE_VAL;
+  if (std::isnan(x) || std::isnan(y)) return x + y;
+  const double ax = std::max(x, y), ay = std::min(x, y);
+  if (ay <= ax * 0x1p-54) return ax + ay;
+  if (ax > 0x1p+511) return mag_kernel(ax * 0x1p-600, ay * 0x1p-600) * 0x1p+600;  // the squares would overflow
+  if (ay < 0x1p-459) return mag_kernel(ax * 0x1p+600, ay * 0x1p+600) * 0x1p-600;  // or underflow
+  return mag_kernel(ax, ay);
+}
+
 std::vector<float> rrc_taps(double sps, double alpha, int span) {
   int n = int(std::lround(2 * span * sps)) + 1;
   std::vector<float> h(n);

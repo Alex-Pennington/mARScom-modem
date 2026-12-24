@@ -1,6 +1,8 @@
 // Unit tests and clean-channel loopback for every rate/interleaver combination.
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
+#include <cstring>
 #include <numeric>
 #include <string>
 #include <vector>
@@ -185,6 +187,24 @@ static void test_bcjr() {
 }
 
 // Bit LLR signs and scale of the symbol mapper, and the prior statistics.
+// The receiver gives the same bits on every processor: these values are x86-64's, and ARM64 must give them too.
+static void test_same_on_every_processor() {
+  CHECK(SymbolMap(Rate::R3200).posterior_var(0.1) == 0.0017191094890170971);
+  CHECK(SymbolMap(Rate::R6400).posterior_var(0.1) == 0.068936742609366775);
+  CHECK(SymbolMap(Rate::R9600).posterior_var(0.1) == 0.080036992914974694);
+  uint64_t digest = 0;
+  for (int i = 1; i < 200; ++i)
+    for (int j = 1; j < 200; ++j) {
+      const double m = mag(cd(i / 7.0, j / 3.0));
+      uint64_t bits;
+      std::memcpy(&bits, &m, sizeof bits);
+      digest = digest * 31 + bits;
+    }
+  CHECK(digest == 0x5ae009b635e49675ull);
+  CHECK(mag(cd(0, 0)) == 0 && mag(cd(-3, 4)) == 5);
+  CHECK(mag(cd(3e-200, 4e-200)) > 4.99e-200 && mag(cd(3e200, 4e200)) < 5.01e200);
+}
+
 static void test_symbol_map() {
   for (int rt = 1; rt <= 5; ++rt) {
     const Rate rate = Rate(rt);
@@ -1274,6 +1294,7 @@ int main(int argc, char** argv) {
   test_fec();
   test_interleaver_round_trip();
   test_bcjr();
+  test_same_on_every_processor();
   test_symbol_map();
   test_siso_equaliser();
   test_feedback_error_variance();

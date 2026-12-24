@@ -265,7 +265,9 @@ double SymbolMap::posterior_var(double su2) const {
       const int T = 200;
       for (int t = 0; t < T; ++t) {
         int v = int(rg.next_u32() % unsigned(M_));
-        cd y = pts_[size_t(v)] + std::sqrt(s2 / 2) * cd(rg.gauss(), rg.gauss());
+        // Drawn in a fixed order: C++ leaves the order of a call's arguments open, and x86-64 and ARM64 differ.
+        const double im = rg.gauss(), re = rg.gauss();
+        cd y = pts_[size_t(v)] + std::sqrt(s2 / 2) * cd(re, im);
         cd pm;
         float pv;
         posterior(y, s2, 0, nullptr, pm, pv);
