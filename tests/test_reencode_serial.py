@@ -133,9 +133,11 @@ def other_mode(waveform, mode):
 
 def controls(waveform, mode, payload):
     """(name, mode, bytes) that are not what was sent."""
-    return [("one bit flipped", mode, flipped(payload, 1, 0x10)), ("8 bytes flipped", mode, flipped(payload, 8)),
-            ("another message", mode, message(999, len(payload))), ("tail cut", mode, payload[:-24]),
-            ("wrong interleaver", other_mode(waveform, mode), payload)]
+    wrong = [("one bit flipped", mode, flipped(payload, 1, 0x10)), ("8 bytes flipped", mode, flipped(payload, 8)),
+            ("another message", mode, message(999, len(payload))), ("tail cut", mode, payload[:-24])]
+    if not mode.startswith("12800"):  # one interleaver
+        wrong.append(("wrong interleaver", other_mode(waveform, mode), payload))
+    return wrong
 
 
 def decode(waveform, audio):

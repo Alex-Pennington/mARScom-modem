@@ -19,7 +19,7 @@ How a block (one interleaver block) is judged:
     fits it better by more than TAU noise powers, as in reencode_check.py.
   - "NOT REAL": far-off data symbols less likely than ALPHA for right bytes, given the far-off
     known symbols (RHO); or the known symbols alone give a channel that decides them (GROSS_PROBE
-    right) while the data it decides agree with less than half the excess over chance.
+    right) while the data it decides agree with less than GROSS_SHARE of the excess over chance.
   - "real": no data symbol far off, AND the smallest error of the mode's code (dsym symbols, from
     the free distance) would show with odds POWER, measured on the block.
   - Anything else: "NOT VERIFIABLE".
@@ -48,6 +48,7 @@ POWER = 0.999       # "real": the smallest code error shows with these odds
 WEAK_MAX = 0.1      # "real": at most this share of units where one wrong symbol shows with odds under 0.5
 SAME = 0.003        # a squared difference under this is the sent point itself (256QAM's closest are 0.01 apart)
 GROSS_PROBE = 0.95  # the known-symbols-only fit must decide this share of known symbols to call data wrong
+GROSS_SHARE = 0.7   # ... and the data agree with less than this share of that excess over chance
 SEG = 16            # symbols held out at a time
 PRE, POST = 6, 10   # channel taps before and after a symbol (symbols); 2 ms of multipath is 4.8
 WINDOWS = (64, 128, 384)  # training symbols either side of a held-out segment; the known symbols choose
@@ -487,7 +488,7 @@ def check(a, payload, work):
         if p < ALPHA:
             row["verdict"] = "NOT REAL"
         elif (agree is not None and nd >= 100 and gross[0] >= GROSS_PROBE and show < POWER
-              and agree < chance + 0.5 * (gross[0] - chance)):
+              and agree < chance + GROSS_SHARE * (gross[0] - chance)):
             row["verdict"] = "NOT REAL"
         elif fd == 0 and show >= POWER and faded <= WEAK_MAX:
             row["verdict"] = "real"
