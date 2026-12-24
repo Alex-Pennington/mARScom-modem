@@ -46,7 +46,7 @@ def trace(seed,resume):
         assert ok
         env.update({f'PATCH530_{resume}':str(pick),f'VERIFY530_{resume}':str(old),
                     f'WEAK532_{resume}':'1'})
-    target = WORK/str(seed)
+    target = WORK/(str(seed) if resume is not None else f'stock_{seed}')
     if target.exists():
         record = json.loads(target.read_text())
         assert record['sha']==digest and record['resume']==resume
