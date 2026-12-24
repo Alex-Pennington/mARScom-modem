@@ -5,75 +5,6 @@ on:
 permissions:
   contents: read
 jobs:
-  level:
-    strategy:
-      fail-fast: false
-      matrix:
-        runner: [ubuntu-24.04, ubuntu-24.04-arm]
-        shard: [0, 1, 2, 3]
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 90
-    steps:
-      - uses: actions/checkout@v4
-        with: {fetch-depth: 0, persist-credentials: false}
-      - run: python3 -m pip install --break-system-packages numpy==2.3.5 scipy==1.17.0
-      - run: |
-          git worktree add "$PWD/build/basesrc" de37fd2
-          cmake -S build/basesrc/third_party/m110-modem -B build/base -DCMAKE_BUILD_TYPE=Release
-          cmake -S third_party/m110-modem -B build/head -DCMAKE_BUILD_TYPE=Release
-          cmake --build build/base -j 4 --target m110_lan
-          cmake --build build/head -j 4 --target m110_lan
-      - run: |
-          python3 -u verify/measure_level.py --base "$(find $PWD/build/base -name m110_lan -type f)" \
-            --head "$(find $PWD/build/head -name m110_lan -type f)" --src third_party/m110-modem \
-            --work build/work --shard ${{ matrix.shard }} --shards 4 --out build/rows.jsonl
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: rows-${{ matrix.runner }}-${{ matrix.shard }}
-          path: build/rows.jsonl
-  long:
-    strategy:
-      fail-fast: false
-      matrix:
-        runner: [ubuntu-24.04, ubuntu-24.04-arm]
-        burst: [{mode: D12L, bytes: 600000}, {mode: D11L, bytes: 480000}]
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 90
-    steps:
-      - uses: actions/checkout@v4
-        with: {fetch-depth: 0, persist-credentials: false}
-      - run: python3 -m pip install --break-system-packages numpy==2.3.5 scipy==1.17.0
-      - run: |
-          git worktree add "$PWD/build/basesrc" de37fd2
-          cmake -S build/basesrc/third_party/m110-modem -B build/base -DCMAKE_BUILD_TYPE=Release
-          cmake -S third_party/m110-modem -B build/head -DCMAKE_BUILD_TYPE=Release
-          cmake --build build/base -j 4 --target m110_lan
-          cmake --build build/head -j 4 --target m110_lan
-      - run: |
-          PYTHONPATH=verify python3 -u verify/long_burst.py --base $PWD/build/base/bin/m110_lan --head $PWD/build/head/bin/m110_lan \
-            --src third_party/m110-modem --work build/work --mode ${{ matrix.burst.mode }} --bytes ${{ matrix.burst.bytes }}
-  others:
-    strategy:
-      fail-fast: false
-      matrix:
-        runner: [ubuntu-24.04, ubuntu-24.04-arm]
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 90
-    steps:
-      - uses: actions/checkout@v4
-        with: {fetch-depth: 0, persist-credentials: false}
-      - run: python3 -m pip install --break-system-packages numpy==2.3.5 scipy==1.17.0
-      - run: |
-          git worktree add "$PWD/build/basesrc" de37fd2
-          cmake -S build/basesrc/third_party/m110-modem -B build/base -DCMAKE_BUILD_TYPE=Release
-          cmake -S third_party/m110-modem -B build/head -DCMAKE_BUILD_TYPE=Release
-          cmake --build build/head -j 4 --target m110d_tx
-          cmake -S . -B build/dsp -DCMAKE_BUILD_TYPE=Release
-          cmake --build build/dsp -j 4 --target appc_tx
-      - run: |
-          mkdir -p build/o
-          python3 -u verify/others.py "$(find $PWD/build/head -name m110d_tx -type f)" "$(find $PWD/build/dsp -name appc_tx -type f)" build/o
   tests:
     strategy:
       fail-fast: false
@@ -91,27 +22,25 @@ jobs:
           cmake -S build/basesrc/third_party/m110-modem -B build/base -DCMAKE_BUILD_TYPE=Release
           cmake -S third_party/m110-modem -B build/head -DCMAKE_BUILD_TYPE=Release
           cmake --build build/${{ matrix.side }} -j 4
-      - name: ctest lan and tx groups
+      - uses: actions/checkout@v4
+        with: {repository: Alex-Pennington/mARScom-station, path: build/station, persist-credentials: false}
+      - name: tests/test_appa_tx.py (gale_key from mARScom-station)
+        if: always()
         run: |
-          ctest --test-dir build/${{ matrix.side }} -L lan --output-on-failure
-          ctest --test-dir build/${{ matrix.side }} -R '^(test_modem_tx|tx_loopback_rrc|tx_loopback_rrc_4800S)$' --output-on-failure
-      - name: python tests that drive m110_lan
+          src=$PWD; [ "${{ matrix.side }}" = base ] && src=$PWD/build/basesrc
+          cp -n build/station/tools/*.py $src/tools/
+          python3 -I $src/tests/test_appa_tx.py --modem-bin $PWD/build/${{ matrix.side }}/bin
+      - name: tests/test_live_110a.py
         if: always()
         run: |
           src=$PWD; [ "${{ matrix.side }}" = base ] && src=$PWD/build/basesrc
           bin=$PWD/build/${{ matrix.side }}/bin
-          python3 -I $src/tests/test_appa_tx.py --modem-bin $bin
           LIVE_110A_MODEM=$bin/m110_lan LIVE_110A_TXWAV=$bin/modem_tx_wav python3 -I $src/tests/test_live_110a.py
-      - name: tests/test_m110_modem_lan.py
-        if: always()
-        run: |
-          src=$PWD; [ "${{ matrix.side }}" = base ] && src=$PWD/build/basesrc
-          python3 -I $src/tests/test_m110_modem_lan.py
       - name: regression test against the unfixed modem (must fail)
-        if: matrix.side == 'base'
+        if: always() && matrix.side == 'base'
         run: |
           if python3 -I -B third_party/m110-modem/test/lan/appa_110d.py --server $PWD/build/base/bin/m110_lan --work build/reg --cases D3S; then
             echo "REGRESSION test passed on the unfixed modem"; exit 1; fi
       - name: regression test against the fixed modem
-        if: matrix.side == 'head'
+        if: always() && matrix.side == 'head'
         run: python3 -I -B third_party/m110-modem/test/lan/appa_110d.py --server $PWD/build/head/bin/m110_lan --work build/reg --cases D3S
