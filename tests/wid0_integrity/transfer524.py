@@ -23,7 +23,7 @@ def close(seed):
     assert len(lags)==32
     v=y[:,k]
     single=heldout(v,one)[:,1]
-    np.testing.assert_allclose(single,profile(v,one)[0][:,0].sum(1),atol=1e-10,rtol=0)
+    np.testing.assert_allclose(single,fit524.profile(v,one)[0][:,0].sum(1),atol=1e-10,rtol=0)
     joint=heldout(v,np.stack(models))
     selected=np.array(lags)[joint[:,0].astype(int)]
     delta=(single-joint[:,1])/(abs(v)**2).sum()
