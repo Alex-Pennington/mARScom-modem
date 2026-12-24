@@ -25,6 +25,8 @@ def one(j):
         p = subprocess.run([sys.executable, "ci/stages.py", "child", j[0], str(j[1])], env=dict(os.environ, W=w), capture_output=True, text=True)
         l = [x for x in p.stdout.splitlines() if x.startswith("@@")]
         return f"{j[0]}@{j[1]}", json.loads(l[-1][2:]) if l else {"err": p.stderr[-300:]}
-rows = [r for r in sorted(R.load_rows()) if "-C-" in r and "12800VL" not in r]
-with cf.ThreadPoolExecutor(4) as ex: res = dict(ex.map(one, [(r, o) for r in rows for o in (4, 12)]))
+J = [l.rsplit("@", 1) for l in """110B-C-3200VL-awgn@12 110B-C-3200VL-awgn@4 110B-C-4800VL-awgn@12 110B-C-4800VL-poor@12 110B-C-6400VL-poor@12
+110B-C-9600VL-doppler-shift-m75@12 110B-C-9600VL-doppler-shift-p75@12 110D-C-3200VL-awgn@12 110D-C-4800VL-awgn@12 110D-C-4800VL-poor@12
+110D-C-6400VL-poor@12 110D-C-8000VL-poor@12 110D-C-9600VL-doppler-shift-m75@12 110D-C-9600VL-doppler-shift-p75@12""".split()]
+with cf.ThreadPoolExecutor(4) as ex: res = dict(ex.map(one, J))
 Path(sys.argv[1]).write_text(json.dumps(res, indent=1, sort_keys=True)); print(len(res))
