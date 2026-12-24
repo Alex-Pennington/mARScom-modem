@@ -1,0 +1,239 @@
+name: Content check
+on:
+  push:
+    branches: [feat/reencode-110d-appc-32]
+  pull_request:
+    paths:
+      - .github/workflows/content-check.yml
+      - tools/content_check.py
+      - tools/m110a_check.py
+      - tests/test_reencode_serial.py
+      - tests/bench_reencode_serial.py
+      - tests/test_archive_check.py
+      - tests/test_m110a_check.py
+      - third_party/m110-modem/test/rx/**
+      - third_party/m110-modem/src/m110d/**
+      - third_party/m110b-appc/src/**
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: content-check-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    timeout-minutes: 30
+    runs-on: ${{ matrix.runner || 'ubuntu-24.04' }}
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.3.5 scipy==1.17.0
+      - run: |
+          cmake -S . -B build/dsp -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/dsp -j 4 --target appc_tx appc_rx
+          cmake -S third_party/m110-modem -B build/bM -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/bM -j 4 --target m110d_tx m110d_rx
+      - name: 110A check tests
+        run: |
+          python -I tests/test_archive_check.py -v
+          python -I tests/test_m110a_check.py -v
+      - name: 110D and Appendix C check tests
+        run: python -I tests/test_reencode_serial.py -v
+
+  calibrate:
+    if: github.event_name != 'pull_request' && !contains(github.event.head_commit.message, '[holdout]')
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        shard: ['1 0 2', '1 1 2', '2 0 4', '2 1 4', '2 2 4', '2 3 4', '3 0 4', '3 1 4', '3 2 4', '3 3 4']
+    timeout-minutes: 60
+    runs-on: ${{ matrix.runner || 'ubuntu-24.04' }}
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.3.5 scipy==1.17.0
+      - run: |
+          cmake -S . -B build/dsp -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/dsp -j 4 --target appc_tx appc_rx
+          cmake -S third_party/m110-modem -B build/bM -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/bM -j 4 --target m110d_tx m110d_rx
+      - name: Calibration shard
+        run: python -I tests/test_reencode_serial.py --calibrate ${{ matrix.shard }} build/rows.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rows-${{ matrix.runner }}_${{ strategy.job-index }}
+          path: build/rows.json
+
+  report:
+    needs: calibrate
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && !contains(github.event.head_commit.message, '[holdout]') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.3.5 scipy==1.17.0
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: rows-${{ matrix.runner }}_*
+          path: rows
+      - name: Calibration table (fails on a false real or a false content wrong)
+        run: python -I tests/test_reencode_serial.py --report rows/*/rows.json
+
+  # Wrong bytes judged by the check before the known-symbols rule was narrowed (7791a29) and now.
+  loss:
+    if: github.event_name != 'pull_request' && !contains(github.event.head_commit.message, '[holdout]')
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ['0', '1', '2', '3']
+    runs-on: ${{ matrix.runner || 'ubuntu-24.04' }}
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.3.5 scipy==1.17.0
+      - run: |
+          cmake -S . -B build/dsp -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/dsp -j 4 --target appc_tx appc_rx
+          cmake -S third_party/m110-modem -B build/bM -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/bM -j 4 --target m110d_tx m110d_rx
+      - name: Old and new verdicts on wrong bytes
+        run: |
+          git show 7791a290105a9a0d46d0e33c0c6ce602abcb711e:third_party/m110-modem/test/rx/reencode_serial.py > build/old.py
+          REENCODE_OLD=$PWD/build/old.py python -I tests/test_reencode_serial.py --loss ${{ matrix.part }} 4 build/loss.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: loss_${{ matrix.part }}
+          path: build/loss.json
+
+  loss-report:
+    needs: loss
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && !contains(github.event.head_commit.message, '[holdout]') }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.3.5 scipy==1.17.0
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: loss_*
+          path: loss
+      - name: Loss table
+        run: python -I tests/test_reencode_serial.py --loss-report loss/*/loss.json
+
+  runtime:
+    if: github.event_name != 'pull_request' && !contains(github.event.head_commit.message, '[holdout]')
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [WID0-long-1500B, WID2-long-300s, WID6-long-300s, WID6-long-600s, WID12-long-300s,
+               WID12-long-600s, 3200L-300s, 9600L-300s]
+    timeout-minutes: 60
+    runs-on: ${{ matrix.runner || 'ubuntu-24.04' }}
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.3.5 scipy==1.17.0
+      - run: |
+          cmake -S . -B build/dsp -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/dsp -j 4 --target appc_tx appc_rx
+          cmake -S third_party/m110-modem -B build/bM -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/bM -j 4 --target m110d_tx m110d_rx
+      - name: Wall time and peak memory (seconds of burst, wall s, ratio, MiB, verdict)
+        run: python -I tests/bench_reencode_serial.py ${{ matrix.case }}
+
+  # The hold-out: once, on the frozen check, by a commit whose message says [holdout].
+  holdout:
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[holdout]')
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ['0', '1', '2', '3', '4', '5']
+    runs-on: ${{ matrix.runner || 'ubuntu-24.04' }}
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.3.5 scipy==1.17.0
+      - run: |
+          cmake -S . -B build/dsp -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/dsp -j 4 --target appc_tx appc_rx
+          cmake -S third_party/m110-modem -B build/bM -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/bM -j 4 --target m110d_tx m110d_rx
+      - name: Hold-out shard
+        run: python -I tests/test_reencode_serial.py --calibrate 4 ${{ matrix.part }} 6 build/rows.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: holdout_${{ matrix.part }}
+          path: build/rows.json
+
+  holdout-report:
+    needs: holdout
+    if: ${{ !cancelled() && github.event_name == 'push' && contains(github.event.head_commit.message, '[holdout]') }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.3.5 scipy==1.17.0
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: holdout_*
+          path: rows
+      - name: Hold-out table
+        run: python -I tests/test_reencode_serial.py --report rows/*/rows.json

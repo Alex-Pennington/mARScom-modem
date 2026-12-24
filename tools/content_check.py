@@ -13,6 +13,8 @@ verdict:
                           ends (gale-rx writes its verdict to the RX event log)
 
   run_content_check(conf, x, a0, end, offset_hz)  the check over x[a0, end) s, parsed
+  serial_content_check(conf, x, waveform, rec, payload)  the verdict on one 110D or Appendix C
+                                                  burst (test/rx/reencode_serial.py), for burst_result
   content_check(conf, x, rec, payload, a0, end)   the content verdict on one message
   is_real(content)                                True only when every byte is verified
   burst_result(success, content)                  (result, why) in the station's words
@@ -396,6 +398,65 @@ def content_check(conf, x, rec, payload, a0, end, cache=None, sr=8000, nice=0, w
                              min(checked, (min(unverifiable) - 1) * bb) if out["verdict"] == CONTENT_UNVERIFIABLE
                              else 0)
     return out
+
+
+# 110D and Appendix C: reencode_serial.py's verdict in the words content_check uses.
+SERIAL_TX = {"110D": ("110d", "m110d_tx"), "110B-AppC": ("appc", "appc_tx")}
+SERIAL_VERDICTS = {"real": "content ok", "NOT REAL": "content wrong", "NOT VERIFIABLE": CONTENT_UNVERIFIABLE}
+SERIAL_PAD_S = 3.0  # audio kept either side of the burst the receiver reported
+
+
+def serial_content_check(conf, x, waveform, rec, payload, sr=8000, nice=0, work_dir=None):
+    """The content verdict on one decoded 110D or Appendix C burst of the audio x (int16 at sr):
+    payload, the bytes its receiver delivered, against the signal. rec: mode ("WID6 short",
+    "3200S"), start_s, end_s, offset_hz (the carrier above 1800 Hz), eom, and Appendix C's variant.
+    conf names the directory ("bin-dir") holding reencode_serial.py and the waveform's transmitter.
+    Verdicts as content_check's: "content ok" (every byte), "content wrong", "content not
+    verifiable", "not checked" (a tool is missing or failed). A verdict carries the 110A record's
+    names: exit, report_bytes and report_sha256_prefix (the script's), payload_bytes,
+    verified_bytes, and blocks, numbered from 1 with one verdict each."""
+    name, program = SERIAL_TX[waveform]
+    script, tx = bin_path(conf, "reencode_serial.py"), bin_path(conf, program)
+    if not (os.path.isfile(script) and os.access(tx, os.X_OK)):
+        return {"verdict": "not checked", "why": "re-encode check not installed"}
+    mode, start, end = rec.get("mode"), rec.get("start_s"), rec.get("end_s")
+    if not payload or not isinstance(mode, str) or not isinstance(start, (int, float)):
+        return {"verdict": "not checked", "why": "no bytes, mode or start to check"}
+    import json
+    import tempfile
+    from scipy.io import wavfile
+    a0 = max(0.0, start - SERIAL_PAD_S)
+    end = end + SERIAL_PAD_S if isinstance(end, (int, float)) and end > start else len(x) / sr
+    try:
+        with tempfile.TemporaryDirectory(prefix="content-", dir=work_dir) as work:
+            cut, data = os.path.join(work, "cut.wav"), os.path.join(work, "payload.bin")
+            wavfile.write(cut, sr, x[int(a0 * sr):int(end * sr)])
+            with open(data, "wb") as f:
+                f.write(payload)
+            options = ["--no-eom"] if rec.get("eom") in (0, False) else []
+            if waveform == "110B-AppC":
+                options += ["--variant", str(int(rec.get("variant") or 0))]
+            p = subprocess.run([sys.executable, "-I", script, cut, "--waveform", name, "--mode", mode,
+                                "--bytes", data, "--tx", tx, "--start", str(start - a0),
+                                "--offset-hz", str(rec.get("offset_hz") or 0.0), "--work", work, *options],
+                               capture_output=True, text=True, timeout=CONTENT_TIMEOUT_S,
+                               preexec_fn=_lower_priority(nice))
+        if p.returncode:
+            return {"verdict": "not checked", "why": f"{CHECK_FAILED}: the check exited {p.returncode}"}
+        out = json.loads(p.stdout)
+        verdict, why, blocks = SERIAL_VERDICTS[out["verdict"]], str(out["why"]), list(out["blocks"])
+        report = {k: out[k] for k in ("report_bytes", "report_sha256_prefix")}
+        # The script's own digest of the file it read: these are the bytes it judged.
+        if report != {"report_bytes": len(payload), "report_sha256_prefix": hashlib.sha256(payload).hexdigest()[:12]}:
+            return {"verdict": "not checked", "why": f"{CHECK_FAILED}: it re-sent other bytes than these"}
+    except subprocess.TimeoutExpired:
+        return {"verdict": "not checked", "why": f"{CHECK_FAILED}: the check ran past {CONTENT_TIMEOUT_S} s"}
+    except OSError as e:
+        return {"verdict": "not checked", "why": f"{CHECK_FAILED}: the check did not run ({errno_name(e)})"}
+    except (ValueError, KeyError, TypeError):
+        return {"verdict": "not checked", "why": f"{CHECK_FAILED}: its output does not parse"}
+    return {"verdict": verdict, "why": why, "exit": p.returncode, **report, "blocks": blocks,
+            "payload_bytes": len(payload), "verified_bytes": len(payload) if verdict == "content ok" else 0}
 
 
 def is_real(c):
