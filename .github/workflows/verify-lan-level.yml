@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 0, persist-credentials: false}
-      - run: python3 -m pip install --break-system-packages numpy==2.3.5 scipy==1.17.0
+      - run: sudo python3 -m pip install --break-system-packages --ignore-installed numpy==2.3.5 scipy==1.17.0
       - run: |
           git worktree add "$PWD/build/basesrc" de37fd2
           cmake -S build/basesrc/third_party/m110-modem -B build/base -DCMAKE_BUILD_TYPE=Release
