@@ -79,11 +79,14 @@ def transmit(waveform, mode, payload):
     return x.astype(float) / 32768
 
 
-def channel(x, seed, snr=None, fading=0.0, offset_hz=0.0, ppm=0.0, ssb=False, clip=0.0, mute=0.0, cut=0.0):
+def channel(x, seed, snr=None, fading=0.0, offset_hz=0.0, ppm=0.0, ssb=False, clip=0.0, mute=0.0, cut=0.0,
+            gap=None):
     """8 kHz int16 audio: LEAD s before and 1 s after; two equal Rayleigh paths 2 ms apart with a
     Doppler spread of `fading` Hz (0: one steady path), a carrier offset, a clock error and white
     noise at `snr` dB in 3 kHz. ssb: a 300-2700 Hz receive filter. clip: hard limit at that many
-    times the RMS. mute / cut: that many seconds in the middle of the burst set to zero / removed."""
+    times the RMS. mute / cut: that many seconds in the middle of the burst set to zero / removed.
+    gap: (kind, seconds, time in s): samples "removed", "inserted" (the ones before, again) or
+    "zeroed" there."""
     rng = np.random.default_rng(seed)
     x = np.concatenate([np.zeros(int(LEAD * FS)), x, np.zeros(FS)])
     z = hilbert(x)
@@ -113,6 +116,13 @@ def channel(x, seed, snr=None, fading=0.0, offset_hz=0.0, ppm=0.0, ssb=False, cl
         y[middle:middle + int(mute * FS)] = 0
     if cut:
         y = np.concatenate([y[:middle], y[middle + int(cut * FS):]])
+    if gap:
+        kind, n, at = gap[0], int(gap[1] * FS), int(gap[2] * FS)
+        if kind == "zeroed":
+            y[at:at + n] = 0
+        else:
+            y = np.concatenate([y[:at], y[at - n:at] if kind == "inserted" else y[:0],
+                                y[at + n if kind == "removed" else at:]])
     y = resample_poly(y, 5, 6)
     y *= min(1.0, 0.9 / (np.max(np.abs(y)) + 1e-9))
     return np.round(y * 32767).astype("<i2")
@@ -232,6 +242,24 @@ class Check(unittest.TestCase):
             audio = channel(transmit(waveform, mode, payload), 16, snr=30, **kw)
             with self.subTest(mode=mode, **kw):
                 got = self.verdict(waveform, mode, audio, payload)
+                self.assertNotEqual(got["verdict"], "NOT REAL", got)
+
+    def test_far_off_symbols_in_one_place_are_damage(self):
+        self.assertFalse(check.clustered([], 768))
+        self.assertFalse(check.clustered([5], 768))
+        self.assertTrue(check.clustered([270, 271], 768))
+        self.assertFalse(check.clustered([3, 700], 768))
+        # a block of one frame: spread symbols stay wrong, only a tight group is damage
+        self.assertFalse(check.clustered([10, 120, 230], 256))
+        self.assertFalse(check.clustered([10, 30], 256))
+        self.assertTrue(check.clustered([100, 101, 102, 103], 256))
+        # many symbols over most of a block are no cluster
+        self.assertFalse(check.clustered(list(range(0, 900, 2)), 1000))
+        for mode, snr, seconds in (("WID1 short", 0, 0.04), ("WID2 medium", 2, 0.08)):
+            payload = message(6001, max(28, 3 * block_bytes("110d", mode) - 8))
+            audio = channel(transmit("110d", mode, payload), 7001, snr=snr + 12, cut=seconds)
+            with self.subTest(mode=mode):
+                got = self.verdict("110d", mode, audio, payload)
                 self.assertNotEqual(got["verdict"], "NOT REAL", got)
 
     def test_noise_is_neither_real_nor_wrong(self):
@@ -397,6 +425,61 @@ def conditions3(limit):
             ("3: 80 ms removed, high", {"snr": limit + 12, "cut": 0.08})]
 
 
+# ---- the hold-out: run once, on the frozen check, by a commit that says [holdout] -----------------
+
+HOLD_MODES = [("110d", "WID2 short", 2), ("110d", "WID2 medium", 2), ("110d", "WID6 short", 10),
+              ("appc", "3200S", 11), ("110d", "WID8 short", 17), ("appc", "9600S", 23), ("110d", "WID0 short", -4)]
+HOLD_UNDAMAGED = HOLD_MODES + [("110d", "WID6 ultra-short", 10), ("110d", "WID12 short", 30), ("appc", "3200US", 11)]
+
+
+def holdout_cases():
+    """(waveform, mode, condition, channel arguments, gap as (kind, seconds, share of the data) or
+    None, trial). Conditions named "4:" damage the audio, "4u:" do not."""
+    cases = []
+    for waveform, mode, limit in HOLD_MODES:
+        high = {"snr": limit + 14}
+        for kind in ("removed", "inserted", "zeroed"):
+            for ms in (5, 20, 40, 100, 300):
+                for share in (0.08, 0.5, 0.92):
+                    cases.append((waveform, mode, f"4: {kind} {ms} ms", high, (kind, ms / 1000, share), 0))
+        for level in (0.8, 1.0, 1.4):
+            cases.append((waveform, mode, f"4: clipped {level} RMS", {**high, "clip": level}, None, 0))
+        for i, (kind, ms) in enumerate((k, m) for k in ("removed", "inserted", "zeroed") for m in (5, 20, 40, 100, 300)):
+            cases.append((waveform, mode, "4: gap + clipping + 1 Hz fading",
+                          {"snr": limit + 15, "clip": (0.8, 1.0, 1.4)[i % 3], "fading": 1.0},
+                          (kind, ms / 1000, 0.5), 1))
+    for waveform, mode, limit in HOLD_UNDAMAGED:
+        for name, kw in (("clean", {}), ("AWGN high", {"snr": limit + 12}), ("AWGN limit +4 dB", {"snr": limit + 4}),
+                         ("2-path 1 Hz", {"snr": limit + 15, "fading": 1.0}),
+                         ("SSB passband", {"snr": limit + 15, "ssb": True}),
+                         ("offset + clock", {"snr": limit + 12, "offset_hz": -15.0, "ppm": -40})):
+            cases += [(waveform, mode, "4u: " + name, kw, None, t) for t in range(3)]
+    return cases
+
+
+def holdout_case(numbered):
+    number, (waveform, mode, name, kw, gap, trial) = numbered
+    seed = 90000 + 3 * number
+    payload = message(seed, max(28, 3 * block_bytes(waveform, mode) - 8))
+    x = transmit(waveform, mode, payload)
+    if gap:
+        data_from = (1856 if waveform == "110d" else 287) / 2400  # the preamble, s
+        kw = {**kw, "gap": (gap[0], gap[1], LEAD + data_from + gap[2] * (len(x) / FS - data_from))}
+    audio = channel(x, seed + 1, **kw)
+    off = kw.get("offset_hz", 0.0)
+    rows = []
+    for kind, data, right in (("sent bytes", payload, True),
+                              ("wrong: one bit", flipped_at(payload, len(payload) // 2, 4), False),
+                              ("wrong: another message", message(seed + 2, len(payload)), False)):
+        r = judge(waveform, mode, audio, data, offset_hz=off)
+        rows.append((name, kind, right, r["verdict"], mode))
+        if right and r["verdict"] == "NOT REAL":
+            print("FALSEWRONG", number, name, mode, gap,
+                  [(b["block"], b["far_data"], b.get("far_at", [])[:8], b.get("data_only"))
+                   for b in r["blocks"] if b["verdict"] == "NOT REAL"], flush=True)
+    return rows
+
+
 def gap_case(case):
     """As calibration_case, over three blocks, with one bit flipped in the first, middle and last."""
     waveform, mode, name, kw, trial = case
@@ -431,7 +514,11 @@ def gap_case(case):
 
 
 def run_set(which, part, parts):
-    """The rows of one shard of a calibration set."""
+    """The rows of one shard of a calibration set (4: the hold-out)."""
+    if which == 4:
+        with multiprocessing.Pool() as pool:
+            return [r for rs in pool.map(holdout_case, list(enumerate(holdout_cases()))[part::parts], chunksize=1)
+                    for r in rs]
     if which == 1:
         modes = [("110d", f"WID{w} short", snr) for w, snr in LIMIT_D.items()]
         modes += [("appc", r + ("US" if r == "12800" else "S"), snr) for r, snr in LIMIT_C.items()]
@@ -476,7 +563,7 @@ def loss_case(case):
         before = judge(waveform, m, audio, data, check=old)
         now = judge(waveform, m, audio, data)
         rows.append((modulation(mode), mode, name, kind, before["verdict"], now["verdict"],
-                     any(b.get("slipped") for b in now["blocks"])))
+                     any(b.get("slipped") for b in now["blocks"]), any(b.get("clustered") for b in now["blocks"])))
     return rows
 
 
@@ -507,8 +594,11 @@ def loss_report(rows):
     print(f"{'modulation':10} {'wrong':>6} {'real':>5} {'NOT REAL before':>16} {'NOT REAL now':>13} "
           f"{'NOT REAL -> UNVERIFIED':>23}")
     order = ("Walsh", "BPSK", "QPSK", "8PSK", "16QAM", "32QAM", "64QAM", "256QAM")
-    for m in order:
-        r = [x for x in rows if x[0] == m]
+    short = ("ultra-short", "US")
+    for m, r in [(m, [x for x in rows if x[0] == m and x[1].endswith(short) == us])
+                 for us in (False, True) for m in order] + [("all", rows)]:
+        if r and m != "all" and r[0][1].endswith(short):
+            m += " (US)"
         print(f"{m:10} {len(r):6} {sum(x[5] == 'real' for x in r):5} {sum(x[4] == 'NOT REAL' for x in r):16} "
               f"{sum(x[5] == 'NOT REAL' for x in r):13} "
               f"{sum(x[4] == 'NOT REAL' and x[5] == 'NOT VERIFIABLE' for x in r):23}")
@@ -518,6 +608,11 @@ def loss_report(rows):
                        ("medium", lambda m: m.endswith(("medium", "M")))):
         r = [x for x in rows if x[0] in ("BPSK", "QPSK", "8PSK") and test(x[1])]
         print(f"{name:16} {len(r):6} {sum(x[6] for x in r):33}")
+    held = [x for x in rows if x[7] and x[5] == "NOT VERIFIABLE"]
+    print(f"\nheld back from NOT REAL with a clustered block: {len(held)} of {len(rows)}, "
+          f"ultra-short {sum(x[1].endswith(short) for x in held)}")
+    for x in held:
+        print("  clustered:", x[1], x[2], x[3])
     for x in rows:
         if x[6]:
             print("  slipped:", x[1], x[2], x[3], x[5])

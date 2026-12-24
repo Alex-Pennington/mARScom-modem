@@ -20,7 +20,7 @@ How a block (one interleaver block) is judged:
   - A data symbol (WID 0: a 32-chip Walsh symbol) is far off when another point than the sent one
     fits it better by more than TAU noise powers, as in reencode_check.py.
   - "NOT REAL": far-off data symbols less likely than ALPHA for right bytes, given the far-off
-    known symbols (RHO); or the known symbols alone give a channel that decides them (GROSS_PROBE
+    known symbols (RHO), and not clustered (below); or the known symbols alone give a channel that decides them (GROSS_PROBE
     right) while the data it decides agree with less than GROSS_SHARE of the excess over chance.
     This second rule holds for PSK only (a dense QAM constellation is not comparable with the
     8PSK probes: clipping alone took right 64QAM bytes to 0.39 agreement with probes at 1.0), and
@@ -31,6 +31,17 @@ How a block (one interleaver block) is judged:
   - Anything else: "NOT VERIFIABLE".
 MIL-STD-188-110 does not define a content check: these rules are this project's. TAU, ALPHA and RHO
 are reencode_check.py's; the rest are calibrated by tests/test_reencode_serial.py.
+
+Clustered: the n >= 2 far-off data symbols of a block of N lie within w symbols, w is under a
+tenth of N (CLUSTER_SPAN), and n symbols spread over the block would fall that close with odds
+under CLUSTER (about n (w/N)^(n-1)). The interleaver spreads a wrong code word over its whole
+block; damage to the audio stays where it is (samples lost or added put 2 to 8 far-off symbols at
+the cut of right bytes). Such a block is "NOT VERIFIABLE". The rule is a share of the block, not a
+data frame: many blocks are one frame, where a frame rule would never let a block be wrong.
+CLUSTER = 0.01 and CLUSTER_SPAN = 0.1 are this project's engineering choices, round figures. The
+odds let a truly spread set pass for a cluster about once in a hundred at n = 2, far less often
+beyond; with hundreds of symbols the odds alone would call most of a block a cluster, hence the
+span. One far-off symbol has no span and is judged by the count alone.
 
 ELSEWHERE = 2.0 is this project's engineering choice; no standard gives it. It was chosen by
 argument, not fitted or swept: a block moved in time by lost or added samples correlates with its
@@ -61,6 +72,8 @@ TAU, ALPHA, RHO = 15, 1e-6, 2.0
 POWER = 0.999       # "real": the smallest code error shows with these odds
 WEAK_MAX = 0.1      # "real": at most this share of units where one wrong symbol shows with odds under 0.5
 ELSEWHERE = 2.0     # correlation power at another time, over that at the block's place, that shows a timing fault
+CLUSTER = 0.01      # odds under this that spread symbols fall as close as the far-off ones: damage, not wrong bytes
+CLUSTER_SPAN = 0.1  # and only within this share of the block
 SLIP = FS           # samples either side searched for it (1 s)
 SAME = 0.003        # a squared difference under this is the sent point itself (256QAM's closest are 0.01 apart)
 GROSS_PROBE = 0.95  # the known-symbols-only fit must decide this share of known symbols to call data wrong
@@ -307,6 +320,16 @@ def slipped(bb, ref, at0, sps, first, last):
     return bool(np.max(power) > ELSEWHERE * np.max(power[SLIP - 8:SLIP + 9]))
 
 
+def clustered(which, units):
+    """True when the far-off units `which` (sorted numbers in a block of `units`) lie too close
+    together to be symbols spread over the block."""
+    n = len(which)
+    if n < 2:
+        return False
+    share = (which[-1] - which[0] + 1) / units
+    return bool(share < CLUSTER_SPAN and n * share ** (n - 1) < CLUSTER)
+
+
 def sample(bb, at):
     i = np.arange(len(bb))
     return np.interp(at, i, bb.real, left=0, right=0) + 1j * np.interp(at, i, bb.imag, left=0, right=0)
@@ -529,7 +552,10 @@ def check(a, payload, work):
             agree = float(np.mean(gross[1][sel]))
             row.update(probe_only=round(gross[0], 3), data_only=round(agree, 3))
         if p < ALPHA:
-            row["verdict"] = "NOT REAL"
+            if clustered(np.flatnonzero(far[sel]), nd):
+                row.update(clustered=True, verdict="NOT VERIFIABLE")
+            else:
+                row["verdict"] = "NOT REAL"
         elif (agree is not None and ref.table is None and nd >= 100 and gross[0] >= GROSS_PROBE and show < POWER
               and agree < chance + GROSS_SHARE * (gross[0] - chance)):
             if slipped(bb, ref, at0, sps, lo, hi):
