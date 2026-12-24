@@ -21,13 +21,14 @@ def clock(seed):
     return float(np.fromfile(p,count=6)[4])
 
 
-def measure(case):
+def measure(case,frozen=None):
     s,a,indices,j = case
     folder,prefix = source(j)
     if a<2 or any(len(set(passes(s,i,folder,prefix)))!=1 for i in range(a-2,a+1)):
         print(s,'insufficient agreed history',flush=True)
         return None
-    frozen = json.loads((WORK/'phase.json').read_text())[str(s)]
+    if frozen is None:
+        frozen = json.loads((WORK/'phase.json').read_text())[str(s)]
     tau = trace(s,j)
     r = read(s)
     d,band = frozen['delay'],BANDS[frozen['band']]
