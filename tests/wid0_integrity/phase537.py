@@ -17,6 +17,10 @@ PAIRS = {5310204:(9,10),5350502:(18,19),5360502:(-11,-10),
 STEPS = np.arange(-16,17)/8
 
 
+class PhaseBoundary(ValueError):
+    """The phase grid cannot distinguish an edge from a point outside."""
+
+
 def source(resume):
     return (Path('mix535')/str(resume),'resume') if resume else (root,'stock')
 
@@ -81,7 +85,8 @@ def freeze(case):
     # adjustment above, then apply the receiver's own adjustment at each target.
     # Snap each origin separately to the nearest eighth of an input sample.
     values = np.r_[pre,prior]
-    assert np.all(abs(values)<2)
+    if np.any(abs(values)>=2):
+        raise PhaseBoundary(seed,values.tolist())
     shifts = {str(i):list(np.rint(8*(values+tau[i]))/8) for i in indices}
     print(seed,'anchor',anchor,'preamble/prior',values,'template shifts',shifts,flush=True)
     return dict(band=b,delay=d,origins=values.tolist(),shifts=shifts,
