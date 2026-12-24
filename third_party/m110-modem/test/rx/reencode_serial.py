@@ -43,6 +43,13 @@ odds let a truly spread set pass for a cluster about once in a hundred at n = 2,
 beyond; with hundreds of symbols the odds alone would call most of a block a cluster, hence the
 span. One far-off symbol has no span and is judged by the count alone.
 
+Known limit: damaged audio can still read "NOT REAL" for the right bytes. The hold-out (new seeds,
+run once on this code) gave 3 such of 441 damaged right-byte trials, all with samples zeroed: 1 of
+105 with one zeroed stretch alone, 2 of 105 with a gap, clipping and 1 Hz fading together, and
+none of 105 removed, 105 inserted or 21 clipped alone. A zeroed stretch has two edges; far-off
+symbols at both are further apart than CLUSTER allows. Undamaged audio: 0 of 180. False "real":
+0 of 1242. The caller keeps a withheld payload beside the recording, so nothing is lost.
+
 ELSEWHERE = 2.0 is this project's engineering choice; no standard gives it. It was chosen by
 argument, not fitted or swept: a block moved in time by lost or added samples correlates with its
 whole reference there, several times its power at the block's place, while wrong bytes correlate at
