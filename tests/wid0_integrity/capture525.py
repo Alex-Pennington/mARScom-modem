@@ -28,8 +28,10 @@ logger=r'''
         for(int j=0;j<shortlist;j++)put(ranked[j].second);
         if(expand524){
             uint64_t reference=0;
-            for(int j=0;j<40;j++)reference|=uint64_t(labels525.at(40*index+(j+6)%40))<<j;
-            put(reference);
+            if(index>=0 && 40*(index+1)<=int(labels525.size())){
+                for(int j=0;j<40;j++)reference|=uint64_t(labels525.at(40*index+(j+6)%40))<<j;
+                put(reference);
+            }else put(-1);
             for(const auto* ll:{&s1,&s2,(const std::vector<double>*)&ref1,(const std::vector<double>*)&ref2})
                 for(double x:*ll)put(x);
             for(auto& v:received)vec(v);
@@ -45,7 +47,7 @@ logger=r'''
 
 
 def build():
-    root.mkdir(mode=0o700)
+    root.mkdir(mode=0o700,exist_ok=True)
     for d in ('m110d','channel'):
         shutil.copytree(post/d,root/d)
     src='#include <vector>\ninline std::vector<int> labels525;\ninline char arm525;\n'
@@ -61,8 +63,12 @@ def build():
 
 
 def setup(seed):
-    if seed in focus or 5250101<=seed<=5250199:
+    if seed in focus or seed in (5250107,5250108,5250109):
         return known[original],0
+    if 5250101<=seed<=5250106:
+        return known[original if seed%2 else 4700985],0
+    if seed in (5240501,5240503,5240505,5250110,5250111,5250112):
+        return setup(4710365)
     if seed==4806902:
         return target,1
     if 4710001<=seed<=4711116:
