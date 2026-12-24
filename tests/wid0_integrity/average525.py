@@ -25,11 +25,16 @@ def pool(z):
     pos=np.searchsorted(words,starts)
     np.testing.assert_array_equal(words[pos],starts)
     restricted=int(starts[total[pos].argmax()])
+    # Receiver-only shadow proposal, before any comparison with the label.
+    unique=np.sum(total==total[winner])==1
+    accept=unique and restricted==winner_word and (mean[winner]>mean[initial]).all()
     print(z.seed,int(z.full[1]),'truth ranks',
           where(words[np.argsort(-total)]),where(starts[np.argsort(-total[pos])]),
           'refined / pooled / top per state errors',
           [(w^z.truth).bit_count() for w in (z.initial,winner_word,restricted)],
-          'halves',(mean[winner]-mean[initial]).round(6).tolist(),flush=True)
+          'halves',(mean[winner]-mean[initial]).round(6).tolist(),
+          'suggest change',int(accept),flush=True)
+    return winner_word if accept else None
 
 
 if __name__=='__main__':
