@@ -55,9 +55,12 @@ build/bin/m110_lan --mode 600S --tx-out tx_%d.wav --rx-in -      # receive audio
 Logs go to stderr. The 110A decoder prints to stdout, so fd 1 is pointed at stderr at
 startup. Audio for `--tx-out -` goes to a copy of the original stdout, so its bytes stay clean.
 
-File output is scaled to 0.2136 RMS (7000/32768, the level `modem_tx_wav` uses) and renamed
-after the full burst is written. Raw stdout uses the encoder’s reference amplitude and
-writes 48 kHz PCM as the burst progresses.
+File output is scaled to 0.2136 RMS (7000/32768, the level `modem_tx_wav` uses), or lower when
+that would put the burst's peak over -6 dBFS (half of full scale): the whole burst is then scaled
+to a -6 dBFS peak, without clipping. This happens with the high-order 110D QAM waveforms, and
+more with longer messages. The file is renamed into place after the full burst is written. Raw
+stdout of a 110A mode uses the encoder's reference amplitude and writes 48 kHz PCM as the burst
+progresses; raw stdout of a 110D waveform is scaled as file output is.
 
 ### Reload the transmit mode
 

@@ -221,10 +221,17 @@ int g_audio_out_fd = -1;  // the original stdout; fd 1 is pointed at stderr for 
 int g_tx_count = 0;
 
 std::vector<int16_t> to_pcm(const std::vector<float>& sig) {
-    double e = 0;
-    for (float v : sig) e += double(v) * v;
+    double e = 0, peak = 0;
+    for (float v : sig) {
+        e += double(v) * v;
+        peak = std::max(peak, double(std::fabs(v)));
+    }
     double rms = std::sqrt(e / std::max<size_t>(1, sig.size()));
-    float g = rms > 0 ? float((7000.0 / 32768.0) / rms) : 0.f;  // MS-DMT reference level
+    // MS-DMT reference level, unless the burst would then peak over half of full scale
+    // (-6 dBFS): the whole burst is scaled down to that peak, never clipped. The high-order
+    // 110D QAM waveforms need it, and more so the longer the message. MIL-STD-188-110D sets
+    // no transmit level.
+    float g = rms > 0 ? float(std::min((7000.0 / 32768.0) / rms, 0.5 / peak)) : 0.f;
     std::vector<int16_t> out(size_t(cfg.tx_lead * 48000), 0);
     for (float v : sig) {
         long s = std::lround(v * g * 32767.0f);
