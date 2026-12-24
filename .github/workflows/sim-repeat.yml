@@ -9,9 +9,7 @@ jobs:
       matrix:
         include:
           - {name: x86, runner: ubuntu-24.04, tun: '', flags: '', contract: 'off'}
-          - {name: x86over, runner: ubuntu-24.04, tun: '', flags: '', contract: 'off', over: '1'}
           - {name: arm, runner: ubuntu-24.04-arm, tun: '', flags: '', contract: 'off'}
-          - {name: armover, runner: ubuntu-24.04-arm, tun: '', flags: '', contract: 'off', over: '1'}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     env: {OPENBLAS_NUM_THREADS: '1'}
@@ -30,12 +28,11 @@ jobs:
           cmake --build build/dsp -j 4 --target appc_tx appc_rx
           nm -C build/dsp/appc_rx 2>/dev/null | grep -oE "(U|T) (cabsf?|hypotf?|__divdc3|__divsc3|__muldc3|__mulsc3)(@.*)?$" | tr " " ":" | sort -u > nm.txt || true
           mkdir -p build/bM/bin
-      - run: ./probe | tee probe.txt
-        env: {GLIBC_TUNABLES: "${{ matrix.tun }}"}
-      - run: python ci/stages.py ${{ matrix.name }}.json
-        env: {GLIBC_TUNABLES: "${{ matrix.tun }}"}
+      - run: |
+          grep -h CXX_FLAGS build/dsp/CMakeFiles/appc.dir/flags.make > flags.txt; g++ --version | head -1 >> flags.txt
+          python ci/trace.py 110B-C-3200VL-awgn 4 a3200 & python ci/trace.py 110B-C-6400VL-poor 12 b6400 & python ci/trace.py 110D-C-8000VL-poor 12 c8000 & wait
       - uses: actions/upload-artifact@v4
-        with: {name: "${{ matrix.name }}", path: "${{ matrix.name }}.json\nprobe.txt\nnm.txt"}
+        with: {name: "${{ matrix.name }}", path: "*.trace\nflags.txt"}
   compare:
     needs: rows
     runs-on: ubuntu-24.04
@@ -44,4 +41,4 @@ jobs:
         with: {persist-credentials: false}
       - uses: actions/download-artifact@v4
         with: {path: r}
-      - run: python3 -I ci/compare.py
+      - run: python3 -I ci/first.py
