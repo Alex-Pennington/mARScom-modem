@@ -7,3 +7,5 @@ for a in L:
 for k in sorted(L["x86"]): print("ERR", k, {a: L[a][k].get("errors") for a in L})
 P = {f.split("/")[1]: dict(l.split()[1:3] for l in open(f)) for f in sorted(glob.glob("r/*/probe.txt"))}
 for n in P["x86"]: print("PRB", n, {a: P[a].get(n) == P["x86"][n] for a in P})
+for a in P: print("SAME", a, "cabs_same==abs:", P[a]["same"] == P[a]["hypot"], P[a]["same_small"] == P[a]["hypot_small"])
+for f in sorted(glob.glob("r/*/nm.txt")): print("NM", f, " ".join(open(f).read().split()))

@@ -9,11 +9,9 @@ jobs:
       matrix:
         include:
           - {name: x86, runner: ubuntu-24.04, tun: '', flags: '', contract: 'off'}
-          - {name: x86nofma, runner: ubuntu-24.04, tun: 'glibc.cpu.hwcaps=-FMA,-FMA4,-AVX2', flags: '', contract: 'off'}
-          - {name: x86uchar, runner: ubuntu-24.04, tun: '', flags: '-funsigned-char', contract: 'off'}
-          - {name: x86contract, runner: ubuntu-24.04, tun: '', flags: '-mfma', contract: 'fast'}
+          - {name: x86over, runner: ubuntu-24.04, tun: '', flags: '', contract: 'off', over: '1'}
           - {name: arm, runner: ubuntu-24.04-arm, tun: '', flags: '', contract: 'off'}
-          - {name: armschar, runner: ubuntu-24.04-arm, tun: '', flags: '-fsigned-char', contract: 'off'}
+          - {name: armover, runner: ubuntu-24.04-arm, tun: '', flags: '', contract: 'off', over: '1'}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     env: {OPENBLAS_NUM_THREADS: '1'}
@@ -26,16 +24,18 @@ jobs:
       - run: lscpu | grep -E 'Model name|Flags' | cut -c1-400; ldd --version | head -1
       - run: |
           sed -i 's/-ffp-contract=off/-ffp-contract=${{ matrix.contract }}/' CMakeLists.txt
+          if [ -n "${{ matrix.over }}" ]; then python3 ci/over.py; fi
           cmake -S . -B build/dsp -DMODEM_AIR=ON -DCMAKE_BUILD_TYPE=Release "-DCMAKE_CXX_FLAGS=${{ matrix.flags }}"
-          g++ -std=c++17 -O2 -ffp-contract=off ci/probe.cpp -o probe
+          g++ -std=c++17 -O2 -ffp-contract=off ci/probe.cpp ci/cabs_same.cpp -o probe
           cmake --build build/dsp -j 4 --target appc_tx appc_rx
+          nm -C build/dsp/appc_rx 2>/dev/null | grep -oE "(U|T) (cabsf?|hypotf?|__divdc3|__divsc3|__muldc3|__mulsc3)(@.*)?$" | tr " " ":" | sort -u > nm.txt || true
           mkdir -p build/bM/bin
       - run: ./probe | tee probe.txt
         env: {GLIBC_TUNABLES: "${{ matrix.tun }}"}
       - run: python ci/stages.py ${{ matrix.name }}.json
         env: {GLIBC_TUNABLES: "${{ matrix.tun }}"}
       - uses: actions/upload-artifact@v4
-        with: {name: "${{ matrix.name }}", path: "${{ matrix.name }}.json\nprobe.txt"}
+        with: {name: "${{ matrix.name }}", path: "${{ matrix.name }}.json\nprobe.txt\nnm.txt"}
   compare:
     needs: rows
     runs-on: ubuntu-24.04
