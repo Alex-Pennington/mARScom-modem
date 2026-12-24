@@ -159,7 +159,7 @@ Appendix D results cover 3 kHz only. Wider settings remain open under [#19](http
 
 An hour is one unbroken transmission in one direction with 3,600 s of data in one mode, the 2047 test pattern. A sum of shorter transmissions does not count. It is on-air time, not a decode result: the recordings are not decoded for this page. The JITC test procedures for MIL-STD-188-110B, Subtest 10, Table 10.4, say: "Send a 2047 test pattern from system A to system B (serial data) for 1 hour." STANAG 4539 Edition 1, Annex B, 4.6.3, says for the AWGN channel: "Each condition shall be measured for at least 15 minutes for 1.0E-4 BER, and at least 60 minutes for 1.0E-5 BER."
 
-A transmission is whole if it was sent without a break, its recording was closed, and the recording has no gap inside it or less than 0.2 s from it. A rehearsal never counts. A transmission that was stopped or still runs is not counted. The record does not say whether the signal went to an antenna or through a bench cable. 4800S is the uncoded rate that the line tables call 4800Z.
+A transmission is whole if it was sent without a break, its recording was closed, and the recording has no gap inside it or less than 0.2 s from it. It counts if it was made at this modem commit, or at a commit that git shows to have the same source tree; its row then names that commit. A rehearsal never counts. A transmission that was stopped or still runs is not counted. The record does not say whether the signal went to an antenna or through a bench cable. 4800S is the uncoded rate that the line tables call 4800Z.
 
 | Mode | State | Data (s) | UTC date |
 |---|---|---:|---|
