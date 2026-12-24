@@ -4,6 +4,7 @@ GREYBEARD_PI_CLUSTER=DIR python3 -IB conformance/test_summary_page.py
 GREYBEARD_PI_CLUSTER=DIR python3 -IB conformance/test_summary_page.py --demo OUT     # sample page, marked synthetic
 """
 import contextlib
+import datetime
 import hashlib
 import io
 import json
@@ -66,9 +67,28 @@ def write(folder, records, zips=False):
             (folder / f"{i:04}.json").write_text(text)
 
 
-def entry(mode, us):
-    return dict(mode=mode, commit=PIN, air_us=us, passed_us=us//2, runs=2,
-                hours=us/S.HOUR, required_hours=1, airtime_met=us >= S.HOUR)
+def hour(root, mode, n=1, how="transmit", commit=PIN, data_s=3600.0, sent=True, closed=True, log=""):
+    """A folder as greybeard-radioberry tools/hours_run.py leaves it, with private values wherever it could hold them."""
+    folder = root / f"hours-20270102T030405_{n:06}-{mode}"
+    folder.mkdir(parents=True)
+    (folder / "hour.json").write_text(json.dumps(dict(
+        how=how, schema="hour/1", mode=mode, modem_commit=commit, data_s=data_s, pattern="PRIVATE",
+        tx_freq_hz=7123456, host="PRIVATE-HOST", path="/home/PRIVATE", antenna="PRIVATE-ANT", serial="PRIVATE-SN")))
+    if sent:
+        (folder / "sent.jsonl").write_text(json.dumps(dict(
+            start="2027-01-02T03:04:05+00:00", length_s=3601.0, receiver="PRIVATE", freq_hz=7123456)) + "\n")
+    else:
+        (folder / "not-counted.jsonl").write_text('{"why": "PRIVATE underrun at 7123456 Hz"}\n')
+    if closed:
+        (folder / "rx-1-run.json").write_text('{"device_serial": "PRIVATE-SN"}')
+    (folder / "recorder.log").write_text("rx_record: PRIVATE-HOST /home/PRIVATE 7123456 Hz\n" + log)
+    return folder
+
+
+def gap(seconds, size="480"):
+    """A line of recorder.log about a gap this long after the start of hour()'s transmission."""
+    at = datetime.datetime(2027, 1, 2, 3, 4, 5, tzinfo=datetime.timezone.utc) + datetime.timedelta(seconds=seconds)
+    return f"rx_record: GAP at sample 5, {at.isoformat()}: {size}, PRIVATE\n"
 
 
 def mixed_campaign():
@@ -89,12 +109,12 @@ class Page(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
 
-    def build(self, records, entries=None, zips=False, extra=()):
+    def build(self, records, hours=None, zips=False, extra=()):
         folder = Path(tempfile.mkdtemp(dir=self.root))
         write(folder, records, zips)
         for name, data in extra:
             (folder / name).write_bytes(data)
-        page, listing, self.results, self.refused = S.build(CLUSTER, JOB, [folder], entries, synthetic=True)
+        page, listing, self.results, self.refused, self.bad_hours = S.build(CLUSTER, JOB, [folder], hours, synthetic=True)
         return page, listing
 
     def cells(self, page, row):
@@ -192,32 +212,105 @@ class Page(unittest.TestCase):
                 rec["modem"]["commit"] = commit
             with self.assertRaisesRegex(ValueError, "mixed"):
                 self.build(recs)
-        with self.assertRaisesRegex(ValueError, "mixed"):
-            self.build([record(SPLIT, 101)], [dict(entry("2400L", 1), commit="b" * 40)])
 
     def test_same_bytes(self):
         recs = list(mixed_campaign().values())
         self.assertEqual(self.build(recs), self.build(recs[::-1], zips=True))
 
-    def test_no_hours_file(self):
-        page, _ = self.build([record(SPLIT, 101)])
-        stage = page.split("## Stage 8 airtime")[1]
-        self.assertIn("**Not started.**", stage)
-        modes = [x for x in stage.splitlines() if x.endswith(" |") and "/ 1" in x]
-        self.assertEqual(len(modes), len(set(S.catalog()[0].values())))
-        self.assertTrue(all(x.endswith("| 0.0000 / 1 | not started |") for x in modes))
+    def table(self, root):
+        """{mode: [state, data, date]} of the section made from these folders."""
+        page = "\n".join(S.render_hours(PIN, S.read_hours(root)))
+        return page, self.rows(page)
 
-    def test_hours(self):
-        one = [record(SPLIT, 101)]
-        page, _ = self.build(one, [entry("4800Z", S.HOUR), entry("600S", S.HOUR), entry("2400L", S.HOUR - 1)])
-        for text in ("| 4800S | 1.0000 / 1 | met", "| 600S | 1.0000 / 1 | met", "| 2400L | 1.0000 / 1 | pending",
-                     "| C3200VL | 0.0000 / 1 | no log"):
-            self.assertIn(text, page)
-        item = entry("2400L", S.HOUR - 1)
-        for invalid in ([item, item], [dict(item, airtime_met=True)], [dict(item, mode="PRIVATE")],
-                        [entry("4800Z", 1), entry("4800S", 1)]):
-            with self.assertRaises(ValueError):
-                self.build(one, invalid)
+    def rows(self, page):
+        part = page.split("## Stage 8 on-air hours")[1].split("|---|---|---:|---|")[1]
+        return {c[0]: c[1:] for c in (x.strip("| ").split(" | ") for x in part.strip().splitlines())}
+
+    def test_no_hours_folder(self):
+        page, _ = self.build([record(SPLIT, 101)])
+        self.assertIn("**Not started.**", page.split("## Stage 8 on-air hours")[1])
+        rows = self.rows(page)
+        self.assertEqual(len(rows), 99)
+        self.assertEqual([list(rows)[i] for i in (0, 1, 12, 13, 43, 44, 47, 98)],
+                         ["75S", "75L", "4800S", "C3200US", "C12800US", "D0S", "D1U", "D13L"])
+        self.assertTrue(all(x == ["not started", "-", "-"] for x in rows.values()))
+        self.assertEqual(self.bad_hours, [])
+
+    def test_whole_broken_and_rehearsed(self):
+        root = self.root / "hours"
+        hour(root, "75S")
+        hour(root, "75L", 1, sent=False)                                    # underrun, then sent again
+        hour(root, "75L", 2)
+        for n in (1, 2, 3):
+            hour(root, "150S", n, sent=False)
+        hour(root, "150L", how="rehearse")
+        hour(root, "300S", log=gap(1800))                                   # sent, but the recording has a gap
+        hour(root, "300L", closed=False)
+        hour(root, "600S", data_s=20.0)
+        (hour(root, "600L") / "recorder.log").unlink()
+        page, rows = self.table(root)
+        whole = ["sent whole", "3600", "2027-01-02"]
+        self.assertEqual((rows["75S"], rows["75L"]), (whole, whole))
+        self.assertEqual(rows["150S"], ["not counted (3 tries)", "-", "-"])
+        self.assertEqual(rows["150L"], ["not started", "-", "-"])
+        for mode in ("300S", "300L", "600S", "600L"):
+            self.assertEqual(rows[mode][0], "not counted (1 try)", mode)
+        self.assertIn("Sent whole at this commit: 2 of 99 modes.", page)
+
+    def test_how_near_a_gap_may_be(self):
+        cases = [(3601.6, "32", True), (-0.9, "31", True), (-0.9, "38400", False), (-0.1, "32", False), (3601.1, "32", False),
+                 (1800, "unknown length", False), (3601.6, "unknown length", True)]
+        for i, (seconds, size, counts) in enumerate(cases):
+            with self.subTest(seconds=seconds, size=size):
+                root = self.root / str(i)
+                hour(root, "75S", log=gap(seconds, size))
+                self.assertEqual(self.table(root)[1]["75S"][0] == "sent whole", counts)
+        root = self.root / "untimed"
+        hour(root, "75S", log="rx_record: GAP at sample 5: 32, lost\n")    # no time: it may be anywhere
+        self.assertEqual(self.table(root)[1]["75S"][0], "not counted (1 try)")
+
+    def test_another_commit(self):
+        root = self.root / "hours"
+        hour(root, "75S", commit="b" * 40)
+        hour(root, "75L", 1)
+        hour(root, "75L", 2, commit="b" * 40)
+        page, _ = self.build([record(SPLIT, 101)], root)
+        rows = self.rows(page)
+        self.assertEqual(rows["75S"][0], f"**NOT COUNTED: sent whole at another commit** `{'b' * 40}`")
+        self.assertEqual(rows["75L"][0], "sent whole")
+        self.assertIn("Sent whole at this commit: 1 of 99 modes.", page)
+        self.assertEqual(self.bad_hours, ["75S: a whole hour at another commit"])
+
+    def test_damaged_records(self):
+        root = self.root / "hours"
+        hour(root, "75S")
+        (hour(root, "75L") / "hour.json").write_text('{"host": "PRIVATE')
+        (hour(root, "150S") / "hour.json").unlink()
+        (hour(root, "150L") / "sent.jsonl").write_text("PRIVATE\n")
+        hour(root, "300S", commit="PRIVATE")
+        hour(root, "300L", data_s="PRIVATE")
+        hour(root, "600S", how="PRIVATE")
+        (hour(root, "600L") / "hour.json").write_text("[]")
+        hour(root, "PRIVATE")
+        hour(root, "1200S", 1, sent=False)
+        (hour(root, "1200S", 2) / "hour.json").write_text("")
+        page, rows = self.table(root)
+        self.assertEqual(rows["75S"][0], "sent whole")
+        for mode in ("75L", "150S", "150L", "300S", "300L", "600S", "600L"):
+            self.assertEqual(rows[mode], ["**damaged records: 1**", "-", "-"], mode)
+        self.assertEqual(rows["1200S"][0], "not counted (1 try); **damaged records: 1**")
+        self.assertIn("**Damaged records of no known mode: 1**", page)
+        self.assertNotIn("PRIVATE", page)
+        self.assertEqual(len(S.read_hours(root)[2]), 9)
+
+    def test_nothing_private_from_hours(self):
+        root = self.root / "hours"
+        hour(root, "75S")
+        hour(root, "75L", sent=False, log=gap(5))
+        hour(root, "150S", commit="b" * 40)
+        page, _ = self.build([record(SPLIT, 101)], root)
+        for word in ("PRIVATE", "7123456", "7.123", "/home/", str(self.root), "hours-2027", "03:04"):
+            self.assertNotIn(word, page)
 
     def test_gaps(self):
         page, _ = self.build([record(SPLIT, 101)])
@@ -243,9 +336,14 @@ class Page(unittest.TestCase):
         bad["modem"]["commit"] = "b" * 40
         self.assertEqual(run([record(SPLIT, 102), bad])[::2], (2, []))
         self.assertEqual(run([])[::2], (2, []))                             # an empty folder is a wrong path
-        hours = self.root / "hours.json"
-        hours.write_text("null")
-        self.assertEqual(run([bad], "--hours", str(hours))[::2], (2, []))
+        hours, good = self.root / "hours", campaign().values()
+        hours.mkdir()
+        for wrong in (hours, self.root / "nowhere"):                        # no hours-* folder; no folder
+            self.assertEqual(run(good, "--hours", str(wrong))[::2], (2, []))
+        hour(hours, "75S")
+        self.assertEqual(run(good, "--hours", str(hours))[::2], (0, both))
+        (hour(hours, "75L") / "hour.json").unlink()
+        self.assertEqual(run(good, "--hours", str(hours))[::2], (1, both))
 
 
 if __name__ == "__main__":
@@ -259,7 +357,7 @@ if __name__ == "__main__":
             folder, out = Path(tmp) / "records", Path(sys.argv[2])
             folder.mkdir()
             write(folder, mixed_campaign().values())
-            page, listing, _, _ = S.build(CLUSTER, JOB, [folder], synthetic=True)
+            page, listing, *_ = S.build(CLUSTER, JOB, [folder], synthetic=True)
             out.mkdir(parents=True, exist_ok=True)
             (out / S.PAGE).write_text(page, encoding="utf-8")
             (out / S.SEGMENTS).write_text(listing, encoding="utf-8")
