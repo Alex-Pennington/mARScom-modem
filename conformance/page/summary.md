@@ -153,37 +153,112 @@ Appendix D results cover 3 kHz only. Wider settings remain open under [#19](http
 | 110D-F-9600VL-awgn | [#20](https://github.com/Alex-Pennington/mARScom-modem/issues/20) |
 | 110D-F-9600VL-poor | [#20](https://github.com/Alex-Pennington/mARScom-modem/issues/20) |
 
-## Stage 8 airtime
+## Stage 8 on-air hours
 
 **Not started.** No on-air hours are logged.
 
-Airtime includes failed rounds. The one-hour project target uses unrounded totals. 4800Z is shown as 4800S.
+An hour is one unbroken transmission in one direction with 3,600 s of data in one mode, the 2047 test pattern. A sum of shorter transmissions does not count. It is on-air time, not a decode result: the recordings are not decoded for this page. The JITC test procedures for MIL-STD-188-110B, Subtest 10, Table 10.4, say: "Send a 2047 test pattern from system A to system B (serial data) for 1 hour." STANAG 4539 Edition 1, Annex B, 4.6.3, says for the AWGN channel: "Each condition shall be measured for at least 15 minutes for 1.0E-4 BER, and at least 60 minutes for 1.0E-5 BER."
 
-| Mode | Hours / target | Status |
-|---|---:|---|
-| 1200L | 0.0000 / 1 | not started |
-| 150L | 0.0000 / 1 | not started |
-| 2400L | 0.0000 / 1 | not started |
-| 300L | 0.0000 / 1 | not started |
-| 4800S | 0.0000 / 1 | not started |
-| 600L | 0.0000 / 1 | not started |
-| 75L | 0.0000 / 1 | not started |
-| C3200VL | 0.0000 / 1 | not started |
-| C4800VL | 0.0000 / 1 | not started |
-| C6400VL | 0.0000 / 1 | not started |
-| C8000VL | 0.0000 / 1 | not started |
-| C9600VL | 0.0000 / 1 | not started |
-| D0L | 0.0000 / 1 | not started |
-| D10L | 0.0000 / 1 | not started |
-| D11L | 0.0000 / 1 | not started |
-| D12L | 0.0000 / 1 | not started |
-| D13L | 0.0000 / 1 | not started |
-| D1L | 0.0000 / 1 | not started |
-| D2L | 0.0000 / 1 | not started |
-| D3L | 0.0000 / 1 | not started |
-| D4L | 0.0000 / 1 | not started |
-| D5L | 0.0000 / 1 | not started |
-| D6L | 0.0000 / 1 | not started |
-| D7L | 0.0000 / 1 | not started |
-| D8L | 0.0000 / 1 | not started |
-| D9L | 0.0000 / 1 | not started |
+A transmission is whole if it was sent without a break, its recording was closed, and the recording has no gap inside it or less than 0.2 s from it. A rehearsal never counts. A transmission that was stopped or still runs is not counted. The record does not say whether the signal went to an antenna or through a bench cable. 4800S is the uncoded rate that the line tables call 4800Z.
+
+| Mode | State | Data (s) | UTC date |
+|---|---|---:|---|
+| 75S | not started | - | - |
+| 75L | not started | - | - |
+| 150S | not started | - | - |
+| 150L | not started | - | - |
+| 300S | not started | - | - |
+| 300L | not started | - | - |
+| 600S | not started | - | - |
+| 600L | not started | - | - |
+| 1200S | not started | - | - |
+| 1200L | not started | - | - |
+| 2400S | not started | - | - |
+| 2400L | not started | - | - |
+| 4800S | not started | - | - |
+| C3200US | not started | - | - |
+| C3200VS | not started | - | - |
+| C3200S | not started | - | - |
+| C3200M | not started | - | - |
+| C3200L | not started | - | - |
+| C3200VL | not started | - | - |
+| C4800US | not started | - | - |
+| C4800VS | not started | - | - |
+| C4800S | not started | - | - |
+| C4800M | not started | - | - |
+| C4800L | not started | - | - |
+| C4800VL | not started | - | - |
+| C6400US | not started | - | - |
+| C6400VS | not started | - | - |
+| C6400S | not started | - | - |
+| C6400M | not started | - | - |
+| C6400L | not started | - | - |
+| C6400VL | not started | - | - |
+| C8000US | not started | - | - |
+| C8000VS | not started | - | - |
+| C8000S | not started | - | - |
+| C8000M | not started | - | - |
+| C8000L | not started | - | - |
+| C8000VL | not started | - | - |
+| C9600US | not started | - | - |
+| C9600VS | not started | - | - |
+| C9600S | not started | - | - |
+| C9600M | not started | - | - |
+| C9600L | not started | - | - |
+| C9600VL | not started | - | - |
+| C12800US | not started | - | - |
+| D0S | not started | - | - |
+| D0M | not started | - | - |
+| D0L | not started | - | - |
+| D1U | not started | - | - |
+| D1S | not started | - | - |
+| D1M | not started | - | - |
+| D1L | not started | - | - |
+| D2U | not started | - | - |
+| D2S | not started | - | - |
+| D2M | not started | - | - |
+| D2L | not started | - | - |
+| D3U | not started | - | - |
+| D3S | not started | - | - |
+| D3M | not started | - | - |
+| D3L | not started | - | - |
+| D4U | not started | - | - |
+| D4S | not started | - | - |
+| D4M | not started | - | - |
+| D4L | not started | - | - |
+| D5U | not started | - | - |
+| D5S | not started | - | - |
+| D5M | not started | - | - |
+| D5L | not started | - | - |
+| D6U | not started | - | - |
+| D6S | not started | - | - |
+| D6M | not started | - | - |
+| D6L | not started | - | - |
+| D7U | not started | - | - |
+| D7S | not started | - | - |
+| D7M | not started | - | - |
+| D7L | not started | - | - |
+| D8U | not started | - | - |
+| D8S | not started | - | - |
+| D8M | not started | - | - |
+| D8L | not started | - | - |
+| D9U | not started | - | - |
+| D9S | not started | - | - |
+| D9M | not started | - | - |
+| D9L | not started | - | - |
+| D10U | not started | - | - |
+| D10S | not started | - | - |
+| D10M | not started | - | - |
+| D10L | not started | - | - |
+| D11U | not started | - | - |
+| D11S | not started | - | - |
+| D11M | not started | - | - |
+| D11L | not started | - | - |
+| D12U | not started | - | - |
+| D12S | not started | - | - |
+| D12M | not started | - | - |
+| D12L | not started | - | - |
+| D13U | not started | - | - |
+| D13S | not started | - | - |
+| D13M | not started | - | - |
+| D13L | not started | - | - |
