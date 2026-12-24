@@ -3,6 +3,8 @@
 Inputs are disjoint subsets of earlier received chips. Keep the native loop.
 """
 from copy import copy
+from scipy.interpolate import CubicSpline
+from rank535 import pulse
 import json
 from scipy.optimize import minimize
 import numpy as np
@@ -81,13 +83,17 @@ def warped(z,band,freq,d,rate,offset):
     m = copy(z)
     m.bank = np.zeros_like(z.bank)
     m.lag = d
+    impulse,peak = pulse(band,freq)
     for i,row in enumerate(chips()):
         for j,seq in enumerate(row):
-            f = response(seq,band,freq)
-            # Same finite support as the 125-sample impulse train in translate.
+            # Build the spline on exactly the same finite interval as translate.
+            tx = np.zeros(125,complex)
+            tx[::4] = seq
+            v = np.convolve(tx,impulse)
+            f = CubicSpline(np.arange(len(v)),v,extrapolate=False)
             for path in (0,1):
-                x = 2*n/rate+offset-i*128-path*d
-                keep = (x>=f.x[0])&(x<=f.x[-1]-3)
+                x = 2*n/rate+offset-i*128+peak-path*d
+                keep = (x>=f.x[0])&(x<=f.x[-1])
                 m.bank[i,j,path,keep] = f(x[keep])
     assert np.isfinite(m.bank).all()
     return m
