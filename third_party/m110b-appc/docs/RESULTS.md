@@ -238,7 +238,12 @@ confirmed by the mini-probes, 0 sign errors in 36).
 - **Held-out set 2, seeds 200001-200100** (100 trials per point, 20 000 trials):
   `results/run_heldout2.sh`. Nothing was tuned on it.
 - All three sets were run again after the real-air corrections (scrambler form, FEC tap order) and
-  the end-of-burst probe check, with the gate unchanged. The records in `results/` are from that run.
+  the end-of-burst probe check, with the gate unchanged.
+- **Held-out set 2 was run again on 2026-12-25 with the receiver as it is now**: the turbo equaliser
+  and its parametric channel, the carrier tracker, the fade and EOM rules (docs/TURBO.md) and the
+  block SNR of turbo blocks ("Clean flag" below). Its records in `results/` and its tables below are
+  from that run. **The tuning set and held-out set 1 were not run again**: their records and the
+  "Held-out set 1" tables are from the receiver before the turbo equaliser.
 
 ## Clean flag
 
@@ -263,26 +268,49 @@ Wrong passes with the gate as committed:
 | held-out 1, 20 000 trials | 4 (gate before the margin) | 0 |
 | held-out 2, 20 000 trials | 1 (3200L, moderate, 15 dB, seed 200004) | 0 |
 
-Exact decodes rose with the end-of-burst check: held-out 2 from 10 956 to 11 378, held-out 1 from
+A block the turbo loop decoded reports the loop's equaliser: the mean noise variance of its unbiased
+output in the last round without decoder priors. It used to keep the SNR of the hard path it replaced,
+whose channel estimates count the hard path's wrong decisions as noise (18.6 and 17.8 dB against 26.7
+and 23.6 dB on the two `test_turbo_poor_channel` bursts, channel 33 dB), so blocks that decoded failed
+the SNR limit. The limits in the table are unchanged and were not tuned again. Held-out set 2 with the
+receiver as it is now, 20 000 trials:
+
+| | exact | clean | wrong passes |
+|---|---|---|---|
+| receiver before the turbo equaliser | 11 378 | 8019 | 0 |
+| now | 14 687 | 9083 | 0 |
+
+Paired by seed, 3315 trials became exact and 7 stopped being exact (AWGN: 4800S 9 dB seed 200048, 8000S
+15 dB seeds 200017 and 200065, 8000L 15 dB seeds 200016 and 200037; good: 8000L 21 dB seed 200080, 9600L
+33 dB seed 200094). None of the 7 is flagged clean. The five on AWGN fail with `--turbo 0` as well, so the
+turbo loop is not their cause; which change is has not been found, and the two on the good channel have
+not been looked at. Of the exact decodes, 5604 are still not flagged clean, 1833 of them on the poor
+channel. At 6400 the soft-BER limit is what holds them back (6400L poor 33 dB: 1000 exact, 420 clean per
+1000). The soft BER of a turbo block is counted on the loop's last LLRs, which the decoder's priors have
+shaped, so the limits need a new calibration on the tuning seeds before they are moved.
+
+Exact decodes rose with the end-of-burst check (receiver before the turbo equaliser): held-out 2 from 10 956 to 11 378, held-out 1 from
 11 028 to 11 473, tuning from 6031 to 6346; clean on held-out 2 from 8016 to 8019. There is no CRC in
 the waveform, so the flag is statistical: a burst can pass with a few residual Viterbi errors.
 
 ## Final numbers: held-out set 2
 
-Trials 20000; exact 11378; clean 8019; wrong passes 0 (0.00 per 1000 trials). Seeds 200001-200100.
+Receiver as it is now (run of 2026-12-25).
+
+Trials 20000; exact 14687; clean 9083; wrong passes 0 (0.00 per 1000 trials). Seeds 200001-200100.
 
 **awgn** (exact / clean per 1000; SNR in dB)
 
 | mode | 9 | 15 | 21 | 27 | 33 |
 |---|---|---|---|---|---|
-| 3200L | 1000 / 140 | 1000 / 1000 | 1000 / 1000 | 1000 / 1000 | 1000 / 1000 |
-| 3200S | 1000 / 230 | 1000 / 1000 | 1000 / 1000 | 1000 / 1000 | 1000 / 1000 |
-| 4800L | 0 / 0 | 1000 / 120 | 1000 / 1000 | 1000 / 1000 | 1000 / 1000 |
-| 4800S | 60 / 0 | 1000 / 190 | 1000 / 1000 | 1000 / 1000 | 1000 / 1000 |
+| 3200L | 1000 / 150 | 1000 / 1000 | 1000 / 1000 | 1000 / 1000 | 1000 / 1000 |
+| 3200S | 1000 / 270 | 1000 / 1000 | 1000 / 1000 | 1000 / 1000 | 1000 / 1000 |
+| 4800L | 80 / 0 | 1000 / 150 | 1000 / 1000 | 1000 / 1000 | 1000 / 1000 |
+| 4800S | 540 / 0 | 1000 / 190 | 1000 / 1000 | 1000 / 1000 | 1000 / 1000 |
 | 6400L | 0 / 0 | 1000 / 0 | 1000 / 1000 | 1000 / 1000 | 1000 / 1000 |
 | 6400S | 0 / 0 | 1000 / 0 | 1000 / 1000 | 1000 / 1000 | 1000 / 1000 |
-| 8000L | 0 / 0 | 120 / 0 | 1000 / 30 | 1000 / 1000 | 1000 / 1000 |
-| 8000S | 0 / 0 | 580 / 0 | 1000 / 40 | 1000 / 1000 | 1000 / 1000 |
+| 8000L | 0 / 0 | 440 / 0 | 1000 / 60 | 1000 / 1000 | 1000 / 1000 |
+| 8000S | 0 / 0 | 880 / 0 | 1000 / 50 | 1000 / 1000 | 1000 / 1000 |
 | 9600L | 0 / 0 | 0 / 0 | 1000 / 0 | 1000 / 1000 | 1000 / 1000 |
 | 9600S | 0 / 0 | 0 / 0 | 1000 / 0 | 1000 / 1000 | 1000 / 1000 |
 
@@ -290,48 +318,50 @@ Trials 20000; exact 11378; clean 8019; wrong passes 0 (0.00 per 1000 trials). Se
 
 | mode | 9 | 15 | 21 | 27 | 33 |
 |---|---|---|---|---|---|
-| 3200L | 230 / 30 | 830 / 510 | 1000 / 960 | 1000 / 1000 | 1000 / 1000 |
-| 3200S | 510 / 180 | 930 / 720 | 1000 / 980 | 1000 / 1000 | 1000 / 1000 |
-| 4800L | 10 / 0 | 470 / 70 | 960 / 680 | 1000 / 1000 | 1000 / 1000 |
-| 4800S | 140 / 0 | 730 / 170 | 980 / 840 | 1000 / 990 | 1000 / 1000 |
-| 6400L | 0 / 0 | 90 / 0 | 680 / 260 | 1000 / 830 | 1000 / 990 |
-| 6400S | 40 / 0 | 380 / 100 | 830 / 560 | 1000 / 930 | 1000 / 1000 |
-| 8000L | 0 / 0 | 10 / 0 | 300 / 60 | 870 / 560 | 1000 / 970 |
-| 8000S | 0 / 0 | 130 / 0 | 560 / 180 | 930 / 800 | 1000 / 990 |
-| 9600L | 0 / 0 | 0 / 0 | 90 / 0 | 550 / 200 | 960 / 750 |
-| 9600S | 0 / 0 | 50 / 0 | 270 / 100 | 720 / 510 | 980 / 890 |
+| 3200L | 620 / 40 | 990 / 560 | 1000 / 980 | 1000 / 1000 | 1000 / 1000 |
+| 3200S | 830 / 160 | 990 / 760 | 1000 / 980 | 1000 / 1000 | 1000 / 1000 |
+| 4800L | 120 / 0 | 770 / 70 | 1000 / 680 | 1000 / 990 | 1000 / 1000 |
+| 4800S | 360 / 0 | 890 / 180 | 1000 / 840 | 1000 / 990 | 1000 / 1000 |
+| 6400L | 20 / 0 | 510 / 0 | 960 / 360 | 1000 / 830 | 1000 / 990 |
+| 6400S | 100 / 0 | 760 / 100 | 990 / 630 | 1000 / 920 | 1000 / 1000 |
+| 8000L | 0 / 0 | 170 / 0 | 820 / 50 | 1000 / 560 | 1000 / 980 |
+| 8000S | 0 / 0 | 350 / 0 | 900 / 180 | 1000 / 800 | 1000 / 990 |
+| 9600L | 0 / 0 | 10 / 0 | 530 / 0 | 980 / 300 | 990 / 800 |
+| 9600S | 0 / 0 | 110 / 0 | 700 / 100 | 970 / 560 | 1000 / 930 |
 
 **moderate** (exact / clean per 1000; SNR in dB)
 
 | mode | 9 | 15 | 21 | 27 | 33 |
 |---|---|---|---|---|---|
-| 3200L | 130 / 0 | 960 / 540 | 980 / 980 | 980 / 980 | 980 / 980 |
-| 3200S | 360 / 60 | 910 / 560 | 980 / 920 | 990 / 990 | 990 / 990 |
-| 4800L | 0 / 0 | 520 / 0 | 990 / 730 | 990 / 990 | 990 / 990 |
-| 4800S | 30 / 0 | 560 / 60 | 980 / 610 | 980 / 950 | 980 / 980 |
-| 6400L | 0 / 0 | 20 / 0 | 750 / 30 | 970 / 600 | 970 / 940 |
-| 6400S | 0 / 0 | 190 / 0 | 750 / 250 | 980 / 780 | 980 / 940 |
-| 8000L | 0 / 0 | 0 / 0 | 50 / 0 | 790 / 80 | 950 / 670 |
-| 8000S | 0 / 0 | 10 / 0 | 230 / 10 | 830 / 310 | 950 / 650 |
-| 9600L | 0 / 0 | 0 / 0 | 0 / 0 | 80 / 0 | 480 / 0 |
-| 9600S | 0 / 0 | 0 / 0 | 60 / 0 | 260 / 70 | 620 / 270 |
+| 3200L | 740 / 0 | 1000 / 720 | 1000 / 1000 | 1000 / 1000 | 1000 / 1000 |
+| 3200S | 600 / 50 | 990 / 570 | 1000 / 970 | 1000 / 1000 | 1000 / 1000 |
+| 4800L | 20 / 0 | 950 / 0 | 1000 / 730 | 1000 / 1000 | 1000 / 1000 |
+| 4800S | 180 / 0 | 850 / 90 | 990 / 600 | 990 / 980 | 1000 / 1000 |
+| 6400L | 0 / 0 | 600 / 0 | 990 / 210 | 1000 / 720 | 1000 / 960 |
+| 6400S | 10 / 0 | 550 / 10 | 980 / 370 | 1000 / 830 | 1000 / 980 |
+| 8000L | 0 / 0 | 80 / 0 | 920 / 0 | 1000 / 250 | 1000 / 910 |
+| 8000S | 0 / 0 | 210 / 0 | 860 / 20 | 990 / 380 | 990 / 820 |
+| 9600L | 0 / 0 | 0 / 0 | 690 / 0 | 990 / 380 | 990 / 640 |
+| 9600S | 0 / 0 | 0 / 0 | 510 / 10 | 970 / 270 | 990 / 650 |
 
 **poor** (exact / clean per 1000; SNR in dB)
 
 | mode | 9 | 15 | 21 | 27 | 33 |
 |---|---|---|---|---|---|
-| 3200L | 10 / 0 | 770 / 20 | 990 / 690 | 1000 / 960 | 1000 / 990 |
-| 3200S | 170 / 0 | 850 / 150 | 980 / 770 | 980 / 910 | 990 / 920 |
-| 4800L | 0 / 0 | 60 / 0 | 890 / 110 | 1000 / 880 | 990 / 950 |
-| 4800S | 0 / 0 | 360 / 0 | 890 / 230 | 980 / 630 | 980 / 880 |
-| 6400L | 0 / 0 | 0 / 0 | 50 / 0 | 740 / 0 | 910 / 170 |
-| 6400S | 0 / 0 | 0 / 0 | 330 / 10 | 820 / 70 | 950 / 350 |
-| 8000L | 0 / 0 | 0 / 0 | 0 / 0 | 20 / 0 | 180 / 0 |
-| 8000S | 0 / 0 | 0 / 0 | 30 / 0 | 180 / 10 | 400 / 10 |
-| 9600L | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
-| 9600S | 0 / 0 | 0 / 0 | 10 / 0 | 30 / 0 | 50 / 10 |
+| 3200L | 760 / 0 | 1000 / 390 | 1000 / 960 | 1000 / 990 | 1000 / 1000 |
+| 3200S | 660 / 0 | 980 / 390 | 990 / 910 | 990 / 960 | 990 / 970 |
+| 4800L | 0 / 0 | 950 / 0 | 1000 / 300 | 1000 / 990 | 1000 / 1000 |
+| 4800S | 100 / 0 | 890 / 0 | 990 / 390 | 990 / 840 | 990 / 940 |
+| 6400L | 0 / 0 | 580 / 0 | 1000 / 260 | 1000 / 390 | 1000 / 420 |
+| 6400S | 0 / 0 | 550 / 0 | 980 / 240 | 990 / 670 | 990 / 730 |
+| 8000L | 0 / 0 | 0 / 0 | 990 / 0 | 1000 / 60 | 1000 / 800 |
+| 8000S | 0 / 0 | 130 / 0 | 880 / 0 | 990 / 190 | 990 / 560 |
+| 9600L | 0 / 0 | 0 / 0 | 390 / 0 | 980 / 0 | 1000 / 760 |
+| 9600S | 0 / 0 | 0 / 0 | 330 / 0 | 820 / 90 | 990 / 330 |
 
 ## Held-out set 1
+
+Receiver before the turbo equaliser; not run again.
 
 Trials 20000; exact 11473; clean 8051; wrong passes 0 (0.00 per 1000 trials). Seeds 100001-100100.
 
@@ -458,19 +488,21 @@ With the defaults, against the receiver before:
 
 The published figures are BER 1e-4 points; ours are whole-burst exact rates, a stricter test.
 Roughly: AWGN meets or beats Table 17 at every rate (3200 exact from 9 dB, 4800 and 6400 from
-15 dB, 8000 and 9600 from 21 dB). On the fading channels 3200 and 4800 are close to it.
-6400 is a few dB short on the poor channel, and 8000 and 9600 fall well short on moderate and poor
-(32- and 64-QAM through 2 ms of spread with 1 Hz of Doppler). That is where more work would go.
+15 dB, 8000 and 9600 from 21 dB). On the poor channel (held-out set 2, receiver as it is now) whole
+bursts are exact in 98 percent or more of the trials at the first measured SNR above the published
+figure for 3200, 4800, 6400 and 8000, short and long interleaver (15, 21, 27 and 27 dB), and 9600L at
+27 dB, under its published 30 dB. 9600S is exact in 82 percent at 27 dB and 99 at 33. The
+receiver before the turbo equaliser fell well short at 8000 and 9600 (9600L poor: no exact decode at any
+SNR). The conformance rows measure the very long interleaver only; the ultra short and very short
+interleavers have no table here.
 
 ## Known misses
 
-- At 27-33 dB on held-out set 2, 90 of 2000 moderate-channel and 331 of 2000 poor-channel bursts
-  end without EOM, most of them `signal_lost` in a long deep fade that outlasts the receiver's
-  12-frame look-ahead (93 and 367 before the end-of-burst probe check). Those counts predate the
-  one-superframe look-ahead (docs/TURBO.md, "Telling a fade from the end of a burst") and have not been
-  measured again.
+- Before the turbo equaliser and the one-superframe look-ahead (docs/TURBO.md, "Telling a fade from the
+  end of a burst"), 90 of 2000 moderate-channel and 331 of 2000 poor-channel bursts at 27-33 dB on
+  held-out set 2 ended without EOM, most of them `signal_lost` in a long deep fade. With the receiver as
+  it is now 9 of 2000 moderate-channel and 29 of 2000 poor-channel bursts at 27-33 dB are not exact.
 - 12800 bit/s was only tested in loopback.
-- The 110B/110D Appendix C 9600 Poor rows still fail on some channel seeds (above).
 
 ## Appendix C Poor rows on the conformance runner (turbo receiver, 600 s)
 
