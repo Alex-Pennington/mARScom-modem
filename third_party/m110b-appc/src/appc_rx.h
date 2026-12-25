@@ -104,7 +104,9 @@ struct RxConfig {
 
 struct BlockReport {
   int index = 0;
-  double snr_db = 0;      // post-equalizer SNR (probe errors, or the second pass's MMSE design), block mean
+  // Post-equalizer SNR, block mean: from the probe errors (first pass), the second pass's MMSE design,
+  // or, for a block the turbo loop decoded, the loop's equaliser in its last round without decoder priors.
+  double snr_db = 0;
   double raw_ber = -1;    // hard-decision vs re-encoded disagreement (-1 when uncoded)
   double soft_ber = -1;   // share of |LLR| mass the decoded codeword disagrees with (-1 when uncoded)
   long reencode_errors = 0;    // disagreeing hard decisions

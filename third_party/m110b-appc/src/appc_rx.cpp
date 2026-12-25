@@ -324,6 +324,10 @@ struct BlockDecode {
   double soft_ber = -1;  // share of total |LLR| on coded bits the decoded codeword disagrees with
   long errors = 0;       // hard decisions that disagree with re-encoding
   long nbits = 0;        // coded bits the two BERs are counted over (erasures left out)
+  // Turbo blocks only: mean noise variance of the unbiased equaliser output in the loop's last round
+  // without decoder priors, over the block's frames (-1: not a turbo block). The figure a block's
+  // reported SNR is made from; a round with priors would only say what the decoder already believes.
+  double sigma2 = -1;
 };
 
 BlockDecode decode_block_raw(const Mode& m, const std::vector<FrameRec>& frames, size_t f0, int variant) {
@@ -1028,9 +1032,14 @@ class SecondPass {
     std::vector<float> le(dfe), la(static_cast<size_t>(N), 0.f);
     std::vector<float> dl;
     SisoEqOut eo;
+    double s2_noprior = -1;  // block mean of the output noise variance, last round without priors
     auto equalize_all = [&](bool with_prior) {
+      double s2sum = 0;
       for (int f = 0; f < fpb; ++f) {
-        if (!act[size_t(f)]) continue;
+        if (!act[size_t(f)]) {
+          s2sum += frames[f0 + size_t(f)].sigma2;  // the frame keeps the hard path's output
+          continue;
+        }
         SisoEqIn& q = in[size_t(f)];
         for (int s = 0; s < kDataLen; ++s) {
           cd mean(0);
@@ -1043,7 +1052,18 @@ class SecondPass {
         for (int s = 0; s < kDataLen; ++s)
           sm.llrs(eo.shat[size_t(s)], eo.mu[size_t(s)], eo.sig2[size_t(s)], scr[size_t(s)],
                   &le[(size_t(f) * kDataLen + size_t(s)) * size_t(bps)]);
+        if (!with_prior) {
+          // shat = mu s + noise of variance sig2, so the unbiased output shat / mu has sig2 / mu^2:
+          // the same quantity as the hard path's (1 - beta) / beta
+          double fs = 0;
+          for (int s = 0; s < kDataLen; ++s) {
+            const double mu = std::max(double(eo.mu[size_t(s)]), 1e-6);
+            fs += std::min(10.0, double(eo.sig2[size_t(s)]) / (mu * mu));
+          }
+          s2sum += fs / kDataLen;
+        }
       }
+      if (!with_prior) s2_noprior = s2sum / fpb;
     };
     // Experimental (cfg.turbo_block_chan): the channel as one cubic spline in time over each run of
     // frames whose timing reference stays within 3 T/2 samples of the run's first (the reference
@@ -1184,6 +1204,7 @@ class SecondPass {
     out.errors = bad;
     out.nbits = tot;
     out.soft_ber = stot > 0 ? sbad / stot : 1.0;
+    out.sigma2 = s2_noprior;
     return out;
   }
 
@@ -2020,6 +2041,9 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
         br.index = int(bi);
         double ssum = 0;
         for (int i = 0; i < fpb; ++i) ssum += fb[f0 + size_t(i)].sigma2;
+        // A block the turbo loop decoded reports the loop's equaliser, not the hard path's it replaced
+        // (whose channel estimates carry the hard path's wrong decisions as noise).
+        if (bd.sigma2 > 0) ssum = bd.sigma2 * fpb;
         br.snr_db = 10 * std::log10(1.0 / std::max(ssum / fpb, 1e-6));
         br.raw_ber = bd.raw_ber;
         br.soft_ber = bd.soft_ber;

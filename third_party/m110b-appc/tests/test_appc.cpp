@@ -434,6 +434,15 @@ static void test_turbo_poor_channel() {
     auto bt = decode_audio(pb, kTxRate, RxConfig());
     CHECK(!bh.empty() && !(bh[0].eom_seen && bh[0].bytes == pay));
     CHECK(!bt.empty() && bt[0].eom_seen && bt[0].bytes == pay);
+    // A block the loop decoded reports the loop's own equaliser SNR (its last round without decoder
+    // priors), not that of the hard path it replaced: the hard path's estimates count its wrong
+    // decisions as noise and read some 10 dB low on this channel.
+    if (!bh.empty() && !bt.empty() && !bh[0].blocks.empty() && !bt[0].blocks.empty()) {
+      std::printf("turbo block SNR, seed %llu: hard path %.1f dB, turbo %.1f dB (channel 33 dB)\n",
+                  (unsigned long long)seed, bh[0].blocks[0].snr_db, bt[0].blocks[0].snr_db);
+      CHECK(bt[0].blocks[0].snr_db > bh[0].blocks[0].snr_db + 3);
+      CHECK(bt[0].blocks[0].snr_db < 33 + 3);
+    }
   }
 }
 
