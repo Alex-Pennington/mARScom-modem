@@ -2031,6 +2031,7 @@ void rx_decode_stream(DecodeJob& j) {
     rc.mmse_cheaper = cfg.rx_mmse_cheaper;
     rc.mmse_short_six = cfg.rx_mmse_six;
     rc.mmse_short_wide = cfg.rx_mmse_wide;
+    rc.mmse_2400s_wide = cfg.rx_mmse_wide;  // the fallback was not in the measurement that turned it on for decode()
     // A held burst (TurboHold): the least budget there is, which no cost is within. It leaves the
     // long-interleaver modes with the turbo equaliser, as every positive budget does.
     const bool held = cfg.rx_mmse_budget > 0 && g_turbo_hold.held();

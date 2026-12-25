@@ -1821,7 +1821,8 @@ private:
     /// its soft bits.
     /// 600S, 1200S and 2400S take six passes (RxConfig::mmse_short_six; passes, when not 0, in its
     /// place: the streaming receiver's choice under a budget) and, where asked, whole-record the
-    /// block form's least span (RxConfig::mmse_short_wide, off by default): docs/m110a-poor-channel.md, Span and passes of 600S,
+    /// block form's least span (RxConfig::mmse_short_wide; 2400S by default, RxConfig::mmse_2400s_wide):
+    /// docs/m110a-poor-channel.md, Span and passes of 600S,
     /// 1200S and 2400S. 150S and 300S were not in that screen and keep four passes and the span chosen.
     static m110a::mmse::Options mmse_options(const RxConfig& c, ModeId id, int passes = 0) {
         m110a::mmse::Options o;
@@ -1829,7 +1830,7 @@ private:
         if (c.mmse_cheaper && ModeDatabase::get(id).interleave_type == InterleaveType::SHORT) o.cheaper();
         if (screened_short(id)) {
             o.iterations = passes ? passes : short_passes(c);
-            o.whole_min_span = c.mmse_short_wide;
+            o.whole_min_span = c.mmse_short_wide || (id == ModeId::M2400S && c.mmse_2400s_wide);
         }
         return o;
     }

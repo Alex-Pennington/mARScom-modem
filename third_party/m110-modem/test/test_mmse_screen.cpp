@@ -1,20 +1,22 @@
 /**
  * @file test_mmse_screen.cpp
- * @brief RxConfig::mmse_short_wide and mmse_short_six: span and passes of 600S, 1200S and 2400S.
+ * @brief RxConfig::mmse_short_wide, mmse_2400s_wide and mmse_short_six: span and passes of 600S, 1200S and 2400S.
  *
  * With Equalizer::MMSE, 600S, 1200S and 2400S take six equalise and decode passes of the MMSE turbo
  * equaliser (RxConfig::mmse_short_six; four with it off). With RxConfig::mmse_short_wide (off by
  * default) decode() keeps at least 14 taps either side of the cursor, as the block form of the
- * streaming receiver always does; without it, the span the start of the record gives. 150S and
+ * streaming receiver always does; without it, the span the start of the record gives. 2400S
+ * has that span by default (RxConfig::mmse_2400s_wide, on by default). 150S and
  * 300S keep four passes and the span chosen (docs/m110a-poor-channel.md, Span and passes of 600S, 1200S and 2400S).
  * With RxConfig::mmse_budget the streaming receiver reads a burst with four passes where six cost
  * this host more than the budget and four do not (docs/m110a-mmse-stream.md, Budget).
  *
  * The passes and the span are read from the trace (`observer turbo PATH BPS PASSES BEFORE AFTER`),
  * on clean audio, where the span chosen is a few taps. Checks:
- *   1. 2400S, 1200S, 600S decoded whole, default: 6 passes and a span under 14 on one side at
+ *   1. 1200S, 600S decoded whole, default: 6 passes and a span under 14 on one side at
  *      least; with mmse_short_wide on: 6 passes, 14 or more taps either side; with mmse_short_six
- *      off: 4 passes and the span chosen. The bytes are the payload every time.
+ *      off: 4 passes and the span chosen. 2400S: 14 or more taps either side in all three, and
+ *      the span chosen with mmse_2400s_wide off. The bytes are the payload every time.
  *   2. the same streamed: 6 passes and the wide span with or without mmse_short_wide; 4 passes
  *      with mmse_short_six off; the sync reports the passes.
  *   3. 300S, whole and streamed: 4 passes whatever the switches, and whole a span under 14.
@@ -153,9 +155,10 @@ int main() {
     rc.mode = Mode::AUTO;
     rc.equalizer = Equalizer::MMSE;
     rc.trace = true;
-    RxConfig wide = rc, four = rc;
+    RxConfig wide = rc, four = rc, narrow = rc;
     wide.mmse_short_wide = true;
     four.mmse_short_six = false;
+    narrow.mmse_2400s_wide = false;
 
     struct Case { Mode mode; const char* tag; int bps; size_t bytes; bool screened; };
     const Case cases[] = {{Mode::M2400_SHORT, "2400S", 2400, 900, true},
@@ -169,16 +172,16 @@ int main() {
         const Samples rx = burst(c.mode, data);
         if (c.mode == Mode::M2400_SHORT) { s2400 = rx; d2400 = data; }
         int f = 0;
-        const RxConfig* cfgs[] = {&rc, &wide, &four};
-        const char* names[] = {"default", "mmse_short_wide on", "mmse_short_six off"};
-        for (int i = 0; i < 3; i++) {
+        const RxConfig* cfgs[] = {&rc, &wide, &four, &narrow};
+        const char* names[] = {"default", "mmse_short_wide on", "mmse_short_six off", "mmse_2400s_wide off"};
+        for (int i = 0; i < 4; i++) {
             DecodeResult d;
             const std::string wlog = captured([&] { d = decode(rx, *cfgs[i]); });
             const Turbo w = turbo(wlog, "file", c.bps);
             const Read s = stream(rx, *cfgs[i]);
             const Turbo b = turbo(s.log, "block", c.bps);
             const int want = c.screened && i != 2 ? 6 : 4;
-            const bool want_wide = c.screened && i == 1;
+            const bool want_wide = c.screened && (i == 1 || (c.mode == Mode::M2400_SHORT && i != 3));
             std::string what = std::string(names[i]) + ": whole, " + std::to_string(want) + " passes, span " +
                                (want_wide ? "14 or more either side" : "as chosen");
             f += check(w.lines >= 1 && w.passes == want && w.wide() == want_wide, what.c_str(), c.tag, wlog);
