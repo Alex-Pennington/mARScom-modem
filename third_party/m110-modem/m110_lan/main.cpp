@@ -761,13 +761,15 @@ public:
         deliver_tick();
     }
     // The burst id is over on the air and its decode is done: whatever is not yet complete
-    // ends here, and NO CARRIER can follow the last packet
-    void rx_end(uint64_t id, bool ok) {
+    // ends here, and NO CARRIER can follow the last packet. A decode that passes the quality
+    // gate and found no EOM is a transmission that stopped before its end (MIL-STD-188-110A
+    // 5.3.2.3.7.1: the EOM ends the message): its bytes are delivered, with the no-EOM verdict.
+    void rx_end(uint64_t id, bool ok, bool no_eom) {
         Reception* r = held(id);
         if (!r) return;
         if (cfg.serial_framed() && !r->serial_reader.complete()) ok = false;
         if (!r->cut)
-            r->verdict = ok ? RxVerdict::ACCEPTED
+            r->verdict = ok ? (no_eom ? RxVerdict::NO_EOM : RxVerdict::ACCEPTED)
                             : r->below_gate ? RxVerdict::QUALITY_REJECTED : RxVerdict::DECODE_FAILED;
         if (r->st == Reception::DECODING)
             r->st = r->data.empty() && !r->data_started ? Reception::FAILED : Reception::READY;
@@ -2091,7 +2093,7 @@ void rx_decode_stream(DecodeJob& j) {
         logf("rx: burst %llu decoded as %s, its preamble read %s", (unsigned long long)j.id,
              mode_name(got_mode).c_str(), mode_name(j.mode).c_str());
     std::lock_guard<std::mutex> lk(M.mu);
-    M.rx_end(j.id, r.success);
+    M.rx_end(j.id, r.success, !r.eom_sequence);
 }
 
 void rx_decode() {

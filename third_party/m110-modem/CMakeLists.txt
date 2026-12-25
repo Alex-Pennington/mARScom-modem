@@ -532,6 +532,13 @@ if(Python3_Interpreter_FOUND)
            COMMAND ${Python3_EXECUTABLE} -I -B ${CMAKE_SOURCE_DIR}/test/lan/appa_rx_stream.py
                    --server $<TARGET_FILE:m110_lan> --work ${CMAKE_BINARY_DIR}/lan_rx_work)
   set_tests_properties(appa_rx_stream PROPERTIES LABELS "lan" TIMEOUT 900 RUN_SERIAL TRUE SKIP_RETURN_CODE 77)
+  # A transmission cut off before its EOM (mid-block, on a block boundary, in the EOM's block), under
+  # the MMSE turbo equaliser and the DFE: the whole blocks delivered, the private verdict 5 (no EOM),
+  # and verdict 1 for the same transmission whole (needs numpy; 77 = skip)
+  add_test(NAME appa_rx_cutoff
+           COMMAND ${Python3_EXECUTABLE} -I -B ${CMAKE_SOURCE_DIR}/test/lan/appa_rx_cutoff.py
+                   --server $<TARGET_FILE:m110_lan> --work ${CMAKE_BINARY_DIR}/lan_cutoff_work)
+  set_tests_properties(appa_rx_cutoff PROPERTIES LABELS "lan" TIMEOUT 900 RUN_SERIAL TRUE SKIP_RETURN_CODE 77)
   # The live path's two D1/D2 reads of one preamble, made to disagree: the mode decoded and the
   # packets the DTE gets (needs numpy; 77 = skip)
   add_test(NAME appa_mode_read
