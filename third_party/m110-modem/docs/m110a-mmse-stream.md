@@ -444,7 +444,8 @@ tap-span floor (above). Receive time per second of audio (`rx_s` of the record, 
   budget every host meets, twice the cost measured and no budget give it to the turbo equaliser;
   `decode()` ignores the budget; 600L and 4800S are never over it.
 - `test_mmse_screen` (ctest): 2400S, 1200S and 600S on clean audio, whole and streamed, read from
-  the trace: six passes and, whole, the span chosen by default; 14 taps either side with
+  the trace: six passes and, whole, the span chosen by default (2400S: 14 taps either side,
+  and the span chosen with `mmse_2400s_wide` off); 14 taps either side with
   `mmse_short_wide` on; four passes with `mmse_short_six` off; 300S four passes and the span
   chosen whatever the switches; the payload every time. A budget between the cost of four passes
   and of six: the turbo equaliser with four, the bytes and quality of `mmse_short_six` off.

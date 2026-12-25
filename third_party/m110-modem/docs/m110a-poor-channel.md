@@ -310,7 +310,8 @@ too, in `decode()` and in the stream alike (`mmse_reads` in `api/modem_rx.cpp`):
 | 150L, 300L, 600L, 1200L, 2400L | MMSE turbo | none |
 | 600S, 1200S, 2400S | MMSE turbo | `RxConfig::mmse_short`; `m110a_rx --short-dfe`, `m110_lan --rx-short-dfe` |
 | 600S, 1200S, 2400S | six passes of it, not four | `RxConfig::mmse_short_six`; `m110a_rx --short-four`, `m110_lan --rx-short-four` |
-| 600S, 1200S, 2400S | decoded whole: a span of at least 14 taps either side | off by default: `RxConfig::mmse_short_wide`; `m110a_rx --short-wide`, `m110_lan --rx-short-wide` turn it on ("Span and passes" below) |
+| 2400S | decoded whole: a span of at least 14 taps either side | `RxConfig::mmse_2400s_wide`; `m110a_rx --short-narrow` ("Span and passes" below) |
+| 600S, 1200S | the same span | off by default: `RxConfig::mmse_short_wide`; `m110a_rx --short-wide`, `m110_lan --rx-short-wide` turn it on |
 | 150S, 300S | MMSE turbo | `RxConfig::mmse_repeat`; `m110a_rx --repeat-dfe`, `m110_lan --rx-repeat-dfe` |
 | 4800S | probe-fitted MMSE without a decoder (`m110a-4800-fading.md`) | none |
 | 75S, 75L, 600H, 1200H, 2400V | DFE (75 bps: the Walsh receiver) | none |
@@ -390,12 +391,12 @@ Two settings of the equaliser for these three modes, each with its switch:
   is 5 without (`test_mmse_screen`).
 
 Defaults: six passes are on in `RxConfig`, `m110a_rx` and `m110_lan` (`--short-four`,
-`--rx-short-four` turn them off). The wide span is off everywhere and `m110a_rx --short-wide`,
-`m110_lan --rx-short-wide` turn it on (in `m110_lan` it reaches only the whole-record decode a
-burst falls back to). The screening run below found the wide span with six passes the best setting
-of the recording receiver, and it is off all the same because of what it does to the gate in white
-noise ("The wide span and the gate" below). 150S, 300S and the long-interleaver modes were not in
-that run and are as they were.
+`--rx-short-four` turn them off). The wide span is on for 2400S decoded whole
+(`RxConfig::mmse_2400s_wide`; `m110a_rx --short-narrow` turns it off) and off for 600S and 1200S
+(`RxConfig::mmse_short_wide`; `m110a_rx --short-wide` turns it on). `m110_lan` keeps it off for
+all three in the whole-record decode a burst falls back to, because no measurement of that
+fallback was made with it (`--rx-short-wide` turns it on for all three). The choice per mode comes
+from "The standard's channel" below. 150S, 300S and the long-interleaver modes are as they were.
 
 **Evidence: the screening run** (greybeard-pi-cluster, `workloads/mars-suite/m110a-screen`,
 `RESULTS.md`, 2026-12-25, Raspberry Pi 4). 516 synthetic inputs from this repository's transmitter:
@@ -472,8 +473,10 @@ without it, 0.028 with) and 2400S at 7.5 dB with 1 wrong bit (3 wrong bits and 2
 without it, 0.002 with). So the wide span passes 20 more right messages at the edge and 2 more
 wrong ones, and no threshold on the bits in doubt parts them. Six passes change no whole-record
 reading there. The screening run could not see this: its build had another gate, and its
-white-noise points are a dB or more above these. Until the gate is set for the wide span, the
-span stays off by default.
+white-noise points are a dB or more above these. These points are our own calibration points and
+not a requirement of a standard: "The standard's channel" below puts them on the standard's scale.
+The wide span is the default for 2400S only, and with that default `test_mmse_gate` passes
+unchanged.
 
 Streamed, the same 288 with six passes against four: 271 exact against 272 (1200S at 3.0 dB,
 seed 14, exact with four passes and 8 wrong bits with six, not a success either way), 107 exact
@@ -486,6 +489,135 @@ equaliser's own cost with six passes is about 1.5 times that with four (0.069 ag
 second of signal at 2400 bps, `test_mmse_screen`), which is what the budget of `m110_lan` is held
 against (`m110a-mmse-stream.md`, "Budget": six passes are given up before the turbo equaliser is).
 No ARM64 measurement of this tree has been made.
+
+### The standard's channel: 600S, 1200S and 2400S at the conditions of Table XX
+
+**What the standards require.** MIL-STD-188-110B 5.3.2.5 and Table XX (the same eleven rows are
+Table XVI of 5.3.2.5 in the library's `MIL-STD-188_110C.pdf`; `conformance/tables/README.md`
+records that 110A Table XX has the same rows) state the coded bit error rate of the serial tone
+at the data output, "employing the maximum interleaving period", on a Watterson simulator: two
+independent Rayleigh paths of equal mean power, with signal and noise power both measured in
+3 kHz. The rows for these rates:
+
+| Rate | Channel | Multipath | Fading BW (two sigma) | SNR in 3 kHz | Coded BER |
+|---|---|---|---|---|---|
+| 2400 | 1 fixed path | none | none | 10 dB | 1.0E-5 |
+| 2400 | 2 fading paths | 2 ms | 1 Hz | 18 dB | 1.0E-5 |
+| 2400 | 2 fading paths | 2 ms | 5 Hz | 30 dB | 1.0E-3 |
+| 2400 | 2 fading paths | 5 ms | 1 Hz | 30 dB | 1.0E-5 |
+| 1200 | 2 fading paths | 2 ms | 1 Hz | 11 dB | 1.0E-5 |
+| 600 | 2 fading paths | 2 ms | 1 Hz | 7 dB | 1.0E-5 |
+
+These rows are for the long interleaver. No standard read here states a bit error rate for the
+short interleaver, so the settings of this section change no row of the table: they reach 600S,
+1200S and 2400S only, and 600L, 1200L and 2400L decode the same bytes with every setting (six
+messages each at the row's conditions, no bit error). The serial rows state no test time. For
+the Appendix C waveforms 110B C.6 and STANAG 4539 Annex B 4.6.3 state at least 60 minutes on
+the fixed path and 5 hours on the fading channel for a BER of 1.0E-5. STANAG 4539 Annex C section
+2 describes performance as the SNR at which a waveform gives the BER asked for, at each Doppler
+spread and delay. The standards read here define the BER at the data output and give the modem
+no part in judging its own output; the check of a delivery is in the layer above (STANAG 5066
+Annex C: a 16-bit CRC on each D_PDU header and on its data, and in the reliable mode "only
+complete error free C_PDUs" reach the client). The gate of this receiver and `test_mmse_gate`
+are therefore our own, and the white-noise points of `test_mmse_gate` are our calibration points.
+
+**The test.** The standard's two channels with the short interleaver: 2 paths, 2 ms, 1 Hz at
+the row's SNR, from 3 dB under it to 2 dB over it, and 6 dB over it; and one fixed path in white
+noise from the edge of decoding upward. Messages of 4 s of data (300, 600 and 1200 bytes) from
+this repository's transmitter, 150 per fading point and 100 per white-noise point. The simulator
+is `src/channel/appe_channel.h` (that of `m110d_chan`, which `conformance/simulator/REPORT.md`
+checked against Appendix E): Gaussian Doppler spectrum with two sigma equal to the fading
+bandwidth, paths scaled to unit total power, noise power set from the mean power of the sent
+signal in 3 kHz. It ran at 48 kHz, where 2 ms is 96 samples. The receivers are `decode()` (what
+`m110a_rx` decodes a message with) and the streaming receiver in 10 ms pieces with no budget
+(the block form of `m110_lan`), both called from a test program, not the two tools. Four settings
+decoded whole; the stream has the wide span always, so two settings there.
+
+**At and over the row's SNR** (2 paths, 2 ms, 1 Hz; 600 messages per mode: the row's SNR, 1, 2
+and 6 dB over it). Accepted wrong is a complete message with wrong bits that is a success; cut
+short is a message that ends early, with every delivered byte right, and is a success:
+
+| Mode | Receiver | Setting | BER | Exact | Exact and a success | Accepted wrong | Cut short, a success | CPU |
+|---|---|---|---|---|---|---|---|---|
+| 2400S, 18 to 24 dB | whole | four passes, span chosen | 1.5E-3 | 542 | 535 | 3 | 4 | 0.112 |
+| | | six passes | 1.0E-3 | 566 | 557 | 3 | 4 | 0.127 |
+| | | wide span | 5.9E-4 | 575 | 570 | 1 | 0 | 0.164 |
+| | | six passes and wide span (default) | 1.6E-4 | 593 | 591 | 0 | 0 | 0.200 |
+| | stream | four passes | 9.3E-5 | 595 | 532 | 0 | 0 | 0.130 |
+| | | six passes (default) | 5.8E-5 | 596 | 539 | 0 | 0 | 0.156 |
+| 1200S, 11 to 17 dB | whole | four passes, span chosen | 4.9E-4 | 592 | 592 | 0 | 1 | 0.104 |
+| | | six passes (default) | 4.7E-4 | 593 | 593 | 0 | 1 | 0.113 |
+| | | wide span | 4.7E-4 | 594 | 593 | 1 | 1 | 0.158 |
+| | | six passes and wide span | 4.6E-4 | 595 | 595 | 1 | 1 | 0.188 |
+| | stream | four passes | 4.7E-4 | 595 | 554 | 0 | 1 | 0.115 |
+| | | six passes (default) | 4.7E-4 | 595 | 554 | 0 | 1 | 0.135 |
+| 600S, 7 to 13 dB | whole | four passes, span chosen | 2.0E-3 | 593 | 565 | 0 | 3 | 0.096 |
+| | | six passes (default) | 1.9E-3 | 594 | 565 | 0 | 3 | 0.102 |
+| | | wide span | 2.0E-3 | 594 | 570 | 0 | 3 | 0.151 |
+| | | six passes and wide span | 1.9E-3 | 594 | 570 | 0 | 3 | 0.178 |
+| | stream | four passes | 1.9E-3 | 595 | 512 | 0 | 3 | 0.106 |
+| | | six passes (default) | 1.9E-3 | 593 | 512 | 0 | 3 | 0.123 |
+
+CPU is seconds of computing per second of signal for the decode alone, on a shared x86-64 host.
+
+**BER against SNR, 2400S decoded whole** (150 messages, 1,440,000 bits per point):
+
+| SNR | 15 | 16 | 17 | 18 (the row) | 19 | 20 | 24 |
+|---|---|---|---|---|---|---|---|
+| four passes, span chosen | 6.2E-3 | 3.5E-3 | 2.1E-3 | 2.5E-3 | 1.3E-3 | 1.2E-3 | 1.0E-3 |
+| six passes | 2.8E-3 | 2.2E-3 | 1.3E-3 | 1.7E-3 | 7.9E-4 | 7.9E-4 | 8.1E-4 |
+| wide span | 4.5E-3 | 2.3E-3 | 7.5E-4 | 1.2E-3 | 5.3E-4 | 4.2E-4 | 1.9E-4 |
+| six passes and wide span | 2.5E-3 | 1.5E-3 | 3.1E-4 | 6.1E-4 | 2.2E-5 | 2.8E-5 | 0 |
+| stream, four passes | 6.4E-4 | 4.1E-4 | 2.9E-4 | 2.1E-4 | 6.5E-5 | 5.8E-5 | 4.0E-5 |
+| stream, six passes | 5.3E-4 | 2.8E-4 | 2.3E-4 | 6.5E-5 | 6.5E-5 | 5.8E-5 | 4.2E-5 |
+
+With four passes and the span chosen the whole decode has a floor near 1E-3 that more SNR does
+not take away; with both settings it has no bit error at 24 dB. No setting gives 1.0E-5 at 18 dB
+with the short interleaver. For 1200S and 600S the four settings give the same BER at every SNR
+(1200S: 1.8E-3 at 11 dB, 1E-4 at 12 dB, 1 or 2 wrong bits in 720,000 at 13 dB, none at 17 dB;
+600S: 4.2E-3 at 7 dB, 1.8E-3 at 9 dB, none in 360,000 at 13 dB), and most of their bit errors at
+and over the row's SNR are the bytes of messages cut short.
+
+**One fixed path, white noise.** 2400S at 10 dB, the row's SNR: no bit error in 960,000 bits and
+100 of 100 messages a success with every setting, whole and streamed; the same at 9 and 11 dB.
+Under it, at 7, 7.5 and 8 dB (300 messages), a message with 1 to 6 wrong bits is a success 11
+times with four or six passes and 12 times with the wide span, and exact messages that are a
+success go from 193 to 211 with the wide span. 1200S and 600S have no fixed-path row. 1200S has
+no bit error in 480,000 bits at 4, 5 and 6 dB, 4 wrong bits at 3 dB and a BER of 9E-5 at 2.5 dB;
+600S has none from 1 dB up. The points of "The wide span and the gate" above (1200S at 2.5 and
+3 dB, 600S at -0.5 and 0 dB, 2400S at 7 and 7.5 dB) are therefore at the edge of decoding, under
+the SNR where the BER is 1.0E-5, and 2400S there is 2.5 to 3 dB under its row.
+
+**The choice.**
+
+- `decode()`, 2400S: six passes and the wide span. At and over the row's SNR it has a tenth of
+  the bit errors (944 against 8692 in 5,760,000), 593 exact messages of 600 against 542, and no
+  accepted wrong message against 3. Under the row (15 to 17 dB) it accepts 3 wrong messages of 450
+  against 4, and in white noise under the row 12 of 300 against 11.
+- `decode()`, 1200S and 600S: six passes, the span chosen. The wide span gives the same BER,
+  costs half as much computing again, and for 1200S the gate accepts wrong messages that it
+  refuses without it: one at 13 dB (2 wrong bits, exact without the wide span), which is over
+  the row's SNR, and with six passes three more at 8 and 10 dB (7, 23 and 36 wrong bits).
+- The stream: six passes. The BER is the same or lower (2400S at 18 dB: one message), 7 more
+  exact messages of 600 are a success for 2400S, no wrong message is a success at or over the
+  row's SNR with either, and it costs a fifth more computing. Under the row it adds one accepted
+  message with 1 wrong bit (2400S, white noise, 8 dB; `decode()` accepts the same one) and one
+  message cut short (1200S, 8 dB).
+
+**Found on the way, with every setting.** A message whose end is in a fade is delivered short
+and is a success (1200S: 450 of 600 bytes at 8 to 11 dB; 600S: 135 or 225 of 300 bytes at 6 to
+9 dB; 2400S whole: 1080 of 1200 bytes at 15 to 24 dB without the wide span, at 15 and 16 dB with it). On 2400S in fading
+the whole decode has sixteen times the bit errors of the stream with four passes and the span
+chosen, and three times with both settings.
+
+**Limits.** 10 minutes of data per point and mode against the hours the standards state for
+1.0E-5: with 360,000 to 1,440,000 bits per point one wrong bit is 0.7E-6 to 2.8E-6, so a BER of
+1.0E-5 is 4 to 14 wrong bits and is not resolved at 600S; where no bit was wrong the 95% bound is
+3 divided by the bits. Messages of 4 s, not a continuous hour: a message lost at its end counts
+all its missing bits. One transmitter, one simulator of our own, 48 kHz not 9600 Hz, no radio
+filter, x86-64 only. The two tools add a front end (`m110a_rx`) and a budget (`m110_lan`) that
+this test does not run; the exact replay above ran the tools on 2400S fading with the same
+order of settings. The whole-record fallback of `m110_lan` was not measured.
 
 ### Quality gate of the short interleaver
 
