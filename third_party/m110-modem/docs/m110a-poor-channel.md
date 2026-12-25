@@ -305,15 +305,17 @@ test that parts them.
 With `Equalizer::MMSE`, `ModemRX` gives the short-interleaver coded modes to the MMSE turbo equaliser
 too, in `decode()` and in the stream alike (`mmse_reads` in `api/modem_rx.cpp`):
 
-| Mode | Equaliser with `Equalizer::MMSE` | Switch (default on) |
+| Mode | Equaliser with `Equalizer::MMSE` | Switch (default on unless it says off) |
 |---|---|---|
 | 150L, 300L, 600L, 1200L, 2400L | MMSE turbo | none |
 | 600S, 1200S, 2400S | MMSE turbo | `RxConfig::mmse_short`; `m110a_rx --short-dfe`, `m110_lan --rx-short-dfe` |
+| 600S, 1200S, 2400S | six passes of it, not four | `RxConfig::mmse_short_six`; `m110a_rx --short-four`, `m110_lan --rx-short-four` |
+| 600S, 1200S, 2400S | decoded whole: a span of at least 14 taps either side | off by default: `RxConfig::mmse_short_wide`; `m110a_rx --short-wide`, `m110_lan --rx-short-wide` turn it on ("Span and passes" below) |
 | 150S, 300S | MMSE turbo | `RxConfig::mmse_repeat`; `m110a_rx --repeat-dfe`, `m110_lan --rx-repeat-dfe` |
 | 4800S | probe-fitted MMSE without a decoder (`m110a-4800-fading.md`) | none |
 | 75S, 75L, 600H, 1200H, 2400V | DFE (75 bps: the Walsh receiver) | none |
 
-With a switch off the mode takes the DFE, as it did before. `mmse_repeat` off also returns the block
+With `mmse_short` or `mmse_repeat` off the mode takes the DFE, as it did before. `mmse_repeat` off also returns the block
 form's guard of 150L and 300L to 96 LLRs (below).
 
 **Evidence.** The M110A four-core study ran both receivers (`m110a_rx` on a recording, `m110_lan`
@@ -371,6 +373,119 @@ read as short interleave, as on the DFE path.
   `absorb_jumps` taken out, the six of the eight that were run again give the study build's figures
   to the last digit. With both switches off, 8 inputs give the bytes, verdict and quality of the
   tree before this change on both receivers.
+
+### Span and passes of 600S, 1200S and 2400S
+
+Two settings of the equaliser for these three modes, each with its switch:
+
+- **Six passes** (`RxConfig::mmse_short_six`, `mmse::Options::iterations`): six equalise and decode
+  passes where every other mode takes four. Both receivers, `decode()` and the stream.
+- **The wide span, decoded whole** (`RxConfig::mmse_short_wide`, `mmse::Options::whole_min_span`):
+  `MmseTurbo::run()` chooses its span from a wide fit of the first 20 s and keeps the taps that hold
+  power there. A path in a fade over that stretch is under the floor and left out for the whole
+  record; a short message is all inside that stretch, so the span is whatever the fade left. With
+  the setting the span holds at least 14 taps either side of the cursor, the floor the streaming
+  receiver's block form always had (`stream_min_pre`, `stream_min_post`:
+  `m110a-mmse-stream.md`). It changes `decode()` only. On clean audio the span is 29 taps where it
+  is 5 without (`test_mmse_screen`).
+
+Defaults: six passes are on in `RxConfig`, `m110a_rx` and `m110_lan` (`--short-four`,
+`--rx-short-four` turn them off). The wide span is off everywhere and `m110a_rx --short-wide`,
+`m110_lan --rx-short-wide` turn it on (in `m110_lan` it reaches only the whole-record decode a
+burst falls back to). The screening run below found the wide span with six passes the best setting
+of the recording receiver, and it is off all the same because of what it does to the gate in white
+noise ("The wide span and the gate" below). 150S, 300S and the long-interleaver modes were not in
+that run and are as they were.
+
+**Evidence: the screening run** (greybeard-pi-cluster, `workloads/mars-suite/m110a-screen`,
+`RESULTS.md`, 2026-12-25, Raspberry Pi 4). 516 synthetic inputs from this repository's transmitter:
+600S, 1200S and 2400S, clean, white noise at two SNRs and five 2-path fading conditions (2 ms at 2
+and 1 Hz, 5 ms at 2 Hz, 0.5 ms at 1 Hz), 24 seeds each. The receivers were the four-core study's
+build (4293d72, which this tree's `mmse_short` came from) with one setting changed per cell. Exact
+deliveries of 516, against that build's own:
+
+| Receiver | Study build | wide | six passes | both | Lost by both | Accepted wrong, both | CPU, both |
+|---|---|---|---|---|---|---|---|
+| recording (`m110a_rx`) | 460 | 472 | 488 | 498 | 0 | 0 (study build: 1) | 1.84 times |
+| live (`m110_lan`) | 483 | not run | 488 | not run | 0 | 0 (study build: 0) | 1.32 times |
+
+All of the gain is in 2400S fading with 2 ms or 5 ms of delay (recording 50 to 87 of 96, live 74 to
+79 of 96) and one 1200S message on the recording receiver; nothing changed on a clean channel, in white noise or at 0.5 ms.
+Two passes instead of four lost 69 and 55 messages. The same run tried a smaller noise term on the
+equaliser's diagonal, which delivered about as much and accepted wrong messages in fading (3 to 22
+per cell); it is not taken here.
+
+Limits of that evidence: one transmitter, synthetic channels, 24 seeds per condition, and a build
+that had neither the cheaper form of the equaliser nor the gate of "Quality gate of the short
+interleaver" below. The live receiver was not run with the wide span, and 150S and 300S were not
+run at all.
+
+**On this tree** (x86-64, the exact replay of four-core study inputs; before is the tree without
+the two settings; accepted wrong is a complete message accepted with wrong bytes; CPU is seconds
+of computing per second of audio, the whole receiver, on a shared host):
+
+| Set | Receiver | Setting | Cases | Exact | gained | lost | Exact and accepted | Accepted wrong | CPU |
+|---|---|---|---|---|---|---|---|---|---|
+| 2400S, 2 ms 2 Hz fading, 16 and 20 dB, this repository's transmitter (V-Q320 to V-Q639) | recording | before | 320 | 312 | | | 279 | 0 | 0.248 |
+| | | six passes (the default) | 320 | 315 | 3 | 0 | 294 | 0 | 0.252 |
+| | | six passes and the wide span | 320 | 317 | 5 | 0 | 300 | 0 | 0.289 |
+| the same, V-Q326 to V-Q399 and V-Q486 to V-Q499 | live | before | 88 | 86 | | | 68 | 0 | 0.245 |
+| | | six passes (the default) | 88 | 87 | 1 | 0 | 69 | 0 | 0.392 |
+| 43 mixed: 3 clean, 7 white noise, 33 fading; 600S, 1200S, 2400S; three transmitters | recording | before | 43 | 42 | | | 37 | 0 | 0.224 |
+| | | six passes (the default) | 43 | 41 | 0 | 1 | 37 | 0 | 0.238 |
+| | | six passes and the wide span | 43 | 42 | 0 | 0 | 38 | 0 | 0.288 |
+| | live | before | 43 | 40 | | | 34 | 0 | 0.209 |
+| | | six passes (the default) | 43 | 40 | 0 | 0 | 36 | 0 | 0.317 |
+
+All 160 recording cases at 20 dB are exact with every setting; the gains are at 16 dB (152 of 160
+before, 153 with the wide span and four passes, 155 with six passes, 157 with both).
+
+**Lost with six passes alone:** V-Q543 from the KG7HF transmitter (2400S, 2 ms 2 Hz, 20 dB) on the
+recording receiver. Four passes deliver it exact and under the gate; six deliver 512 bytes with
+one wrong bit, also under the gate (not accepted); with the wide span, four or six passes, it is
+exact and accepted. It is the input on which the study's build accepted that same one wrong bit.
+
+Not fixed by either setting: the live receiver still delivers D-D048 (2400S, 2 ms fading, 18 dB)
+wrong from two transmitters (138 and 126 wrong bits before, 89 and 69 with six passes, not
+accepted either way), and the recording receiver still delivers V-Q401 wrong (272 wrong bits
+before, 25 with six passes, 44 with the wide span too, never accepted). On V-Q401 the live
+receiver delivered 512 bytes with 136 wrong bits before and with six passes delivers the first 360
+bytes right and stops, without an EOM and not accepted.
+
+**The wide span and the gate.** In white noise the wide span moves the gate's readings of a
+whole-record decode: `quality_db` reads 0.10 to 0.17 dB higher and the decoder's bits in doubt
+fall, several times over on some messages, whether the bytes are right or not. With the wide span
+as the default `test_mmse_gate` fails: 1200S at 3.0 dB, seed 6, decodes with 4 wrong bits and
+0.094 bits in doubt, under the threshold of 0.1, and is a success (0.203 without the wide span,
+0.114 with it and four passes). On 288 more decodes at the edge (that test's signals, seeds 9 to
+56: 600S at -0.5 and 0 dB, 1200S at 2.5 and 3 dB, 2400S at 7 and 7.5 dB), whole-record:
+
+| Setting | Exact | Exact and a success | Wrong and a success |
+|---|---|---|---|
+| before (four passes, the span chosen) | 269 | 180 | 1 |
+| six passes | 269 | 180 | 1 |
+| the wide span, four or six passes | 270 | 200 and 201 | 3 |
+
+The one before is 1200S at 2.5 dB with 6 wrong bits and 0.081 bits in doubt, which the wide span
+accepts too (0.036); the two it adds are 1200S at 2.5 dB with 8 wrong bits (0.993 bits in doubt
+without it, 0.028 with) and 2400S at 7.5 dB with 1 wrong bit (3 wrong bits and 2.0 in doubt
+without it, 0.002 with). So the wide span passes 20 more right messages at the edge and 2 more
+wrong ones, and no threshold on the bits in doubt parts them. Six passes change no whole-record
+reading there. The screening run could not see this: its build had another gate, and its
+white-noise points are a dB or more above these. Until the gate is set for the wide span, the
+span stays off by default.
+
+Streamed, the same 288 with six passes against four: 271 exact against 272 (1200S at 3.0 dB,
+seed 14, exact with four passes and 8 wrong bits with six, not a success either way), 107 exact
+and a success against 106, and no wrong message a success with either. One record with a wrong
+byte passes the gate with both (2400S at 7.5 dB, seed 38, 1 wrong bit, 0.006 bits in doubt); the
+stream's verdict on that message is not a success.
+
+The CPU figures are of the whole receiver on a shared x86 host. Per block of the stream the
+equaliser's own cost with six passes is about 1.5 times that with four (0.069 against 0.046 s per
+second of signal at 2400 bps, `test_mmse_screen`), which is what the budget of `m110_lan` is held
+against (`m110a-mmse-stream.md`, "Budget": six passes are given up before the turbo equaliser is).
+No ARM64 measurement of this tree has been made.
 
 ### Quality gate of the short interleaver
 
