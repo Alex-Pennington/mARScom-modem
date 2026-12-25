@@ -352,11 +352,13 @@ read as short interleave, as on the DFE path.
   Raspberry Pi 4 core (95th percentile 0.55 to 1.08). A 32 s clean 2400S message arrived exact but
   about 5.7 s after the end of the signal, and in fading the live receiver ran at 1.11 to 1.25. A
   receiver that must keep up on such a core should run `--rx-short-dfe` until the cost is cut.
-- Accepted wrong data. The gate's thresholds of the short modes are the DFE's
-  (`quality_threshold_db`, `block_quality_threshold_db`), read here on the turbo equaliser's own
-  frame noise. Three inputs were newly accepted with wrong bytes (2400S twice in fading, 1200S once
-  in white noise at 4 dB), while accepted-wrong deliveries fell overall (recording 1,125 to 1,106,
-  live 245 to 202). Local runs find the same on 1200S in white noise at 1 and 2 dB.
+- Accepted wrong data. The study's gate read 600S, 1200S and 2400S with the DFE's thresholds on the
+  turbo equaliser's own frame noise. Three inputs were newly accepted with wrong bytes (2400S twice
+  in fading, 1200S once in white noise at 4 dB), while accepted-wrong deliveries fell overall
+  (recording 1,125 to 1,106, live 245 to 202). The white-noise case is the gate reading a floor; it
+  is addressed in "Quality gate of the short interleaver" below. The live 2400S case
+  (`V-Q401`, 360 right bytes of 512 delivered as complete with no EOM found) is the live receiver
+  closing a delivery that ended without the EOM, which the gate does not decide.
 - The study's live figures were measured without `DataGrid::absorb_jumps`, which this tree applies
   to every burst the block equaliser reads (`m110a-mmse-stream.md`). On 25 study inputs rendered
   locally (fading, white noise, clean and cut-off; all seven short and repeated modes) the recording
@@ -367,6 +369,108 @@ read as short interleave, as on the DFE path.
   to the last digit. With both switches off, 8 inputs give the bytes, verdict and quality of the
   tree before this change on both receivers.
 
+### Quality gate of the short interleaver
+
+**What was wrong.** The turbo equaliser holds the noise of its filter between 0.002 and 0.2 of the
+received power (`update_noise`). Where the signal carries more noise than that, under about 5 dB in
+3 kHz, the filter gain `mu` is computed with too little noise, and the frame noise `(1 - mu) / mu`
+that the gate reads (`mmse::Result::frame_noise`) stops following the signal: in white noise it
+reads `1 / 0.2` of the signal's share of the power and no less, however wrong the decode. Read
+against the DFE's thresholds, every 600S decode down to -2 dB and every 1200S decode at 1 and 2 dB
+sat at the threshold or over it. Readings of `m110a_rx` (mARScom transmitter, `m110d_chan` white
+noise, 512 bytes, six seeds per step, SNR in 3 kHz; the frame-noise reading is the quality the gate
+read before):
+
+| Mode, SNR | Decodes with bit errors | Quality on `frame_noise` (DFE threshold) | Quality on `frame_noise_fit` | Worst block on `frame_noise_fit` |
+|---|---|---|---|---|
+| 600S, -2 dB | 4 of 4 (2 read no data) | 3.3 to 3.8 (2.75) | -1.4 to -0.8 | -2.2 to -1.7 |
+| 600S, -1 dB | 2 of 6 | 3.9 to 4.3 | -0.2 to 0.3 | -0.9 to -0.5 |
+| 600S, 0 dB | 0 of 6 | 4.4 to 4.8 | 0.8 to 1.2 | 0.2 to 0.6 |
+| 600S, 1 dB | 0 of 6 | 4.9 to 5.2 | 1.8 to 2.2 | 1.2 to 1.6 |
+| 1200S, 0 dB | 6 of 6 (216 to 512 bit errors) | 3.5 to 4.4 (5.0) | -0.6 to 0.3 | -1.8 to -0.3 |
+| 1200S, 1 dB | 5 of 6 | 4.9 to 5.2 | 1.5 to 2.1 | 0.5 to 1.7 |
+| 1200S, 2 dB | 3 of 6 | 5.4 to 5.7 | 2.9 to 3.3 | 2.3 to 2.9 |
+| 1200S, 3 dB | 0 of 6 | 5.8 to 6.0 | 3.9 to 4.3 | 3.4 to 3.9 |
+| 1200S, 4 dB | 0 of 6 | 6.1 to 6.3 | 5.0 to 5.3 | 4.4 to 4.9 |
+| 2400S, 6 dB | 5 of 6 | 6.8 to 7.0 (7.75) | the same | 6.3 to 6.6 |
+| 2400S, 7 dB | 1 of 6 | 7.7 to 8.1 | the same | 7.4 to 7.8 |
+| 2400S, 8 dB | 0 of 6 | 8.8 to 9.3 | the same | 8.5 to 8.9 |
+
+In the stream the noise is estimated per block against the power of the block's window, so a faded
+block of a stronger signal reads the same floor.
+
+**What the gate reads now.** For 600S, 1200S and 2400S (`mmse_fit_gate` in `api/modem_rx.cpp`) the
+gate reads `mmse::Result::frame_noise_fit` (`BlockOut::frame_noise_fit` in the stream): the output
+noise of the same filter with the residual of the channel fit in the bound's place,
+`(1 - mu) / mu + (residual - filter noise) |x|^2 / mu^2` for filter `x`, the second term only when
+the residual is the larger. The residual is what the fit leaves of the received symbols once the
+probes and the decoded symbols are taken out, so it comes from the received signal and rises when
+the decode does not fit it. Where the bound does not hold the noise down the two readings are
+equal. The equaliser itself is unchanged: its filter, its soft bits and the bytes it decodes are
+those of before. Raising the bound instead was tried on ten of these inputs and changed no decode
+with errors into an exact one.
+
+In white noise the new reading is about the SNR in 3 kHz plus 1 dB (Es/N0 at 2400 symbols/s).
+
+**Thresholds.** On that reading the turbo loop decodes below the DFE's thresholds, as it does in the
+long-interleaver modes. 600S and 1200S take their own (`MMSE_600S_*`, `MMSE_1200S_*`); the rule is
+the DFE's: over the reading of every decode with bit errors, and under the readings one 1 dB step
+up, where none had errors. Set on the table's seeds and on 40 more per mode (five SNR steps, eight
+seeds, file and stream):
+
+| Mode | Quality | Worst block | Highest read with bit errors (quality, worst block) | Lowest read one step up |
+|---|---|---|---|---|
+| 600S | 1.4 | 0.9 | 0 dB: 1.3, 0.6 | 1 dB: 1.6, 1.2 |
+| 1200S | 4.5 | 4.1 | 3 dB: 4.3, 3.9 | 4 dB: 4.7, 4.3 |
+| 2400S | 7.75 (the DFE's) | 8.0 (the DFE's) | 7 dB: 8.2, 7.9 | 8 dB: 8.3, 8.1 |
+
+Two of the eight further 1200S seeds at 3 dB decode with one error event of 3 bits under the turbo
+equaliser where the DFE path decodes exactly, and one 600S seed at 0 dB carries 2 wrong bits under
+both; no reading parts a decode that is 3 bits wrong from an exact one at the same SNR, so the
+thresholds sit over the whole step. 150S, 300S and the long-interleaver modes keep the
+`frame_noise` reading: the long modes' thresholds were set on it, and 300S in white noise from -6
+to -4 dB read no data at all in 15 of 15 inputs (the preamble is lost before the decode goes wrong).
+
+**Measured.** 311 inputs outside the ones the thresholds were first set on (mARScom transmitter,
+`m110d_chan`, 512 bytes): white noise at five SNR steps round each mode's threshold SNR, eight seeds
+(40 per mode), and 2-path fading (2 ms and 2 Hz at three SNRs, 1 ms and 0.5 Hz at one; 60 to 66 per
+mode). "File" is `m110a_rx`; "stream" is `ModemRX` fed in pieces with `m110_lan`'s configuration.
+"Stock" is the DFE on these modes (5c4f472), "before" the turbo equaliser with the DFE's thresholds
+on `frame_noise`. Exact counts decodes whose bytes are the payload; accepted is `success`.
+
+| Channel, mode, path | Inputs | Stock: exact / accepted exact / accepted wrong | Before | Now |
+|---|---|---|---|---|
+| White, 600S, file | 40 | 23 / 22 / 2 | 27 / 27 / 7 | 27 / 16 / 0 |
+| White, 600S, stream | 40 | 22 / 21 / 3 | 27 / 27 / 6 | 27 / 16 / 0 |
+| White, 1200S, file | 40 | 25 / 22 / 0 | 27 / 27 / 6 | 27 / 16 / 0 |
+| White, 1200S, stream | 40 | 24 / 22 / 0 | 26 / 24 / 2 | 26 / 16 / 0 |
+| White, 2400S, file | 40 | 30 / 28 / 3 | 32 / 24 / 0 | 32 / 24 / 0 |
+| White, 2400S, stream | 40 | 31 / 29 / 2 | 34 / 24 / 0 | 34 / 24 / 0 |
+| Fading, 600S, file | 60 | 4 / 2 / 0 | 54 / 9 / 0 | 54 / 26 / 0 |
+| Fading, 600S, stream | 60 | 2 / 2 / 0 | 54 / 15 / 0 | 54 / 26 / 0 |
+| Fading, 1200S, file | 65 | 3 / 2 / 1 | 58 / 30 / 1 | 58 / 34 / 1 |
+| Fading, 1200S, stream | 65 | 1 / 1 / 1 | 59 / 28 / 0 | 59 / 29 / 0 |
+| Fading, 2400S, file | 66 | 0 / 0 / 1 | 62 / 46 / 0 | 62 / 46 / 0 |
+| Fading, 2400S, stream | 66 | 0 / 0 / 1 | 65 / 37 / 0 | 65 / 37 / 0 |
+
+No input that decoded exactly before decodes otherwise now, on either path. The one decode still
+accepted with wrong bytes (1200S, 1 ms and 0.5 Hz at 10 dB) is 62 bytes short with no EOM found,
+quality 11.5 dB: a message cut short, which the gate's reading does not decide; stock accepts two
+of the same kind.
+
+**What it costs.** In white noise 600S is no longer a success at 0 dB and 1200S at 3 dB, where the
+decodes of the table are exact in 15 of 16 and 12 of 16 (the DFE path accepted all 16 at 600S, 5 of
+them wrong, and 12 of 16 at 1200S, none wrong). The bytes are still delivered; the verdict says they
+are not vouched for. In fading more exact decodes are a success than before, because the DFE's
+thresholds sat over the turbo loop's working point there. The reading costs one sum of squares over
+the filter per data symbol and no measurable CPU (4.48 s against 4.51 s of user time over four
+decodes of `m110a_rx`, within the noise of the measurement).
+
+**Limits.** The thresholds rest on 14 seeds per SNR step of one simulator and one transmitter; the
+margin to the nearest exact decode one step up is 0.2 dB. The long-interleaver modes and 150S and
+300S read `frame_noise`, floor included; their thresholds were set on that reading and they were not
+measured again here.
+
 ## What is left
 
 - #22: the step tests of the front chain (windows of 20, 80, 161, 322 and 610 s) and the decode of
@@ -376,8 +480,10 @@ read as short interleave, as on the DFE path.
 - 600L, 2 ms 1 Hz, 600 s, channel seed 1: `success=1`, no bit error, 306 s CPU (473 s wall on a loaded host; 1661 s
   before), but all four chains were decoded, none settled. A settled front chain (worst block 0.75
   dB over the 0.5 dB floor) would save three decodes of the whole message.
-- The short-interleaver modes under the MMSE equaliser: its CPU cost on the live receiver, and a
-  gate calibrated for its reading of them ("Short interleaver under the MMSE equaliser", Known limits).
+- The short-interleaver modes under the MMSE equaliser: its CPU cost on the live receiver
+  ("Short interleaver under the MMSE equaliser", Known limits), and the error events of a few bits
+  the turbo loop leaves in white noise one step over its threshold SNR, where the DFE path decodes
+  exactly ("Quality gate of the short interleaver").
 - The 110A known-bad pre-check (10 dB under the row's SNR) no longer fails on 2400L 2 ms 5 Hz and
   2400L 5 ms 1 Hz (and their 110B and 110D twins): they decode with no error at 20 dB. At 20 dB
   under the row's SNR they fail (3,041 errors for the 5 Hz row, 3 for the 5 ms row, which allows none in 40 s).

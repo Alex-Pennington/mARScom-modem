@@ -373,10 +373,12 @@ public:
                 equalized_symbols.assign(mr.eq.begin(), mr.eq.end());
                 mmse_soft = std::move(mr.soft);
                 // The gate reads the equaliser's own per-frame noise (the MMSE filter's gain),
-                // in the form the DFE reports its probe error: {end of frame, noise, signal}
+                // in the form the DFE reports its probe error: {end of frame, noise, signal}.
+                // 600S, 1200S and 2400S: with the noise the channel fit measured (mmse_fit_gate)
                 const size_t pat = static_cast<size_t>(mode_cfg.unknown_data_len + mode_cfg.known_data_len);
-                for (size_t fi = 0; fi < mr.frame_noise.size(); fi++)
-                    dfe_probe_frames_.push_back({static_cast<double>((fi + 1) * pat), mr.frame_noise[fi], 1.0});
+                const std::vector<double>& noise = mmse_fit_gate(mode_id) ? mr.frame_noise_fit : mr.frame_noise;
+                for (size_t fi = 0; fi < noise.size(); fi++)
+                    dfe_probe_frames_.push_back({static_cast<double>((fi + 1) * pat), noise[fi], 1.0});
             }
         } else if (!unc_done && eq_kind == Equalizer::DFE &&
             mode_cfg.unknown_data_len > 0 && mode_cfg.known_data_len > 0) {
@@ -963,6 +965,26 @@ private:
         if (mode == ModeId::M150L) return MMSE_150L_MEAN_BLOCK_DB;
         return std::numeric_limits<float>::quiet_NaN();
     }
+    /// 600S, 1200S and 2400S read by the MMSE equaliser (RxConfig::mmse_short). The equaliser holds
+    /// the noise of its filter to at most 0.2 of the received power, so under about 5 dB in 3 kHz its
+    /// frame noise reads a floor the signal does not have: 1200S in white noise at 0 dB read 3.5 dB
+    /// and up with half the bits wrong, and decodes with bit errors at 1 and 2 dB read 4.9 to 5.7 dB
+    /// against the DFE's 5.0 dB (600S at -2 and -1 dB: 3.3 to 4.3 against 2.75). For these modes the
+    /// gate reads the frame noise with the residual of the channel fit in the bound's place
+    /// (mmse::Result::frame_noise_fit), which follows the SNR down: in white noise about the SNR in
+    /// 3 kHz plus 1 dB. The thresholds of 600S and 1200S are set on that reading
+    /// (docs/m110a-poor-channel.md, Quality gate of the short interleaver): over every decode with
+    /// bit errors read in white noise (600S at 0 dB and under: quality 1.3 dB, worst block 0.6 dB or
+    /// less; 1200S at 3 dB and under: 4.3 and 3.9), under every decode one step of 1 dB up (600S:
+    /// 1.6 and 1.2 or more; 1200S: 4.7 and 4.3). 2400S decodes where the bound does not hold and
+    /// keeps the DFE's.
+    static bool mmse_fit_gate(ModeId mode) {
+        return mode == ModeId::M600S || mode == ModeId::M1200S || mode == ModeId::M2400S;
+    }
+    static constexpr float MMSE_600S_QUALITY_DB = 1.4f;
+    static constexpr float MMSE_600S_BLOCK_DB = 0.9f;
+    static constexpr float MMSE_1200S_QUALITY_DB = 4.5f;
+    static constexpr float MMSE_1200S_BLOCK_DB = 4.1f;
     /// 2400L read by the MMSE equaliser: its worst block of a 600 s message reads 8.8 dB at the row's
     /// 18 dB, and the decodes with errors read 6.3 dB or less (at 8 dB, 12 bit errors); the DFE's 8.25
     /// leaves no room for the 0.75 dB margin of a settled front chain (m110a_rx, CORROBORATE_DB).
@@ -992,6 +1014,8 @@ private:
         if (mmse && mode == ModeId::M600L) return MMSE_600L_QUALITY_DB;
         if (mmse && mode == ModeId::M300L) return MMSE_300L_QUALITY_DB;
         if (mmse && mode == ModeId::M150L) return MMSE_150L_QUALITY_DB;
+        if (mmse && mode == ModeId::M600S) return MMSE_600S_QUALITY_DB;
+        if (mmse && mode == ModeId::M1200S) return MMSE_1200S_QUALITY_DB;
         switch (mode) {
             case ModeId::M4800S:                      return 12.5f;
             case ModeId::M150S:  case ModeId::M150L:  return 1.5f;
@@ -1021,6 +1045,8 @@ private:
         if (mmse && mode == ModeId::M300L) return MMSE_300L_BLOCK_DB;
         if (mmse && mode == ModeId::M150L) return MMSE_150L_BLOCK_DB;
         if (mmse && mode == ModeId::M2400L) return MMSE_2400L_BLOCK_DB;
+        if (mmse && mode == ModeId::M600S) return MMSE_600S_BLOCK_DB;
+        if (mmse && mode == ModeId::M1200S) return MMSE_1200S_BLOCK_DB;
         switch (mode) {
             case ModeId::M4800S:                      return 12.5f;
             case ModeId::M150S:  case ModeId::M150L:  return 0.5f;
@@ -2777,9 +2803,10 @@ private:
             if (S.cfg.trace && (S.mcfg.interleave_type == InterleaveType::SHORT || S.mcfg.symbol_repetition > 1))
                 std::fprintf(stderr, "study block %d %d\n", S.mcfg.bps, S.bf);
             const size_t pat = static_cast<size_t>(S.p);
-            for (size_t i = 0; i < bo.frame_noise.size(); i++)
+            const std::vector<double>& noise = mmse_fit_gate(S.mode_id) ? bo.frame_noise_fit : bo.frame_noise;  // as decode()
+            for (size_t i = 0; i < noise.size(); i++)
                 S.eq.probe_frames.push_back({static_cast<double>((S.blocks_fed * static_cast<size_t>(S.bf) + i + 1) * pat),
-                                             bo.frame_noise[i], 1.0});
+                                             noise[i], 1.0});
             stream_feed_soft(bo.soft);
         }
     }

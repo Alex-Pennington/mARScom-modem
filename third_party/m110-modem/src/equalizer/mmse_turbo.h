@@ -78,6 +78,13 @@ struct Result {
     // data symbols of the residual variance (1 - mu) / mu of the unit-gain output (signal power 1).
     // 1 / frame_noise is the frame's post-equalisation SNR, linear.
     std::vector<double> frame_noise;
+    // The same with the noise the channel fit measured. The filter's noise is held between 0.002 and
+    // 0.2 of the received power (update_noise), so under about 6 dB Es/N0 frame_noise is computed
+    // with less noise than the signal carries and reads a SNR the signal does not have, however
+    // wrong the decode. frame_noise_fit is the output noise of the same filter with the residual
+    // of the fit in the bound's place: (1 - mu) / mu + (residual - filter noise) |x|^2 / mu^2,
+    // for filter x. It equals frame_noise where the bound does not hold the noise down.
+    std::vector<double> frame_noise_fit;
     std::vector<double> tap_power;       // mean |h|^2 per tap of the last fit
 };
 
@@ -336,6 +343,7 @@ public:
         out.noise_var = sigma2_;
         out.tap_power = pw_;
         out.frame_noise = fnoise_;
+        out.frame_noise_fit = ffit_;
         return true;
     }
 
@@ -365,6 +373,7 @@ public:
         std::vector<cf> eq;                 // frames * (u + k) symbols, unit gain, 0 at a probe
         std::vector<soft_bit_t> soft;       // block_size bit LLRs, demap_frames order, +/-127
         std::vector<double> frame_noise;    // per frame, as Result::frame_noise
+        std::vector<double> frame_noise_fit;    // per frame, as Result::frame_noise_fit
     };
 
     /// False where the block form does not apply: the interleaver block must be whole frames
@@ -528,6 +537,7 @@ public:
             out.soft[i] = static_cast<soft_bit_t>(std::max(-127.0f, std::min(127.0f, v)));
         }
         out.frame_noise.assign(fnoise_.begin() + lfa, fnoise_.begin() + lfb);
+        out.frame_noise_fit.assign(ffit_.begin() + lfa, ffit_.begin() + lfb);
         // what the next block needs of this one
         guard_.assign(dil.end() - std::min(guard_len, dil.size()), dil.end());
         const size_t keep = std::min(L, lfb - lfa);
@@ -570,6 +580,7 @@ private:
     std::vector<float> guard_;            // stream: the last block's last deinterleaved LLRs
     std::vector<double> pw_;              // mean tap power
     double sigma2_ = 0.1;
+    double sigma2_fit_ = 0.1;             // the residual of the fit, before sigma2_'s bounds
     double rxpow_ = 1.0;
     const std::vector<cf>* truth_ = nullptr;
 
@@ -802,7 +813,10 @@ private:
             // the expected residual is sigma2 plus what the symbols still uncertain contribute
             acc += e - vs; cnt += 1;
         }
-        if (cnt > 100) sigma2_ = std::max(0.002 * rxpow_, std::min(0.2 * rxpow_, acc / cnt));
+        if (cnt > 100) {
+            sigma2_fit_ = acc / cnt;
+            sigma2_ = std::max(0.002 * rxpow_, std::min(0.2 * rxpow_, sigma2_fit_));
+        }
     }
 
     cd interp_tap(size_t n, int k) const {
@@ -831,6 +845,9 @@ private:
         std::fill(chan.begin(), chan.end(), 0.0f);
         double mu_sum = 0, mu_cnt = 0;
         fnoise_.assign(Nf_, 0.0);
+        ffit_.assign(Nf_, 0.0);
+        // the noise the fit measured over the noise on the filter's diagonal (Result::frame_noise_fit)
+        const double excess = std::max(0.0, sigma2_fit_ - o_.noise_scale * sigma2_);
         for (size_t n = fa * P_; n < fb * P_; n++) {
             // A probe symbol is known: nothing is decided or scored there, so it is not equalised
             if (n % P_ >= size_t(u_)) continue;
@@ -868,11 +885,19 @@ private:
             }
             if (!chol_solve(R, hc, Nw, x)) {
                 eq[n] = cf(0, 0);
-                if (n % P_ < size_t(u_)) fnoise_[n / P_] += 1.0 / double(u_);
+                if (n % P_ < size_t(u_)) {
+                    fnoise_[n / P_] += 1.0 / double(u_);
+                    ffit_[n / P_] += 1.0 / double(u_);
+                }
                 continue;
             }
             cd mu_c = 0, z = 0;
-            for (int i = 0; i < Nw; i++) { mu_c += std::conj(hc[i]) * x[i]; z += std::conj(x[i]) * y[i]; }
+            double xx = 0;
+            for (int i = 0; i < Nw; i++) {
+                mu_c += std::conj(hc[i]) * x[i];
+                z += std::conj(x[i]) * y[i];
+                xx += std::norm(x[i]);
+            }
             double mu = mu_c.real();
             mu = std::max(1e-4, std::min(1.0 - 1e-6, mu));
             const cd zn = z / mu;
@@ -881,6 +906,7 @@ private:
             const size_t pos = n % P_;
             const double var = std::max(1e-3, (1.0 - mu) / mu);
             fnoise_[n / P_] += var / double(u_);
+            ffit_[n / P_] += (var + excess * xx / (mu * mu)) / double(u_);
             const size_t d = (n / P_) * u_ + pos;
             const int sc = scr_[n];
             double lp[8];
@@ -902,6 +928,7 @@ private:
 public:
     double mu_mean_ = 0;
     std::vector<double> fnoise_;
+    std::vector<double> ffit_;
     double cfo_hz_ = 0;
 private:
 
