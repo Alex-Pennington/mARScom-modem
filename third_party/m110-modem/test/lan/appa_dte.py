@@ -361,7 +361,7 @@ def free_ports(n):
 
 
 class Server:
-    def __init__(self, exe, work, tag, extra=(), capture_audio=False):
+    def __init__(self, exe, work, tag, extra=(), capture_audio=False, pass_fds=()):
         self.tcp, self.rci, self.udp = free_ports(3)
         self.work = work
         self.tag = tag
@@ -373,7 +373,8 @@ class Server:
         args = [exe, "--mode", "600S", "--tx-out", self.wav, "--rx-in", "-", "--port", str(self.tcp),
                 "--rci-port", str(self.rci), "--udp-port", str(self.udp), "--bind", "127.0.0.1"] + list(extra)
         audio_sink = subprocess.PIPE if capture_audio else subprocess.DEVNULL
-        self.p = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=audio_sink, stderr=self.log)
+        self.p = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=audio_sink, stderr=self.log,
+                                  pass_fds=pass_fds)
         self.first_feed = True
         # ready once it logs its "ready:" line (a probe connection would take the DTE slot)
         logpath = os.path.join(work, f"{tag}.log")

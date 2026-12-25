@@ -39,7 +39,7 @@ build/bin/m110_lan --mode 600S --tx-out tx_%d.wav --rx-in -      # receive audio
 | `--rci-port P` / `--udp-port P` | Control connection and UDP data socket ports. The defaults are 3001 and 3002. |
 | `--duplex full\|half-tx\|half-rx` | Full duplex, or half duplex as transmitter master or receiver master (A.5.1.2.7). |
 | `--rx-fast` | Deliver received data as soon as it is decoded, without the air-rate pacing (see "The modem behind the interface"). |
-| `--rx-verdict-fd FD` | Report each completed TCP reception's decode verdict to a private inherited local datagram socket. The record starts with the last data packet's 12-byte ID and one verdict byte (1 accepted, 2 quality rejected, 3 decode failed, 4 aborted). An available quality score follows as ASCII dB, for an accepted burst and for a burst delivered below the quality gate (verdict 2 with the bytes already delivered). The modem sends it before NO CARRIER. |
+| `--rx-verdict-fd FD` | Report each completed TCP reception's decode verdict to a private inherited local datagram socket. The record starts with the last data packet's 12-byte ID and one verdict byte (1 accepted, 2 quality rejected, 3 decode failed, 4 aborted, 5 no EOM: the decode passed the quality gate and the transmission ended without its EOM). An available quality score follows as ASCII dB, for an accepted burst and for a burst delivered below the quality gate (verdict 2 with the bytes already delivered). The modem sends it before NO CARRIER. |
 | `--rx-gap S` | A burst ends after S seconds (default 0.5) below its own end level, never sooner than 4 s or 8 times its longest fade (see "The modem behind the interface"). |
 | `--rx-max S` | The longest burst in seconds (default 120). Zero removes the serial receive cap and keeps Appendix D at its 120 s default. |
 | `--rx-threshold X` | Preamble correlation metric, 0 to 1, that starts a burst (default 0.45). |
@@ -450,6 +450,22 @@ Enhanced/Encoded Data packets whose every codeword the test's own RS encoder con
   Without `--rx-strict-quality` a block below the gate is delivered like any other. Bytes refused for
   another reason are not delivered even then: no bytes, or a forced 75 bps decode whose
   preamble names another mode.
+- **A transmission that stops before its EOM.** The EOM ends a 110A message (MIL-STD-188-110A
+  5.3.2.3.7.1). When the signal stops without one (the far transmitter was cut off), the receiver
+  decodes the whole interleaver blocks the signal covers, and those bytes are right as far as they go.
+  They are delivered as decoded (110D A.5.1.2.8.2.2), and the delivery ends with LAST, then NO
+  CARRIER, as every delivery must (A.5.1.2.6 steps 6 and 7). Appendix A cannot say the message is
+  not whole, so the private verdict record does: verdict 5 (no EOM) where the same decode with its
+  EOM gives 1. The log line reads "no EOM". A burst whose quality fails keeps verdict 2 or 3. Until
+  this change the streaming decode gave verdict 1 without the EOM: in the M110A four-core study
+  the live receiver accepted 140 of 240 transmissions cut at half their data as complete (the 150
+  to 2400 bps short modes and 150L/300L; nothing is delivered for a 75 bps or 600L to 2400L
+  transmission cut that early). `appa_rx_cutoff` cuts 600S, 1200S, 2400S (MMSE turbo equaliser and
+  `--rx-short-dfe`) and 600L halfway through a block, on a block boundary and in the EOM's block:
+  21 of 21 cuts had verdict 1 before, 21 of 21 have verdict 5 now, with the same bytes; the whole
+  transmissions keep verdict 1. A fade is still not the end of a message: the verdict is set from
+  the decode of the whole burst, and where a burst ends is unchanged. On UDP the delivered bytes
+  are framed with an EOM as before; the UDP interface has no private verdict.
 - **Blocking factor** (Transmit Setup, Carrier Detect, status): the data rate times the 110A
   interleaver span, 0.6 s short and 4.8 s long. For 600S that is 360 bits, and 45 bytes per TCP
   data packet. Inferred: MIL-STD-188-110 gives the interleaver spans, and Appendix A says only
