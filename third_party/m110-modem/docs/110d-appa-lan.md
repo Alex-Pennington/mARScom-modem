@@ -362,6 +362,20 @@ Enhanced/Encoded Data packets whose every codeword the test's own RS encoder con
     docs/m110a-streaming-rx.md says how often that changes a byte). One burst is decoded at a
     time. A 75 bps burst from the 75 bps finder is decoded whole when it ends, as the mode its
     preamble read (forced, so ModemRX refuses it if the preamble contradicts it).
+    A 75 bps burst the correlator found (the modem configured for another rate) is streamed
+    too, and its bytes go when it ends: 75 bps is judged over the whole message. It ends
+    `--rx-gap` after the audio in which the decoder heard its EOM (`ModemRX::eom_heard`,
+    docs/m110a-streaming-rx.md), as a burst of any other rate does. Before, only the level
+    ended it, "signal gone" 2 s after the signal, and the DTE had the message 2.05 s after
+    the last sample of a 512-byte 75S or 75L transmission (measured at 1x, 10 dB). Now:
+    1.28 s before the last sample for 75S, whose flush blocks follow the EOM, and 0.53 s
+    after it for 75L. The same with four busy processes beside the modem (2.05 and 2.06 s
+    before, -1.27 and 0.53 s now), and with the modem held to one core at 1/3.5 of its speed,
+    about a Raspberry Pi 4 core (2.06 and 2.08 s before, -1.26 and 0.55 s now): the receiver
+    kept up with its input in every run (times are the input position at the last data
+    packet). A burst whose EOM is not heard ends by level as before, and so does one fed
+    faster than the air (a file): the scanner has then read past the end before the decoder
+    reaches the EOM, as for any rate.
 - **Carrier.** CARRIER DETECTED stays up from preamble sync through the decode and the delivery
   (Table A-VI: "synchronized on a preamble or is processing data from the air"). The data goes
   one blocking factor at a time as it decodes. NO CARRIER follows the last packet once the

@@ -175,6 +175,20 @@ target_link_libraries(test_mmse_short PRIVATE m110a_modem)
 add_test(NAME test_mmse_short COMMAND test_mmse_short)
 set_tests_properties(test_mmse_short PROPERTIES LABELS "rx" TIMEOUT 3600)
 
+# The streaming receiver hears the EOM of a 75 bps burst before finish() judges the message, so
+# the caller can end the burst there and not 2 s after the signal (ModemRX::eom_heard)
+add_executable(test_m75_stream_eom test/test_m75_stream_eom.cpp)
+target_link_libraries(test_m75_stream_eom PRIVATE m110a_modem)
+add_test(NAME test_m75_stream_eom COMMAND test_m75_stream_eom)
+set_tests_properties(test_m75_stream_eom PROPERTIES LABELS "rx" TIMEOUT 3600)
+
+# RxConfig::trace attributes every decode: the equaliser and the path (stream block, whole
+# record, the stream's fallback and why), one line each, and nothing when it is off
+add_executable(test_rx_trace test/test_rx_trace.cpp)
+target_link_libraries(test_rx_trace PRIVATE m110a_modem)
+add_test(NAME test_rx_trace COMMAND test_rx_trace)
+set_tests_properties(test_rx_trace PROPERTIES LABELS "rx" TIMEOUT 3600)
+
 # The interleaver blocks the MMSE turbo equaliser reads (150 to 2400 bps, short and long), by index
 # arithmetic: permutation, zero-padded blocks, repeated pair order, block length and lookahead; and
 # the guard its block form keeps between blocks, 48 trellis steps with symbol repetition too
@@ -513,6 +527,11 @@ endif()
 add_executable(test_appa_proto test/lan/test_appa_proto.cpp)
 add_test(NAME test_appa_proto COMMAND test_appa_proto)
 set_tests_properties(test_appa_proto PROPERTIES LABELS "fast;unit;lan")
+# m110_lan's log line is one write: lines of several threads never mix (m110_lan/log_line.h)
+add_executable(test_log_line test/lan/test_log_line.cpp)
+target_link_libraries(test_log_line PRIVATE Threads::Threads)
+add_test(NAME test_log_line COMMAND test_log_line)
+set_tests_properties(test_log_line PROPERTIES LABELS "fast;unit;lan")
 if(Python3_Interpreter_FOUND)
   add_executable(rx_block_errors test/lan/rx_block_errors.cpp)
   target_link_libraries(rx_block_errors PRIVATE m110a_modem)

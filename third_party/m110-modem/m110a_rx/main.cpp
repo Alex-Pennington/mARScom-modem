@@ -48,7 +48,8 @@
  *   --eq E           NONE DFE DFE_RLS MLSE_L2 MLSE_L3 MLSE_ADAPTIVE TURBO MMSE (MMSE)
  *   --short-dfe      with --eq MMSE: 600S, 1200S and 2400S read with the DFE
  *   --repeat-dfe     with --eq MMSE: 150S and 300S read with the DFE
- *   --trace          one line on stderr per turbo decode of a short mode (study file BPS FRAMES)
+ *   --trace          harness lines on stderr: the equaliser of each decode (observer eq file EQ MODE
+ *                    FRAMES) and each turbo decode of a short mode (study file BPS FRAMES)
  *   --threshold T    preamble detection metric, 0..1 (default 0.45)
  *   --max-secs S     longest message to decode, seconds (default 120)
  *   --expect TEXT    exit 0 only if a message decodes to exactly TEXT with EOM

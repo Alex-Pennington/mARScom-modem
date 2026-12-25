@@ -238,6 +238,7 @@ public:
         if (m75::is_m75(mode_id)) {
             result = m75::decode(m75::lead_in(buffer, samples, config_.sample_rate), config_, mode_id, result,
                                  config_.mode != Mode::AUTO);
+            trace_eq("file", "walsh", result.mode == Mode::AUTO ? mode_id : api_to_internal_mode(result.mode), 0);
             if (result.success) { stats_.bytes_received += result.data.size(); stats_.frames_received++; }
             state_ = result.success ? RxState::COMPLETE : RxState::DECODE_ERROR;
             last_result_ = result;
@@ -307,6 +308,7 @@ public:
         const bool use_unc = config_.equalizer == Equalizer::MMSE && !use_mmse && mode_id == ModeId::M4800S &&
                              m110a::mmse_unc::MmseUncoded(mode_id, block_frames_, m110a::mmse_unc::Options()).supported();
         const Equalizer eq_kind = (config_.equalizer == Equalizer::MMSE && !use_mmse) ? Equalizer::DFE : config_.equalizer;
+        trace_eq("file", use_mmse ? "mmse" : use_unc ? "uncoded" : eq_word(eq_kind), mode_id, block_frames_);
 
         // Step 3: Apply phase tracking if enabled
         // Phase tracking corrects frequency offsets - only useful when no equalizer
@@ -634,8 +636,10 @@ public:
         // other than the DFE, none and the MMSE turbo equaliser (which streams, block by block, the
         // modes it decodes: stream_header), and the AFC other than the two-stage one.
         if ((c.equalizer != Equalizer::DFE && c.equalizer != Equalizer::NONE && c.equalizer != Equalizer::MMSE) ||
-            !c.use_fft_coarse_afc || c.coarse_search_range <= 0.0f)
+            !c.use_fft_coarse_afc || c.coarse_search_range <= 0.0f) {
             st_->phase = StreamState::Phase::FALLBACK;
+            st_->why = "config";
+        }
     }
     
     Result<void> push_samples(const Samples& samples) {
@@ -665,6 +669,12 @@ public:
         std::vector<BlockRecord> r;
         if (st_) r.swap(st_->ready);
         return r;
+    }
+
+    bool eom_heard() {
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (!st_) return false;
+        return st_->eom_heard || (st_->phase == StreamState::Phase::DONE && st_->result.eom_sequence);
     }
 
     DecodeResult finish() {
@@ -1580,6 +1590,29 @@ private:
         return string_to_mode_id(b.mode_name) == forced ? "" : b.mode_name.substr(1);
     }
 
+    static const char* eq_word(Equalizer e) {
+        switch (e) {
+            case Equalizer::NONE: return "none";
+            case Equalizer::DFE: return "dfe";
+            case Equalizer::DFE_RLS: return "dfe-rls";
+            case Equalizer::MLSE_L2: return "mlse-l2";
+            case Equalizer::MLSE_L3: return "mlse-l3";
+            case Equalizer::MLSE_ADAPTIVE: return "mlse-adaptive";
+            case Equalizer::TURBO: return "turbo";
+            case Equalizer::MMSE: return "mmse";
+        }
+        return "none";
+    }
+
+    /// RxConfig::trace: which equaliser reads this burst, on which path. `path` is "file" for a
+    /// whole-record decode (decode(), and the stream's fallback to it) and "block" for the
+    /// stream; every decode that reaches an equaliser writes one, whatever the mode, so a
+    /// delivery without a `study` line is still attributed (docs/m110a-mmse-stream.md, Trace).
+    void trace_eq(const char* path, const char* eq, ModeId mode, int block_frames) const {
+        if (!config_.trace) return;
+        std::fprintf(stderr, "observer eq %s %s %s %d\n", path, eq, ModeDatabase::get(mode).name.c_str(), block_frames);
+    }
+
     /**
      * Detect the older ModemTX end of message in decoded data
      * 
@@ -2306,6 +2339,9 @@ private:
         Samples raw;
         std::unique_ptr<m75::Stream> walsh;
         Samples rf75;
+        size_t blocks75 = 0;          // 75 bps: the profiles' whole blocks already read for the EOM
+        bool eom_heard = false;       // the EOM is decoded; at 75 bps before finish() judges the message
+        const char* why = "";         // trace: what sent the burst to the whole-record decode
         bool eof = false;
         // the cut before the first preamble (BrainDecoder::first_preamble_cut)
         std::unique_ptr<BrainDecoder> scan;
@@ -2490,7 +2526,7 @@ private:
             const float corr = S.afc->fine_afc_metric(F, S.fine_off[i]);
             if (corr > best_corr) { best_corr = corr; bi = static_cast<int>(i); }
         }
-        if (bi < 0) { S.phase = StreamState::Phase::FALLBACK; return; }  // decode()'s full-range search
+        if (bi < 0) { S.phase = StreamState::Phase::FALLBACK; S.why = "afc"; return; }  // decode()'s full-range search
         S.bb = std::move(S.fine_bb[static_cast<size_t>(bi)]);
         S.afc_offset = S.fine_off[static_cast<size_t>(bi)];
         S.fine_bb.clear();
@@ -2564,7 +2600,7 @@ private:
         }
         BrainDecodeResult r;
         r.freq_offset_hz = S.afc_offset;
-        if (!S.dec->read_header(F, r)) { S.phase = StreamState::Phase::FALLBACK; return; }
+        if (!S.dec->read_header(F, r)) { S.phase = StreamState::Phase::FALLBACK; S.why = "header"; return; }
         const size_t need = std::max<size_t>(static_cast<size_t>(std::max(0L, S.dec->data_start(r))),
                                              static_cast<size_t>(r.start_sample) + 480 * sps);
         if (F.size() < need && !S.eof) { S.hdr_wait = need; return; }
@@ -2577,7 +2613,7 @@ private:
         S.k = mode_cfg.known_data_len;
         S.p = S.u + S.k;
         S.bf = interleaver_block_frames(mode_cfg);
-        if (S.u <= 0 || S.k <= 0 || S.bf <= 0) { S.phase = StreamState::Phase::FALLBACK; return; }
+        if (S.u <= 0 || S.k <= 0 || S.bf <= 0) { S.phase = StreamState::Phase::FALLBACK; S.why = "frame"; return; }
         S.codec = std::make_unique<M110ACodec>(S.mode_id);
         const int rep = mode_cfg.symbol_repetition;
         const size_t vin = static_cast<size_t>(rep > 1 && mode_cfg.modulation == Modulation::BPSK
@@ -2591,7 +2627,7 @@ private:
             const bool use_mmse = mmse_reads(S.cfg, mode_cfg, *mm);
             const bool use_unc = !use_mmse && S.mode_id == ModeId::M4800S &&
                 m110a::mmse_unc::MmseUncoded(S.mode_id, S.bf, m110a::mmse_unc::Options()).supported();
-            if (use_mmse && !mm->stream_supported()) { S.phase = StreamState::Phase::FALLBACK; return; }
+            if (use_mmse && !mm->stream_supported()) { S.phase = StreamState::Phase::FALLBACK; S.why = "equaliser"; return; }
             if (use_mmse) {
                 S.mmse = true;
                 S.eqk = Equalizer::MMSE;
@@ -2615,6 +2651,7 @@ private:
         else if (S.unc) S.grid->absorb_jumps(m110a::mmse_unc::Options().pre);
         if (S.cfg.phase_tracking && !S.mmse && !(S.eqk == Equalizer::DFE && tracking_dfe_step(mode_cfg) > 0))  // as decode()
             S.pt = std::make_unique<PhaseTracking>(S.u, S.k, S.bf, S.eqk != Equalizer::NONE);
+        trace_eq("block", S.mmse ? "mmse" : S.unc ? "uncoded" : eq_word(S.eqk), S.mode_id, S.bf);
         state_ = RxState::RECEIVING;
         S.phase = StreamState::Phase::DATA;
     }
@@ -3079,7 +3116,7 @@ private:
     /// as blocks of the mode's info bits, every block judged by its verdict
     void stream_fallback() {
         StreamState& S = *st_;
-        if (S.cfg.trace) std::fprintf(stderr, "observer fallback %zu\n", S.raw.size());
+        if (S.cfg.trace) std::fprintf(stderr, "observer fallback %zu\nobserver why %s\n", S.raw.size(), S.why);
         stream_records(decode_locked(S.raw));
     }
 
@@ -3102,12 +3139,16 @@ private:
             S.sync_ready = true;
             state_ = RxState::RECEIVING;
         }
-        if (!S.eof) return;
+        if (!S.eof) {
+            if (S.sync_ready && !S.eom_heard) hear_eom_75(track);
+            return;
+        }
         const auto& t = m75::default_tuning();
         ModeId candidate;
         const bool check_gate = low && !m75::takes_75(track.rx.acq);
         if (check_gate && !m75::d1_only(track.rx.acq, candidate)) {
             S.phase = StreamState::Phase::FALLBACK;
+            S.why = "mode";
             return;
         }
         auto& rx = m75::last_rx();
@@ -3115,13 +3156,40 @@ private:
                                  t, S.walsh->stats, std::move(track.rx), track.shift, track.alt, &S.walsh->cm);
         if (check_gate && !m75::gate_passes(rx, track.mode, t)) {
             S.phase = StreamState::Phase::FALLBACK;
+            S.why = "mode";
             return;
         }
+        trace_eq("block", "walsh", track.mode, 0);
         auto result = m75::verdict(rx, track.mode, S.result, cfg.mode != Mode::AUTO, t);
         if (result.success) { stats_.bytes_received += result.data.size(); stats_.frames_received++; }
         state_ = result.success ? RxState::COMPLETE : RxState::DECODE_ERROR;
         last_result_ = result;
         stream_records(result);
+    }
+
+    // The EOM of a 75 bps burst while it streams. The message is judged over all of it at
+    // finish(), which the caller reaches only when the burst ends; without this the end is the
+    // level's, 2 s after the signal in m110_lan. Each profile decodes its blocks as they
+    // complete: a copy of its decoder, flushed there, is read for the EOM as finish() reads it.
+    // Nothing is decided here but that the burst may end (ModemRX::eom_heard).
+    void hear_eom_75(m75::Track& track) {
+        StreamState& S = *st_;
+        m75::Profile* const profiles[] = {track.data.first.get(), track.data.second.get()};
+        size_t blocks = 0;
+        for (const auto* p : profiles)
+            if (p) blocks += p->coded.size() / static_cast<size_t>(2 * p->S);
+        if (blocks == S.blocks75) return;
+        S.blocks75 = blocks;
+        for (auto* p : profiles) {
+            if (!p || p->coded.size() < static_cast<size_t>(2 * p->S)) continue;
+            std::vector<soft_bit_t> code;
+            const auto info = p->flushed(static_cast<long>(p->coded.size() / static_cast<size_t>(2 * p->S)), code);
+            if (m75::find_eom(info) >= 0 || m75::find_eom_tolerant(info) >= 0) {
+                S.eom_heard = true;
+                if (S.cfg.trace) std::fprintf(stderr, "observer eom %zu\n", S.raw_base + S.raw.size());
+                return;
+            }
+        }
     }
 
     // 75 bps chooses the profile and judges reliability over the message.
@@ -3236,6 +3304,10 @@ bool ModemRX::take_sync(StreamSync& sync) {
 
 std::vector<BlockRecord> ModemRX::take_blocks() {
     return impl_->take_blocks();
+}
+
+bool ModemRX::eom_heard() {
+    return impl_->eom_heard();
 }
 
 DecodeResult ModemRX::finish() {

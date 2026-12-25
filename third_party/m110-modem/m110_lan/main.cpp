@@ -15,6 +15,7 @@
 #include "dsp/fir_filter.h"
 #include "m110_lan/appa_proto.h"
 #include "m110_lan/async_serial.h"
+#include "m110_lan/log_line.h"
 #include "m110a/brain_preamble.h"
 #include "m110a/m75_rx.h"
 #include "m110d/appd_stream.h"
@@ -119,12 +120,11 @@ bool live_audio_sink() {
     return cfg.tx_out == "-" && cfg.tx_format == "raw" && !g_tx_d110.load();
 }
 
+// One write per line (log_line.h): the receive threads log at the same time
 void logf(const char* fmt, ...) {
     va_list ap;
     va_start(ap, fmt);
-    fprintf(stderr, "m110_lan: ");
-    vfprintf(stderr, fmt, ap);
-    fprintf(stderr, "\n");
+    m110_lan::write_line(stderr, "m110_lan: ", fmt, ap);
     va_end(ap);
 }
 
@@ -1935,8 +1935,12 @@ void rx_decode_whole(DecodeJob& j) {
     rc.sample_rate = 48000;
     rc.mode = j.forced ? j.mode : Mode::AUTO;
     rc.equalizer = Equalizer::DFE;
+    rc.trace = cfg.rx_trace;
     auto t = Clock::now();
     DecodeResult r = decode(x, rc);
+    if (cfg.rx_trace)
+        std::fprintf(stderr, "observer end %llu %zu %d %d\n", (unsigned long long)j.id, x.size(),
+                     r.eom_sequence ? 1 : 0, r.success ? 1 : 0);
     log_rx_blocks(j.id, r);
     double took = std::chrono::duration<double>(Clock::now() - t).count();
     double len = double(x.size()) / kFs;
@@ -2052,12 +2056,13 @@ void rx_decode_stream(DecodeJob& j) {
             fed += long(c.size());
             take_sync();
             handle(rx.take_blocks());
-            if (!eom_told && (rx.state() == RxState::COMPLETE || rx.state() == RxState::DECODE_ERROR) &&
-                rx.get_result().eom_sequence) {
+            if (!eom_told && rx.eom_heard()) {
                 // The message has ended at its EOM: the burst may close --rx-gap after the
                 // audio that decided it, as a level end comes --rx-gap after the signal. A
                 // level end needs the noise before the burst, which a modem that has just
-                // transmitted did not hear.
+                // transmitted did not hear. A 75 bps burst is judged whole when it closes, and
+                // its EOM is heard before that (ModemRX::eom_heard); by level alone it closed
+                // 2 s after the signal, and its bytes went to the DTE then.
                 eom_told = true;
                 std::lock_guard<std::mutex> lk(g_dec_mu);
                 j.eom_end_a = j.a0 + fed + long(cfg.rx_gap * kFs);
@@ -2105,7 +2110,12 @@ void rx_decode() {
             j = g_dec_q.front();
             if (j->forced) g_dec_cv.wait(lk, [&] { return j->ended; });
         }
-        if (j->forced && cfg.rx_trace) std::fprintf(stderr, "observer forced %llu\n", (unsigned long long)j->id);
+        // --rx-trace: every line the decoder writes from here to this burst's `observer end` is this
+        // burst's (one burst is decoded at a time)
+        if (cfg.rx_trace && j->forced) std::fprintf(stderr, "observer forced %llu\n", (unsigned long long)j->id);
+        if (cfg.rx_trace)
+            std::fprintf(stderr, "observer burst %llu %s %s\n", (unsigned long long)j->id,
+                         j->forced ? "whole" : "stream", mode_name(j->mode).c_str());
         if (j->forced) rx_decode_whole(*j);
         else rx_decode_stream(*j);
         std::lock_guard<std::mutex> lk(g_dec_mu);
@@ -2789,7 +2799,8 @@ void rx_reader() {
             "  --rx-short-dfe   600S, 1200S and 2400S read with the DFE, not the MMSE turbo equaliser\n"
             "  --rx-repeat-dfe  150S and 300S read with the DFE, and 150L and 300L with the shorter\n"
             "               guard between blocks\n"
-            "  --rx-trace   one line per receive event on stderr (observer ..., study ...); no decision changes\n"
+            "  --rx-trace   one line per receive event on stderr (observer ..., study ...): each burst's\n"
+            "               path and equaliser, blocks, fallbacks and why; no decision changes\n"
             "  --rx-110d    also receive Appendix D (automatic WID and interleaver).\n"
             "  --rx-verdict-fd FD   send decode verdicts to a private local datagram socket\n"
             "  --rx-squelch is accepted and has no effect: bursts are found by their preamble\n");
