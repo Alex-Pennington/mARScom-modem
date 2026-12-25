@@ -48,10 +48,12 @@
  *   --eq E           NONE DFE DFE_RLS MLSE_L2 MLSE_L3 MLSE_ADAPTIVE TURBO MMSE (MMSE)
  *   --short-dfe      with --eq MMSE: 600S, 1200S and 2400S read with the DFE
  *   --repeat-dfe     with --eq MMSE: 150S and 300S read with the DFE
- *   --short-narrow   with --eq MMSE: 600S, 1200S and 2400S with the equaliser span the start of the
- *                    message gives. Default: at least 14 taps either side of the cursor
  *   --short-four     with --eq MMSE: 600S, 1200S and 2400S with four equalise and decode passes.
  *                    Default: six
+ *   --short-wide     with --eq MMSE: 600S, 1200S and 2400S with an equaliser span of at least 14
+ *                    taps either side of the cursor. Default: the span the start of the message
+ *                    gives. More deliveries in a 2-path fade; in white noise at the edge of
+ *                    decoding more wrong messages pass the gate (docs/m110a-poor-channel.md)
  *   --trace          harness lines on stderr: the equaliser of each decode (observer eq file EQ MODE
  *                    FRAMES) and each turbo decode of a short mode (study file BPS FRAMES)
  *   --threshold T    preamble detection metric, 0..1 (default 0.45)
@@ -144,7 +146,7 @@ struct Options {
     double threshold = 0.45, max_secs = 120;
     bool have_expect = false, verbose = false, single_decode = true;
     bool mmse_short = true, mmse_repeat = true, trace = false;
-    bool mmse_wide = true, mmse_six = true;   // RxConfig::mmse_short_wide, mmse_short_six
+    bool mmse_wide = false, mmse_six = true;   // RxConfig::mmse_short_wide, mmse_short_six
 };
 
 [[noreturn]] void usage(const char* msg) {
@@ -152,7 +154,7 @@ struct Options {
     fprintf(stderr,
         "usage: m110a_rx [--mode AUTO|M] [--rate HZ] [--offset HZ] [--dial HZ] [--ppm P]\n"
         "                [--format cs16|cf32] [--eq E] [--short-dfe] [--repeat-dfe] [--trace]\n"
-        "                [--short-narrow] [--short-four]\n"
+        "                [--short-four] [--short-wide]\n"
         "                [--threshold T] [--max-secs S]\n"
         "                [--expect TEXT] [--dump-audio FILE] [--all-chains] [-v] INPUT|-\n");
     exit(2);
@@ -1085,8 +1087,8 @@ int main(int argc, char** argv) {
         else if (a == "--dump-audio") o.dump_audio = val();
         else if (a == "--short-dfe") o.mmse_short = false;
         else if (a == "--repeat-dfe") o.mmse_repeat = false;
-        else if (a == "--short-narrow") o.mmse_wide = false;
         else if (a == "--short-four") o.mmse_six = false;
+        else if (a == "--short-wide") o.mmse_wide = true;
         else if (a == "--trace") o.trace = true;
         else if (a == "-v") o.verbose = true;
         else if (a == "--all-chains") o.single_decode = false;

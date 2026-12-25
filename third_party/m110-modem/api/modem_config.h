@@ -173,11 +173,13 @@ struct RxConfig {
 
     /// 600S, 1200S and 2400S under the MMSE turbo equaliser, decode() only: the span the start of the
     /// record gives holds at least the 14 taps either side of the cursor that the streaming
-    /// receiver's block form always keeps (m110a::mmse::Options::whole_min_span). false: the span as
-    /// the start of the record gives it. The streaming receiver's blocks are the same either way;
-    /// its whole-record fallback follows this (docs/m110a-poor-channel.md, Span and passes of 600S,
-    /// 1200S and 2400S)
-    bool mmse_short_wide = true;
+    /// receiver's block form always keeps (m110a::mmse::Options::whole_min_span). false, the
+    /// default: the span as the start of the record gives it. The streaming receiver's blocks are
+    /// the same either way; its whole-record fallback follows this. Off by default: it delivers
+    /// more in a 2-path fade, and in white noise at the edge of decoding the gate then accepts
+    /// more messages with wrong bytes (docs/m110a-poor-channel.md, Span and passes of 600S, 1200S
+    /// and 2400S)
+    bool mmse_short_wide = false;
 
     /// 600S, 1200S and 2400S under the MMSE turbo equaliser, decode() and the stream: six equalise
     /// and decode passes. false: four, as every other mode takes. With RxConfig::mmse_budget the

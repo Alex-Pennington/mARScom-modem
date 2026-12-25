@@ -103,8 +103,9 @@ struct Config {
     // six are over the budget below. --rx-short-four: always four.
     bool rx_mmse_six = true;
     // The whole-record decode a burst falls back to, of those modes, keeps the block form's least
-    // span (RxConfig::mmse_short_wide). Off here: the screen that chose the six passes measured the
-    // live receiver without it. --rx-short-wide turns it on. A streamed block has that span either way.
+    // span (RxConfig::mmse_short_wide). Off, as in RxConfig: the screen that chose the six passes
+    // measured the live receiver without it, and the gate accepts more wrong messages with it in
+    // white noise. --rx-short-wide turns it on. A streamed block has that span either way.
     bool rx_mmse_wide = false;
     // A burst is read with the turbo equaliser only where this host can keep up with it: its measured
     // cost, in seconds of computing per second of signal, at most this (RxConfig::mmse_budget). The

@@ -1820,8 +1820,8 @@ private:
     /// in docs/m110a-mmse-stream.md, Cost. The long-interleaver modes keep the earlier form and
     /// its soft bits.
     /// 600S, 1200S and 2400S take six passes (RxConfig::mmse_short_six; passes, when not 0, in its
-    /// place: the streaming receiver's choice under a budget) and, whole-record, the block form's
-    /// least span (RxConfig::mmse_short_wide): docs/m110a-poor-channel.md, Span and passes of 600S,
+    /// place: the streaming receiver's choice under a budget) and, where asked, whole-record the
+    /// block form's least span (RxConfig::mmse_short_wide, off by default): docs/m110a-poor-channel.md, Span and passes of 600S,
     /// 1200S and 2400S. 150S and 300S were not in that screen and keep four passes and the span chosen.
     static m110a::mmse::Options mmse_options(const RxConfig& c, ModeId id, int passes = 0) {
         m110a::mmse::Options o;
