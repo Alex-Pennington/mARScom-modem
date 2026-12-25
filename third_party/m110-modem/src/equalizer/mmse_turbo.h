@@ -58,6 +58,11 @@ struct Options {
     int half_win = 4;       // channel fit: frames either side
     bool linear = true;     // channel fit: gain varies linearly across the window
     double slope_std = 0.3; // channel fit prior: relative change of a tap per frame
+    double noise_scale = 1.0;   // the noise on the diagonal of the equaliser's covariance, times this
+    // block-incremental form, modes with symbol repetition: the left guard of a block's BCJR is 48
+    // trellis steps after the repeats are combined (96 LLRs times the repetition). false: 96 LLRs
+    // before combining, which is 24 steps at 300 bps and 12 at 150 bps
+    bool repeat_guard = true;
     // test aids: use the true symbols
     bool derotate = true;   // remove the residual carrier offset before the fit
     bool genie_est = false; // channel fit from the true symbols
@@ -212,7 +217,16 @@ public:
         nbm_ = cand_[0].nb;
     }
 
-    /// False when the mode is outside what this decodes (symbol repetition, no FEC, no probes).
+    /// The zero interleave of 600, 1200 and 2400 bps (110C 5.3.2.3.4), which shares the short
+    /// interleaver's D1/D2: the coded bits are read in the order they were sent. The caller decides
+    /// it from the first block (M110ACodec::select_zero_interleave) before the first decode.
+    void set_zero_interleave() {
+        cfg_.interleaver.row_inc = 0;
+        cfg_.interleaver.col_inc = 0;
+        il_ = MultiModeInterleaver(cfg_.interleaver);
+    }
+
+    /// False when the mode is outside what this decodes (75 bps Walsh, no FEC, no probes).
     bool supported() const {
         // Symbol repetition (300L x2, 150L x4, MIL-STD-188-110A 5.3.2.3.4 and Table XII: each coded bit
         // pair repeated before the interleaver) is combined in the loop; the 75 bps Walsh modes are not.
@@ -335,7 +349,9 @@ public:
     // block, and the lookahead, whose data symbols are still unknown (the probes are known). The
     // passes run on the block's frames; the BCJR runs over the block with the previous block's last
     // coded-bit LLRs as its left guard, which the trellis crossing the block edge needs (the
-    // whole-record BCJR reads the next block's too, which are not decoded yet).
+    // whole-record BCJR reads the next block's too, which are not decoded yet). The guard is 48
+    // trellis steps: 96 LLRs, times the mode's symbol repetition, whose copies are summed before
+    // the decoder (Options::repeat_guard).
     //
     // Set once, from the first window: the tap span (choose_span over the frames the window holds,
     // not the first prefix_syms symbols) and the carrier offset. Re-estimated each block: the tap power
@@ -372,6 +388,11 @@ public:
 
     /// Frames held (a window's worth, not the record)
     size_t stream_held_symbols() const { return sx_.size(); }
+
+    /// Trellis steps of the guard the last decoded block left for the next one's BCJR
+    size_t stream_guard_steps() const {
+        return guard_.size() / (2 * static_cast<size_t>(std::max(1, cfg_.symbol_repetition)));
+    }
 
     /// Decode the next block if its window has arrived (eof: a whole block without its lookahead;
     /// partial_ok: and the last block, of the frames there are).
@@ -452,7 +473,9 @@ public:
         const size_t na = lfa * P, nb = lfb * P;
         const size_t per = static_cast<size_t>(u_) * static_cast<size_t>(nbm_);
         const size_t rep = static_cast<size_t>(std::max(1, cfg_.symbol_repetition));
-        const size_t guard_len = 96;   // coded-bit LLRs: 48 trellis steps (detail::bcjr's guard)
+        // coded-bit LLRs taken before the repeats are combined: 48 trellis steps after it
+        // (detail::bcjr's guard). A multiple of 2 * rep, so the pairs stay aligned.
+        const size_t guard_len = 96 * (o_.repeat_guard ? rep : 1);
         std::vector<float> dil;
         for (int it = 0; it < o_.iterations; it++) {
             fit_channel(fa1, fb1);
@@ -838,7 +861,7 @@ private:
                         const cd* c = &gg[static_cast<size_t>(dd) * T];
                         for (int t = 0; t + dd < T; t++) acc += c[t] * Lam[i + t];
                     }
-                    if (i == i2) acc += sigma2_;
+                    if (i == i2) acc += o_.noise_scale * sigma2_;
                     R[i * Nw + i2] = acc;
                     R[i2 * Nw + i] = std::conj(acc);
                 }

@@ -166,6 +166,13 @@ target_link_libraries(test_mmse_stream PRIVATE m110a_modem)
 add_test(NAME test_mmse_stream COMMAND test_mmse_stream)
 set_tests_properties(test_mmse_stream PROPERTIES LABELS "rx" TIMEOUT 3600)
 
+# The interleaver blocks the MMSE turbo equaliser reads (150 to 2400 bps, short and long), by index
+# arithmetic: permutation, zero-padded blocks, repeated pair order, block length and lookahead; and
+# the guard its block form keeps between blocks, 48 trellis steps with symbol repetition too
+add_executable(test_mmse_geometry test/test_mmse_geometry.cpp)
+add_test(NAME test_mmse_geometry COMMAND test_mmse_geometry)
+set_tests_properties(test_mmse_geometry PROPERTIES LABELS "unit;rx" TIMEOUT 300)
+
 # A 15 ms timing step mid-message (silence or replay inserted, or deleted): the data grid
 # follows it and the payload decodes exact (fix/m110a-onair-tracking)
 add_executable(test_grid_step test/test_grid_step.cpp)
