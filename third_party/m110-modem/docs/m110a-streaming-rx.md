@@ -108,13 +108,23 @@ worst-block test and EOM apply to the message. Consequently `finish()` releases 
 records together with the final verdict. `test_m75` compares these results to
 `decode()` and measures delivery from the final 20 ms push.
 
+The caller reaches `finish()` when the burst has ended, and at 75 bps the stream itself
+never said so: `state()` stays RECEIVING. `eom_heard()` does. Each profile decodes its
+interleaver blocks as they complete; after each new block a copy of the profile's Viterbi
+decoder is flushed there and read for the EOM, strict or tolerant, as `finish()` reads it.
+It decides nothing but that the burst may end. Measured (`test_m75_stream_eom`, 60 bytes,
+10 dB and 0 dB): heard 1.78 s before the last sample of a 75S transmission (its flush
+blocks follow the EOM) and 0.02 s after the last sample of a 75L one; `finish()` 0.5 s
+later gives the payload with success; a transmission cut off at half its data is never
+heard.
+
 **What it does not stream.** These are decoded whole by `decode()` at `finish()` and then
 reported block by block: a burst requiring the later-frame search after 75 bps
 acquisition fails; the MLSE equalizer and the MMSE turbo equalizer where it falls back to the
 whole record (the uncoded 4800 bps mode, or a mode without whole-frame interleaver blocks); the
 legacy single-stage AFC. The bytes are then `decode()`'s, and the records come only at
-`finish()`. The MMSE turbo equalizer on the coded long-interleaver modes streams, one interleaver
-block at a time: `docs/m110a-mmse-stream.md`.
+`finish()`. The MMSE turbo equalizer on the coded modes from 150 to 2400 bps, long and short
+interleaver, streams, one interleaver block at a time: `docs/m110a-mmse-stream.md`.
 
 ## Measured before 75 bps streaming
 
