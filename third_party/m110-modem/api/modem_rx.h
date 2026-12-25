@@ -137,8 +137,8 @@ struct StreamSync {
     /// RxConfig::mmse_budget: the turbo equaliser reads this mode and costs more than the budget
     /// on this host, so this burst is read with the DFE
     bool mmse_over_budget = false;
-    /// The cost held against the budget, seconds of computing per second of signal (measured,
-    /// times RxConfig::mmse_load). 0 with no budget, a negative one, or a mode the turbo
+    /// The cost held against the budget, seconds of computing per second of signal, as measured
+    /// on this host. 0 with no budget, a negative one, or a mode the turbo
     /// equaliser does not read.
     double mmse_cost = 0.0;
 };
@@ -326,13 +326,16 @@ public:
 
     /**
      * What the MMSE turbo equaliser's block form costs on this host for the mode, in seconds of
-     * computing per second of signal: three interleaver blocks of the transmitter's own symbols
-     * are decoded and the faster of the last two timed, once per frame format (2400 bps; 150 to
-     * 1200 bps) for the life of the process. 0 for a mode the budget does not concern: the
-     * long-interleaver modes and those the turbo equaliser does not read. The streaming receiver
-     * holds it against RxConfig::mmse_budget.
+     * computing per second of signal: four interleaver blocks of the transmitter's own symbols are
+     * decoded and the fastest of the last three timed, in the calling thread's computing time. It
+     * is measured once per frame format (2400 bps; 150 to 1200 bps) and kept for the life of the
+     * process; with `again` it is measured anew and the lower value kept. The first call for a
+     * format takes about 0.15 s of a desktop core, so a caller with a deadline makes it before the
+     * signal comes or on another thread. 0 for a mode the budget does not concern: the long-interleaver modes and
+     * those the turbo equaliser does not read. The streaming receiver holds it against
+     * RxConfig::mmse_budget.
      */
-    static double mmse_stream_cost(Mode mode);
+    static double mmse_stream_cost(Mode mode, bool again = false);
 
     /**
      * Blocks decoded since the last call, in order.

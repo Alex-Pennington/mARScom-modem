@@ -198,6 +198,20 @@ target_link_libraries(test_mmse_budget PRIVATE m110a_modem)
 add_test(NAME test_mmse_budget COMMAND test_mmse_budget)
 set_tests_properties(test_mmse_budget PROPERTIES LABELS "rx" TIMEOUT 3600)
 
+# The equaliser's cheaper form (RxConfig::mmse_cheaper) against the earlier one on the same signals:
+# every delivery in a fade above the edge, at most one fewer over 24 messages at the white-noise
+# edge, and no change to a long-interleaver mode
+add_executable(test_mmse_form test/test_mmse_form.cpp)
+target_link_libraries(test_mmse_form PRIVATE m110a_modem)
+add_test(NAME test_mmse_form COMMAND test_mmse_form)
+set_tests_properties(test_mmse_form PROPERTIES LABELS "rx" TIMEOUT 3600)
+
+# m110_lan's hold after a burst whose decode fell behind the input (m110_lan/turbo_hold.h): a host
+# that cannot keep up settles at one late burst in 65, one that was busy returns to the turbo equaliser
+add_executable(test_turbo_hold test/test_turbo_hold.cpp)
+add_test(NAME test_turbo_hold COMMAND test_turbo_hold)
+set_tests_properties(test_turbo_hold PROPERTIES LABELS "unit;fast" TIMEOUT 60)
+
 # bench_mmse: the equaliser alone on the transmitter's symbols through a symbol-spaced channel: CPU
 # time, counted work and output hashes per mode, channel and form (a measurement, not a test)
 add_executable(bench_mmse test/rx/bench_mmse.cpp)

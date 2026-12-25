@@ -7,7 +7,12 @@
  * reads a burst with it only where the cost is within the budget. The choice is made once, when the
  * preamble has named the mode, and holds for the burst (docs/m110a-mmse-stream.md, Budget).
  *
- * No check depends on how fast this host is: the budgets are far under and far over any cost.
+ * No check depends on how fast this host is: the budgets are far under and far over any cost, or
+ * set from the cost measured here.
+ * The measurement is of the calling thread's computing time. It is first made here with four busy
+ * threads to every core of the host, where the clock would read it about five times too dear, and
+ * then again with the host as it was: the first must be within 2.5 times the second, and asking
+ * again never raises the cost.
  * A 2400S and a 600S message of 8 s through test_mmse_short's 2-path fade, streamed in 10 ms pieces:
  *   1. no budget (the default): the turbo equaliser reads it, the bytes are the payload, and the
  *      sync reports no cost;
@@ -16,12 +21,12 @@
  *      last; decode(), which has no budget, still returns the payload;
  *   3. a budget every host meets: the turbo equaliser reads it, the bytes are those of 1, and the
  *      sync reports the cost;
- *   4. that budget with RxConfig::mmse_load raised beyond it: as 2;
+ *   4. twice the cost measured: as 3; half of it: as 2;
  *   5. a negative budget: as 2, with nothing measured.
  * A 600L message: a budget no host meets leaves it with the turbo equaliser (the long-interleaver
  * modes have no cost and no positive budget concerns them); a negative budget gives it to the DFE.
  * And: the cost is positive for the short-interleaver modes the turbo equaliser reads, the same when
- * asked again (measured once), and 0 for the long ones, 75 bps and 4800 bps; a 4800S burst is never
+ * read again (measured once per frame format), and 0 for the long ones, 75 bps and 4800 bps; a 4800S burst is never
  * over budget.
  *
  * Run: test_mmse_budget           (exit 0 when every case passes)
@@ -32,7 +37,9 @@
 #include <cstdio>
 #include <fstream>
 #include <iostream>
+#include <atomic>
 #include <random>
+#include <thread>
 #include <vector>
 
 using namespace m110a::api;
@@ -120,7 +127,24 @@ int main() {
     int failed = 0;
     {
         int f = 0;
-        const double c24 = ModemRX::mmse_stream_cost(Mode::M2400_SHORT), c6 = ModemRX::mmse_stream_cost(Mode::M600_SHORT);
+        // the first measurement of each format on a host with every core taken four times over
+        std::atomic<bool> stop{false};
+        std::vector<std::thread> busy;
+        const unsigned cores = std::max(1u, std::thread::hardware_concurrency());
+        for (unsigned i = 0; i < 4 * cores; i++)
+            busy.emplace_back([&stop] { volatile unsigned x = 0; while (!stop.load(std::memory_order_relaxed)) x = x + 1; });
+        const double b24 = ModemRX::mmse_stream_cost(Mode::M2400_SHORT), b6 = ModemRX::mmse_stream_cost(Mode::M600_SHORT);
+        stop = true;
+        for (auto& t : busy) t.join();
+        double c24 = b24, c6 = b6;
+        for (int i = 0; i < 3; i++) {
+            const double a24 = ModemRX::mmse_stream_cost(Mode::M2400_SHORT, true), a6 = ModemRX::mmse_stream_cost(Mode::M600_SHORT, true);
+            f += check(a24 <= c24 && a6 <= c6, "measured again: never dearer", "cost");
+            c24 = a24;
+            c6 = a6;
+        }
+        printf("cost   on a busy host 2400 bps %.3f, 150 to 1200 bps %.3f\n", b24, b6);
+        f += check(b24 <= 2.5 * c24 && b6 <= 2.5 * c6, "a busy host measures within 2.5 times an idle one", "cost");
         f += check(c24 > 0 && c6 > 0, "the turbo equaliser's short modes have a cost", "cost");
         f += check(c24 == ModemRX::mmse_stream_cost(Mode::M2400_SHORT) && c6 == ModemRX::mmse_stream_cost(Mode::M150_SHORT) &&
                    c6 == ModemRX::mmse_stream_cost(Mode::M1200_SHORT), "measured once per frame format", "cost");
@@ -173,10 +197,15 @@ int main() {
         f += check(kept.streamed == turbo.streamed && kept.fin.quality_db == turbo.fin.quality_db,
                    "within budget: the turbo equaliser's bytes", c.tag);
 
-        RxConfig loaded = all;
-        loaded.mmse_load = 1e30;
-        const Read slow = stream(rx, loaded);
-        f += check(slow.sync.mmse_over_budget && slow.streamed == plain.streamed, "load over the budget: the DFE's bytes", c.tag);
+        const double cost = ModemRX::mmse_stream_cost(c.mode);
+        RxConfig twice = rc, half = rc;
+        twice.mmse_budget = 2.0 * cost;
+        half.mmse_budget = 0.5 * cost;
+        const Read fits = stream(rx, twice), slow = stream(rx, half);
+        f += check(!fits.sync.mmse_over_budget && fits.sync.mmse_cost == cost && fits.streamed == turbo.streamed,
+                   "twice the cost measured: the turbo equaliser's bytes", c.tag);
+        f += check(slow.sync.mmse_over_budget && slow.sync.mmse_cost == cost && slow.streamed == plain.streamed,
+                   "half the cost measured: the DFE's bytes", c.tag);
 
         RxConfig never = rc;
         never.mmse_budget = -1.0;

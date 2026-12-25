@@ -114,11 +114,18 @@ output did:
 | One profile refinement per block after the first (`stream_profile_passes`), three before | changes (block form) |
 | The span is chosen from every 4th frame of the prefix (`span_step`), every frame before | changes only through the profile the span fit leaves (whole-record form) |
 
-The first four rows hold for every mode. The last three change the last bits of a read, and
-`ModemRX` gives them to the short-interleaver modes only (150S, 300S, 600S, 1200S, 2400S;
-`mmse_options` in `api/modem_rx.cpp`), where the comparison below found no delivery lost. The
-long-interleaver modes keep the filter per symbol and their soft bits. `mmse::Options` has the three
-on by default, which is what `bench_mmse` and `test_mmse_cost` measure.
+The first four rows hold for every mode. The last three are the equaliser's cheaper form
+(`mmse::Options::cheaper()`; the defaults of `mmse::Options` are the earlier form). They change the
+last bits of a read, and `ModemRX` gives them to the short-interleaver modes only (150S, 300S,
+600S, 1200S, 2400S; `RxConfig::mmse_cheaper`, `mmse_options` in `api/modem_rx.cpp`). The
+long-interleaver modes keep the filter per symbol and their soft bits. `bench_mmse` and
+`test_mmse_cost` measure the cheaper form against the earlier one.
+
+The cheaper form is not free of losses. Above the edge of decoding it delivers what the earlier
+form delivers; at the edge, where a message decodes with one seed of noise and not with the next,
+about one message in a hundred comes out right with one form and wrong with the other, either way
+("At the edge" below). `RxConfig::mmse_cheaper = false` and `m110_lan --rx-mmse-earlier` read with
+the earlier form, for comparing the two.
 
 The block filter is the same estimator read from more rows. The filter per symbol
 (`filter_each`, still there with `block_filter` off) estimates a symbol from the 33 rows around it
@@ -191,6 +198,35 @@ and 4 more whole, and 2 fewer whole (600S and 300S in fading, the worst block's 
 in 95 of 100; whole, under 0.3 dB in 95 of 100 and by 2.8 dB at most. The times are of a host shared
 with other work and say less than the counts above.
 
+**At the edge.** The table above is mostly above the edge, and its "no delivery lost" does not
+hold in general. An independent review with new seeds found, in 156 white-noise cases, one 600S
+message at -1 dB that the earlier form streamed exact and the cheaper form streamed wrong (both
+accepted by the quality gate; the block filter is the cause, `decode()` reads it exact with both
+forms), and one 2400S message the other way; and in 48 cases of 2400S on a 4 ms / 2 Hz fading
+channel one whole-record loss and one gain. A larger set at the edge, the same audio read by the
+DFE, the earlier form and the cheaper form (`stream_vs_whole --eq dfe`, `--eq mmse
+--mmse-earlier`, `--eq mmse`), exact deliveries:
+
+| Set | Path | Cases | DFE | earlier | cheaper | cheaper gained | lost | lost against the DFE: earlier | cheaper |
+|---|---|---|---|---|---|---|---|---|---|
+| White noise: 600S at -2, -1, 0 dB, 1200S at 1, 2, 3 dB, 2400S at 5, 6, 7 dB | stream | 357 | 123 | 184 | 183 | 1 | 2 | 2 | 2 |
+| | whole | 357 | 124 | 182 | 182 | 0 | 0 | 3 | 3 |
+| Fading 4 ms / 2 Hz: 2400S at 14, 18 dB, 1200S at 8, 11 dB, 600S at 4, 7 dB, 300S at 3 dB, 150S at 1 dB | stream | 139 | 0 | 111 | 114 | 3 | 0 | 0 | 0 |
+| | whole | 139 | 0 | 92 | 93 | 1 | 0 | 0 | 0 |
+
+With the review's cases that is 6 streamed messages gained and 3 lost in 700, and 2 and 1 whole:
+the two forms are not told apart by these counts, and neither is the other's superset. Both
+streamed losses in white noise are messages the DFE does not deliver either; the messages the DFE
+delivers and the turbo equaliser does not (2 streamed, 3 whole) are the same with both forms.
+`test_mmse_form` holds the two forms against each other on 24 edge messages and 6 in a fade.
+
+A message that comes out wrong at the white-noise edge is often accepted by the quality gate,
+with either form: of the 357 streamed, 35 wrong deliveries were accepted with the earlier form
+and 36 with the cheaper (3 cases only with the cheaper, 2 only with the earlier), against 14 with
+the DFE. In the fading set one whole-record 2400S delivery, wrong with both forms, is accepted
+only with the cheaper (quality 8.65 dB). That is the gate's reading of the turbo equaliser's
+quality in white noise, not the form's, and it is not changed here.
+
 The long-interleaver modes were tried with the same three changes on 50 fading, 26 white-noise and 5
 clean cases: no fading or clean delivery changed, and one 2400L message in white noise at 6 dB, which
 the filter per symbol streamed exact (under the quality gate, so not accepted), came out wrong, as
@@ -199,8 +235,8 @@ cases of that set, read again, give the bytes and qualities of the tree before, 
 form they would cost a third (17,600 to 18,300 multiply-adds per symbol against 55,300 to 67,100).
 
 **A slower core** (`m110_lan` fed in real time, held on one CPU and duty-cycled to a core 3.5 times
-slower, about a Raspberry Pi 4; the default budget of 0.5, under which every one of these was read
-with the turbo equaliser): seconds after the end of the signal until the last byte was delivered,
+slower, about a Raspberry Pi 4; every one of these was read with the turbo equaliser): seconds
+after the end of the signal until the last byte was delivered,
 
 | Message | before | after |
 |---|---|---|
@@ -209,8 +245,11 @@ with the turbo equaliser): seconds after the end of the signal until the last by
 | 600S fading, 32 s (2400 bytes) | 14.1 | 0.1 |
 | 600S poor channel, 512 bytes | 2.3 | 0.8 |
 
-That is an emulation on x86, on a host that was busy. No ARM64 measurement has been made of this
-change: the figures of the four-core study at the head of this section are the last from a Pi.
+That is an emulation on x86, on a host that was busy. The duty cycle takes the core away from the
+process and does not make its computing slower, so the budget below, which is measured in
+computing time, does not see it: the emulation shows the lateness, not the budget's choice. No
+ARM64 measurement has been made of this change: the figures of the four-core study at the head of
+this section are the last from a Pi.
 
 ## Budget
 
@@ -219,12 +258,22 @@ failed its DTE as surely as one that delivers wrong. `RxConfig::mmse_budget` is 
 equaliser may cost, in seconds of computing per second of signal, for the streaming receiver to
 read a burst with it.
 
-- **The cost is measured, once.** `ModemRX::mmse_stream_cost(mode)` decodes three interleaver
-  blocks of the transmitter's own symbols in the block form and takes the faster of the last two
-  (the first also chooses the span). One measurement per frame format (2400 bps; 150 to 1200 bps)
-  for the life of the process, made when the first burst of that format arrives: 1.8 s of signal,
-  so about a tenth of a second on the x86 host below. The block form's cost does not depend on the
-  channel (same span, same passes), so the transmitter's symbols stand for the burst on the air.
+- **The cost is measured in computing time.** `ModemRX::mmse_stream_cost(mode)` decodes four
+  interleaver blocks of the transmitter's own symbols in the block form and takes the fastest of
+  the last three (the first also chooses the span), timed in the calling thread's computing time
+  and not by the clock. A block that shared its core with other work, or ran before the processor
+  reached its speed, reads slow; none reads fast. Timed by the clock on a host with every core
+  taken four times over, the same measurement read 0.87 where the idle host reads 0.05; in
+  computing time it reads 0.05 to 0.07 either way (`test_mmse_budget`). One measurement per frame
+  format (2400 bps; 150 to 1200 bps) is kept for the life of the process: 2.4 s of signal, about
+  0.15 s of the x86 host below. A caller may measure again, and the lower value is kept. The block
+  form's cost does not depend on the channel (same span, same passes), so the transmitter's
+  symbols stand for the burst on the air.
+- **The equaliser that reads a burst then follows the host.** With a positive budget, a host
+  whose cost is near the budget and one well under it read the same burst with different
+  equalisers and can deliver differently; so can two runs on a host whose cost is within a few
+  percent of the budget. A comparison of receivers across hosts sets no budget, or
+  `--rx-mmse-always`.
 - **Short-interleaver modes only.** The DFE read them until the turbo equaliser took them and
   still delivers them on a clean or steady channel. The long-interleaver modes have been the turbo
   equaliser's for longer and the DFE loses them in a fade; no cost takes them from it, and their
@@ -236,27 +285,38 @@ read a burst with it.
 - **`decode()` has no budget.** A recording is not late.
 - 0 is no limit and the default of `RxConfig`. A negative budget gives every burst to the DFE,
   the long-interleaver modes too.
-  `RxConfig::mmse_load` multiplies the measured cost, for a caller that knows the host is busier
-  than the measurement saw.
 
 `m110_lan` sets the budget to 0.5 (`--rx-mmse-budget F`): the rest of the live receiver took 0.39
 of a Pi 4 core in the study, so a turbo equaliser at 0.5 still leaves a tenth of the core.
-`--rx-mmse-always` removes the budget and `--rx-mmse-never` gives every burst to the DFE. It logs
-the choice for every burst the budget concerns, with the cost:
+`--rx-mmse-always` (or a budget of 0) removes the budget and `--rx-mmse-never` (or a negative
+budget) gives every burst to the DFE; a budget that is not a number is refused. The cost is
+measured when the receiver starts, on a thread of its own, and logged; a burst whose preamble is
+read before the measurement has ended waits for it. Every burst the budget concerns logs the choice:
 
 ```
-rx: burst 3 2400S read with the turbo equaliser: 0.08 s per second of signal on this host (measured 0.08, load 1.00), budget 0.50
-rx: burst 4 2400S read with the DFE: the turbo equaliser costs 0.62 s per second of signal on this host (measured 0.62, load 1.00), over the budget of 0.50 (--rx-mmse-budget)
+rx: the turbo equaliser costs 0.06 s per second of signal at 2400 bps and 0.05 at 150 to 1200 bps on this host; budget 0.50 (--rx-mmse-budget)
+rx: burst 3 2400S read with the turbo equaliser: 0.06 s per second of signal on this host, budget 0.50
+rx: burst 4 2400S read with the DFE: the turbo equaliser costs 0.62 s per second of signal on this host, over the budget of 0.50 (--rx-mmse-budget)
+rx: the turbo equaliser measured again: 0.61 s per second of signal for 2400S on this host
 ```
 
-`m110_lan` also measures how far the decoder is behind the audio clock: the input samples read
-less the samples the decoder has taken, at every piece it is given. The most of a burst is logged
-(`decoder at most 0.03 s behind the input`). When a burst read with the turbo equaliser fell more
-than 1 s behind, the host did not keep up whatever the measurement said (other load, a throttled
-core): the load is raised by half, so the next bursts count the equaliser dearer and go to the DFE
-at their start once the product passes the budget. Every burst that keeps up takes a fifth off
-again, down to 1. An input that arrives faster than its sample rate (a file, an unpaced pipe: more
-than 2 s of audio ahead of the clock) is ahead of any decoder; it never raises the load.
+After a burst that was over the budget `m110_lan` measures again, once the burst is delivered and
+at most three times in the life of the process, and keeps the lower value: one slow measurement
+costs one burst, not every later one.
+
+The measurement is of the core, not of what else the host is doing. `m110_lan` therefore also
+measures how far the decoder is behind the audio clock: the input samples read less the samples
+the decoder has taken, at every piece it is given. The most of a burst is logged (`decoder at most
+0.03 s behind the input`). A burst read with the turbo equaliser that fell more than 1 s behind
+was late, whatever the measurement said, and the next short-interleaver bursts are read with the
+DFE (`m110_lan/turbo_hold.h`, `test_turbo_hold`): one burst after the first late one, then the
+turbo equaliser is tried again, and each further late burst doubles the hold, to 64 bursts. A host
+that cannot keep up settles at one late burst in 65. One that was busy for a while is back with
+the turbo equaliser when the hold has run out, and each burst it then keeps up with halves the
+next hold. A held burst is logged (`read with the DFE: the decoder fell behind the input with the
+turbo equaliser`). The long-interleaver modes are not held. An input that arrives faster than its
+sample rate (a file, an unpaced pipe: more than 2 s of audio ahead of the clock within 10 s) is
+ahead of any decoder, and no burst of it is counted late; the pace is judged anew every 10 s.
 
 Not covered: a burst the stream cannot follow is decoded whole at its end (`observer fallback`),
 with the turbo equaliser unless its sync was over budget; a burst that never synced has no mode to
@@ -333,11 +393,22 @@ tap-span floor (above). Receive time per second of audio (`rx_s` of the record, 
 - `test_mmse_cost` (ctest): the counted work of the block form and of the whole-record form on 600S,
   1200S, 2400S and 600L, under a bound per symbol; one filter per symbol costs at least 2.5 times the
   block form; the work of a block does not grow with the message. No time is asserted.
-- `test_mmse_budget` (ctest): a budget no host meets gives the burst to the DFE from the first block
-  to the last (the bytes and verdict of `Equalizer::DFE`), a budget every host meets and no budget
-  give it to the turbo equaliser, `decode()` ignores the budget, 600L and 4800S are never over it.
-- `appa_rx_budget` (ctest): `m110_lan` with `--rx-mmse-budget`, `--rx-mmse-always` and
-  `--rx-mmse-never`: the line it logs for the burst and the message delivered as sent.
+- `test_mmse_form` (ctest): the cheaper form against the earlier one (`RxConfig::mmse_cheaper`) on
+  the same signals, streamed and whole: 600S, 1200S and 2400S in a 2-path fade above the edge all
+  delivered by both; over 24 messages in white noise at the edge the cheaper form delivers at most
+  one fewer; 600L is the same byte for byte either way.
+- `test_mmse_budget` (ctest): the cost measured with every core taken four times over is within 2.5
+  times the cost measured idle (it fails with the clock in place of the thread's computing time),
+  and measuring again never raises it. A budget no host meets, or half the cost measured, gives the
+  burst to the DFE from the first block to the last (the bytes and verdict of `Equalizer::DFE`); a
+  budget every host meets, twice the cost measured and no budget give it to the turbo equaliser;
+  `decode()` ignores the budget; 600L and 4800S are never over it.
+- `test_turbo_hold` (ctest): `m110_lan`'s hold after a late burst: 1, 2, 4 ... 64 bursts on a host
+  that cannot keep up, one late burst in 65 from then on, and back to the turbo equaliser on a host
+  that was busy for three bursts.
+- `appa_rx_budget` (ctest): `m110_lan` with `--rx-mmse-budget` (positive, 0, negative, not a
+  number), `--rx-mmse-always` and `--rx-mmse-never`: the lines it logs, the cost measured at the
+  start and again after a burst over the budget, and the message delivered as sent.
 - `bench_mmse` (a measurement, not a test): the equaliser alone on the transmitter's symbols through
   a symbol-spaced channel; CPU time, counted work and output hashes per mode, channel and form.
 - `test_mmse_stream` (ctest): a 5 ms two-path case for 2400L and 600L, the first path faded to 3% through

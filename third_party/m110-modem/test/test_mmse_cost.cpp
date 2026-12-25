@@ -13,10 +13,10 @@
  *      decodes, and the work per symbol is under a bound a little above its value today, so a
  *      change that makes the decode dearer fails here;
  *   2. the same with one filter per symbol and three profile passes in every block
- *      (mmse::Options::block_filter off, stream_profile_passes = profile_passes: the equaliser
- *      before the block filter) also decodes, and costs at least 2.5 times the default;
+ *      (mmse::Options' defaults: the equaliser before mmse::Options::cheaper) also decodes, and
+ *      costs at least 2.5 times the cheaper form;
  *   3. the whole-record form (run): decodes, under its bound, and the form with the span chosen from
- *      every frame and one filter per symbol costs at least 1.5 times the default;
+ *      every frame and one filter per symbol costs at least 1.5 times the cheaper form;
  *   4. the block form's work is the same for every block after the first (it does not grow with
  *      the length of the message).
  *
@@ -137,10 +137,8 @@ int main() {
         };
         const Signal s = make(t.id, t.frames, t.blocks);
         const double syms = double(s.rx.size());
-        mmse::Options def, old;
-        old.block_filter = false;
-        old.stream_profile_passes = old.profile_passes;
-        old.span_step = 1;
+        mmse::Options def, old;   // the cheaper form (ModemRX's on the short-interleaver modes), the earlier
+        def.cheaper();
         const Run sn = stream(t.id, t.frames, s, def), so = stream(t.id, t.frames, s, old);
         const Run wn = whole(t.id, t.frames, s, def), wo = whole(t.id, t.frames, s, old);
         check(sn.errors == 0, "block form decodes");

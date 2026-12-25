@@ -29,6 +29,7 @@
 #include "modem/scrambler_fixed.h"
 #include <mutex>
 #include <chrono>
+#include <ctime>
 #include <map>
 #include <cmath>
 #include <fstream>
@@ -654,7 +655,7 @@ public:
         return Result<void>();
     }
 
-    static double mmse_stream_cost(Mode mode) { return stream_cost(api_to_internal_mode(mode)); }
+    static double mmse_stream_cost(Mode mode, bool again) { return stream_cost(api_to_internal_mode(mode), again); }
 
     bool take_sync(StreamSync& sync) {
         std::lock_guard<std::mutex> lock(mutex_);
@@ -1681,43 +1682,54 @@ private:
     }
 
     /// The turbo equaliser's options of this receiver
-    /// The short-interleaver modes take the equaliser's cheaper form (block filter, one profile
-    /// refinement per later block, span from every 4th frame), which reads a burst differently in
-    /// the last bits: for them it lost no delivery of the earlier form over 60 fading, 30
-    /// white-noise and clean cases a mode (docs/m110a-mmse-stream.md, Cost). The long-interleaver
-    /// modes keep the earlier form and its soft bits.
+    /// The short-interleaver modes take the equaliser's cheaper form (RxConfig::mmse_cheaper:
+    /// block filter, one profile refinement per later block, span from every 4th frame), which
+    /// reads a burst differently in the last bits; its deliveries against the earlier form's are
+    /// in docs/m110a-mmse-stream.md, Cost. The long-interleaver modes keep the earlier form and
+    /// its soft bits.
     static m110a::mmse::Options mmse_options(const RxConfig& c, ModeId id) {
         m110a::mmse::Options o;
         o.repeat_guard = c.mmse_repeat;
-        if (ModeDatabase::get(id).interleave_type != InterleaveType::SHORT) {
-            o.block_filter = false;
-            o.stream_profile_passes = o.profile_passes;
-            o.span_step = 1;
-        }
+        if (c.mmse_cheaper && ModeDatabase::get(id).interleave_type == InterleaveType::SHORT) o.cheaper();
         return o;
+    }
+
+    /// Seconds of computing this thread has done, where the host counts them (else the clock):
+    /// time another program took from the thread is not in it
+    static double thread_seconds() {
+#if defined(CLOCK_THREAD_CPUTIME_ID)
+        timespec ts;
+        if (clock_gettime(CLOCK_THREAD_CPUTIME_ID, &ts) == 0) return double(ts.tv_sec) + 1e-9 * double(ts.tv_nsec);
+#endif
+        return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
     }
 
     /// ModemRX::mmse_stream_cost. The cost per symbol follows the frame format (data and probe
     /// symbols per frame) and hardly the constellation, and the block form's span has the same
     /// floor on every channel, so one measurement per format on the transmitter's own symbols
-    /// stands for the mode on the air. The faster of two blocks: a block that was pre-empted
-    /// reads slow, none reads fast.
-    static double stream_cost(ModeId id) {
+    /// stands for the mode on the air. It is the thread's computing time, not the clock's, and the
+    /// fastest of three blocks: a block that shared its core with another thread or ran before
+    /// the processor reached its speed reads slow, none reads fast. For the same reason a second
+    /// measurement (again) replaces the first only where it is lower.
+    static double stream_cost(ModeId id, bool again, bool cheaper = true) {
         const auto& m = ModeDatabase::get(id);
         if (m.bps != 150 && m.bps != 300 && m.bps != 600 && m.bps != 1200 && m.bps != 2400) return 0.0;
         if (m.interleave_type != InterleaveType::SHORT) return 0.0;
         const ModeId probe = m.bps == 2400 ? ModeId::M2400S : ModeId::M600S;
         static std::mutex mu;
-        static std::map<ModeId, double> known;
+        static std::map<std::pair<ModeId, bool>, double> known;
         std::lock_guard<std::mutex> lock(mu);
-        const auto it = known.find(probe);
-        if (it != known.end()) return it->second;
+        const auto key = std::make_pair(probe, cheaper);
+        const auto it = known.find(key);
+        if (it != known.end() && !again) return it->second;
         const auto& pc = ModeDatabase::get(probe);
         const int bf = interleaver_block_frames(pc);
-        m110a::mmse::MmseTurbo eq(probe, bf, mmse_options(RxConfig(), probe));
+        RxConfig measured;
+        measured.mmse_cheaper = cheaper;
+        m110a::mmse::MmseTurbo eq(probe, bf, mmse_options(measured, probe));
         double cost = 0.0;
         if (bf > 0 && eq.stream_supported()) {
-            const int blocks = 3;
+            const int blocks = 4;
             std::vector<int> bits(static_cast<size_t>(blocks * bf * pc.unknown_data_len * pc.bits_per_symbol /
                                                       (2 * pc.symbol_repetition)));
             uint32_t state = 0x110a110au;
@@ -1732,15 +1744,16 @@ private:
             m110a::mmse::MmseTurbo::BlockOut out;
             double best = std::numeric_limits<double>::infinity();
             for (int b = 0; b < blocks; b++) {
-                const auto t0 = std::chrono::steady_clock::now();
+                const double t0 = thread_seconds();
                 if (!eq.stream_next(true, false, out)) break;
-                const double t = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+                const double t = thread_seconds() - t0;
                 if (b > 0) best = std::min(best, t);   // the first block also chooses the span
             }
             const double block_s = double(bf) * double(pc.unknown_data_len + pc.known_data_len) / 2400.0;
             if (std::isfinite(best)) cost = best / block_s;
         }
-        known[probe] = cost;
+        if (it != known.end()) cost = std::min(cost, it->second);
+        known[key] = cost;
         return cost;
     }
 
@@ -1756,7 +1769,7 @@ private:
         // The long-interleaver modes were the turbo equaliser's before the short ones and the DFE
         // loses them in a fade: no measured cost takes them from it
         if (m.interleave_type != InterleaveType::SHORT) return false;
-        cost = stream_cost(id) * c.mmse_load;
+        cost = stream_cost(id, false, c.mmse_cheaper);
         return cost > c.mmse_budget;
     }
 
@@ -3316,8 +3329,8 @@ DecodeResult ModemRX::get_result() const {
     return impl_->get_result();
 }
 
-double ModemRX::mmse_stream_cost(Mode mode) {
-    return ModemRXImpl::mmse_stream_cost(mode);
+double ModemRX::mmse_stream_cost(Mode mode, bool again) {
+    return ModemRXImpl::mmse_stream_cost(mode, again);
 }
 
 bool ModemRX::take_sync(StreamSync& sync) {

@@ -166,19 +166,22 @@ struct RxConfig {
     /// LLRs before combining (m110a::mmse::Options::repeat_guard)
     bool mmse_repeat = true;
 
+    /// The short-interleaver modes the MMSE turbo equaliser reads take its cheaper form
+    /// (m110a::mmse::Options::cheaper; docs/m110a-mmse-stream.md, Cost). false: the earlier form,
+    /// which the long-interleaver modes keep either way
+    bool mmse_cheaper = true;
+
     /// The streaming receiver with Equalizer::MMSE, on a host that cannot keep up with the turbo
     /// equaliser: the most it may cost, in seconds of computing per second of signal, for a burst
-    /// to be read with it. The cost is this host's own, measured once (ModemRX::mmse_stream_cost),
-    /// times mmse_load. A burst whose mode costs more is read with the DFE from its first symbol
+    /// to be read with it. The cost is this host's own, measured (ModemRX::mmse_stream_cost). A
+    /// short-interleaver burst whose mode costs more is read with the DFE from its first symbol
     /// to its last: the choice is made once, when the preamble has named the mode, and
-    /// StreamSync reports it (docs/m110a-mmse-stream.md, Budget).
+    /// StreamSync reports it (docs/m110a-mmse-stream.md, Budget). With a positive budget the
+    /// equaliser that reads a burst follows the host's speed, so two hosts either side of it
+    /// deliver differently.
     /// 0: no limit, the default. Negative: no burst takes the turbo equaliser. decode() has no
     /// limit, and no positive budget takes a long-interleaver mode from the turbo equaliser.
     double mmse_budget = 0.0;
-
-    /// What the measured cost is multiplied by before it is held against mmse_budget: for a
-    /// caller that has seen its decodes fall behind the input
-    double mmse_load = 1.0;
 
     /// One line per event on stderr for a test harness (docs/m110a-mmse-stream.md, Trace). It
     /// changes no decision.
@@ -287,6 +290,7 @@ public:
     RxConfigBuilder& equalizer(Equalizer eq) { cfg_.equalizer = eq; return *this; }
     RxConfigBuilder& mmse_short(bool on) { cfg_.mmse_short = on; return *this; }
     RxConfigBuilder& mmse_repeat(bool on) { cfg_.mmse_repeat = on; return *this; }
+    RxConfigBuilder& mmse_cheaper(bool on) { cfg_.mmse_cheaper = on; return *this; }
     RxConfigBuilder& mmse_budget(double cost) { cfg_.mmse_budget = cost; return *this; }
     RxConfigBuilder& agc(bool enabled) { cfg_.agc_enabled = enabled; return *this; }
     RxConfigBuilder& min_snr(float db) { cfg_.min_snr_db = db; return *this; }

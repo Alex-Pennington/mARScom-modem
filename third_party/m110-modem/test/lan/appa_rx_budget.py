@@ -3,14 +3,19 @@ appa_rx_budget; docs/m110a-mmse-stream.md, Budget).
 
 m110_lan reads a burst with the MMSE turbo equaliser only where the equaliser's measured cost is
 within --rx-mmse-budget, decides at the start of the burst, and logs the choice. A clean 2400S
-transmission, which either equaliser decodes, is received four times:
+transmission, which either equaliser decodes, is received six times:
 
   budget every host meets   --rx-mmse-budget 1000    logged: read with the turbo equaliser
-  budget no host meets      --rx-mmse-budget 1e-9    logged: read with the DFE, over the budget
+  budget no host meets      --rx-mmse-budget 1e-9    logged: read with the DFE, over the budget,
+                                                     and the cost measured again after the burst
   never                     --rx-mmse-never          logged: read with the DFE (--rx-mmse-never)
+  negative budget           --rx-mmse-budget -1      as never (RxConfig::mmse_budget's meaning)
   always                    --rx-mmse-always         nothing measured, no line
+  zero budget               --rx-mmse-budget 0       as always
 
-Every one must deliver the message as sent. No case depends on the speed of the host.
+Every one must deliver the message as sent. With a positive budget the cost is measured and logged
+when the receiver starts. A budget that is not a number is refused
+at the command line. No case depends on the speed of the host.
 
 Usage: python3 -I -B test/lan/appa_rx_budget.py --server BUILD/bin/m110_lan --tx BUILD/bin/modem_tx_wav --work DIR
 """
@@ -26,6 +31,8 @@ import appa_dte as A  # noqa: E402  the DTE side: packets, CRC, handshake, serve
 TURBO = b"read with the turbo equaliser"
 DFE_BUDGET = b"read with the DFE: the turbo equaliser costs"
 DFE_NEVER = b"read with the DFE (--rx-mmse-never)"
+MEASURED = b"rx: the turbo equaliser costs"
+AGAIN = b"rx: the turbo equaliser measured again"
 
 
 def run(a, tag, wav, extra):
@@ -66,14 +73,25 @@ def main():
     open(src, "wb").write(data)
     subprocess.run([a.tx, "--mode", "2400S", src, out], check=True, stdout=subprocess.DEVNULL)
     wav = open(out, "rb").read()
-    cases = [("within budget", ("--rx-mmse-budget", "1000"), [TURBO], [DFE_BUDGET, DFE_NEVER]),
-             ("over budget", ("--rx-mmse-budget", "1e-9"), [DFE_BUDGET], [TURBO, DFE_NEVER]),
-             ("never", ("--rx-mmse-never",), [DFE_NEVER], [TURBO, DFE_BUDGET]),
-             ("always", ("--rx-mmse-always",), [], [TURBO, DFE_BUDGET, DFE_NEVER])]
+    cases = [("within budget", ("--rx-mmse-budget", "1000"), [MEASURED, TURBO], [DFE_BUDGET, DFE_NEVER, AGAIN]),
+             ("over budget", ("--rx-mmse-budget", "1e-9"), [MEASURED, DFE_BUDGET, AGAIN], [TURBO, DFE_NEVER]),
+             ("never", ("--rx-mmse-never",), [DFE_NEVER], [TURBO, DFE_BUDGET, MEASURED]),
+             ("negative budget", ("--rx-mmse-budget", "-1"), [DFE_NEVER], [TURBO, DFE_BUDGET, MEASURED]),
+             ("always", ("--rx-mmse-always",), [], [TURBO, DFE_BUDGET, DFE_NEVER, MEASURED]),
+             ("zero budget", ("--rx-mmse-budget", "0"), [], [TURBO, DFE_BUDGET, DFE_NEVER, MEASURED])]
     failed = 0
+    for bad in ("abc", "0.5x", "nan", ""):
+        p = subprocess.run([a.server, "--rx-in", "-", "--rx-mmse-budget", bad], stdin=subprocess.DEVNULL,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=20)
+        ok = p.returncode != 0 and b"--rx-mmse-budget takes a number" in p.stderr
+        failed += not ok
+        print(f"budget {bad!r}: {'PASS' if ok else 'FAIL'}: exit {p.returncode}")
     for name, extra, want, never in cases:
         got, log = run(a, name.replace(" ", "_"), wav, extra)
         logged = all(w in log for w in want) and not any(n in log for n in never)
+        # measured again only after the burst
+        if AGAIN in log:
+            logged = logged and DFE_BUDGET in log and log.index(AGAIN) > log.index(DFE_BUDGET)
         ok = got == data and logged
         failed += not ok
         print(f"{name}: {'PASS' if ok else 'FAIL'}: {len(got)} bytes, {'as sent' if got == data else 'not as sent'}; "

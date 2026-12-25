@@ -63,16 +63,19 @@ struct Options {
     // trellis steps after the repeats are combined (96 LLRs times the repetition). false: 96 LLRs
     // before combining, which is 24 steps at 300 bps and 12 at 150 bps
     bool repeat_guard = true;
+    // The next three choose the equaliser's form. The defaults are the earlier form; cheaper()
+    // sets the cheaper one, which reads a burst differently in the last bits and is taken only
+    // where its deliveries were compared (docs/m110a-mmse-stream.md, Cost).
     // One banded factor of the received symbols' covariance per span of frames, every symbol of the
-    // span read from it (docs/m110a-mmse-stream.md, Cost). false: one filter of taps + e1 + e2 rows
-    // built and factored per symbol
-    bool block_filter = true;
+    // span read from it. false: one filter of taps + e1 + e2 rows built and factored per symbol
+    bool block_filter = false;
     // block-incremental form: first-pass profile refinements of a block after the first, whose
     // profile starts from the previous block's and not flat (profile_passes: the first block's)
-    int stream_profile_passes = 1;
+    int stream_profile_passes = 3;
     // whole-record form: the wide fit that chooses the span fits every span_step-th frame of the
     // prefix (the profile is a mean over them; the taps between are interpolated for the noise)
-    int span_step = 4;
+    int span_step = 1;
+    Options& cheaper() { block_filter = true; stream_profile_passes = 1; span_step = 4; return *this; }
     // test aids: use the true symbols
     bool derotate = true;   // remove the residual carrier offset before the fit
     bool genie_est = false; // channel fit from the true symbols

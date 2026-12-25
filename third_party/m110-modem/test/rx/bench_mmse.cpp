@@ -19,8 +19,8 @@
 // exactly when the outputs are; --dump writes both outputs raw for a numerical comparison.
 //   --work    a second line per form: the work by part, in millions
 //   --legacy  one filter per symbol, three profile passes in every block and the span from every frame
-//             (mmse::Options::block_filter off, stream_profile_passes = profile_passes, span_step 1):
-//             the equaliser before the block filter
+//             (mmse::Options' defaults, the equaliser before the block filter); without it
+//             mmse::Options::cheaper, for every mode named
 //
 // CPU time is a measurement of the host and is not asserted anywhere; test_mmse_cost asserts the
 // counted work.
@@ -194,7 +194,7 @@ int main(int argc, char** argv) {
             const double db = snr < 1e8 ? snr : (chan == "awgn" ? row->awgn_db : row->fade_db);
             const auto rx = channel(tx, chan, db, seed * 1000003 + 11);
             mmse::Options o;
-            if (legacy) { o.block_filter = false; o.stream_profile_passes = o.profile_passes; o.span_step = 1; }
+            if (!legacy) o.cheaper();
             const std::string tag = mname + "-" + chan;
             {
                 mmse::MmseTurbo eq(row->id, row->frames, o);
