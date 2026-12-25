@@ -175,6 +175,13 @@ target_link_libraries(test_mmse_short PRIVATE m110a_modem)
 add_test(NAME test_mmse_short COMMAND test_mmse_short)
 set_tests_properties(test_mmse_short PROPERTIES LABELS "rx" TIMEOUT 3600)
 
+# RxConfig::trace attributes every decode: the equaliser and the path (stream block, whole
+# record, the stream's fallback and why), one line each, and nothing when it is off
+add_executable(test_rx_trace test/test_rx_trace.cpp)
+target_link_libraries(test_rx_trace PRIVATE m110a_modem)
+add_test(NAME test_rx_trace COMMAND test_rx_trace)
+set_tests_properties(test_rx_trace PROPERTIES LABELS "rx" TIMEOUT 3600)
+
 # The interleaver blocks the MMSE turbo equaliser reads (150 to 2400 bps, short and long), by index
 # arithmetic: permutation, zero-padded blocks, repeated pair order, block length and lookahead; and
 # the guard its block form keeps between blocks, 48 trellis steps with symbol repetition too

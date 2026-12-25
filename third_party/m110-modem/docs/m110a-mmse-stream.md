@@ -97,12 +97,31 @@ for a test harness. It changes no decision and is off by default.
 |---|---|---|
 | `study file BPS FRAMES` | `ModemRX::decode` | a whole-record turbo decode of a short-interleaver mode; FRAMES is the interleaver block |
 | `study block BPS FRAMES` | the stream | one block decoded by the turbo equaliser, for a short-interleaver mode or a mode with symbol repetition |
+| `observer eq PATH EQ MODE FRAMES` | `ModemRX` | the equaliser that reads the burst, written by every decode that reaches one, whatever the mode. PATH: `block` (the stream) or `file` (a whole-record decode: `decode()`, and the stream's fallback to it). EQ: `mmse`, `uncoded` (4800S), `dfe`, `walsh` (75 bps, FRAMES 0), or another equaliser's name. MODE: `M2400S`, `M75NS`, ... |
 | `observer cut N` | the stream | the input sample the burst is cut at |
 | `observer fallback N` | the stream | the burst of N samples is decoded whole at `finish()` |
+| `observer why WORD` | the stream | after each `observer fallback`: what the stream did not follow. `config` (the equaliser or AFC asked for), `afc` (no fine AFC candidate), `mode` (no mode read from the frame the stream starts at, and not 75 bps), `header` (the preamble header not read), `frame` (a mode without probes), `equaliser` (no block form) |
 | `observer read N` | `m110_lan` | input samples read when the input ended |
+| `observer burst ID PATH MODE` | `m110_lan` | the decode of burst ID starts: `stream`, or `whole` (a 75 bps finder burst); MODE as the burst finder read it |
 | `observer block ID INDEX POS READ LAST PASSES BYTES` | `m110_lan` | a block record of burst ID: the input sample fed, the samples read, last, passes the gate, bytes |
-| `observer end ID FED EOM SUCCESS` | `m110_lan` | the burst's stream finished |
+| `observer end ID FED EOM SUCCESS` | `m110_lan` | the decode of burst ID finished, stream or whole |
 | `observer forced ID` | `m110_lan` | the burst goes to the whole-record 75 bps decode |
+
+One burst is decoded at a time, so the `ModemRX` lines between `observer burst ID` and
+`observer end ID` belong to that burst. Each delivery is then one of three: `observer eq block ...`
+(decoded as it arrived), `observer fallback` with `observer eq file ...` (the stream gave up and the
+whole capture was decoded when the burst ended; a `study file` line here is the file decoder's, on
+the live path), or `observer forced` with `observer eq file walsh ...`. The M110A four-core study
+had 22 live gains with no `study block` line. One is reproduced and is of the second kind: V-Q332
+(2400S, 2 ms 2 Hz fade, 16 dB, sent by this repository's transmitter) at the study's pin reads no
+mode from the frame the stream starts at,
+falls back, and the whole-record turbo decode delivers it exact with `study file 2400 30`. On this
+branch the same input streams (`observer eq block mmse M2400S 30`): the burst finder's read of the
+preamble is weighed against the decoder's since.
+
+Each line is one write. `m110_lan`'s own log lines were three (prefix, text, newline) on an
+unbuffered stderr, so a trace line of another thread could land inside one and no longer begin its
+line (`m110_lan: rx: ... dBobserver read 2909040`): `m110_lan/log_line.h`, `test_log_line`.
 
 ## The data grid stays put on a path jump
 

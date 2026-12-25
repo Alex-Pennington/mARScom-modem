@@ -1933,8 +1933,12 @@ void rx_decode_whole(DecodeJob& j) {
     rc.sample_rate = 48000;
     rc.mode = j.forced ? j.mode : Mode::AUTO;
     rc.equalizer = Equalizer::DFE;
+    rc.trace = cfg.rx_trace;
     auto t = Clock::now();
     DecodeResult r = decode(x, rc);
+    if (cfg.rx_trace)
+        std::fprintf(stderr, "observer end %llu %zu %d %d\n", (unsigned long long)j.id, x.size(),
+                     r.eom_sequence ? 1 : 0, r.success ? 1 : 0);
     log_rx_blocks(j.id, r);
     double took = std::chrono::duration<double>(Clock::now() - t).count();
     double len = double(x.size()) / kFs;
@@ -2103,7 +2107,12 @@ void rx_decode() {
             j = g_dec_q.front();
             if (j->forced) g_dec_cv.wait(lk, [&] { return j->ended; });
         }
-        if (j->forced && cfg.rx_trace) std::fprintf(stderr, "observer forced %llu\n", (unsigned long long)j->id);
+        // --rx-trace: every line the decoder writes from here to this burst's `observer end` is this
+        // burst's (one burst is decoded at a time)
+        if (cfg.rx_trace && j->forced) std::fprintf(stderr, "observer forced %llu\n", (unsigned long long)j->id);
+        if (cfg.rx_trace)
+            std::fprintf(stderr, "observer burst %llu %s %s\n", (unsigned long long)j->id,
+                         j->forced ? "whole" : "stream", mode_name(j->mode).c_str());
         if (j->forced) rx_decode_whole(*j);
         else rx_decode_stream(*j);
         std::lock_guard<std::mutex> lk(g_dec_mu);
@@ -2787,7 +2796,8 @@ void rx_reader() {
             "  --rx-short-dfe   600S, 1200S and 2400S read with the DFE, not the MMSE turbo equaliser\n"
             "  --rx-repeat-dfe  150S and 300S read with the DFE, and 150L and 300L with the shorter\n"
             "               guard between blocks\n"
-            "  --rx-trace   one line per receive event on stderr (observer ..., study ...); no decision changes\n"
+            "  --rx-trace   one line per receive event on stderr (observer ..., study ...): each burst's\n"
+            "               path and equaliser, blocks, fallbacks and why; no decision changes\n"
             "  --rx-110d    also receive Appendix D (automatic WID and interleaver).\n"
             "  --rx-verdict-fd FD   send decode verdicts to a private local datagram socket\n"
             "  --rx-squelch is accepted and has no effect: bursts are found by their preamble\n");
