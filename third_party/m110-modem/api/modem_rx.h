@@ -99,6 +99,19 @@ struct DecodeResult {
     /// off (its probes still line up) scores as well as a right one.
     float block_quality_threshold_db = 0.0f;
 
+    /// Bits in doubt per interleaver block of the message, where the gate reads them (600S,
+    /// 1200S and 2400S under the MMSE turbo equaliser; empty otherwise): the wrong info bits the
+    /// decoder itself expects in the block, the sum over the block's bits of 1 / (1 + exp |LLR|)
+    /// of the equaliser's last a-posteriori LLRs. An error event of a few bits near the SNR the
+    /// mode decodes at leaves the noise readings (quality_db, block_quality_db) where an exact
+    /// decode has them, and LLRs near 0 where it happened.
+    std::vector<float> block_bit_doubt;
+
+    /// Largest of block_bit_doubt (0 when empty) and the most success allows (0 when not read):
+    /// success also needs bit_doubt_max <= bit_doubt_threshold (docs/m110a-poor-channel.md).
+    float bit_doubt_max = 0.0f;
+    float bit_doubt_threshold = 0.0f;
+
     /// Preamble as read in AUTO mode (-1 when not read): D1, D2 (0-7) and
     /// the countdown of the frame the receiver locked onto. countdown_raw is
     /// the three count digits as read, even when ambiguous or out of range.
@@ -157,8 +170,12 @@ struct BlockRecord {
     /// DecodeResult::quality_db (the first 1440 data symbols) and its threshold
     float quality_db = 0.0f;
     float quality_threshold_db = 0.0f;
-    /// The block clears both thresholds (and, when the stream fell back to a whole-burst
-    /// decode, that decode succeeded)
+    /// Bits in doubt among this record's bytes (and the EOM word after the last of them), as
+    /// DecodeResult::block_bit_doubt, and the most `passes` allows; both 0 where it is not read
+    float bit_doubt = 0.0f;
+    float bit_doubt_threshold = 0.0f;
+    /// The block clears both thresholds and its bit doubt (and, when the stream fell back to a
+    /// whole-burst decode, that decode succeeded)
     bool passes = false;
     /// When !passes: true when the bytes fail on quality alone (a receiver may still choose
     /// to deliver them); false when they are refused for another reason

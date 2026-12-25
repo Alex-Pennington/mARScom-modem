@@ -189,6 +189,16 @@ target_link_libraries(test_rx_trace PRIVATE m110a_modem)
 add_test(NAME test_rx_trace COMMAND test_rx_trace)
 set_tests_properties(test_rx_trace PROPERTIES LABELS "rx" TIMEOUT 3600)
 
+# The gate of 600S, 1200S and 2400S under the MMSE turbo equaliser: in white noise under the SNR the
+# mode decodes at, quality_db follows the SNR and no decode with bit errors is a success, whole or
+# streamed; at the SNR where it starts to decode, the decodes with bit errors that clear the noise
+# thresholds are refused by the decoder's bits in doubt and no record that passes holds a wrong
+# byte; over it the decode is exact and a success
+add_executable(test_mmse_gate test/test_mmse_gate.cpp)
+target_link_libraries(test_mmse_gate PRIVATE m110a_modem)
+add_test(NAME test_mmse_gate COMMAND test_mmse_gate)
+set_tests_properties(test_mmse_gate PROPERTIES LABELS "rx" TIMEOUT 3600)
+
 # The interleaver blocks the MMSE turbo equaliser reads (150 to 2400 bps, short and long), by index
 # arithmetic: permutation, zero-padded blocks, repeated pair order, block length and lookahead; and
 # the guard its block form keeps between blocks, 48 trellis steps with symbol repetition too

@@ -73,11 +73,25 @@ struct Result {
     std::vector<cf> eq;                  // equalised, unit gain, one per input symbol (0 at a probe)
     std::vector<soft_bit_t> soft;        // bit LLRs of the last pass, in demap_frames order, +/-127
     std::vector<uint8_t> bits;           // BCJR decisions of the last pass (info bits)
+    // The last pass's a-posteriori LLR of each info bit of `bits` (log P(0) / P(1), detail::bcjr),
+    // times the filter's noise over the residual of the fit where the bound holds the first under
+    // the second (as frame_noise_fit: the LLRs were formed with less noise than the signal carries).
+    // 1 / (1 + exp |LLR|) is the decoder's own probability that the bit is wrong: an error event
+    // of a few bits leaves LLRs near 0 where it happened, which no noise reading shows.
+    std::vector<float> info_llr;
     double noise_var = 0;
     // The equaliser's own noise estimate per frame, from the last pass: the mean over the frame's
     // data symbols of the residual variance (1 - mu) / mu of the unit-gain output (signal power 1).
     // 1 / frame_noise is the frame's post-equalisation SNR, linear.
     std::vector<double> frame_noise;
+    // The same with the noise the channel fit measured. The filter's noise is held between 0.002 and
+    // 0.2 of the received power (update_noise), so under about 6 dB Es/N0 frame_noise is computed
+    // with less noise than the signal carries and reads a SNR the signal does not have, however
+    // wrong the decode. frame_noise_fit is the output noise of the same filter with the residual
+    // of the fit in the bound's place: (1 - mu) / mu + (residual - filter noise) |x|^2 / mu^2,
+    // for filter x. It equals frame_noise where the bound does not hold the noise down (and
+    // Options::noise_scale is 1: the filter noise is the one on the filter's diagonal).
+    std::vector<double> frame_noise_fit;
     std::vector<double> tap_power;       // mean |h|^2 per tap of the last fit
 };
 
@@ -261,6 +275,7 @@ public:
         }
         pw_.assign(T_, rxpow_ / T_);
         sigma2_ = 0.02 * rxpow_;
+        sigma2_fit_ = sigma2_;
         cfo_hz_ = 0;
         if (o_.adapt) choose_span();
         if (o_.derotate) derotate_passes();
@@ -319,6 +334,8 @@ public:
             if (it + 1 == o_.iterations) {
                 out.bits.resize(app.size());
                 for (size_t i = 0; i < app.size(); i++) out.bits[i] = app[i] < 0 ? 1 : 0;
+                out.info_llr = std::move(app);
+                for (float& l : out.info_llr) l *= llr_scale();
             }
             for (size_t b = 0; b < Nblk; b++) {
                 std::vector<float> blk(ext.begin() + b * Bsz, ext.begin() + (b + 1) * Bsz);
@@ -336,6 +353,7 @@ public:
         out.noise_var = sigma2_;
         out.tap_power = pw_;
         out.frame_noise = fnoise_;
+        out.frame_noise_fit = ffit_;
         return true;
     }
 
@@ -365,6 +383,14 @@ public:
         std::vector<cf> eq;                 // frames * (u + k) symbols, unit gain, 0 at a probe
         std::vector<soft_bit_t> soft;       // block_size bit LLRs, demap_frames order, +/-127
         std::vector<double> frame_noise;    // per frame, as Result::frame_noise
+        std::vector<double> frame_noise_fit;    // per frame, as Result::frame_noise_fit
+        // As Result::info_llr, of the trellis steps the last pass's BCJR ran over: info_guard steps
+        // of the block before (its last ones, decoded again as this block's guard), then the
+        // block's own. A step's LLR is whole when the BCJR ran on both sides of it: the block's
+        // last steps have nothing after them here and are read again in the next block's guard,
+        // whose first steps have nothing before them. Empty with symbol repetition.
+        std::vector<float> info_llr;
+        size_t info_guard = 0;
     };
 
     /// False where the block form does not apply: the interleaver block must be whole frames
@@ -457,6 +483,7 @@ public:
         if (!sinit_) {
             pw_.assign(T_, rxpow_ / T_);
             sigma2_ = 0.02 * rxpow_;
+            sigma2_fit_ = sigma2_;
             cfo_hz_ = 0;
             sw_ = 0;
             if (o_.adapt) {
@@ -497,7 +524,12 @@ public:
             in.insert(in.end(), dil.begin(), dil.end());
             std::vector<float> ext;
             if (rep == 1) {
-                detail::bcjr(in, ext, nullptr);
+                const bool last_pass = it + 1 == o_.iterations;
+                detail::bcjr(in, ext, last_pass ? &out.info_llr : nullptr);
+                if (last_pass) {
+                    out.info_guard = guard_.size() / 2;
+                    for (float& l : out.info_llr) l *= llr_scale();
+                }
             } else {
                 // as run(): the repeats of a coded bit pair are summed for the decoder
                 const size_t npair = in.size() / (2 * rep);
@@ -528,6 +560,7 @@ public:
             out.soft[i] = static_cast<soft_bit_t>(std::max(-127.0f, std::min(127.0f, v)));
         }
         out.frame_noise.assign(fnoise_.begin() + lfa, fnoise_.begin() + lfb);
+        out.frame_noise_fit.assign(ffit_.begin() + lfa, ffit_.begin() + lfb);
         // what the next block needs of this one
         guard_.assign(dil.end() - std::min(guard_len, dil.size()), dil.end());
         const size_t keep = std::min(L, lfb - lfa);
@@ -570,6 +603,7 @@ private:
     std::vector<float> guard_;            // stream: the last block's last deinterleaved LLRs
     std::vector<double> pw_;              // mean tap power
     double sigma2_ = 0.1;
+    double sigma2_fit_ = 0.1;             // the residual of the fit, before sigma2_'s bounds
     double rxpow_ = 1.0;
     const std::vector<cf>* truth_ = nullptr;
 
@@ -802,7 +836,16 @@ private:
             // the expected residual is sigma2 plus what the symbols still uncertain contribute
             acc += e - vs; cnt += 1;
         }
-        if (cnt > 100) sigma2_ = std::max(0.002 * rxpow_, std::min(0.2 * rxpow_, acc / cnt));
+        if (cnt > 100) {
+            sigma2_fit_ = acc / cnt;
+            sigma2_ = std::max(0.002 * rxpow_, std::min(0.2 * rxpow_, sigma2_fit_));
+        }
+    }
+
+    /// The noise on the filter's diagonal over the residual of the fit, at most 1 (Result::info_llr)
+    float llr_scale() const {
+        const double filt = o_.noise_scale * sigma2_;
+        return sigma2_fit_ > filt ? static_cast<float>(filt / sigma2_fit_) : 1.0f;
     }
 
     cd interp_tap(size_t n, int k) const {
@@ -831,6 +874,9 @@ private:
         std::fill(chan.begin(), chan.end(), 0.0f);
         double mu_sum = 0, mu_cnt = 0;
         fnoise_.assign(Nf_, 0.0);
+        ffit_.assign(Nf_, 0.0);
+        // the noise the fit measured over the noise on the filter's diagonal (Result::frame_noise_fit)
+        const double excess = std::max(0.0, sigma2_fit_ - o_.noise_scale * sigma2_);
         for (size_t n = fa * P_; n < fb * P_; n++) {
             // A probe symbol is known: nothing is decided or scored there, so it is not equalised
             if (n % P_ >= size_t(u_)) continue;
@@ -868,11 +914,19 @@ private:
             }
             if (!chol_solve(R, hc, Nw, x)) {
                 eq[n] = cf(0, 0);
-                if (n % P_ < size_t(u_)) fnoise_[n / P_] += 1.0 / double(u_);
+                if (n % P_ < size_t(u_)) {
+                    fnoise_[n / P_] += 1.0 / double(u_);
+                    ffit_[n / P_] += 1.0 / double(u_);
+                }
                 continue;
             }
             cd mu_c = 0, z = 0;
-            for (int i = 0; i < Nw; i++) { mu_c += std::conj(hc[i]) * x[i]; z += std::conj(x[i]) * y[i]; }
+            double xx = 0;
+            for (int i = 0; i < Nw; i++) {
+                mu_c += std::conj(hc[i]) * x[i];
+                z += std::conj(x[i]) * y[i];
+                xx += std::norm(x[i]);
+            }
             double mu = mu_c.real();
             mu = std::max(1e-4, std::min(1.0 - 1e-6, mu));
             const cd zn = z / mu;
@@ -881,6 +935,7 @@ private:
             const size_t pos = n % P_;
             const double var = std::max(1e-3, (1.0 - mu) / mu);
             fnoise_[n / P_] += var / double(u_);
+            ffit_[n / P_] += (var + excess * xx / (mu * mu)) / double(u_);
             const size_t d = (n / P_) * u_ + pos;
             const int sc = scr_[n];
             double lp[8];
@@ -902,6 +957,7 @@ private:
 public:
     double mu_mean_ = 0;
     std::vector<double> fnoise_;
+    std::vector<double> ffit_;
     double cfo_hz_ = 0;
 private:
 
