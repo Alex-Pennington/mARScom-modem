@@ -15,6 +15,7 @@
 #include "m110a/mode_read.h"
 #include "m110a/m75_rx.h"
 #include "equalizer/dfe.h"
+#include <cstdio>
 #include "equalizer/frame_dfe.h"
 #include "equalizer/mmse_turbo.h"
 #include "equalizer/mmse_uncoded.h"
@@ -297,10 +298,10 @@ public:
         
         // The MMSE turbo equaliser (src/equalizer/mmse_turbo.h) fits the channel to the probes and
         // the decoded data over the whole record and brings its own soft bits. It decodes the
-        // coded modes with the long interleaver; another mode takes the DFE.
+        // coded modes from 150 to 2400 bps (mmse_reads); another mode takes the DFE.
         const bool use_mmse = config_.equalizer == Equalizer::MMSE &&
-                              mode_cfg.interleave_type == InterleaveType::LONG &&
-                              m110a::mmse::MmseTurbo(mode_id, block_frames_, m110a::mmse::Options()).supported();
+                              mmse_reads(config_, mode_cfg,
+                                         m110a::mmse::MmseTurbo(mode_id, block_frames_, mmse_options(config_)));
         // Uncoded 4800 bps (110A 5.3.2): the same probe-fitted channel and MMSE filter with soft
         // symbol feedback and no decoder (src/equalizer/mmse_uncoded.h, docs/m110a-4800-fading.md).
         const bool use_unc = config_.equalizer == Equalizer::MMSE && !use_mmse && mode_id == ModeId::M4800S &&
@@ -356,10 +357,19 @@ public:
                     dfe_probe_frames_.push_back({static_cast<double>((fi + 1) * pat), ur.frame_noise[fi], 1.0});
             }
         }
+        // Zero interleave shares the short interleaver's D1/D2: read from the first block before
+        // the turbo equaliser, which deinterleaves inside its loop, decodes any
+        bool zero_il = false;
         if (use_mmse) {
             m110a::mmse::Result mr;
-            m110a::mmse::MmseTurbo eq(mode_id, block_frames_, m110a::mmse::Options());
+            m110a::mmse::MmseTurbo eq(mode_id, block_frames_, mmse_options(config_));
+            M110ACodec first(mode_id);
+            zero_il = first_block_zero_interleave(phase_corrected, mode_cfg, block_frames_, brain_result.preamble_symbols,
+                                                  brain_result.pre_data_symbols, config_.use_nlms, first);
+            if (zero_il) eq.set_zero_interleave();
             if (eq.run(phase_corrected, mr)) {
+                if (config_.trace && mode_cfg.interleave_type == InterleaveType::SHORT)
+                    std::fprintf(stderr, "study file %d %d\n", mode_cfg.bps, block_frames_);
                 equalized_symbols.assign(mr.eq.begin(), mr.eq.end());
                 mmse_soft = std::move(mr.soft);
                 // The gate reads the equaliser's own per-frame noise (the MMSE filter's gain),
@@ -480,6 +490,7 @@ public:
         
         // Step 5: Decode using M110ACodec
         M110ACodec codec(mode_id);
+        if (zero_il) codec.set_zero_interleave();
         auto run_codec = [&](const std::vector<complex_t>& syms) {
             if (!mmse_soft.empty()) {
                 // the frames of syms, from the record's soft bits (decode_soft_bits pads the block)
@@ -1649,6 +1660,53 @@ private:
         return std::vector<uint8_t>(decoded.begin(), decoded.begin() + last_nonzero);
     }
     
+    /// The modes Equalizer::MMSE reads with the turbo equaliser, for decode() and the stream alike:
+    /// the long-interleaver coded modes it supports (150L to 2400L), 600S, 1200S and 2400S
+    /// (RxConfig::mmse_short), and 150S and 300S (RxConfig::mmse_repeat). In a 2-path fade the DFE
+    /// loses the short modes as it loses the long ones (docs/m110a-poor-channel.md, Short
+    /// interleaver). The 75 bps Walsh modes, uncoded 4800 bps and the Table XI voice modes are not
+    /// among them.
+    static bool mmse_reads(const RxConfig& c, const ModeConfig& m, const m110a::mmse::MmseTurbo& eq) {
+        if (!eq.supported()) return false;
+        if (m.interleave_type == InterleaveType::LONG) return true;
+        switch (m.id) {
+            case ModeId::M600S: case ModeId::M1200S: case ModeId::M2400S: return c.mmse_short;
+            case ModeId::M150S: case ModeId::M300S: return c.mmse_repeat;
+            default: return false;
+        }
+    }
+
+    /// The turbo equaliser's options of this receiver
+    static m110a::mmse::Options mmse_options(const RxConfig& c) {
+        m110a::mmse::Options o;
+        o.repeat_guard = c.mmse_repeat;
+        return o;
+    }
+
+    /// Zero or short interleave, for the MMSE turbo equaliser, which deinterleaves inside its loop
+    /// and so must know before its first block. The two share D1/D2; the DFE path tells them apart
+    /// from the first block's demapped soft bits (M110ACodec::select_zero_interleave), and this
+    /// reads the same: the DFE equalises the first interleaver block of data alone and the codec
+    /// judges it. True, with codec set to zero interleave, when the block is zero interleaved;
+    /// false for the short interleaver, for another mode, and while data holds less than a block.
+    static bool first_block_zero_interleave(const std::vector<complex_t>& data, const ModeConfig& m, int block_frames,
+                                            const std::vector<complex_t>& preamble_symbols,
+                                            const std::vector<complex_t>& pre_data_symbols, bool use_nlms,
+                                            M110ACodec& codec) {
+        const size_t n = static_cast<size_t>(block_frames) * static_cast<size_t>(m.unknown_data_len + m.known_data_len);
+        if (m.interleave_type != InterleaveType::SHORT || (m.bps != 600 && m.bps != 1200 && m.bps != 2400) ||
+            n == 0 || data.size() < n)
+            return false;
+        const std::vector<complex_t> head(data.begin(), data.begin() + static_cast<long>(n));
+        const FrameDfeOutput r = frame_dfe_equalize(head, m.unknown_data_len, m.known_data_len, block_frames,
+                                                    preamble_symbols, use_nlms, pre_data_symbols,
+                                                    std::numeric_limits<int>::max(), tracking_dfe_step(m));
+        std::vector<soft_bit_t> soft;
+        codec.demap_frames(r.symbols, 0, static_cast<size_t>(block_frames), codec.probe_phase_offset(r.symbols),
+                           DecodeOptions::legacy(), soft);
+        return soft.size() == static_cast<size_t>(codec.block_size()) && codec.select_zero_interleave(soft);
+    }
+
     /// Probe-aided DFE over the data (frame_dfe_equalize, src/equalizer/frame_dfe.h);
     /// keeps the per-frame probe error for the decode quality (dfe_probe_frames_).
     std::vector<complex_t> apply_dfe_equalization(
@@ -2293,6 +2351,7 @@ private:
         // 4800S with Equalizer::MMSE: the uncoded equaliser's block form writes eq, as the DFE does
         std::unique_ptr<m110a::mmse_unc::MmseUncoded> unc;
         size_t mm_pushed = 0;         // data symbols of `data` given to it
+        bool zero_read = false;       // MMSE: zero or short interleave has been read from the first block
         size_t data_total = 0;        // data symbols the grid has produced
         size_t data_base = 0;         // of them, the symbols dropped from the front of `data` (MMSE: whole frames)
         size_t raw_base = 0;          // input samples dropped from the front of `raw`
@@ -2388,6 +2447,7 @@ private:
             return;
         }
         S.cut = c < 0 ? 0 : static_cast<size_t>(c);
+        if (S.cfg.trace) std::fprintf(stderr, "observer cut %zu\n", S.cut);
         S.scan_bb.reset();
         if (S.cut > 5.0 * S.cfg.sample_rate) {
             S.walsh.reset();
@@ -2525,10 +2585,10 @@ private:
         S.ib = S.codec->uncoded() ? vin : vin / 2;
         S.eqk = S.cfg.equalizer;
         if (S.cfg.equalizer == Equalizer::MMSE) {
-            // decode()'s choice: the MMSE turbo equaliser reads the coded modes with the long
-            // interleaver it supports, the uncoded 4800S its own, any other mode the DFE
-            auto mm = std::make_unique<m110a::mmse::MmseTurbo>(S.mode_id, S.bf, m110a::mmse::Options());
-            const bool use_mmse = mode_cfg.interleave_type == InterleaveType::LONG && mm->supported();
+            // decode()'s choice (mmse_reads): the MMSE turbo equaliser reads the coded modes from 150
+            // to 2400 bps, the uncoded 4800S its own, any other mode the DFE
+            auto mm = std::make_unique<m110a::mmse::MmseTurbo>(S.mode_id, S.bf, mmse_options(S.cfg));
+            const bool use_mmse = mmse_reads(S.cfg, mode_cfg, *mm);
             const bool use_unc = !use_mmse && S.mode_id == ModeId::M4800S &&
                 m110a::mmse_unc::MmseUncoded(S.mode_id, S.bf, m110a::mmse_unc::Options()).supported();
             if (use_mmse && !mm->stream_supported()) { S.phase = StreamState::Phase::FALLBACK; return; }
@@ -2696,6 +2756,17 @@ private:
             S.mm->stream_push(S.data.data() + S.mm_pushed, S.data.size() - S.mm_pushed);
             S.mm_pushed = S.data.size();
         }
+        // Zero or short interleave, once the first block is in and before the equaliser decodes
+        // it (the block needs the lookahead after it): first_block_zero_interleave
+        if (!S.zero_read && S.blocks_fed == 0 && S.data_base == 0 && S.pre_done &&
+            S.data.size() >= static_cast<size_t>(S.bf) * static_cast<size_t>(S.p)) {
+            S.zero_read = true;
+            if (first_block_zero_interleave(S.data, S.mcfg, S.bf, S.br.preamble_symbols, S.pre_data,
+                                            S.cfg.use_nlms, *S.codec)) {
+                S.mcfg.interleaver = S.codec->config().interleaver;
+                S.mm->set_zero_interleave();
+            }
+        }
         m110a::mmse::MmseTurbo::BlockOut bo;
         for (;;) {
             // Even after the EOM is decided, its flush bits can occupy another coded block.
@@ -2703,6 +2774,8 @@ private:
                 S.blocks_fed * static_cast<size_t>(S.bf) * S.p >= message_symbols(S.mcfg, S.eom_bit))
                 break;
             if (!S.mm->stream_next(S.eof, partial, bo)) break;
+            if (S.cfg.trace && (S.mcfg.interleave_type == InterleaveType::SHORT || S.mcfg.symbol_repetition > 1))
+                std::fprintf(stderr, "study block %d %d\n", S.mcfg.bps, S.bf);
             const size_t pat = static_cast<size_t>(S.p);
             for (size_t i = 0; i < bo.frame_noise.size(); i++)
                 S.eq.probe_frames.push_back({static_cast<double>((S.blocks_fed * static_cast<size_t>(S.bf) + i + 1) * pat),
@@ -3006,6 +3079,7 @@ private:
     /// as blocks of the mode's info bits, every block judged by its verdict
     void stream_fallback() {
         StreamState& S = *st_;
+        if (S.cfg.trace) std::fprintf(stderr, "observer fallback %zu\n", S.raw.size());
         stream_records(decode_locked(S.raw));
     }
 

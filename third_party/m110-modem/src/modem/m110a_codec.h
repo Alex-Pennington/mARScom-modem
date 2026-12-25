@@ -99,6 +99,14 @@ public:
     
     ModeId mode() const { return mode_; }
     const ModeConfig& config() const { return config_; }
+
+    /// Zero interleave: the coded bits in the order sent, in the short interleaver's block
+    /// (select_zero_interleave reads which of the two a received block is)
+    void set_zero_interleave() {
+        config_.interleaver.row_inc = 0;
+        config_.interleaver.col_inc = 0;
+        interleaver_ = MultiModeInterleaver(config_.interleaver);
+    }
     
     // ========================================================================
     // TX Pipeline
@@ -718,9 +726,7 @@ public:
         };
         const double zero = disagreement(combine_repeats(block));
         if (zero > 0.02 || disagreement(block_viterbi_input(block)) - zero < 0.05) return false;
-        config_.interleaver.row_inc = 0;
-        config_.interleaver.col_inc = 0;
-        interleaver_ = MultiModeInterleaver(config_.interleaver);
+        set_zero_interleave();
         return true;
     }
 

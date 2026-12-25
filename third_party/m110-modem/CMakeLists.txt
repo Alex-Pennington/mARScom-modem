@@ -160,11 +160,20 @@ add_test(NAME test_block_gate COMMAND test_block_gate)
 set_tests_properties(test_block_gate PROPERTIES LABELS "rx" TIMEOUT 3600)
 
 # The MMSE turbo equaliser decodes block by block in the streaming receiver: the bytes of the
-# whole-record decode, each block delivered as it is decoded (fix/mmse-block-stream, #47)
+# whole-record decode, each block delivered as it is decoded, long and short interleaver
+# (fix/mmse-block-stream, #47)
 add_executable(test_mmse_stream test/test_mmse_stream.cpp)
 target_link_libraries(test_mmse_stream PRIVATE m110a_modem)
 add_test(NAME test_mmse_stream COMMAND test_mmse_stream)
 set_tests_properties(test_mmse_stream PROPERTIES LABELS "rx" TIMEOUT 3600)
+
+# The MMSE turbo equaliser reads the short-interleaver coded modes: 150S to 2400S in a 2-path fade
+# decode exact, whole and streamed, and not with RxConfig::mmse_short or mmse_repeat off; a
+# zero-interleave burst is read as such before the first turbo block
+add_executable(test_mmse_short test/test_mmse_short.cpp)
+target_link_libraries(test_mmse_short PRIVATE m110a_modem)
+add_test(NAME test_mmse_short COMMAND test_mmse_short)
+set_tests_properties(test_mmse_short PROPERTIES LABELS "rx" TIMEOUT 3600)
 
 # The interleaver blocks the MMSE turbo equaliser reads (150 to 2400 bps, short and long), by index
 # arithmetic: permutation, zero-padded blocks, repeated pair order, block length and lookahead; and

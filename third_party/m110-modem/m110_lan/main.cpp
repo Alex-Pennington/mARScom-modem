@@ -91,6 +91,11 @@ struct Config {
     // 2026-12-21): MIL-STD-188-110D A.5.1.2.8.2.2, "The data is sent directly to the DTE as it is
     // decoded from the waveform". --rx-strict-quality withholds them.
     bool rx_low_quality = true;
+    // The MMSE turbo equaliser reads the short-interleaver coded modes too (RxConfig::mmse_short,
+    // mmse_repeat). --rx-short-dfe and --rx-repeat-dfe give them back to the DFE.
+    bool rx_mmse_short = true;   // 600S, 1200S, 2400S
+    bool rx_mmse_repeat = true;  // 150S, 300S, and the 48-step guard of 150L and 300L
+    bool rx_trace = false;       // --rx-trace: one line per receive event on stderr, for a test harness
     bool rx_110d = false;       // also run the 110D receiver
     int rx_verdict_fd = -1;     // private socket to the local receive process
     bool rx_realtime = true;   // pace delivery at the over-the-air rate
@@ -1868,6 +1873,8 @@ struct AudioQueue {
     }
 };
 AudioQueue g_audio;
+// Input samples read so far, for --rx-trace: the position of the source when a block is decoded
+std::atomic<uint64_t> g_rx_read{0};
 AudioQueue g_audio_d;                    // the same audio for the 110D receiver
 std::atomic<uint64_t> g_rx_ids{0};       // burst numbers, shared by the 110A scanner and the 110D receiver
 
@@ -1969,20 +1976,29 @@ void rx_decode_stream(DecodeJob& j) {
     rc.mode = Mode::AUTO;
     rc.heard = j.heard;
     // The file decoder's equaliser. ModemRX chooses by the mode the preamble names, as decode() does:
-    // the MMSE turbo equaliser for the long-interleaver modes from 150 to 2400 bps, the probe-fitted MMSE
-    // for uncoded 4800 bps, the DFE for the rest. The DFE loses the former in a 2-path fade (#47; 150L and
-    // 300L, #33; 4800, #34). All of them decode block by block, an interleaver block and the channel fit's
-    // lookahead behind the audio.
+    // the MMSE turbo equaliser for the coded modes from 150 to 2400 bps, short and long interleaver, the
+    // probe-fitted MMSE for uncoded 4800 bps, the DFE for the rest. The DFE loses the former in a 2-path
+    // fade (#47; 150L and 300L, #33; 4800, #34; the short interleaver, docs/m110a-poor-channel.md). All of
+    // them decode block by block, an interleaver block and the channel fit's lookahead behind the audio.
     rc.equalizer = Equalizer::MMSE;
+    rc.mmse_short = cfg.rx_mmse_short;
+    rc.mmse_repeat = cfg.rx_mmse_repeat;
+    rc.trace = cfg.rx_trace;
     ModemRX rx(rc);
     rx.start();
     double busy = 0;
     size_t blocks = 0, delivered = 0;
     bool cut = false, last_seen = false;
     Mode synced = Mode::AUTO;
+    long fed = 0;
     auto handle = [&](std::vector<BlockRecord> recs) {
         for (auto& b : recs) {
             blocks++;
+            if (cfg.rx_trace)
+                std::fprintf(stderr, "observer block %llu %zu %ld %llu %d %d %zu\n",
+                             (unsigned long long)j.id, b.index, j.a0 + fed,
+                             (unsigned long long)g_rx_read.load(std::memory_order_relaxed),
+                             b.last ? 1 : 0, b.passes ? 1 : 0, b.data.size());
             if (cut || last_seen) continue;
             if (!b.passes) {
                 if (b.below_quality && cfg.rx_low_quality) {
@@ -2018,7 +2034,6 @@ void rx_decode_stream(DecodeJob& j) {
         synced = sy.mode;
         take_mode(synced);
     };
-    long fed = 0;
     bool eom_told = false;
     for (;;) {
         std::deque<std::vector<float>> got;
@@ -2051,6 +2066,9 @@ void rx_decode_stream(DecodeJob& j) {
     }
     auto t = Clock::now();
     DecodeResult r = rx.finish();
+    if (cfg.rx_trace)
+        std::fprintf(stderr, "observer end %llu %ld %d %d\n", (unsigned long long)j.id, fed,
+                     r.eom_sequence ? 1 : 0, r.success ? 1 : 0);
     take_sync();
     // a burst decode() took over at the end reports no sync: its result names the mode
     if (synced == Mode::AUTO && !r.data.empty() && r.mode != Mode::AUTO) take_mode(r.mode);
@@ -2085,6 +2103,7 @@ void rx_decode() {
             j = g_dec_q.front();
             if (j->forced) g_dec_cv.wait(lk, [&] { return j->ended; });
         }
+        if (j->forced && cfg.rx_trace) std::fprintf(stderr, "observer forced %llu\n", (unsigned long long)j->id);
         if (j->forced) rx_decode_whole(*j);
         else rx_decode_stream(*j);
         std::lock_guard<std::mutex> lk(g_dec_mu);
@@ -2728,9 +2747,11 @@ void rx_reader() {
         std::vector<float> x(ns);
         for (size_t i = 0; i < ns; i++) x[i] = float(int16_t(raw[2 * i] | raw[2 * i + 1] << 8)) / 32768.0f;
         total += ns;
+        g_rx_read.store(total, std::memory_order_relaxed);
         g_audio.push(std::move(x), false);
         if (ns < blk) break;
     }
+    if (cfg.rx_trace) std::fprintf(stderr, "observer read %llu\n", (unsigned long long)total);
     logf("rx: input ended after %.2f s of audio", double(total) / kFs);
     if (fd > 0) ::close(fd);
 }
@@ -2763,6 +2784,10 @@ void rx_reader() {
             "               gate are delivered by default (the gate is advisory); the log and the\n"
             "               private verdict (2, with the quality) say so\n"
             "  --rx-strict-quality  withhold the bytes the decoder scores below its quality gate\n"
+            "  --rx-short-dfe   600S, 1200S and 2400S read with the DFE, not the MMSE turbo equaliser\n"
+            "  --rx-repeat-dfe  150S and 300S read with the DFE, and 150L and 300L with the shorter\n"
+            "               guard between blocks\n"
+            "  --rx-trace   one line per receive event on stderr (observer ..., study ...); no decision changes\n"
             "  --rx-110d    also receive Appendix D (automatic WID and interleaver).\n"
             "  --rx-verdict-fd FD   send decode verdicts to a private local datagram socket\n"
             "  --rx-squelch is accepted and has no effect: bursts are found by their preamble\n");
@@ -2829,6 +2854,9 @@ int main(int argc, char** argv) {
         else if (a == "--rx-threshold") cfg.rx_threshold = atof(val().c_str());
         else if (a == "--rx-low-quality") cfg.rx_low_quality = true;
         else if (a == "--rx-strict-quality") cfg.rx_low_quality = false;
+        else if (a == "--rx-short-dfe") cfg.rx_mmse_short = false;
+        else if (a == "--rx-repeat-dfe") cfg.rx_mmse_repeat = false;
+        else if (a == "--rx-trace") cfg.rx_trace = true;
         else if (a == "--tx-lead") cfg.tx_lead = atof(val().c_str());
         else if (a == "--tx-tail") cfg.tx_tail = atof(val().c_str());
         else if (a == "--tx-queue") cfg.tx_queue = size_t(atol(val().c_str()));
