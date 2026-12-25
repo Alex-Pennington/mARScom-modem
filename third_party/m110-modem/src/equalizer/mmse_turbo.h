@@ -53,6 +53,11 @@ struct Options {
     // Table XX's longest path delay is 5 ms = 12 symbols at 2400 symbols/s, and the cursor may sit on
     // either path: 12 taps either side, and the 2 of margin the whole-record span adds
     int stream_min_pre = 14, stream_min_post = 14;
+    // whole-record form: the span the first prefix_syms symbols give holds at least stream_min_pre and
+    // stream_min_post taps too. A path that is in a fade over the prefix is under the floor of the
+    // wide fit and left out of the span for the whole record; with the block form's floor it is in
+    // (docs/m110a-poor-channel.md, Span and passes of 600S, 1200S and 2400S)
+    bool whole_min_span = false;
     int profile_passes = 3; // first-pass fits that refine the tap power profile and noise
     int iterations = 4;     // equalise + decode passes
     int half_win = 4;       // channel fit: frames either side
@@ -304,6 +309,7 @@ public:
         sigma2_fit_ = sigma2_;
         cfo_hz_ = 0;
         if (o_.adapt) choose_span();
+        if (o_.adapt && o_.whole_min_span) ensure_span(o_.stream_min_pre, o_.stream_min_post);
         if (o_.derotate) derotate_passes();
         out.eq.assign(N_, cf(0, 0));
         for (int it = 0; it < o_.iterations; it++) {
@@ -616,6 +622,11 @@ public:
     }
 
     int taps() const { return T_; }
+    /// Taps before and after the cursor of the span in use
+    int taps_before() const { return pre_; }
+    int taps_after() const { return post_; }
+    /// Equalise and decode passes of a record or block (Options::iterations)
+    int passes() const { return o_.iterations; }
     /// The work since construction (run) or stream_begin
     const Work& work() const { return work_; }
     const std::vector<std::vector<cd>>& frame_taps() const { return hf_; }

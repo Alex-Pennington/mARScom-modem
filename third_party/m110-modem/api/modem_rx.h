@@ -151,9 +151,14 @@ struct StreamSync {
     /// on this host, so this burst is read with the DFE
     bool mmse_over_budget = false;
     /// The cost held against the budget, seconds of computing per second of signal, as measured
-    /// on this host. 0 with no budget, a negative one, or a mode the turbo
+    /// on this host, with the passes the burst is read with (mmse_passes; over budget: with four,
+    /// the least there is). 0 with no budget, a negative one, or a mode the turbo
     /// equaliser does not read.
     double mmse_cost = 0.0;
+    /// Equalise and decode passes of the turbo equaliser on this burst: 6 for 600S, 1200S and 2400S
+    /// (RxConfig::mmse_short_six), 4 for those where the budget did not allow six or the switch is
+    /// off, 4 for the other modes it reads. 0 for a burst it does not read.
+    int mmse_passes = 0;
 };
 
 /**
@@ -345,14 +350,16 @@ public:
      * What the MMSE turbo equaliser's block form costs on this host for the mode, in seconds of
      * computing per second of signal: four interleaver blocks of the transmitter's own symbols are
      * decoded and the fastest of the last three timed, in the calling thread's computing time. It
-     * is measured once per frame format (2400 bps; 150 to 1200 bps) and kept for the life of the
-     * process; with `again` it is measured anew and the lower value kept. The first call for a
+     * is measured once per frame format (2400 bps; 150 to 1200 bps) and number of passes, and kept
+     * for the life of the process; with `again` it is measured anew and the lower value kept.
+     * passes: 6 or 4 for 600S, 1200S and 2400S (0: six, the default of RxConfig::mmse_short_six);
+     * 150S and 300S take four whatever is asked. The first call for a
      * format takes about 0.15 s of a desktop core, so a caller with a deadline makes it before the
      * signal comes or on another thread. 0 for a mode the budget does not concern: the long-interleaver modes and
      * those the turbo equaliser does not read. The streaming receiver holds it against
      * RxConfig::mmse_budget.
      */
-    static double mmse_stream_cost(Mode mode, bool again = false);
+    static double mmse_stream_cost(Mode mode, bool again = false, int passes = 0);
 
     /**
      * Blocks decoded since the last call, in order.

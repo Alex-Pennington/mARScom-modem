@@ -278,6 +278,21 @@ read a burst with it.
   still delivers them on a clean or steady channel. The long-interleaver modes have been the turbo
   equaliser's for longer and the DFE loses them in a fade; no cost takes them from it, and their
   cost is reported as 0.
+- **Six passes go first.** 600S, 1200S and 2400S take six equalise and decode passes
+  (`RxConfig::mmse_short_six`; `m110a-poor-channel.md`, "Span and passes of 600S, 1200S and
+  2400S"), which cost about one and a half times the four they took before (0.069 against 0.046 s
+  per second of signal at 2400 bps on the x86 host of `test_mmse_screen`). The cost is measured
+  with the passes the burst would take. Where six are over the budget and four are within it, the
+  burst is read with the turbo equaliser and four passes, exactly as with `mmse_short_six` off;
+  only where four are over the budget too is it read with the DFE. So the two extra passes never
+  take a burst from the turbo equaliser that four passes would have kept. `StreamSync::mmse_passes`
+  reports the passes (0 for a burst the turbo equaliser does not read), and `mmse_cost` the cost
+  of those passes (over budget: of four). The format of 150 to 1200 bps therefore has two costs:
+  four passes (150S and 300S always) and six.
+- **Every block runs all its passes.** There is no early exit: a block that has settled after
+  three passes still runs the rest, so the cost measured on the transmitter's symbols is the
+  cost of every block of the burst, clean or faded, and the budget's choice at the start holds.
+  (The screen that chose six passes did not test an early exit.)
 - **The choice is made at the start of the burst** and holds to its end: when the preamble has
   named the mode, before the first data symbol is equalised. Over budget, the burst is read with
   the DFE, exactly as `Equalizer::DFE` reads it (`test_mmse_budget`). No burst changes equaliser
@@ -294,13 +309,15 @@ measured when the receiver starts, on a thread of its own, and logged; a burst w
 read before the measurement has ended waits for it. Every burst the budget concerns logs the choice:
 
 ```
-rx: the turbo equaliser costs 0.06 s per second of signal at 2400 bps and 0.05 at 150 to 1200 bps on this host; budget 0.50 (--rx-mmse-budget)
-rx: burst 3 2400S read with the turbo equaliser: 0.06 s per second of signal on this host, budget 0.50
-rx: burst 4 2400S read with the DFE: the turbo equaliser costs 0.62 s per second of signal on this host, over the budget of 0.50 (--rx-mmse-budget)
-rx: the turbo equaliser measured again: 0.61 s per second of signal for 2400S on this host
+rx: the turbo equaliser costs 0.07 s per second of signal at 2400 bps and 0.06 at 600 and 1200 bps with six passes, 0.05 and 0.04 with four (150 and 300 bps: four) on this host; budget 0.50 (--rx-mmse-budget)
+rx: burst 3 2400S read with the turbo equaliser, 6 passes: 0.07 s per second of signal on this host, budget 0.50
+rx: burst 4 2400S read with the turbo equaliser, 4 passes (six are over the budget): 0.41 s per second of signal on this host, budget 0.50
+rx: burst 5 2400S read with the DFE: the turbo equaliser costs 0.62 s per second of signal on this host, over the budget of 0.50 (--rx-mmse-budget)
+rx: the turbo equaliser measured again: 0.61 s per second of signal for 2400S on this host (0.41 with four passes)
 ```
 
-After a burst that was over the budget `m110_lan` measures again, once the burst is delivered and
+`--rx-short-four` reads 600S, 1200S and 2400S with four passes whatever the budget. After a burst
+that was over the budget, or that the budget cut to four passes, `m110_lan` measures again, once the burst is delivered and
 at most three times in the life of the process, and keeps the lower value: one slow measurement
 costs one burst, not every later one.
 
@@ -314,12 +331,14 @@ turbo equaliser is tried again, and each further late burst doubles the hold, to
 that cannot keep up settles at one late burst in 65. One that was busy for a while is back with
 the turbo equaliser when the hold has run out, and each burst it then keeps up with halves the
 next hold. A held burst is logged (`read with the DFE: the decoder fell behind the input with the
-turbo equaliser`). The long-interleaver modes are not held. An input that arrives faster than its
+turbo equaliser`). The hold does not try four passes first: a burst that was late with six gives
+the next ones to the DFE. The long-interleaver modes are not held. An input that arrives faster than its
 sample rate (a file, an unpaced pipe: more than 2 s of audio ahead of the clock within 10 s) is
 ahead of any decoder, and no burst of it is counted late; the pace is judged anew every 10 s.
 
 Not covered: a burst the stream cannot follow is decoded whole at its end (`observer fallback`),
-with the turbo equaliser unless its sync was over budget; a burst that never synced has no mode to
+with the turbo equaliser unless its sync was over budget (and with four passes where the budget
+cut it to four); a burst that never synced has no mode to
 measure.
 
 ## Trace
@@ -335,6 +354,7 @@ for a test harness. It changes no decision and is off by default.
 | `observer cut N` | the stream | the input sample the burst is cut at |
 | `observer eom N` | the stream | 75 bps: the EOM is heard with N samples in (`ModemRX::eom_heard`) |
 | `observer budget BPS COST BUDGET OVER` | the stream | with a budget set: the cost held against it at the sync, and 1 when the burst goes to the DFE |
+| `observer turbo PATH BPS PASSES BEFORE AFTER` | `ModemRX` | a turbo decode's equalise and decode passes and its span, the taps before and after the cursor. PATH `file`: a whole-record decode. PATH `block`: once per streamed burst, at its first block, whose span the later blocks keep |
 | `observer fallback N` | the stream | the burst of N samples is decoded whole at `finish()` |
 | `observer why WORD` | the stream | after each `observer fallback`: what the stream did not follow. `config` (the equaliser or AFC asked for), `afc` (no fine AFC candidate), `mode` (no mode read from the frame the stream starts at, and not 75 bps), `header` (the preamble header not read), `frame` (a mode without probes), `equaliser` (no block form) |
 | `observer read N` | `m110_lan` | input samples read when the input ended |
@@ -423,6 +443,12 @@ tap-span floor (above). Receive time per second of audio (`rx_s` of the record, 
   burst to the DFE from the first block to the last (the bytes and verdict of `Equalizer::DFE`); a
   budget every host meets, twice the cost measured and no budget give it to the turbo equaliser;
   `decode()` ignores the budget; 600L and 4800S are never over it.
+- `test_mmse_screen` (ctest): 2400S, 1200S and 600S on clean audio, whole and streamed, read from
+  the trace: six passes and, whole, the span chosen by default (2400S: 14 taps either side,
+  and the span chosen with `mmse_2400s_wide` off); 14 taps either side with
+  `mmse_short_wide` on; four passes with `mmse_short_six` off; 300S four passes and the span
+  chosen whatever the switches; the payload every time. A budget between the cost of four passes
+  and of six: the turbo equaliser with four, the bytes and quality of `mmse_short_six` off.
 - `test_turbo_hold` (ctest): `m110_lan`'s hold after a late burst: 1, 2, 4 ... 64 bursts on a host
   that cannot keep up, one late burst in 65 from then on, and back to the turbo equaliser on a host
   that was busy for three bursts.

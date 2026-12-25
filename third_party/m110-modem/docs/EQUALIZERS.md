@@ -12,7 +12,7 @@ HF channels introduce multipath propagation and fading that cause Inter-Symbol I
 | DFE | O(N) | General HF, mild fading |
 | MLSE_L2 | O(64) | Moderate multipath |
 | MLSE_L3 | O(512) | Severe multipath |
-| MMSE | 4 passes of fit, MMSE filter and BCJR | Fading multipath, coded modes 150 to 2400 bps |
+| MMSE | 4 passes of fit, MMSE filter and BCJR (6 for 600S, 1200S and 2400S) | Fading multipath, coded modes 150 to 2400 bps |
 
 ## NONE (No Equalization)
 
