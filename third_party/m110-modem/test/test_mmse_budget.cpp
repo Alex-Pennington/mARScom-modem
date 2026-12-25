@@ -21,12 +21,13 @@
  *      last; decode(), which has no budget, still returns the payload;
  *   3. a budget every host meets: the turbo equaliser reads it, the bytes are those of 1, and the
  *      sync reports the cost;
- *   4. twice the cost measured: as 3; half of it: as 2;
+ *   4. twice the cost measured: as 3; half of the cost with four passes (which the budget tries
+ *      before the DFE where the mode takes six: test_mmse_screen): as 2;
  *   5. a negative budget: as 2, with nothing measured.
  * A 600L message: a budget no host meets leaves it with the turbo equaliser (the long-interleaver
  * modes have no cost and no positive budget concerns them); a negative budget gives it to the DFE.
  * And: the cost is positive for the short-interleaver modes the turbo equaliser reads, the same when
- * read again (measured once per frame format), and 0 for the long ones, 75 bps and 4800 bps; a 4800S burst is never
+ * read again (measured once per frame format and number of passes), and 0 for the long ones, 75 bps and 4800 bps; a 4800S burst is never
  * over budget.
  *
  * Run: test_mmse_budget           (exit 0 when every case passes)
@@ -146,8 +147,12 @@ int main() {
         printf("cost   on a busy host 2400 bps %.3f, 150 to 1200 bps %.3f\n", b24, b6);
         f += check(b24 <= 2.5 * c24 && b6 <= 2.5 * c6, "a busy host measures within 2.5 times an idle one", "cost");
         f += check(c24 > 0 && c6 > 0, "the turbo equaliser's short modes have a cost", "cost");
-        f += check(c24 == ModemRX::mmse_stream_cost(Mode::M2400_SHORT) && c6 == ModemRX::mmse_stream_cost(Mode::M150_SHORT) &&
-                   c6 == ModemRX::mmse_stream_cost(Mode::M1200_SHORT), "measured once per frame format", "cost");
+        // 150S and 300S share the frame format of 600S and 1200S and take four passes where those take six
+        const double c1 = ModemRX::mmse_stream_cost(Mode::M150_SHORT);
+        f += check(c24 == ModemRX::mmse_stream_cost(Mode::M2400_SHORT) && c6 == ModemRX::mmse_stream_cost(Mode::M1200_SHORT) &&
+                   c1 > 0 && c1 == ModemRX::mmse_stream_cost(Mode::M300_SHORT) &&
+                   c1 == ModemRX::mmse_stream_cost(Mode::M600_SHORT, false, 4),
+                   "measured once per frame format and number of passes", "cost");
         f += check(ModemRX::mmse_stream_cost(Mode::M75_SHORT) == 0 && ModemRX::mmse_stream_cost(Mode::M4800_SHORT) == 0 &&
                    ModemRX::mmse_stream_cost(Mode::M600_LONG) == 0 && ModemRX::mmse_stream_cost(Mode::M2400_LONG) == 0,
                    "no cost for the long modes, 75 bps and 4800 bps", "cost");
@@ -197,15 +202,17 @@ int main() {
         f += check(kept.streamed == turbo.streamed && kept.fin.quality_db == turbo.fin.quality_db,
                    "within budget: the turbo equaliser's bytes", c.tag);
 
-        const double cost = ModemRX::mmse_stream_cost(c.mode);
+        // the cost of the mode's six passes, and of the four the budget falls back to before the DFE
+        // (test_mmse_screen has the budget between the two)
+        const double cost = ModemRX::mmse_stream_cost(c.mode), cost4 = ModemRX::mmse_stream_cost(c.mode, false, 4);
         RxConfig twice = rc, half = rc;
         twice.mmse_budget = 2.0 * cost;
-        half.mmse_budget = 0.5 * cost;
+        half.mmse_budget = 0.5 * cost4;
         const Read fits = stream(rx, twice), slow = stream(rx, half);
         f += check(!fits.sync.mmse_over_budget && fits.sync.mmse_cost == cost && fits.streamed == turbo.streamed,
                    "twice the cost measured: the turbo equaliser's bytes", c.tag);
-        f += check(slow.sync.mmse_over_budget && slow.sync.mmse_cost == cost && slow.streamed == plain.streamed,
-                   "half the cost measured: the DFE's bytes", c.tag);
+        f += check(slow.sync.mmse_over_budget && slow.sync.mmse_cost == cost4 && slow.streamed == plain.streamed,
+                   "half the cost measured with four passes: the DFE's bytes", c.tag);
 
         RxConfig never = rc;
         never.mmse_budget = -1.0;

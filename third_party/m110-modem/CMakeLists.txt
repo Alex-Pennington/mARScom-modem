@@ -222,6 +222,15 @@ target_link_libraries(test_mmse_budget PRIVATE m110a_modem)
 add_test(NAME test_mmse_budget COMMAND test_mmse_budget)
 set_tests_properties(test_mmse_budget PROPERTIES LABELS "rx" TIMEOUT 3600)
 
+# RxConfig::mmse_short_wide and mmse_short_six: 600S, 1200S and 2400S take six passes of the turbo
+# equaliser and, decoded whole, the block form's least span; each switch off restores four passes or
+# the span chosen; 300S keeps both; with a budget between the cost of four passes and of six the
+# streaming receiver reads the burst with four
+add_executable(test_mmse_screen test/test_mmse_screen.cpp)
+target_link_libraries(test_mmse_screen PRIVATE m110a_modem)
+add_test(NAME test_mmse_screen COMMAND test_mmse_screen)
+set_tests_properties(test_mmse_screen PROPERTIES LABELS "rx" TIMEOUT 3600)
+
 # The equaliser's cheaper form (RxConfig::mmse_cheaper) against the earlier one on the same signals:
 # every delivery in a fade above the edge, at most one fewer over 24 messages at the white-noise
 # edge, and no change to a long-interleaver mode
