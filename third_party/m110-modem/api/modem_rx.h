@@ -323,6 +323,15 @@ public:
     std::vector<BlockRecord> take_blocks();
 
     /**
+     * The stream has decoded the message's EOM, so the caller may end the burst. At 75 bps this
+     * comes before the blocks: the EOM is read from each interleaver block as it completes, and
+     * finish() still judges the message over all of it and releases the blocks. At other rates
+     * it is true once the decode has ended at the EOM (is_complete(), or the same with the
+     * quality gate failed).
+     */
+    bool eom_heard();
+
+    /**
      * End of the burst's samples: decode the rest, report the remaining blocks (take_blocks())
      * and return the whole burst's result, judged as decode() judges it. Its data is the
      * blocks' bytes (with the older ModemTX zero ending, decode()'s strip of trailing zeros

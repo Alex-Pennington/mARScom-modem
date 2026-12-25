@@ -16,7 +16,7 @@
  *      `observer why config`, `observer eq file mmse M2400S 30`, `study file 2400 30`, and no
  *      `block` line;
  *   4. 600L decoded whole: `observer eq file mmse M600L 288`;
- *   5. 75S streamed: `observer eq block walsh M75NS 0`;
+ *   5. 75S streamed: `observer eom N` while it streams, `observer eq block walsh M75NS 0`;
  *   6. trace off: nothing on stderr.
  *
  * Run: test_rx_trace            (exit 0 when every case passes)
@@ -146,8 +146,9 @@ int main() {
     const Samples s75 = burst(Mode::M75_SHORT, 30);
     {
         const std::string log = captured([&] { stream(s75, rc); });
-        failed += check(count(log, "observer eq block walsh M75NS 0") == 1 && count(log, "observer fallback", true) == 0,
-                        "75S streamed: block, walsh", log);
+        failed += check(count(log, "observer eq block walsh M75NS 0") == 1 && count(log, "observer eom ", true) == 1 &&
+                        count(log, "observer fallback", true) == 0,
+                        "75S streamed: block, walsh, the EOM heard", log);
     }
     {
         RxConfig quiet = rc;

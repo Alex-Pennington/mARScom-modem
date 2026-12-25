@@ -671,6 +671,12 @@ public:
         return r;
     }
 
+    bool eom_heard() {
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (!st_) return false;
+        return st_->eom_heard || (st_->phase == StreamState::Phase::DONE && st_->result.eom_sequence);
+    }
+
     DecodeResult finish() {
         std::lock_guard<std::mutex> lock(mutex_);
         if (!st_) {
@@ -2333,6 +2339,8 @@ private:
         Samples raw;
         std::unique_ptr<m75::Stream> walsh;
         Samples rf75;
+        size_t blocks75 = 0;          // 75 bps: the profiles' whole blocks already read for the EOM
+        bool eom_heard = false;       // the EOM is decoded; at 75 bps before finish() judges the message
         const char* why = "";         // trace: what sent the burst to the whole-record decode
         bool eof = false;
         // the cut before the first preamble (BrainDecoder::first_preamble_cut)
@@ -3131,7 +3139,10 @@ private:
             S.sync_ready = true;
             state_ = RxState::RECEIVING;
         }
-        if (!S.eof) return;
+        if (!S.eof) {
+            if (S.sync_ready && !S.eom_heard) hear_eom_75(track);
+            return;
+        }
         const auto& t = m75::default_tuning();
         ModeId candidate;
         const bool check_gate = low && !m75::takes_75(track.rx.acq);
@@ -3154,6 +3165,31 @@ private:
         state_ = result.success ? RxState::COMPLETE : RxState::DECODE_ERROR;
         last_result_ = result;
         stream_records(result);
+    }
+
+    // The EOM of a 75 bps burst while it streams. The message is judged over all of it at
+    // finish(), which the caller reaches only when the burst ends; without this the end is the
+    // level's, 2 s after the signal in m110_lan. Each profile decodes its blocks as they
+    // complete: a copy of its decoder, flushed there, is read for the EOM as finish() reads it.
+    // Nothing is decided here but that the burst may end (ModemRX::eom_heard).
+    void hear_eom_75(m75::Track& track) {
+        StreamState& S = *st_;
+        m75::Profile* const profiles[] = {track.data.first.get(), track.data.second.get()};
+        size_t blocks = 0;
+        for (const auto* p : profiles)
+            if (p) blocks += p->coded.size() / static_cast<size_t>(2 * p->S);
+        if (blocks == S.blocks75) return;
+        S.blocks75 = blocks;
+        for (auto* p : profiles) {
+            if (!p || p->coded.size() < static_cast<size_t>(2 * p->S)) continue;
+            std::vector<soft_bit_t> code;
+            const auto info = p->flushed(static_cast<long>(p->coded.size() / static_cast<size_t>(2 * p->S)), code);
+            if (m75::find_eom(info) >= 0 || m75::find_eom_tolerant(info) >= 0) {
+                S.eom_heard = true;
+                if (S.cfg.trace) std::fprintf(stderr, "observer eom %zu\n", S.raw_base + S.raw.size());
+                return;
+            }
+        }
     }
 
     // 75 bps chooses the profile and judges reliability over the message.
@@ -3268,6 +3304,10 @@ bool ModemRX::take_sync(StreamSync& sync) {
 
 std::vector<BlockRecord> ModemRX::take_blocks() {
     return impl_->take_blocks();
+}
+
+bool ModemRX::eom_heard() {
+    return impl_->eom_heard();
 }
 
 DecodeResult ModemRX::finish() {

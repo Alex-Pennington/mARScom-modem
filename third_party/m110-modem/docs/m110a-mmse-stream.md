@@ -99,6 +99,7 @@ for a test harness. It changes no decision and is off by default.
 | `study block BPS FRAMES` | the stream | one block decoded by the turbo equaliser, for a short-interleaver mode or a mode with symbol repetition |
 | `observer eq PATH EQ MODE FRAMES` | `ModemRX` | the equaliser that reads the burst, written by every decode that reaches one, whatever the mode. PATH: `block` (the stream) or `file` (a whole-record decode: `decode()`, and the stream's fallback to it). EQ: `mmse`, `uncoded` (4800S), `dfe`, `walsh` (75 bps, FRAMES 0), or another equaliser's name. MODE: `M2400S`, `M75NS`, ... |
 | `observer cut N` | the stream | the input sample the burst is cut at |
+| `observer eom N` | the stream | 75 bps: the EOM is heard with N samples in (`ModemRX::eom_heard`) |
 | `observer fallback N` | the stream | the burst of N samples is decoded whole at `finish()` |
 | `observer why WORD` | the stream | after each `observer fallback`: what the stream did not follow. `config` (the equaliser or AFC asked for), `afc` (no fine AFC candidate), `mode` (no mode read from the frame the stream starts at, and not 75 bps), `header` (the preamble header not read), `frame` (a mode without probes), `equaliser` (no block form) |
 | `observer read N` | `m110_lan` | input samples read when the input ended |

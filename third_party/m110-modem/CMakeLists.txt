@@ -175,6 +175,13 @@ target_link_libraries(test_mmse_short PRIVATE m110a_modem)
 add_test(NAME test_mmse_short COMMAND test_mmse_short)
 set_tests_properties(test_mmse_short PROPERTIES LABELS "rx" TIMEOUT 3600)
 
+# The streaming receiver hears the EOM of a 75 bps burst before finish() judges the message, so
+# the caller can end the burst there and not 2 s after the signal (ModemRX::eom_heard)
+add_executable(test_m75_stream_eom test/test_m75_stream_eom.cpp)
+target_link_libraries(test_m75_stream_eom PRIVATE m110a_modem)
+add_test(NAME test_m75_stream_eom COMMAND test_m75_stream_eom)
+set_tests_properties(test_m75_stream_eom PROPERTIES LABELS "rx" TIMEOUT 3600)
+
 # RxConfig::trace attributes every decode: the equaliser and the path (stream block, whole
 # record, the stream's fallback and why), one line each, and nothing when it is off
 add_executable(test_rx_trace test/test_rx_trace.cpp)

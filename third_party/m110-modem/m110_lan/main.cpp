@@ -2054,12 +2054,13 @@ void rx_decode_stream(DecodeJob& j) {
             fed += long(c.size());
             take_sync();
             handle(rx.take_blocks());
-            if (!eom_told && (rx.state() == RxState::COMPLETE || rx.state() == RxState::DECODE_ERROR) &&
-                rx.get_result().eom_sequence) {
+            if (!eom_told && rx.eom_heard()) {
                 // The message has ended at its EOM: the burst may close --rx-gap after the
                 // audio that decided it, as a level end comes --rx-gap after the signal. A
                 // level end needs the noise before the burst, which a modem that has just
-                // transmitted did not hear.
+                // transmitted did not hear. A 75 bps burst is judged whole when it closes, and
+                // its EOM is heard before that (ModemRX::eom_heard); by level alone it closed
+                // 2 s after the signal, and its bytes went to the DTE then.
                 eom_told = true;
                 std::lock_guard<std::mutex> lk(g_dec_mu);
                 j.eom_end_a = j.a0 + fed + long(cfg.rx_gap * kFs);
