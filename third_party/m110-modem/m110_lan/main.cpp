@@ -99,6 +99,13 @@ struct Config {
     bool rx_mmse_short = true;   // 600S, 1200S, 2400S
     bool rx_mmse_repeat = true;  // 150S, 300S, and the 48-step guard of 150L and 300L
     bool rx_mmse_cheaper = true; // those modes take the equaliser's cheaper form (RxConfig::mmse_cheaper)
+    // 600S, 1200S and 2400S take six equalise and decode passes (RxConfig::mmse_short_six), four where
+    // six are over the budget below. --rx-short-four: always four.
+    bool rx_mmse_six = true;
+    // The whole-record decode a burst falls back to, of those modes, keeps the block form's least
+    // span (RxConfig::mmse_short_wide). Off here: the screen that chose the six passes measured the
+    // live receiver without it. --rx-short-wide turns it on. A streamed block has that span either way.
+    bool rx_mmse_wide = false;
     // A burst is read with the turbo equaliser only where this host can keep up with it: its measured
     // cost, in seconds of computing per second of signal, at most this (RxConfig::mmse_budget). The
     // rest of the receiver took 0.39 of a Raspberry Pi 4 core in the four-core study. 0: always
@@ -2021,6 +2028,8 @@ void rx_decode_stream(DecodeJob& j) {
     rc.mmse_short = cfg.rx_mmse_short;
     rc.mmse_repeat = cfg.rx_mmse_repeat;
     rc.mmse_cheaper = cfg.rx_mmse_cheaper;
+    rc.mmse_short_six = cfg.rx_mmse_six;
+    rc.mmse_short_wide = cfg.rx_mmse_wide;
     // A held burst (TurboHold): the least budget there is, which no cost is within. It leaves the
     // long-interleaver modes with the turbo equaliser, as every positive budget does.
     const bool held = cfg.rx_mmse_budget > 0 && g_turbo_hold.held();
@@ -2035,6 +2044,7 @@ void rx_decode_stream(DecodeJob& j) {
     bool caught = false;
     bool turbo = false;            // a mode the budget concerns, and the turbo equaliser reads the burst
     bool shed = false;             // such a mode, read with the DFE
+    Mode fewer_mode = Mode::AUTO;  // such a mode, read with four passes where six were over the budget
     size_t blocks = 0, delivered = 0;
     bool cut = false, last_seen = false;
     Mode synced = Mode::AUTO;
@@ -2096,9 +2106,13 @@ void rx_decode_stream(DecodeJob& j) {
                      (unsigned long long)j.id, mode_name(sy.mode).c_str(), sy.mmse_cost, cfg.rx_mmse_budget);
         } else if (sy.mmse_cost > 0) {
             turbo = true;
-            logf("rx: burst %llu %s read with the turbo equaliser: %.2f s per second of signal on this host, "
-                 "budget %.2f", (unsigned long long)j.id, mode_name(sy.mode).c_str(), sy.mmse_cost,
-                 cfg.rx_mmse_budget);
+            // six passes asked and four taken: six cost this host more than the budget
+            const bool fewer = sy.mmse_passes == 4 && cfg.rx_mmse_six &&
+                               (sy.mode == Mode::M600_SHORT || sy.mode == Mode::M1200_SHORT || sy.mode == Mode::M2400_SHORT);
+            logf("rx: burst %llu %s read with the turbo equaliser, %d passes%s: %.2f s per second of signal on "
+                 "this host, budget %.2f", (unsigned long long)j.id, mode_name(sy.mode).c_str(), sy.mmse_passes,
+                 fewer ? " (six are over the budget)" : "", sy.mmse_cost, cfg.rx_mmse_budget);
+            if (fewer) fewer_mode = sy.mode;
         }
     };
     bool eom_told = false;
@@ -2169,6 +2183,7 @@ void rx_decode_stream(DecodeJob& j) {
                          " short-interleaver burst(s) are read with the DFE").c_str() : "");
     }
     if (shed && !held) g_mmse_again = synced;
+    else if (fewer_mode != Mode::AUTO) g_mmse_again = fewer_mode;
     const Mode got_mode = synced != Mode::AUTO ? synced : r.mode;
     if (delivered > 0 && got_mode != j.mode)
         logf("rx: burst %llu decoded as %s, its preamble read %s", (unsigned long long)j.id,
@@ -2203,9 +2218,12 @@ void rx_decode() {
         // before the processor reached its speed reads slow.
         if (g_mmse_again != Mode::AUTO && g_mmse_measured < 3) {
             g_mmse_measured++;
-            const double c = ModemRX::mmse_stream_cost(g_mmse_again, true);
-            logf("rx: the turbo equaliser measured again: %.2f s per second of signal for %s on this host", c,
-                 mode_name(g_mmse_again).c_str());
+            // what the budget was held against: the mode's passes, and four where it has six
+            const int p = cfg.rx_mmse_six ? 6 : 4;
+            const double c = ModemRX::mmse_stream_cost(g_mmse_again, true, p);
+            const double c4 = p == 4 ? c : ModemRX::mmse_stream_cost(g_mmse_again, true, 4);
+            logf("rx: the turbo equaliser measured again: %.2f s per second of signal for %s on this host "
+                 "(%.2f with four passes)", c, mode_name(g_mmse_again).c_str(), c4);
         }
         g_mmse_again = Mode::AUTO;
     }
@@ -2903,6 +2921,10 @@ void rx_reader() {
             "  --rx-short-dfe   600S, 1200S and 2400S read with the DFE, not the MMSE turbo equaliser\n"
             "  --rx-repeat-dfe  150S and 300S read with the DFE, and 150L and 300L with the shorter\n"
             "               guard between blocks\n"
+            "  --rx-short-four  600S, 1200S and 2400S read with four passes of the turbo equaliser, not six\n"
+            "               (six cost about a third more computing; with a budget, four are taken where six are over it)\n"
+            "  --rx-short-wide  the whole-record decode a 600S, 1200S or 2400S burst falls back to keeps at least\n"
+            "               14 equaliser taps either side, as a streamed block does (default off)\n"
             "  --rx-mmse-budget F  a 150S to 2400S burst is read with the turbo equaliser only if it costs this host at most F\n"
             "               seconds of computing per second of signal, else with the DFE; decided at the start\n"
             "               of the burst from a measurement of this host, and logged (default 0.5; 0 as\n"
@@ -2981,6 +3003,8 @@ int main(int argc, char** argv) {
         else if (a == "--rx-strict-quality") cfg.rx_low_quality = false;
         else if (a == "--rx-short-dfe") cfg.rx_mmse_short = false;
         else if (a == "--rx-repeat-dfe") cfg.rx_mmse_repeat = false;
+        else if (a == "--rx-short-four") cfg.rx_mmse_six = false;
+        else if (a == "--rx-short-wide") cfg.rx_mmse_wide = true;
         else if (a == "--rx-mmse-budget") {
             // 0 and a negative number keep RxConfig::mmse_budget's meaning; anything not a number is refused
             const std::string v = val();
@@ -3074,9 +3098,15 @@ int main(int argc, char** argv) {
     // (a burst that syncs before this has ended waits for it)
     if (cfg.rx_mmse_budget > 0 && (cfg.rx_mmse_short || cfg.rx_mmse_repeat) && !cfg.rx_in.empty())
         std::thread([] {
-            const double c24 = ModemRX::mmse_stream_cost(Mode::M2400_SHORT), c6 = ModemRX::mmse_stream_cost(Mode::M600_SHORT);
-            logf("rx: the turbo equaliser costs %.2f s per second of signal at 2400 bps and %.2f at 150 to 1200 bps "
-                 "on this host; budget %.2f (--rx-mmse-budget)", c24, c6, cfg.rx_mmse_budget);
+            const double c24 = ModemRX::mmse_stream_cost(Mode::M2400_SHORT, false, 4), c6 = ModemRX::mmse_stream_cost(Mode::M600_SHORT, false, 4);
+            if (cfg.rx_mmse_six && cfg.rx_mmse_short) {
+                const double s24 = ModemRX::mmse_stream_cost(Mode::M2400_SHORT, false, 6), s6 = ModemRX::mmse_stream_cost(Mode::M600_SHORT, false, 6);
+                logf("rx: the turbo equaliser costs %.2f s per second of signal at 2400 bps and %.2f at 600 and 1200 bps "
+                     "with six passes, %.2f and %.2f with four (150 and 300 bps: four) on this host; budget %.2f "
+                     "(--rx-mmse-budget)", s24, s6, c24, c6, cfg.rx_mmse_budget);
+            } else
+                logf("rx: the turbo equaliser costs %.2f s per second of signal at 2400 bps and %.2f at 150 to 1200 bps "
+                     "on this host; budget %.2f (--rx-mmse-budget)", c24, c6, cfg.rx_mmse_budget);
         }).detach();
     std::thread(rx_scan).detach();
     std::thread(rx_d110).detach();
