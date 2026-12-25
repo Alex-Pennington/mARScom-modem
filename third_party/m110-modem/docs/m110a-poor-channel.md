@@ -616,8 +616,9 @@ chosen, and three times with both settings.
 3 divided by the bits. Messages of 4 s, not a continuous hour: a message lost at its end counts
 all its missing bits. One transmitter, one simulator of our own, 48 kHz not 9600 Hz, no radio
 filter, x86-64 only. The two tools add a front end (`m110a_rx`) and a budget (`m110_lan`) that
-this test does not run; the exact replay above ran the tools on 2400S fading with the same
-order of settings. The whole-record fallback of `m110_lan` was not measured.
+this test does not run. The exact replay above, run again with `m110a_rx` at this default:
+317 of the 320 2400S fading inputs exact, 300 exact and accepted, and 42 of the 43 mixed inputs
+(V-Q543 is exact again; V-Q401 is still wrong and not accepted), no wrong message accepted. The whole-record fallback of `m110_lan` was not measured.
 
 ### Quality gate of the short interleaver
 
