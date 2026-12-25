@@ -45,6 +45,9 @@ build/bin/m110_lan --mode 600S --tx-out tx_%d.wav --rx-in -      # receive audio
 | `--rx-threshold X` | Preamble correlation metric, 0 to 1, that starts a burst (default 0.45). |
 | `--rx-strict-quality` | Withhold the bytes of a block the decoder scores below its quality gate. Default off: the gate is advisory and every decoded byte is delivered (110D A.5.1.2.8.2.2, "The data is sent directly to the DTE as it is decoded from the waveform"). See below. |
 | `--rx-low-quality` | Accepted and has no effect (delivery below the gate is the default). |
+| `--rx-short-dfe` | Read 600S, 1200S and 2400S with the DFE. Default off: the MMSE turbo equaliser reads them, which delivers them in a 2-path fade and costs more CPU (`m110a-poor-channel.md`, "Short interleaver under the MMSE equaliser"). |
+| `--rx-repeat-dfe` | Read 150S and 300S with the DFE, and 150L and 300L with the shorter guard between blocks. Default off. |
+| `--rx-trace` | One line per receive event on stderr for a test harness (`m110a-mmse-stream.md`, Trace). No decision changes. |
 | `--rx-squelch X` | Accepted and has no effect: bursts are found by their preamble, not by level. |
 | `--tx-lead S`, `--tx-tail S` | Silence before and after each transmission (default 0.5 s and 1.0 s). |
 | `--tx-queue BYTES` | Transmit queue size (default 1 MiB). |

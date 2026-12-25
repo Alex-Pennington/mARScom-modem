@@ -57,8 +57,9 @@ Reading:
 ## The fix (#21): probe-fitted channel, MMSE equaliser, BCJR turbo loop
 
 `src/equalizer/mmse_turbo.h`, selected with `--eq MMSE` and the default of `m110a_rx` for the coded
-long-interleaver modes (2400L, 1200L, 600L); the other modes and `--eq DFE` take the LMS DFE as
-before. It is the approach that fixed 110B Appendix C on the Poor channel (#16), written again here
+long-interleaver modes (2400L, 1200L, 600L; since then 300L and 150L, and the short-interleaver
+modes from 150S to 2400S: "Short interleaver under the MMSE equaliser" below); the other modes and
+`--eq DFE` take the LMS DFE as before. It is the approach that fixed 110B Appendix C on the Poor channel (#16), written again here
 because `m110a_rx` does not depend on `m110b-appc`. It works on the whole record of data and probe
 symbols and runs four passes of:
 
@@ -299,6 +300,73 @@ decode with errors at the margin is the 300L 10 dB under pair listed in the firs
 mean -1.7 to -2.1) fail the 150L mean floor of -1.0 and not its worst-block floor; the mean floor is the
 test that parts them.
 
+## Short interleaver under the MMSE equaliser
+
+With `Equalizer::MMSE`, `ModemRX` gives the short-interleaver coded modes to the MMSE turbo equaliser
+too, in `decode()` and in the stream alike (`mmse_reads` in `api/modem_rx.cpp`):
+
+| Mode | Equaliser with `Equalizer::MMSE` | Switch (default on) |
+|---|---|---|
+| 150L, 300L, 600L, 1200L, 2400L | MMSE turbo | none |
+| 600S, 1200S, 2400S | MMSE turbo | `RxConfig::mmse_short`; `m110a_rx --short-dfe`, `m110_lan --rx-short-dfe` |
+| 150S, 300S | MMSE turbo | `RxConfig::mmse_repeat`; `m110a_rx --repeat-dfe`, `m110_lan --rx-repeat-dfe` |
+| 4800S | probe-fitted MMSE without a decoder (`m110a-4800-fading.md`) | none |
+| 75S, 75L, 600H, 1200H, 2400V | DFE (75 bps: the Walsh receiver) | none |
+
+With a switch off the mode takes the DFE, as it did before. `mmse_repeat` off also returns the block
+form's guard of 150L and 300L to 96 LLRs (below).
+
+**Evidence.** The M110A four-core study ran both receivers (`m110a_rx` on a recording, `m110_lan`
+live at the over-the-air rate) with and without each change on identical inputs, on ARM64 and x86-64
+with the same decode decisions on both. No transmitted mode, payload or channel truth is given to
+the receiver.
+
+- 600S, 1200S and 2400S: on 12,182 inputs the recording receiver gained 4,179 exact deliveries and
+  the live receiver 4,222, with none lost. Exact deliveries in fading, of 444 per mode, recording
+  and live: 600S 153 to 435 and 136 to 431; 1200S 77 to 441 and 72 to 441; 2400S 0 to 419 and 0 to
+  426. Nothing was lost in white noise or on a clean channel.
+- 150S and 300S on both receivers, with 150L and 300L on the live receiver and the 48-step guard:
+  294 gains and no loss on the recording receiver, 730 and none on the live receiver. The live
+  receiver of that study read 150L and 300L with the DFE; this tree already read them with the MMSE
+  equaliser (#33), so part of the 730 was here before.
+
+**Symbol repetition and the guard between blocks.** 150 and 300 bps send each coded bit pair 4 and 2
+times before the interleaver. The block form's BCJR takes the previous block's last deinterleaved
+LLRs as its left guard, and the copies of a pair are summed before the decoder, so 96 LLRs were 24
+trellis steps at 300 bps and 12 at 150 bps. The guard is now 96 LLRs times the repetition: 48 steps
+in every mode (`mmse::Options::repeat_guard`). The whole-record decode has no guard.
+
+**Zero interleave.** 600, 1200 and 2400 bps without interleaving share the short interleaver's D1/D2
+(110C 5.3.2.3.4). The DFE path reads which of the two a burst is from the first block's demapped soft
+bits (`M110ACodec::select_zero_interleave`). The turbo equaliser deinterleaves inside its loop, so
+the receiver now reads it before the first turbo block: the DFE equalises the first interleaver
+block alone and the codec judges it (`first_block_zero_interleave`). A zero-interleave burst is then
+turbo-decoded without the permutation (`MmseTurbo::set_zero_interleave`). The study had no
+zero-interleave input; `test_mmse_short` covers 600, 1200 and 2400 bps, whole and streamed
+(`TxConfig::zero_interleave` sends it). Where the DFE cannot decode the first block the burst is
+read as short interleave, as on the DFE path.
+
+**Known limits.** These are measured on the study's build and are not yet addressed here.
+
+- CPU. The live receiver's median cost went from 0.39 to 0.93 CPU-seconds per second of audio on one
+  Raspberry Pi 4 core (95th percentile 0.55 to 1.08). A 32 s clean 2400S message arrived exact but
+  about 5.7 s after the end of the signal, and in fading the live receiver ran at 1.11 to 1.25. A
+  receiver that must keep up on such a core should run `--rx-short-dfe` until the cost is cut.
+- Accepted wrong data. The gate's thresholds of the short modes are the DFE's
+  (`quality_threshold_db`, `block_quality_threshold_db`), read here on the turbo equaliser's own
+  frame noise. Three inputs were newly accepted with wrong bytes (2400S twice in fading, 1200S once
+  in white noise at 4 dB), while accepted-wrong deliveries fell overall (recording 1,125 to 1,106,
+  live 245 to 202). Local runs find the same on 1200S in white noise at 1 and 2 dB.
+- The study's live figures were measured without `DataGrid::absorb_jumps`, which this tree applies
+  to every burst the block equaliser reads (`m110a-mmse-stream.md`). On 25 study inputs rendered
+  locally (fading, white noise, clean and cut-off; all seven short and repeated modes) the recording
+  receiver gives the study build's bytes, verdict and quality on every one. The live receiver
+  delivers the same bytes on every one; its quality differs on 8 of them (by 0.4 dB at most), and one
+  exact 300S delivery that the study build accepted reads 0.43 dB and is not accepted. With
+  `absorb_jumps` taken out, the six of the eight that were run again give the study build's figures
+  to the last digit. With both switches off, 8 inputs give the bytes, verdict and quality of the
+  tree before this change on both receivers.
+
 ## What is left
 
 - #22: the step tests of the front chain (windows of 20, 80, 161, 322 and 610 s) and the decode of
@@ -308,8 +376,8 @@ test that parts them.
 - 600L, 2 ms 1 Hz, 600 s, channel seed 1: `success=1`, no bit error, 306 s CPU (473 s wall on a loaded host; 1661 s
   before), but all four chains were decoded, none settled. A settled front chain (worst block 0.75
   dB over the 0.5 dB floor) would save three decodes of the whole message.
-- The short-interleaver modes (2400S, 1200S, 600S) and 4800 keep the DFE: the zero-interleave
-  detection reads the demapper's soft bits.
+- The short-interleaver modes under the MMSE equaliser: its CPU cost on the live receiver, and a
+  gate calibrated for its reading of them ("Short interleaver under the MMSE equaliser", Known limits).
 - The 110A known-bad pre-check (10 dB under the row's SNR) no longer fails on 2400L 2 ms 5 Hz and
   2400L 5 ms 1 Hz (and their 110B and 110D twins): they decode with no error at 20 dB. At 20 dB
   under the row's SNR they fail (3,041 errors for the 5 Hz row, 3 for the 5 ms row, which allows none in 40 s).

@@ -113,8 +113,8 @@ reported block by block: a burst requiring the later-frame search after 75 bps
 acquisition fails; the MLSE equalizer and the MMSE turbo equalizer where it falls back to the
 whole record (the uncoded 4800 bps mode, or a mode without whole-frame interleaver blocks); the
 legacy single-stage AFC. The bytes are then `decode()`'s, and the records come only at
-`finish()`. The MMSE turbo equalizer on the coded long-interleaver modes streams, one interleaver
-block at a time: `docs/m110a-mmse-stream.md`.
+`finish()`. The MMSE turbo equalizer on the coded modes from 150 to 2400 bps, long and short
+interleaver, streams, one interleaver block at a time: `docs/m110a-mmse-stream.md`.
 
 ## Measured before 75 bps streaming
 

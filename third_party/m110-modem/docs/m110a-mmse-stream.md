@@ -1,9 +1,11 @@
 # The MMSE turbo equaliser in the streaming receiver (#47)
 
 `m110_lan` asks `ModemRX` for `Equalizer::MMSE` for every streamed burst, and `ModemRX` chooses by
-the mode the preamble names, as the file decoder does: the turbo equaliser for the long-interleaver
-modes from 150L to 2400L, the uncoded 4800 bps equaliser (`m110a-4800-fading.md`), the DFE for the
-rest. Each is decoded **one interleaver block at a time** as the audio arrives. The DFE loses the
+the mode the preamble names, as the file decoder does: the turbo equaliser for the coded modes from
+150 to 2400 bps, long and short interleaver (the short ones since the four-core study:
+`m110a-poor-channel.md`, "Short interleaver under the MMSE equaliser", with their switches
+`--rx-short-dfe` and `--rx-repeat-dfe`), the uncoded 4800 bps equaliser (`m110a-4800-fading.md`),
+the DFE for the rest. Each is decoded **one interleaver block at a time** as the audio arrives. The DFE loses the
 former in a 2-path fade: on the Table XX 2 ms, 1 Hz rows the DFE stream path had 246,880 of 720,000
 bits wrong (110A 2400L) and 338,174 of 360,000 (110B 1200L), where the file decoder had none.
 
@@ -18,7 +20,7 @@ them fixes the equaliser or the size of the lookahead; those are this repo's.
 | File | Change |
 |---|---|
 | `src/equalizer/mmse_turbo.h` | `MmseTurbo::run()` is as it was (the whole record). The block form is added next to it: `stream_begin()`, `stream_push()`, `stream_next()` and `BlockOut`. |
-| `api/modem_rx.cpp` | `Equalizer::MMSE` streams. `StreamState::mmse` and `eqk` choose the equaliser when the preamble has named the mode, as `decode()` does (`use_mmse`; any other mode reads with the DFE). Blocks are fed to the Viterbi decoder as `MmseTurbo` gives them; records carry the bytes decided so far. |
+| `api/modem_rx.cpp` | `Equalizer::MMSE` streams. `StreamState::mmse` and `eqk` choose the equaliser when the preamble has named the mode, as `decode()` does (`mmse_reads`; any other mode reads with the DFE). Blocks are fed to the Viterbi decoder as `MmseTurbo` gives them; records carry the bytes decided so far. |
 | `src/m110a/brain_decoder.h` | `FilteredView`: `DataGrid` reads the filtered input through a view, so a stream can drop what the grid no longer reads (`DataGrid::keep_from`, `BasebandFilter::drop_out_before`). A whole vector converts to a view with base 0. |
 | `m110_lan/main.cpp` | Every streamed burst takes `Equalizer::MMSE`. The scanner no longer keeps the audio of a streaming burst. |
 
@@ -81,6 +83,27 @@ decided it. Every byte is delivered; the quality gate is advisory (#39, #40).
 The DFE form reports a block when the next one is known to be inside the signal (one interleaver
 block later). The MMSE form does not wait for it: a block's own bytes go out at its decode.
 
+A short-interleaver block is 0.6 s (36 frames; 30 at 2400 bps) and the lookahead is the same 5
+frames, so the first record of a short mode leaves about 0.7 s after the data starts and one block
+is decoded every 0.6 s: 54 turbo decodes in a 32 s message. That is the cost reported under Known
+limits in `m110a-poor-channel.md`.
+
+## Trace
+
+`RxConfig::trace` (`m110_lan --rx-trace`, `m110a_rx --trace`) writes one line per event to stderr
+for a test harness. It changes no decision and is off by default.
+
+| Line | From | Meaning |
+|---|---|---|
+| `study file BPS FRAMES` | `ModemRX::decode` | a whole-record turbo decode of a short-interleaver mode; FRAMES is the interleaver block |
+| `study block BPS FRAMES` | the stream | one block decoded by the turbo equaliser, for a short-interleaver mode or a mode with symbol repetition |
+| `observer cut N` | the stream | the input sample the burst is cut at |
+| `observer fallback N` | the stream | the burst of N samples is decoded whole at `finish()` |
+| `observer read N` | `m110_lan` | input samples read when the input ended |
+| `observer block ID INDEX POS READ LAST PASSES BYTES` | `m110_lan` | a block record of burst ID: the input sample fed, the samples read, last, passes the gate, bytes |
+| `observer end ID FED EOM SUCCESS` | `m110_lan` | the burst's stream finished |
+| `observer forced ID` | `m110_lan` | the burst goes to the whole-record 75 bps decode |
+
 ## The data grid stays put on a path jump
 
 `DataGrid` moves the grid to the stronger path of a two-path channel and back as the two fade (4.75
@@ -126,6 +149,12 @@ tap-span floor (above). Receive time per second of audio (`rx_s` of the record, 
 
 ## Tests
 
+- `test_mmse_short` (ctest): 2400S, 1200S, 600S, 300S and 150S through a 2-path fade whose paths
+  take turns (each gain passes through zero once a second), 8 s messages, decoded whole and
+  streamed: the payload exact with the default configuration, bit errors on both paths with the
+  mode's switch off, whose whole-record bytes are `Equalizer::DFE`'s. Zero-interleave 2400, 1200 and
+  600 bps through a channel the DFE holds: exact, whole and streamed.
+- `test_mmse_geometry` (ctest): the interleaver blocks the equaliser reads, by index arithmetic.
 - `test_mmse_stream` (ctest): a 5 ms two-path case for 2400L and 600L, the first path faded to 3% through
   the whole first block (the span is chosen there); it fails with the span floor at 7 and passes at 14.
   Per mode, a message of 3.3 blocks through a 2-path faded channel,

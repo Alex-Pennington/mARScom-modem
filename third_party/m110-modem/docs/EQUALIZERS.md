@@ -12,6 +12,7 @@ HF channels introduce multipath propagation and fading that cause Inter-Symbol I
 | DFE | O(N) | General HF, mild fading |
 | MLSE_L2 | O(64) | Moderate multipath |
 | MLSE_L3 | O(512) | Severe multipath |
+| MMSE | 4 passes of fit, MMSE filter and BCJR | Fading multipath, coded modes 150 to 2400 bps |
 
 ## NONE (No Equalization)
 
@@ -158,6 +159,28 @@ MLSE excels when channel estimation is accurate.
 
 ---
 
+## MMSE (probe-fitted channel, MMSE equaliser, BCJR turbo loop)
+
+`src/equalizer/mmse_turbo.h`. The default of `m110a_rx`, and what `m110_lan` asks for on every
+streamed burst. `ModemRX` chooses by the mode the preamble names, the same way for a whole record
+(`decode()`) and for a stream (`mmse_reads` in `api/modem_rx.cpp`):
+
+| Mode | Read by |
+|---|---|
+| 150L, 300L, 600L, 1200L, 2400L | MMSE turbo equaliser |
+| 600S, 1200S, 2400S | MMSE turbo equaliser; the DFE with `RxConfig::mmse_short = false` |
+| 150S, 300S | MMSE turbo equaliser; the DFE with `RxConfig::mmse_repeat = false` |
+| 4800S | probe-fitted MMSE equaliser without a decoder (`src/equalizer/mmse_uncoded.h`) |
+| 75S, 75L | the Walsh receiver |
+| 600H, 1200H, 2400V | DFE |
+
+The DFE loses the coded modes in a 2-path fade and the turbo equaliser delivers them. The measurements,
+the cost in CPU and the open points of the quality gate are in `m110a-poor-channel.md` ("The fix",
+"MMSE for 300L and 150L", "Short interleaver under the MMSE equaliser"); the block-by-block form of
+the stream is in `m110a-mmse-stream.md`.
+
+---
+
 ## Phase Tracking
 
 2nd-order PLL for frequency offset correction.
@@ -230,6 +253,11 @@ Is channel clean (AWGN only)?
 ### DFE Files
 - `src/equalizer/dfe.h` - DFE class
 - `api/modem_rx.cpp` - `apply_dfe_equalization()`
+
+### MMSE Files
+- `src/equalizer/mmse_turbo.h` - `MmseTurbo`: `run()` for a whole record, `stream_next()` block by block
+- `src/equalizer/mmse_uncoded.h` - uncoded 4800 bps
+- `api/modem_rx.cpp` - `mmse_reads()`, `stream_mmse()`
 
 ### MLSE Files
 - `src/dsp/mlse_equalizer.h` - MLSE class
