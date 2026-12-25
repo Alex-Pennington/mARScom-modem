@@ -234,7 +234,7 @@ sum of its processes, and the tx + channel + rx wall seconds:
 | 110A-75L-2f-5ms-5hz | 777, 101 | 1235, 157 |
 | 110A-4800Z-1fixed | 822, 284 | 1311, 742 |
 | 110B-C-9600VL-awgn | 248, 20 | 394, 57 |
-| 110B-C-3200VL-poor (fails: receiver loses sync) | 289, 7 | 485, 23 |
+| 110B-C-3200VL-poor (failed when measured: receiver lost sync) | 289, 7 | 485, 23 |
 | 110B-C-9600VL-doppler-sweep (fails) | 264, 7 | 482, 16 |
 | 110D-D-wid10L-awgn | 202, 34 | 310, 71 |
 | 110D-D-wid10L-poor | 290, 37 | 485, 77 |
