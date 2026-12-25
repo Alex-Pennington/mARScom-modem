@@ -15,6 +15,7 @@
 #include "dsp/fir_filter.h"
 #include "m110_lan/appa_proto.h"
 #include "m110_lan/async_serial.h"
+#include "m110_lan/log_line.h"
 #include "m110a/brain_preamble.h"
 #include "m110a/m75_rx.h"
 #include "m110d/appd_stream.h"
@@ -119,12 +120,11 @@ bool live_audio_sink() {
     return cfg.tx_out == "-" && cfg.tx_format == "raw" && !g_tx_d110.load();
 }
 
+// One write per line (log_line.h): the receive threads log at the same time
 void logf(const char* fmt, ...) {
     va_list ap;
     va_start(ap, fmt);
-    fprintf(stderr, "m110_lan: ");
-    vfprintf(stderr, fmt, ap);
-    fprintf(stderr, "\n");
+    m110_lan::write_line(stderr, "m110_lan: ", fmt, ap);
     va_end(ap);
 }
 
