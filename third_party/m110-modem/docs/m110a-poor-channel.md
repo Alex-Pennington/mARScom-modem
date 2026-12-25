@@ -350,8 +350,11 @@ read as short interleave, as on the DFE path.
 
 - CPU. The live receiver's median cost went from 0.39 to 0.93 CPU-seconds per second of audio on one
   Raspberry Pi 4 core (95th percentile 0.55 to 1.08). A 32 s clean 2400S message arrived exact but
-  about 5.7 s after the end of the signal, and in fading the live receiver ran at 1.11 to 1.25. A
-  receiver that must keep up on such a core should run `--rx-short-dfe` until the cost is cut.
+  about 5.7 s after the end of the signal, and in fading the live receiver ran at 1.11 to 1.25.
+  Since then the equaliser's work on the short-interleaver modes is cut to about a third in the
+  block form and `m110_lan` gives such a burst to the DFE where the host cannot keep up
+  (`m110a-mmse-stream.md`, "Cost" and "Budget"). That is measured on x86 only; the Pi figures above
+  have not been taken again.
 - Accepted wrong data. The study's gate read 600S, 1200S and 2400S with the DFE's thresholds on the
   turbo equaliser's own frame noise. Three inputs were newly accepted with wrong bytes (2400S twice
   in fading, 1200S once in white noise at 4 dB), while accepted-wrong deliveries fell overall

@@ -206,6 +206,40 @@ add_executable(test_mmse_geometry test/test_mmse_geometry.cpp)
 add_test(NAME test_mmse_geometry COMMAND test_mmse_geometry)
 set_tests_properties(test_mmse_geometry PROPERTIES LABELS "unit;rx" TIMEOUT 300)
 
+# What the MMSE turbo equaliser's decode costs, in multiply-adds counted at its loops (not timed):
+# the block form and the whole-record form decode 600S, 1200S, 2400S and 600L under a bound per
+# symbol, and one filter per symbol (the form before the block filter) costs 2.5 times the block
+# form (docs/m110a-mmse-stream.md, Cost)
+add_executable(test_mmse_cost test/test_mmse_cost.cpp)
+add_test(NAME test_mmse_cost COMMAND test_mmse_cost)
+set_tests_properties(test_mmse_cost PROPERTIES LABELS "unit;rx" TIMEOUT 600)
+
+# RxConfig::mmse_budget: the streaming receiver reads a burst with the DFE, first block to last,
+# where the turbo equaliser's measured cost on this host is over the budget, and reports it in the
+# sync; no budget, a budget every host meets and decode() read it with the turbo equaliser
+add_executable(test_mmse_budget test/test_mmse_budget.cpp)
+target_link_libraries(test_mmse_budget PRIVATE m110a_modem)
+add_test(NAME test_mmse_budget COMMAND test_mmse_budget)
+set_tests_properties(test_mmse_budget PROPERTIES LABELS "rx" TIMEOUT 3600)
+
+# The equaliser's cheaper form (RxConfig::mmse_cheaper) against the earlier one on the same signals:
+# every delivery in a fade above the edge, at most one fewer over 24 messages at the white-noise
+# edge, and no change to a long-interleaver mode
+add_executable(test_mmse_form test/test_mmse_form.cpp)
+target_link_libraries(test_mmse_form PRIVATE m110a_modem)
+add_test(NAME test_mmse_form COMMAND test_mmse_form)
+set_tests_properties(test_mmse_form PROPERTIES LABELS "rx" TIMEOUT 3600)
+
+# m110_lan's hold after a burst whose decode fell behind the input (m110_lan/turbo_hold.h): a host
+# that cannot keep up settles at one late burst in 65, one that was busy returns to the turbo equaliser
+add_executable(test_turbo_hold test/test_turbo_hold.cpp)
+add_test(NAME test_turbo_hold COMMAND test_turbo_hold)
+set_tests_properties(test_turbo_hold PROPERTIES LABELS "unit;fast" TIMEOUT 60)
+
+# bench_mmse: the equaliser alone on the transmitter's symbols through a symbol-spaced channel: CPU
+# time, counted work and output hashes per mode, channel and form (a measurement, not a test)
+add_executable(bench_mmse test/rx/bench_mmse.cpp)
+
 # A 15 ms timing step mid-message (silence or replay inserted, or deleted): the data grid
 # follows it and the payload decodes exact (fix/m110a-onair-tracking)
 add_executable(test_grid_step test/test_grid_step.cpp)
@@ -575,6 +609,13 @@ if(Python3_Interpreter_FOUND)
                    --server $<TARGET_FILE:m110_lan> --tx $<TARGET_FILE:modem_tx_wav>
                    --work ${CMAKE_BINARY_DIR}/lan_mode_work)
   set_tests_properties(appa_mode_read PROPERTIES LABELS "lan" TIMEOUT 600 RUN_SERIAL TRUE SKIP_RETURN_CODE 77)
+  # --rx-mmse-budget, --rx-mmse-always and --rx-mmse-never: which equaliser reads a burst, decided
+  # at its start and logged; the message is delivered as sent with each
+  add_test(NAME appa_rx_budget
+           COMMAND ${Python3_EXECUTABLE} -I -B ${CMAKE_SOURCE_DIR}/test/lan/appa_rx_budget.py
+                   --server $<TARGET_FILE:m110_lan> --tx $<TARGET_FILE:modem_tx_wav>
+                   --work ${CMAKE_BINARY_DIR}/lan_budget_work)
+  set_tests_properties(appa_rx_budget PROPERTIES LABELS "lan" TIMEOUT 600 RUN_SERIAL TRUE)
   # 75S and 75L both ways over the TCP data socket (transmit WAV through ModemRX and m110a_rx;
   # that WAV back in real time, clean and at -6 dB); the chunk framing of every mode
   add_test(NAME appa_lan_75

@@ -28,6 +28,9 @@
 #include "dsp/agc.h"
 #include "modem/scrambler_fixed.h"
 #include <mutex>
+#include <chrono>
+#include <ctime>
+#include <map>
 #include <cmath>
 #include <fstream>
 #include <algorithm>
@@ -302,7 +305,7 @@ public:
         // coded modes from 150 to 2400 bps (mmse_reads); another mode takes the DFE.
         const bool use_mmse = config_.equalizer == Equalizer::MMSE &&
                               mmse_reads(config_, mode_cfg,
-                                         m110a::mmse::MmseTurbo(mode_id, block_frames_, mmse_options(config_)));
+                                         m110a::mmse::MmseTurbo(mode_id, block_frames_, mmse_options(config_, mode_id)));
         // Uncoded 4800 bps (110A 5.3.2): the same probe-fitted channel and MMSE filter with soft
         // symbol feedback and no decoder (src/equalizer/mmse_uncoded.h, docs/m110a-4800-fading.md).
         const bool use_unc = config_.equalizer == Equalizer::MMSE && !use_mmse && mode_id == ModeId::M4800S &&
@@ -365,7 +368,7 @@ public:
         bool zero_il = false;
         if (use_mmse) {
             m110a::mmse::Result mr;
-            m110a::mmse::MmseTurbo eq(mode_id, block_frames_, mmse_options(config_));
+            m110a::mmse::MmseTurbo eq(mode_id, block_frames_, mmse_options(config_, mode_id));
             M110ACodec first(mode_id);
             zero_il = first_block_zero_interleave(phase_corrected, mode_cfg, block_frames_, brain_result.preamble_symbols,
                                                   brain_result.pre_data_symbols, config_.use_nlms, first);
@@ -660,6 +663,8 @@ public:
         stream_run();
         return Result<void>();
     }
+
+    static double mmse_stream_cost(Mode mode, bool again) { return stream_cost(api_to_internal_mode(mode), again); }
 
     bool take_sync(StreamSync& sync) {
         std::lock_guard<std::mutex> lock(mutex_);
@@ -1797,10 +1802,95 @@ private:
     }
 
     /// The turbo equaliser's options of this receiver
-    static m110a::mmse::Options mmse_options(const RxConfig& c) {
+    /// The short-interleaver modes take the equaliser's cheaper form (RxConfig::mmse_cheaper:
+    /// block filter, one profile refinement per later block, span from every 4th frame), which
+    /// reads a burst differently in the last bits; its deliveries against the earlier form's are
+    /// in docs/m110a-mmse-stream.md, Cost. The long-interleaver modes keep the earlier form and
+    /// its soft bits.
+    static m110a::mmse::Options mmse_options(const RxConfig& c, ModeId id) {
         m110a::mmse::Options o;
         o.repeat_guard = c.mmse_repeat;
+        if (c.mmse_cheaper && ModeDatabase::get(id).interleave_type == InterleaveType::SHORT) o.cheaper();
         return o;
+    }
+
+    /// Seconds of computing this thread has done, where the host counts them (else the clock):
+    /// time another program took from the thread is not in it
+    static double thread_seconds() {
+#if defined(CLOCK_THREAD_CPUTIME_ID)
+        timespec ts;
+        if (clock_gettime(CLOCK_THREAD_CPUTIME_ID, &ts) == 0) return double(ts.tv_sec) + 1e-9 * double(ts.tv_nsec);
+#endif
+        return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    }
+
+    /// ModemRX::mmse_stream_cost. The cost per symbol follows the frame format (data and probe
+    /// symbols per frame) and hardly the constellation, and the block form's span has the same
+    /// floor on every channel, so one measurement per format on the transmitter's own symbols
+    /// stands for the mode on the air. It is the thread's computing time, not the clock's, and the
+    /// fastest of three blocks: a block that shared its core with another thread or ran before
+    /// the processor reached its speed reads slow, none reads fast. For the same reason a second
+    /// measurement (again) replaces the first only where it is lower.
+    static double stream_cost(ModeId id, bool again, bool cheaper = true) {
+        const auto& m = ModeDatabase::get(id);
+        if (m.bps != 150 && m.bps != 300 && m.bps != 600 && m.bps != 1200 && m.bps != 2400) return 0.0;
+        if (m.interleave_type != InterleaveType::SHORT) return 0.0;
+        const ModeId probe = m.bps == 2400 ? ModeId::M2400S : ModeId::M600S;
+        static std::mutex mu;
+        static std::map<std::pair<ModeId, bool>, double> known;
+        std::lock_guard<std::mutex> lock(mu);
+        const auto key = std::make_pair(probe, cheaper);
+        const auto it = known.find(key);
+        if (it != known.end() && !again) return it->second;
+        const auto& pc = ModeDatabase::get(probe);
+        const int bf = interleaver_block_frames(pc);
+        RxConfig measured;
+        measured.mmse_cheaper = cheaper;
+        m110a::mmse::MmseTurbo eq(probe, bf, mmse_options(measured, probe));
+        double cost = 0.0;
+        if (bf > 0 && eq.stream_supported()) {
+            const int blocks = 4;
+            std::vector<int> bits(static_cast<size_t>(blocks * bf * pc.unknown_data_len * pc.bits_per_symbol /
+                                                      (2 * pc.symbol_repetition)));
+            uint32_t state = 0x110a110au;
+            for (auto& b : bits) {
+                state = state * 1664525u + 1013904223u;
+                b = static_cast<int>(state >> 31);
+            }
+            M110ACodec codec(probe);
+            const auto symbols = codec.encode_bits_with_probes(bits, false);
+            eq.stream_begin();
+            eq.stream_push(symbols.data(), symbols.size());
+            m110a::mmse::MmseTurbo::BlockOut out;
+            double best = std::numeric_limits<double>::infinity();
+            for (int b = 0; b < blocks; b++) {
+                const double t0 = thread_seconds();
+                if (!eq.stream_next(true, false, out)) break;
+                const double t = thread_seconds() - t0;
+                if (b > 0) best = std::min(best, t);   // the first block also chooses the span
+            }
+            const double block_s = double(bf) * double(pc.unknown_data_len + pc.known_data_len) / 2400.0;
+            if (std::isfinite(best)) cost = best / block_s;
+        }
+        if (it != known.end()) cost = std::min(cost, it->second);
+        known[key] = cost;
+        return cost;
+    }
+
+    /// RxConfig::mmse_budget for a burst of this mode in the streaming receiver: true when the
+    /// turbo equaliser reads the mode and may not here. cost: what was held against the budget.
+    static bool over_budget(const RxConfig& c, ModeId id, double& cost) {
+        cost = 0.0;
+        if (c.equalizer != Equalizer::MMSE || c.mmse_budget == 0.0) return false;
+        const auto& m = ModeDatabase::get(id);
+        const m110a::mmse::MmseTurbo eq(id, interleaver_block_frames(m), mmse_options(c, id));
+        if (!mmse_reads(c, m, eq) || !eq.stream_supported()) return false;
+        if (c.mmse_budget < 0.0) return true;
+        // The long-interleaver modes were the turbo equaliser's before the short ones and the DFE
+        // loses them in a fade: no measured cost takes them from it
+        if (m.interleave_type != InterleaveType::SHORT) return false;
+        cost = stream_cost(id, false, c.mmse_cheaper);
+        return cost > c.mmse_budget;
     }
 
     /// Zero or short interleave, for the MMSE turbo equaliser, which deinterleaves inside its loop
@@ -2713,8 +2803,9 @@ private:
         if (S.cfg.equalizer == Equalizer::MMSE) {
             // decode()'s choice (mmse_reads): the MMSE turbo equaliser reads the coded modes from 150
             // to 2400 bps, the uncoded 4800S its own, any other mode the DFE
-            auto mm = std::make_unique<m110a::mmse::MmseTurbo>(S.mode_id, S.bf, mmse_options(S.cfg));
-            const bool use_mmse = mmse_reads(S.cfg, mode_cfg, *mm);
+            // and, with RxConfig::mmse_budget, the DFE where this host cannot keep up with it
+            auto mm = std::make_unique<m110a::mmse::MmseTurbo>(S.mode_id, S.bf, mmse_options(S.cfg, S.mode_id));
+            const bool use_mmse = mmse_reads(S.cfg, mode_cfg, *mm) && !S.sync.mmse_over_budget;
             const bool use_unc = !use_mmse && S.mode_id == ModeId::M4800S &&
                 m110a::mmse_unc::MmseUncoded(S.mode_id, S.bf, m110a::mmse_unc::Options()).supported();
             if (use_mmse && !mm->stream_supported()) { S.phase = StreamState::Phase::FALLBACK; S.why = "equaliser"; return; }
@@ -2801,6 +2892,10 @@ private:
         S.sync.d2 = r.d2;
         S.sync.freq_offset_hz = r.freq_offset_hz;
         S.sync.preamble_sample = S.cut + static_cast<size_t>(std::max(0, r.start_sample));
+        S.sync.mmse_over_budget = over_budget(S.cfg, S.mode_id, S.sync.mmse_cost);
+        if (S.cfg.trace && S.cfg.mmse_budget != 0.0)
+            std::fprintf(stderr, "observer budget %d %.4f %.4f %d\n", ModeDatabase::get(S.mode_id).bps,
+                         S.sync.mmse_cost, S.cfg.mmse_budget, S.sync.mmse_over_budget ? 1 : 0);
         S.sync_ready = true;
     }
 
@@ -3228,7 +3323,11 @@ private:
     void stream_fallback() {
         StreamState& S = *st_;
         if (S.cfg.trace) std::fprintf(stderr, "observer fallback %zu\nobserver why %s\n", S.raw.size(), S.why);
+        // a burst the budget gave to the DFE stays with it
+        const Equalizer eq = config_.equalizer;
+        if (S.sync.mmse_over_budget) config_.equalizer = Equalizer::DFE;
         stream_records(decode_locked(S.raw));
+        config_.equalizer = eq;
     }
 
     void stream_75() {
@@ -3408,6 +3507,10 @@ bool ModemRX::has_error() const {
 
 DecodeResult ModemRX::get_result() const {
     return impl_->get_result();
+}
+
+double ModemRX::mmse_stream_cost(Mode mode, bool again) {
+    return ModemRXImpl::mmse_stream_cost(mode, again);
 }
 
 bool ModemRX::take_sync(StreamSync& sync) {

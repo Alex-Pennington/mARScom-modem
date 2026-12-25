@@ -47,6 +47,9 @@ build/bin/m110_lan --mode 600S --tx-out tx_%d.wav --rx-in -      # receive audio
 | `--rx-low-quality` | Accepted and has no effect (delivery below the gate is the default). |
 | `--rx-short-dfe` | Read 600S, 1200S and 2400S with the DFE. Default off: the MMSE turbo equaliser reads them, which delivers them in a 2-path fade and costs more CPU (`m110a-poor-channel.md`, "Short interleaver under the MMSE equaliser"). |
 | `--rx-repeat-dfe` | Read 150S and 300S with the DFE, and 150L and 300L with the shorter guard between blocks. Default off. |
+| `--rx-mmse-budget F` | A short-interleaver burst (150S to 2400S) is read with the MMSE turbo equaliser only where it costs this host at most F seconds of computing per second of signal (default 0.5); a dearer one is read with the DFE. The cost is measured on this host when the receiver starts, the choice is made at the start of the burst and logged. A burst that the turbo equaliser read while the decoder fell more than 1 s behind the input gives the next short-interleaver bursts to the DFE (`m110a-mmse-stream.md`, Budget). 0 is `--rx-mmse-always`, a negative number `--rx-mmse-never`. |
+| `--rx-mmse-earlier` | 150S to 2400S are read with the turbo equaliser's earlier form (`RxConfig::mmse_cheaper` off): about three times the computing, and at the edge of decoding a message can come out differently (`m110a-mmse-stream.md`, Cost). For comparing the two. |
+| `--rx-mmse-always`, `--rx-mmse-never` | No budget: every burst the turbo equaliser reads takes it. Or none does, the long-interleaver modes included. |
 | `--rx-trace` | One line per receive event on stderr for a test harness (`m110a-mmse-stream.md`, Trace). No decision changes. |
 | `--rx-squelch X` | Accepted and has no effect: bursts are found by their preamble, not by level. |
 | `--tx-lead S`, `--tx-tail S` | Silence before and after each transmission (default 0.5 s and 1.0 s). |
