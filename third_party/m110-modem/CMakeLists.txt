@@ -177,7 +177,9 @@ set_tests_properties(test_mmse_short PROPERTIES LABELS "rx" TIMEOUT 3600)
 
 # The gate of 600S, 1200S and 2400S under the MMSE turbo equaliser: in white noise under the SNR the
 # mode decodes at, quality_db follows the SNR and no decode with bit errors is a success, whole or
-# streamed; over it the decode is exact and a success
+# streamed; at the SNR where it starts to decode, the decodes with bit errors that clear the noise
+# thresholds are refused by the decoder's bits in doubt and no record that passes holds a wrong
+# byte; over it the decode is exact and a success
 add_executable(test_mmse_gate test/test_mmse_gate.cpp)
 target_link_libraries(test_mmse_gate PRIVATE m110a_modem)
 add_test(NAME test_mmse_gate COMMAND test_mmse_gate)

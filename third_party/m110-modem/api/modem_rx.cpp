@@ -339,6 +339,7 @@ public:
         std::vector<complex_t> equalized_symbols = phase_corrected;
         
         std::vector<soft_bit_t> mmse_soft;  // the MMSE turbo equaliser's soft bits (whole record)
+        std::vector<float> mmse_llr;        // and, where the gate reads them, its LLRs of the info bits (bit_doubt)
         // (it reads the symbols before the probe-only phase tracker: that tracker disturbs its fit)
         bool unc_done = false;
         if (use_unc) {
@@ -379,6 +380,7 @@ public:
                 const std::vector<double>& noise = mmse_fit_gate(mode_id) ? mr.frame_noise_fit : mr.frame_noise;
                 for (size_t fi = 0; fi < noise.size(); fi++)
                     dfe_probe_frames_.push_back({static_cast<double>((fi + 1) * pat), noise[fi], 1.0});
+                if (mmse_fit_gate(mode_id)) mmse_llr = std::move(mr.info_llr);
             }
         } else if (!unc_done && eq_kind == Equalizer::DFE &&
             mode_cfg.unknown_data_len > 0 && mode_cfg.known_data_len > 0) {
@@ -549,7 +551,8 @@ public:
         // The DFE and the adaptive MLSE report their own a-priori probe error per frame
         const bool eq_probes = eq_kind == Equalizer::DFE || eq_kind == Equalizer::MLSE_ADAPTIVE || !mmse_soft.empty();
         judge(result, decoded, eom_bit, mode_cfg, mode_id, block_frames_, sig, whole, blocks_seen,
-              equalized_symbols, dfe_probe_frames_, eq_probes, other, !mmse_soft.empty());
+              equalized_symbols, dfe_probe_frames_, eq_probes, other, !mmse_soft.empty(), NO_COUNT,
+              mmse_llr.empty() ? nullptr : &mmse_llr, static_cast<size_t>(codec.block_size()) / 2);
         result.snr_db = estimate_snr_from_symbols(brain_result.data_symbols);
         result.freq_offset_hz = freq_offset_hz;
 
@@ -972,19 +975,34 @@ private:
     /// against the DFE's 5.0 dB (600S at -2 and -1 dB: 3.3 to 4.3 against 2.75). For these modes the
     /// gate reads the frame noise with the residual of the channel fit in the bound's place
     /// (mmse::Result::frame_noise_fit), which follows the SNR down: in white noise about the SNR in
-    /// 3 kHz plus 1 dB. The thresholds of 600S and 1200S are set on that reading
-    /// (docs/m110a-poor-channel.md, Quality gate of the short interleaver): over every decode with
-    /// bit errors read in white noise (600S at 0 dB and under: quality 1.3 dB, worst block 0.6 dB or
-    /// less; 1200S at 3 dB and under: 4.3 and 3.9), under every decode one step of 1 dB up (600S:
-    /// 1.6 and 1.2 or more; 1200S: 4.7 and 4.3). 2400S decodes where the bound does not hold and
-    /// keeps the DFE's.
+    /// 3 kHz plus 1 dB (the stream reads 0.1 dB less at 1200S and 0.7 dB less at 2400S).
+    ///
+    /// No noise reading parts an exact decode from one with an error event of a few bits at the
+    /// same SNR (1200S at 3 dB: 2 decodes of 16 with 3 wrong bits read the 3.9 dB the exact ones
+    /// read). The gate therefore also reads the bits the equaliser doubts (bit_doubt, doubt_sum):
+    /// a block passes with at most MMSE_SHORT_BIT_DOUBT expected wrong bits. Of 198 decodes with bit
+    /// errors in white noise none read under 0.11, and those that clear the noise thresholds read
+    /// 0.18 and up (1200S at 3 dB: 0.18 to 1.26; 600S at 0 dB: 2.2; 2400S at 8 dB: 5.8); of the
+    /// exact decodes at 1200S 3.3 dB and 600S 0.3 dB, 157 of 160 read under 0.1.
+    ///
+    /// The noise thresholds of 600S and 1200S are set on the fit's reading
+    /// (docs/m110a-poor-channel.md, Quality gate of the short interleaver), where the DFE's sat in
+    /// SNR: under every exact decode at 600S 0.3 dB (quality 0.8 dB, worst block 0.5 dB and up) and
+    /// most at 1200S 3 dB (3.5 and 3.3 and up), over the decodes with bit errors one step under
+    /// (600S at -0.5 dB: 0.6 and 0.0; 1200S at 2 dB: 3.2 and 2.7 or less), so a decode with errors
+    /// must pass both readings. The study's nominal white-noise points read 0.6 dB and more over
+    /// them on the live receiver (600S at 1 dB: 1.3; 1200S at 4 dB: 4.3). 2400S keeps the DFE's.
     static bool mmse_fit_gate(ModeId mode) {
         return mode == ModeId::M600S || mode == ModeId::M1200S || mode == ModeId::M2400S;
     }
-    static constexpr float MMSE_600S_QUALITY_DB = 1.4f;
-    static constexpr float MMSE_600S_BLOCK_DB = 0.9f;
-    static constexpr float MMSE_1200S_QUALITY_DB = 4.5f;
-    static constexpr float MMSE_1200S_BLOCK_DB = 4.1f;
+    static constexpr float MMSE_SHORT_BIT_DOUBT = 0.1f;
+    /// The stream: the last bits of a block the next block's guard reads again (stream_mmse), of
+    /// its 48 (mmse::MmseTurbo::BlockOut::info_guard)
+    static constexpr size_t DOUBT_TAIL = 32;
+    static constexpr float MMSE_600S_QUALITY_DB = 0.7f;
+    static constexpr float MMSE_600S_BLOCK_DB = 0.3f;
+    static constexpr float MMSE_1200S_QUALITY_DB = 3.5f;
+    static constexpr float MMSE_1200S_BLOCK_DB = 3.0f;
     /// 2400L read by the MMSE equaliser: its worst block of a 600 s message reads 8.8 dB at the row's
     /// 18 dB, and the decodes with errors read 6.3 dB or less (at 8 dB, 12 bit errors); the DFE's 8.25
     /// leaves no room for the 0.75 dB margin of a settled front chain (m110a_rx, CORROBORATE_DB).
@@ -1180,6 +1198,30 @@ private:
         return true;
     }
 
+    /// The turbo equaliser's own probability that an info bit is not what was delivered, from its
+    /// a-posteriori LLR (log P(0) / P(1), mmse::Result::info_llr): 1 / (1 + exp |LLR|) where the
+    /// delivered bit is the LLR's, the rest where it is not (the bytes are the Viterbi decoder's
+    /// reading of the last pass's soft bits, which can differ from the equaliser's own decision)
+    static float bit_doubt(float llr, int delivered) {
+        return 1.0f / (1.0f + std::exp(delivered ? -llr : llr));
+    }
+    /// Bits [a, b) of the message, their doubt summed: the wrong bits the equaliser expects among
+    /// them. bytes holds the delivered bits from bit 0 (LSB first); a bit past them (the EOM word)
+    /// counts as the LLR's own decision.
+    static float doubt_sum(const std::vector<float>& llr, const std::vector<uint8_t>& bytes, size_t a, size_t b) {
+        double s = 0.0;
+        for (size_t i = a; i < b && i < llr.size(); i++) {
+            const int bit = i / 8 < bytes.size() ? (bytes[i / 8] >> (i % 8)) & 1 : (llr[i] < 0.0f ? 1 : 0);
+            s += bit_doubt(llr[i], bit);
+        }
+        return static_cast<float>(s);
+    }
+    static Error bit_doubt_error(const DecodeResult& r) {
+        char buf[160];
+        snprintf(buf, sizeof(buf), "Decoder expects %.2f wrong bits in an interleaver block, over %.2f; bytes not trusted",
+                 r.bit_doubt_max, r.bit_doubt_threshold);
+        return Error(ErrorCode::RX_DECODE_FAILED, buf);
+    }
     static Error low_block_quality_error(const DecodeResult& r) {
         char buf[160];
         snprintf(buf, sizeof(buf), "Worst interleaver block quality %.1f dB below %.2f dB for this mode; bytes not trusted",
@@ -1204,14 +1246,16 @@ private:
      * equalized_symbols and probe_frames: what the codec read and the equalizer's per-frame
      * a-priori probe error (dfe: the DFE or the adaptive MLSE ran and reported it). other: the
      * mode a forced decode's preamble names instead, or "". mmse: probe_frames is the MMSE turbo
-     * equaliser's own per-frame noise (see quality_threshold_db).
+     * equaliser's own per-frame noise (see quality_threshold_db). llr: its LLR of each info bit
+     * (bit_doubt; 600S, 1200S and 2400S, see mmse_fit_gate), ib info bits to the block.
      */
     static void judge(DecodeResult& result, std::vector<uint8_t> decoded, long eom_bit,
                       const ModeConfig& mode_cfg, ModeId mode_id, int block_frames,
                       size_t sig, size_t whole, size_t blocks_seen,
                       const std::vector<complex_t>& equalized_symbols,
                       const std::vector<std::array<double, 3>>& probe_frames, bool dfe,
-                      const std::string& other, bool mmse = false, size_t eq_symbols = NO_COUNT) {
+                      const std::string& other, bool mmse = false, size_t eq_symbols = NO_COUNT,
+                      const std::vector<float>* llr = nullptr, size_t ib = 0) {
         const size_t pattern = static_cast<size_t>(mode_cfg.unknown_data_len + mode_cfg.known_data_len);
         result.eom_sequence = eom_bit >= 0;
         result.eom_detected = result.eom_sequence;
@@ -1252,6 +1296,23 @@ private:
         if (result.success && result.block_quality_min_db < result.block_quality_threshold_db) {
             result.success = false;
             result.error = low_block_quality_error(result);
+        }
+        // The bits the decoder itself doubts, per interleaver block of the message (the bytes and,
+        // when it was found, the EOM word)
+        result.block_bit_doubt.clear();
+        result.bit_doubt_max = 0.0f;
+        result.bit_doubt_threshold = 0.0f;
+        if (llr && ib > 0) {
+            const size_t end = std::min(llr->size(), eom_bit >= 0 ? static_cast<size_t>(eom_bit) + 32 : 8 * decoded.size());
+            for (size_t b = 0; b * ib < end; b++)
+                result.block_bit_doubt.push_back(doubt_sum(*llr, decoded, b * ib, std::min(end, (b + 1) * ib)));
+            if (!result.block_bit_doubt.empty())
+                result.bit_doubt_max = *std::max_element(result.block_bit_doubt.begin(), result.block_bit_doubt.end());
+            result.bit_doubt_threshold = MMSE_SHORT_BIT_DOUBT;
+            if (result.success && result.bit_doubt_max > result.bit_doubt_threshold) {
+                result.success = false;
+                result.error = bit_doubt_error(result);
+            }
         }
         const float mean_floor = mmse ? mmse_mean_block_threshold_db(mode_id) : std::numeric_limits<float>::quiet_NaN();
         if (result.success && !std::isnan(mean_floor) && !result.block_quality_db.empty()) {
@@ -2390,6 +2451,9 @@ private:
         ViterbiDecoder vit;
         std::vector<soft_bit_t> fec_input;
         std::vector<uint8_t> bits;    // decided info bits
+        // MMSE, 600S, 1200S and 2400S (mmse_fit_gate): the equaliser's LLR of each info bit of the
+        // blocks decoded (bit_doubt). A block's last DOUBT_TAIL bits are read again with the next block.
+        std::vector<float> info_llr;
         struct Snap { size_t block; ViterbiDecoder vit; size_t bits; };
         std::deque<Snap> snaps;       // the decoder before each block not yet reported + 1
         size_t eom_scan = 0;
@@ -2807,6 +2871,17 @@ private:
             for (size_t i = 0; i < noise.size(); i++)
                 S.eq.probe_frames.push_back({static_cast<double>((S.blocks_fed * static_cast<size_t>(S.bf) + i + 1) * pat),
                                              noise[i], 1.0});
+            if (mmse_fit_gate(S.mode_id) && bo.info_llr.size() >= bo.info_guard) {
+                // The block's own bits, and the last bits of the block before from this block's
+                // guard: the block's own pass had nothing after them, this one has, and has the
+                // guard's first steps before them. The surer LLR of the two is the bit's.
+                const size_t g = bo.info_guard, t = std::min({DOUBT_TAIL, g, S.info_llr.size()});
+                for (size_t i = 0; i < t; i++) {
+                    float& l = S.info_llr[S.info_llr.size() - t + i];
+                    if (std::fabs(bo.info_llr[g - t + i]) > std::fabs(l)) l = bo.info_llr[g - t + i];
+                }
+                S.info_llr.insert(S.info_llr.end(), bo.info_llr.begin() + static_cast<long>(g), bo.info_llr.end());
+            }
             stream_feed_soft(bo.soft);
         }
     }
@@ -2897,6 +2972,13 @@ private:
             block_quality(S.mcfg, frame_snr(E, S.mcfg, fb1, from_dfe, S.bf, S.eq.probe_frames, fb0), fb0, fb1, q);
         r.block_quality_db = scored ? q : q_span;
         r.passes = q_span >= r.quality_threshold_db && (!scored || q >= r.block_quality_threshold_db);
+        if (S.mmse && !S.info_llr.empty()) {
+            // the bits of the record's bytes, and of the EOM word after the last of them
+            const bool eom = last && (S.eom_bit >= 0 || S.result.eom_sequence);
+            r.bit_doubt = doubt_sum(S.info_llr, bytes, 8 * from, 8 * std::max(from, to) + (eom ? 32 : 0));
+            r.bit_doubt_threshold = MMSE_SHORT_BIT_DOUBT;
+            if (r.bit_doubt > r.bit_doubt_threshold) r.passes = false;
+        }
         r.below_quality = !r.passes;
         r.last = last;
         return r;
@@ -3057,7 +3139,8 @@ private:
         const std::string other = S.cfg.mode == Mode::AUTO ? "" : preamble_contradicts(S.br, S.mode_id);
         const size_t esym = S.mmse ? S.eq_frames() * static_cast<size_t>(S.p) : E.size();
         judge(result, std::move(decoded), eom_bit, S.mcfg, S.mode_id, S.bf, sig, whole, blocks_seen,
-              E, S.eq.probe_frames, S.eq_probes(), other, S.mmse, S.mmse ? esym : NO_COUNT);
+              E, S.eq.probe_frames, S.eq_probes(), other, S.mmse, S.mmse ? esym : NO_COUNT,
+              S.mmse && !S.info_llr.empty() ? &S.info_llr : nullptr, S.ib);
         if (S.mmse) {
             // estimate_snr_from_symbols over all the data symbols, from the sums (the stream dropped them)
             const double n = static_cast<double>(S.data_total);
@@ -3074,7 +3157,8 @@ private:
         msg_frames = std::min(msg_frames, esym / pattern);
         const size_t nb = std::min((msg_frames + S.bf - 1) / S.bf, record_blocks(result.data.size()));
         const bool quality_fail = result.quality_db < result.quality_threshold_db ||
-                                  result.block_quality_min_db < result.block_quality_threshold_db;
+                                  result.block_quality_min_db < result.block_quality_threshold_db ||
+                                  result.bit_doubt_max > result.bit_doubt_threshold;
         bool from_dfe = false;
         span_quality(E, S.mcfg, S.bf, S.eq.probe_frames, S.eq_probes(),
                      std::min<int>(quality_span(S.mcfg, eom_bit),
@@ -3156,7 +3240,8 @@ private:
     void stream_records(const DecodeResult& result) {
         StreamState& S = *st_;
         const bool quality_fail = result.quality_db < result.quality_threshold_db ||
-                                  result.block_quality_min_db < result.block_quality_threshold_db;
+                                  result.block_quality_min_db < result.block_quality_threshold_db ||
+                                  result.bit_doubt_max > result.bit_doubt_threshold;
         if (!S.sync_ready && result.mode != Mode::AUTO) {
             S.sync.mode = result.mode;
             S.sync.d1 = result.d1;

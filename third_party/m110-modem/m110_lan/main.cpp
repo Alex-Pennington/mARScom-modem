@@ -1913,6 +1913,14 @@ bool mode_from_d1d2(int d1, int d2, Mode& m) {
     return true;
 }
 
+// The bits the decoder doubts in a record, where the gate reads them (BlockRecord::bit_doubt)
+std::string doubt_note(const BlockRecord& b) {
+    if (b.bit_doubt_threshold <= 0.0f) return "";
+    char buf[96];
+    snprintf(buf, sizeof buf, ", %.2f bits in doubt (at most %.2f)", b.bit_doubt, b.bit_doubt_threshold);
+    return buf;
+}
+
 // A whole-burst decode (a 75 bps finder burst)
 void log_rx_blocks(uint64_t burst, const DecodeResult& result) {
     for (size_t b = 0; b < result.block_fec_mismatches.size(); ++b) {
@@ -1939,8 +1947,10 @@ void rx_decode_whole(DecodeJob& j) {
     double took = std::chrono::duration<double>(Clock::now() - t).count();
     double len = double(x.size()) / kFs;
     // below the gate: bytes decoded, quality scored under the mode's threshold
+    // (or the decoder doubts more bits than the gate allows: DecodeResult::bit_doubt_max)
     bool below = !r.success && !r.data.empty() && r.quality_threshold_db > 0.0f &&
-                 r.quality_db < r.quality_threshold_db;
+                 (r.quality_db < r.quality_threshold_db ||
+                  (r.block_quality_min_db >= r.block_quality_threshold_db && r.bit_doubt_max > r.bit_doubt_threshold));
     const bool no_eom = is_75(r.mode) && !r.eom_sequence;
     bool ok = r.success || (below && cfg.rx_low_quality && !no_eom);
     const bool advisory = ok && !r.success;
@@ -2003,15 +2013,15 @@ void rx_decode_stream(DecodeJob& j) {
             if (!b.passes) {
                 if (b.below_quality && cfg.rx_low_quality) {
                     logf("rx: burst %llu block %zu BELOW THE QUALITY GATE, delivered (the gate is advisory): %zu bytes, "
-                         "block quality %.1f dB (threshold %.2f dB), quality %.1f dB (threshold %.1f dB)",
+                         "block quality %.1f dB (threshold %.2f dB), quality %.1f dB (threshold %.1f dB)%s",
                          (unsigned long long)j.id, b.index, b.data.size(), b.block_quality_db,
-                         b.block_quality_threshold_db, b.quality_db, b.quality_threshold_db);
+                         b.block_quality_threshold_db, b.quality_db, b.quality_threshold_db, doubt_note(b).c_str());
                 } else {
                     cut = true;
                     logf("rx: burst %llu block %zu below the quality gate (block quality %.1f dB, threshold %.2f dB; "
-                         "quality %.1f dB, threshold %.1f dB): delivery ends after %zu bytes",
+                         "quality %.1f dB, threshold %.1f dB%s): delivery ends after %zu bytes",
                          (unsigned long long)j.id, b.index, b.block_quality_db, b.block_quality_threshold_db,
-                         b.quality_db, b.quality_threshold_db, delivered);
+                         b.quality_db, b.quality_threshold_db, doubt_note(b).c_str(), delivered);
                     std::lock_guard<std::mutex> lk(M.mu);
                     M.rx_cut(j.id, b.below_quality);
                     continue;
