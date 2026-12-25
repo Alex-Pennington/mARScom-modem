@@ -177,7 +177,9 @@ streamed burst. `ModemRX` chooses by the mode the preamble names, the same way f
 The DFE loses the coded modes in a 2-path fade and the turbo equaliser delivers them. The measurements,
 the cost in CPU and the open points of the quality gate are in `m110a-poor-channel.md` ("The fix",
 "MMSE for 300L and 150L", "Short interleaver under the MMSE equaliser"); the block-by-block form of
-the stream is in `m110a-mmse-stream.md`.
+the stream is in `m110a-mmse-stream.md`, with what the equaliser costs ("Cost") and the budget by
+which the streaming receiver gives a short-interleaver burst to the DFE on a host too slow for it
+(`RxConfig::mmse_budget`, "Budget").
 
 ---
 
