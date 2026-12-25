@@ -132,12 +132,14 @@ results/              raw records behind docs/RESULTS.md and the scripts that ma
   the sync threshold"). A burst under 0.20 is not found; inferred, not measured: neither is one under
   0.30 whose channel changes too much in the 1.4 s after the sync for its probes to match it.
 - Offline only: it needs the whole recording. A streaming wrapper would buffer until the signal ends.
-- 64-QAM (9600) and 32-QAM (8000) on the CCIR poor channel fall short of the standard's published
-  figures (see `docs/RESULTS.md`).
+- The ultra short and very short interleavers have no fading results; the conformance rows cover the
+  very long interleaver and `docs/RESULTS.md` the short and long ones.
 - About 1-2% of moderate-channel bursts end early (`signal_lost`) in a long deep fade, even at
   high SNR; they are reported as not clean.
 - Memory: the whole recording is held, about 0.4 GB per 1000 s of 8 kHz audio. greybeard-ale's
   gale-rx runs long recordings in pieces.
 - 12800 bit/s is uncoded: the second pass is not applied, and its clean flag uses block SNR only
   (25 dB), which has not been calibrated.
-- The clean flag was calibrated on simulated channels only.
+- The clean flag was calibrated on simulated channels only, and before the turbo equaliser: it gives no
+  wrong pass in 20 000 trials with the receiver as it is now, but leaves 38 percent of the exact decodes
+  unflagged (`docs/RESULTS.md`, "Clean flag").
