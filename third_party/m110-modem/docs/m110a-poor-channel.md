@@ -416,6 +416,14 @@ itself is unchanged: its filter, its soft bits and the bytes it decodes are thos
 the bound instead was tried on ten of these inputs and changed no decode with errors into an exact
 one.
 
+The equaliser's cheaper form (`m110a-mmse-stream.md`, "Cost") has no filter `x` per symbol to sum:
+it reads every symbol of a span from one banded factor. There `x` is solved back from the factor
+over the rows the symbol is read from and 32 rows before them (`filter_span`), only on the last
+pass and only where the residual is the larger, and `|x|^2 / mu^2` is `|x|^2 / a^2` for the
+symbol's `a = h^H G^-1 h`. Over the white-noise inputs of `test_mmse_gate` the sum is short of the
+whole one by at most 1.4e-11 of itself. The thresholds above were set on the earlier form; with
+the cheaper one `test_mmse_gate` and `test_mmse_form` pass unchanged.
+
 In white noise the new reading is about the SNR in 3 kHz plus 1 dB (Es/N0 at 2400 symbols/s) on a
 recording. The stream, whose noise is estimated block by block, reads the same at 600S, 0.1 dB
 less at 1200S (0.5 dB at most) and 0.7 dB less at 2400S (1.6 dB at most), over 461 inputs both
