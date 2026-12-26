@@ -1,12 +1,16 @@
 # Sindri DSP research
 
+**December 26, 2026 · WID 0 558–559 — rejected history transfer and compatibility screen.**
+
+Earlier agreement held out from the fit: adding an older word changed projection RMS 2.862170→2.694684 (-5.85%, 5350501) and 2.582481→3.807047 (+47.42%, 5411503). The latter also worsens Gaussian negative log score 1.446954→1.856417. Predicted SD shrank in all 16 paired directions; prior uncertainty was material. The subsequent older-only history screen inverted the wanted decisions, rejecting the transfer-pass history and accepting the fail. No disputed EOM payload/rival scored, no native acceptance or public-clone breakthrough. Retain factor two and all existing protections. [558–559 analysis, methods and next test](https://github.com/Alex-Pennington/mARScom-modem/blob/1f39236c92b13717d944272e0145fa9812830106/tests/wid0_integrity/calibration558-results.md).
+
 **December 26, 2026 · Appendix C 557 — reject delivery candidate; preliminary diagnostic.**
 
 One of the three 556 residual wrong first deliveries is now withheld, not repaired: 5561202 has a 16-bit suffix containing 11 ones in both passes. 5561001 and 5561102 remain wrong; even though B has a later marker, A-observation raw disagreement is 15.27% / 13.26%, above the existing 6% limit. On 48 new distinct waveforms, 557 changes **zero** non-CPU fields versus 556 across all 144 policy rows: per policy 29 clean exact, 3 wrong, 35 raw exact firsts. The three fresh B-only residuals (5571002, 5571201, 5571202) remain open. Compared with unmodified baseline, 556/557 gained 13 exact firsts and removed 14 wrongs with no paired loss, new wrong, extra clean, or following change; not additional improvement by 557. Following exact 26/27/28 of 40 per stock/direct/probe, 8 decoys excluded. All 12 shorter TX symbol sequences exactly match the longer first-codeword prefix. No full primary-49 replay, independent transmitter, live timing, RSS or native ARM64 validation. No breakthrough issue. [557 evidence, tests and decision](https://github.com/Alex-Pennington/mARScom-modem/blob/8d274b92253d94389d8113a775ce5d6a04bb1d9a/tests/sindri/85/boundary557-results.md).
 
-## Next bounded experiment — P0 WID 0 (anti-starvation)
+## Next bounded experiment — Appendix C P0
 
-Use the earlier agreed words on 5350501 B1/B2→B3 and 5411503 B2/B3→B4 for predictive uncertainty without target outcomes, as specified below. This is not a repeat of the rejected 554 endpoint candidate. Preserve factor 2 and all protections; no pool submission.
+Investigate the five remaining first-burst wrongs via competing physical endpoint/timing hypotheses, fractional sample and secondary-path consistency, preserving all 49 current probe-assisted primary recovery identities. WID 0 calibration 558–559 completed; return to independent earlier-word calibration after bounded Appendix C work, without repeating this panel.
 
 ## Appendix C unresolved follow-up
 
@@ -20,9 +24,9 @@ All seven #85 wrong first-burst accepts are bit-exact prefixes truncated at embe
 
 [555–556 evidence, deterministic reproduction and decision](https://github.com/Alex-Pennington/mARScom-modem/blob/1559610826e6b1fcd6e5612c6a291d9d53acdc8b/tests/sindri/85/eom555-results.md) · [Research history](https://github.com/Alex-Pennington/mARScom-modem/commits/sindri/dsp-research/)
 
-## WID 0 calibration protocol (P0)
+## WID 0 unresolved calibration (P0)
 
-Check predictive gain uncertainty on earlier agreed words without using the target outcome. Fit two older observable agreement words and forecast a later agreed word on 5350501 and 5411503, comparing one-word and multiword normalized directional residuals. Check the gain-kernel basis approximation over the expanded time interval before choosing/fixing its length. Return to the seven-bit rival only after the held-out calibration, with intact, twelve-bit omission controls, 5481005/6/7 and 5472003 null/guards. Exact geometry is diagnostic only; no live or production change. No new message panel or pool job.
+Select disjoint archived earlier agreement triples with matched geometry and three-pass agreement (exclude the two 558 sequences and disputed outcomes). Freeze a leave-one-word-out nearest/two-history and history-adaptive uncertainty comparison from training-prefix innovations only. Compare directional errors, RMS, NLL, calibration and nondegradation on each sequence, including easy controls. Do not tune a threshold to 558/559 or score the disputed seven-bit rival until independent calibration passes. If archive unavailable, record dependency and advance backlog. Retain intact/twelve-bit omission controls, 5481005/6/7 and 5472003 null/guards, factor two, no live or production change, no pool job.
 
 ## Native operator 554
 
