@@ -233,6 +233,10 @@ set_target_properties(m75_wav_rx PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BIN
 add_executable(m75_ber test/m75/ber.cpp)
 target_link_libraries(m75_ber PRIVATE m110a_modem)
 set_target_properties(m75_ber PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+# Which receiver stage loses a capture that m75_ber --save wrote (diagnosis, built on request)
+add_executable(m75_stage_4415 EXCLUDE_FROM_ALL test/m75/stage_4415.cpp)
+target_link_libraries(m75_stage_4415 PRIVATE m110a_modem)
+set_target_properties(m75_stage_4415 PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 # The Appendix E fading model at 0.5-50 Hz Doppler and the two-path, 10 ms channel built on it
 add_executable(m75_fading_check test/m75/fading_check.cpp)
 set_target_properties(m75_fading_check PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
