@@ -1,0 +1,100 @@
+{
+ "args": [
+  "--mode",
+  "75L",
+  "--bytes",
+  "450",
+  "--snr",
+  "10"
+ ],
+ "cases": {
+  "cochannel_sir_m6": {
+   "ber": 0.00274125,
+   "ber_upper95_bits": 0.002779711040384358,
+   "ber_upper95_messages": 0.004483611111111111,
+   "bit_errors": 19737,
+   "bits": 7200000,
+   "exact": 1989,
+   "false_success": 0,
+   "interference": [
+    "--cochannel",
+    "-6"
+   ],
+   "message_error_rate_upper95": 0.009819662989899393,
+   "messages": 2000,
+   "messages_with_errors": 11,
+   "seeds": [
+    10001,
+    12000
+   ],
+   "sync": 2000,
+   "verdict": "not met"
+  },
+  "cochannel_sir_p6": {
+   "ber": 0.0,
+   "ber_upper95_bits": 1.024688212260546e-06,
+   "ber_upper95_messages": 0.0,
+   "bit_errors": 0,
+   "bits": 3600000,
+   "exact": 1000,
+   "false_success": 0,
+   "interference": [
+    "--cochannel",
+    "6"
+   ],
+   "message_error_rate_upper95": 0.003682083896865671,
+   "messages": 1000,
+   "messages_with_errors": 0,
+   "seeds": [
+    10001,
+    11000
+   ],
+   "sync": 1000,
+   "verdict": "met"
+  },
+  "no_interferer": {
+   "ber": 0.0,
+   "ber_upper95_bits": 5.1234305614541665e-06,
+   "ber_upper95_messages": 0.0,
+   "bit_errors": 0,
+   "bits": 720000,
+   "exact": 200,
+   "false_success": 0,
+   "interference": [],
+   "message_error_rate_upper95": 0.01827534035513624,
+   "messages": 200,
+   "messages_with_errors": 0,
+   "seeds": [
+    10001,
+    10200
+   ],
+   "sync": 200,
+   "verdict": "met"
+  },
+  "voice_sir_m25": {
+   "ber": 1.0833333333333334e-05,
+   "ber_upper95_bits": 1.3520472118972063e-05,
+   "ber_upper95_messages": 2.3194444444444445e-05,
+   "bit_errors": 78,
+   "bits": 7200000,
+   "exact": 1990,
+   "false_success": 8,
+   "interference": [
+    "--voice",
+    "-25"
+   ],
+   "message_error_rate_upper95": 0.009175895070019778,
+   "messages": 2000,
+   "messages_with_errors": 10,
+   "seeds": [
+    10001,
+    12000
+   ],
+   "sync": 2000,
+   "verdict": "met"
+  }
+ },
+ "commit": "c742cd545d02e58e4d5e42a8aeceaa887a60440d",
+ "limit_ber": 0.0001,
+ "run": "51937131962"
+}

@@ -1,0 +1,429 @@
+== seed 10061 --snr 10 
+co-channel: entered 6.7263 s after its preamble start, offset -2.87 Hz
+[RX M75] acq z=68.7 frames=24 foff=+5.2 Hz D1,D2=5,5 (pair ratio 1.52) data_start=316870 sets=4034 signal_sets=4034 blocks=11 eom_bit=-1 p=0.2218 p_block=0.2958 unreliable=143 snr=-2.5 dB shift=-50
+seed=10061 bits=3600 err=1794 success=0 eom=0 exact=0 sync=1 mode=75L quality_db=5.5 snr_db=-2.5 foff=5.2 err_msg="Missing 75 bps EOM; message incomplete"
+total messages=1 bits=3600 err=1794 success=0 eom=0 exact=0 sync=1
+acquisition found=1 z=68.7 data_start=316870 foff=+5.25 D1,D2=5,5 excised_frames=0
+first              p=0.2218 eom_bit=-1 gate=0 unreliable=143 bytes=494 err=1794 by_block=183,174,178,175,181,174,190,156,192,191 other_match=0.747
+second             p=0.2223 eom_bit=-1 gate=0 unreliable=205 bytes=494 err=1790 by_block=181,178,179,169,181,174,188,157,192,191 other_match=0.762
+coherent-10        p=0.2492 eom_bit=-1 gate=0 unreliable=136 bytes=494 err=1815 by_block=190,183,184,170,180,176,191,164,187,190 other_match=0.731
+coherent-5         p=0.2555 eom_bit=-1 gate=0 unreliable=284 bytes=494 err=1820 by_block=186,184,183,172,178,184,191,185,179,178 other_match=0.686
+coherent0          p=0.0800 eom_bit=3600 gate=0 unreliable=0.182 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.553
+coherent5          p=0.0863 eom_bit=3600 gate=0 unreliable=0.472 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.553
+coherent10         p=0.2870 eom_bit=-1 gate=0 unreliable=1.14e+03 bytes=494 err=1809 by_block=170,189,176,188,175,170,182,173,205,181 other_match=0.544
+== seed 10061  
+co-channel: entered 6.7263 s after its preamble start, offset -2.87 Hz
+[RX M75] acq z=69.6 frames=24 foff=+5.2 Hz D1,D2=5,5 (pair ratio 1.52) data_start=316870 sets=4035 signal_sets=4030 blocks=11 eom_bit=3600 p=0.0812 p_block=0.1097 unreliable=0.0119 snr=-10.6 dB shift=5
+seed=10061 bits=3600 err=0 success=1 eom=1 exact=1 sync=1 mode=75L quality_db=10.5 snr_db=-10.6 foff=5.2 err_msg=""
+total messages=1 bits=3600 err=0 success=1 eom=1 exact=1 sync=1
+acquisition found=1 z=69.6 data_start=316870 foff=+5.25 D1,D2=5,5 excised_frames=0
+first              p=0.2199 eom_bit=-1 gate=0 unreliable=147 bytes=494 err=1800 by_block=183,180,182,170,186,168,192,155,191,193 other_match=0.749
+second             p=0.2151 eom_bit=-1 gate=0 unreliable=148 bytes=494 err=1815 by_block=188,184,181,173,186,169,193,155,195,191 other_match=0.756
+coherent-10        p=0.2470 eom_bit=-1 gate=0 unreliable=244 bytes=494 err=1794 by_block=185,184,185,166,177,174,185,164,186,188 other_match=0.727
+coherent-5         p=0.2668 eom_bit=-1 gate=0 unreliable=272 bytes=494 err=1787 by_block=179,180,181,175,178,183,182,177,174,178 other_match=0.681
+coherent0          p=0.0784 eom_bit=3600 gate=0 unreliable=0.282 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.553
+coherent5          p=0.0812 eom_bit=3600 gate=1 unreliable=0.0119 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.553
+coherent10         p=0.2838 eom_bit=-1 gate=0 unreliable=1.1e+03 bytes=494 err=1770 by_block=181,182,162,177,189,171,189,161,186,172 other_match=0.547
+== seed 10061 --snr 10 --co-skip 6.0
+co-channel: entered 6.0000 s after its preamble start, offset -2.87 Hz
+[RX M75] acq z=60.4 frames=24 foff=-1.8 Hz D1,D2=5,5 (pair ratio 1.59) data_start=316870 sets=4035 signal_sets=4035 blocks=11 eom_bit=3600 p=0.0003 p_block=0.0028 unreliable=6.77e-25 snr=-7.0 dB shift=-5
+seed=10061 bits=3600 err=0 success=1 eom=1 exact=1 sync=1 mode=75L quality_db=34.8 snr_db=-7.0 foff=-1.8 err_msg=""
+total messages=1 bits=3600 err=0 success=1 eom=1 exact=1 sync=1
+acquisition found=1 z=60.4 data_start=316870 foff=-1.75 D1,D2=5,5 excised_frames=0
+first              p=0.2958 eom_bit=-1 gate=0 unreliable=125 bytes=494 err=1748 by_block=168,176,172,170,180,184,174,186,163,175 other_match=0.553
+second             p=0.0115 eom_bit=3600 gate=1 unreliable=4.21e-10 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.553
+coherent-10        p=0.0029 eom_bit=3600 gate=1 unreliable=1.52e-17 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.553
+coherent-5         p=0.0003 eom_bit=3600 gate=1 unreliable=6.77e-25 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.553
+coherent0          p=0.0038 eom_bit=3600 gate=1 unreliable=1.05e-19 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.553
+coherent5          p=0.0852 eom_bit=3600 gate=0 unreliable=0.0192 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.553
+coherent10         p=0.2924 eom_bit=-1 gate=0 unreliable=1.04e+03 bytes=494 err=1796 by_block=182,181,167,174,192,183,171,177,187,182 other_match=0.547
+== seed 10311 --snr 10 
+co-channel: entered 7.7331 s after its preamble start, offset +0.50 Hz
+[RX M75] acq z=66.8 frames=24 foff=+0.2 Hz D1,D2=5,5 (pair ratio 1.61) data_start=313320 sets=4034 signal_sets=4034 blocks=11 eom_bit=-1 p=0.0392 p_block=0.0514 unreliable=3.32 snr=-2.6 dB shift=-45
+seed=10311 bits=3600 err=1797 success=0 eom=0 exact=0 sync=1 mode=75L quality_db=13.9 snr_db=-2.6 foff=0.2 err_msg="Missing 75 bps EOM; message incomplete"
+total messages=1 bits=3600 err=1797 success=0 eom=0 exact=0 sync=1
+acquisition found=1 z=66.8 data_start=313320 foff=+0.25 D1,D2=5,5 excised_frames=0
+first              p=0.0392 eom_bit=-1 gate=0 unreliable=3.32 bytes=494 err=1797 by_block=181,171,178,172,169,169,198,195,186,178 other_match=0.982
+second             p=0.0405 eom_bit=-1 gate=0 unreliable=2.12 bytes=494 err=1798 by_block=181,172,178,172,169,169,198,195,186,178 other_match=0.981
+coherent-10        p=0.3180 eom_bit=-1 gate=0 unreliable=984 bytes=494 err=1731 by_block=196,170,166,179,161,180,172,167,168,172 other_match=0.544
+coherent-5         p=0.0796 eom_bit=3600 gate=0 unreliable=0.226 bytes=450 err=1 by_block=0,0,0,0,0,0,0,1,0,0 other_match=0.545
+coherent0          p=0.0787 eom_bit=-1 gate=0 unreliable=42.3 bytes=494 err=1797 by_block=185,170,175,172,173,171,194,192,186,179 other_match=0.974
+coherent5          p=0.0391 eom_bit=-1 gate=0 unreliable=6.2 bytes=494 err=1793 by_block=180,171,178,172,169,169,196,195,186,177 other_match=0.980
+coherent10         p=0.0382 eom_bit=-1 gate=0 unreliable=9.6 bytes=494 err=1801 by_block=183,172,178,173,169,169,198,195,187,177 other_match=0.979
+== seed 10311  
+co-channel: entered 7.7331 s after its preamble start, offset +0.50 Hz
+[RX M75] acq z=67.5 frames=24 foff=+0.2 Hz D1,D2=5,5 (pair ratio 1.64) data_start=313320 sets=4034 signal_sets=4034 blocks=11 eom_bit=-1 p=0.0382 p_block=0.0486 unreliable=1 snr=-2.5 dB shift=-45
+seed=10311 bits=3600 err=1798 success=0 eom=0 exact=0 sync=1 mode=75L quality_db=14.0 snr_db=-2.5 foff=0.2 err_msg="Missing 75 bps EOM; message incomplete"
+total messages=1 bits=3600 err=1798 success=0 eom=0 exact=0 sync=1
+acquisition found=1 z=67.5 data_start=313320 foff=+0.25 D1,D2=5,5 excised_frames=0
+first              p=0.0382 eom_bit=-1 gate=0 unreliable=1 bytes=494 err=1798 by_block=182,171,178,172,169,169,198,195,186,178 other_match=0.983
+second             p=0.0382 eom_bit=-1 gate=0 unreliable=0.644 bytes=494 err=1798 by_block=182,171,178,172,169,169,198,195,186,178 other_match=0.983
+coherent-10        p=0.3033 eom_bit=-1 gate=0 unreliable=1.12e+03 bytes=494 err=1715 by_block=181,162,178,180,163,178,178,166,159,170 other_match=0.549
+coherent-5         p=0.0777 eom_bit=3600 gate=0 unreliable=0.121 bytes=450 err=1 by_block=0,0,0,0,0,0,0,1,0,0 other_match=0.545
+coherent0          p=0.0754 eom_bit=-1 gate=0 unreliable=33.9 bytes=494 err=1798 by_block=181,170,178,172,173,171,194,192,186,181 other_match=0.976
+coherent5          p=0.0388 eom_bit=-1 gate=0 unreliable=9.32 bytes=494 err=1793 by_block=180,171,178,172,169,169,196,195,186,177 other_match=0.980
+coherent10         p=0.0384 eom_bit=-1 gate=0 unreliable=8.55 bytes=494 err=1799 by_block=182,172,178,173,169,169,198,195,186,177 other_match=0.980
+== seed 10311 --snr 10 --co-skip 6.0
+co-channel: entered 6.0000 s after its preamble start, offset +0.50 Hz
+[RX M75] acq z=67.3 frames=24 foff=+0.8 Hz D1,D2=5,5 (pair ratio 1.67) data_start=313330 sets=4034 signal_sets=4034 blocks=11 eom_bit=-1 p=0.2914 p_block=0.3694 unreliable=301 snr=-2.7 dB shift=-30
+seed=10311 bits=3600 err=1843 success=0 eom=0 exact=0 sync=1 mode=75L quality_db=3.9 snr_db=-2.7 foff=0.8 err_msg="Missing 75 bps EOM; message incomplete"
+total messages=1 bits=3600 err=1843 success=0 eom=0 exact=0 sync=1
+acquisition found=1 z=67.3 data_start=313330 foff=+0.75 D1,D2=5,5 excised_frames=0
+first              p=0.2914 eom_bit=-1 gate=0 unreliable=301 bytes=494 err=1843 by_block=181,181,158,189,207,189,185,176,201,176 other_match=0.544
+second             p=0.2994 eom_bit=-1 gate=0 unreliable=336 bytes=494 err=1825 by_block=176,180,159,188,204,190,182,175,197,174 other_match=0.547
+coherent-10        p=0.3066 eom_bit=-1 gate=0 unreliable=135 bytes=494 err=1811 by_block=188,181,166,180,192,176,173,175,191,189 other_match=0.547
+coherent-5         p=0.3161 eom_bit=-1 gate=0 unreliable=336 bytes=494 err=1775 by_block=181,167,158,177,189,187,175,170,182,189 other_match=0.553
+coherent0          p=0.3163 eom_bit=-1 gate=0 unreliable=418 bytes=494 err=1767 by_block=179,174,144,173,186,188,187,177,184,175 other_match=0.547
+coherent5          p=0.1311 eom_bit=-1 gate=0 unreliable=74.9 bytes=494 err=62 by_block=0,21,0,0,1,18,8,0,0,14 other_match=0.548
+coherent10         p=0.2901 eom_bit=-1 gate=0 unreliable=796 bytes=494 err=1716 by_block=169,184,163,173,168,175,169,168,182,165 other_match=0.544
+== seed 10469 --snr 10 
+co-channel: entered 8.7742 s after its preamble start, offset +2.69 Hz
+[RX M75] acq z=68.7 frames=24 foff=-5.2 Hz D1,D2=5,5 (pair ratio 1.79) data_start=263360 sets=4034 signal_sets=4034 blocks=11 eom_bit=-1 p=0.0406 p_block=0.0472 unreliable=10.4 snr=-2.9 dB shift=-30
+seed=10469 bits=3600 err=1786 success=0 eom=0 exact=0 sync=1 mode=75L quality_db=13.7 snr_db=-2.9 foff=-5.2 err_msg="Missing 75 bps EOM; message incomplete"
+total messages=1 bits=3600 err=1786 success=0 eom=0 exact=0 sync=1
+acquisition found=1 z=68.7 data_start=263360 foff=-5.25 D1,D2=5,5 excised_frames=0
+first              p=0.0406 eom_bit=-1 gate=0 unreliable=10.4 bytes=494 err=1786 by_block=173,174,189,176,176,178,185,176,175,184 other_match=0.974
+second             p=0.0406 eom_bit=-1 gate=0 unreliable=9.98 bytes=494 err=1787 by_block=173,174,189,176,176,178,185,176,176,184 other_match=0.974
+coherent-10        p=0.0414 eom_bit=-1 gate=0 unreliable=5.45 bytes=494 err=1790 by_block=174,175,191,176,175,178,185,179,173,184 other_match=0.982
+coherent-5         p=0.0403 eom_bit=-1 gate=0 unreliable=2.81 bytes=494 err=1785 by_block=174,174,188,176,172,178,185,178,176,184 other_match=0.975
+coherent0          p=0.0395 eom_bit=-1 gate=0 unreliable=1.3 bytes=494 err=1784 by_block=174,174,188,176,172,178,185,177,176,184 other_match=0.975
+coherent5          p=0.0412 eom_bit=-1 gate=0 unreliable=28.9 bytes=494 err=1781 by_block=174,173,189,176,172,178,185,174,176,184 other_match=0.969
+coherent10         p=0.1048 eom_bit=-1 gate=0 unreliable=31.3 bytes=494 err=1267 by_block=0,171,187,0,178,178,185,7,177,184 other_match=0.739
+== seed 10469  
+co-channel: entered 8.7742 s after its preamble start, offset +2.69 Hz
+[RX M75] acq z=69.4 frames=24 foff=-5.2 Hz D1,D2=5,5 (pair ratio 1.80) data_start=263360 sets=4034 signal_sets=4034 blocks=11 eom_bit=-1 p=0.0396 p_block=0.0472 unreliable=19.9 snr=-2.9 dB shift=-35
+seed=10469 bits=3600 err=1779 success=0 eom=0 exact=0 sync=1 mode=75L quality_db=13.8 snr_db=-2.9 foff=-5.2 err_msg="Missing 75 bps EOM; message incomplete"
+total messages=1 bits=3600 err=1779 success=0 eom=0 exact=0 sync=1
+acquisition found=1 z=69.4 data_start=263360 foff=-5.25 D1,D2=5,5 excised_frames=0
+first              p=0.0396 eom_bit=-1 gate=0 unreliable=19.9 bytes=494 err=1779 by_block=172,174,189,176,172,178,185,174,175,184 other_match=0.973
+second             p=0.0406 eom_bit=-1 gate=0 unreliable=20.1 bytes=494 err=1781 by_block=172,174,189,176,172,178,185,176,175,184 other_match=0.973
+coherent-10        p=0.0419 eom_bit=-1 gate=0 unreliable=4.48 bytes=494 err=1788 by_block=174,175,191,176,175,178,185,179,171,184 other_match=0.979
+coherent-5         p=0.0394 eom_bit=-1 gate=0 unreliable=2.04 bytes=494 err=1786 by_block=174,175,188,176,172,178,185,178,176,184 other_match=0.974
+coherent0          p=0.0396 eom_bit=-1 gate=0 unreliable=1.22 bytes=494 err=1784 by_block=174,174,188,176,172,178,185,177,176,184 other_match=0.975
+coherent5          p=0.0419 eom_bit=-1 gate=0 unreliable=15.2 bytes=494 err=1784 by_block=176,174,189,176,172,178,185,174,176,184 other_match=0.974
+coherent10         p=0.1072 eom_bit=-1 gate=0 unreliable=60.9 bytes=494 err=1264 by_block=0,173,187,0,179,177,185,3,176,184 other_match=0.740
+== seed 10469 --snr 10 --co-skip 6.0
+co-channel: entered 6.0000 s after its preamble start, offset +2.69 Hz
+[RX M75] acq z=69.9 frames=24 foff=-0.2 Hz D1,D2=5,5 (pair ratio 1.58) data_start=263360 sets=4035 signal_sets=3964 blocks=11 eom_bit=3600 p=0.0000 p_block=0.0000 unreliable=2.64e-35 snr=-5.1 dB shift=5
+seed=10469 bits=3600 err=0 success=1 eom=1 exact=1 sync=1 mode=75L quality_db=40.0 snr_db=-5.1 foff=-0.2 err_msg=""
+total messages=1 bits=3600 err=0 success=1 eom=1 exact=1 sync=1
+acquisition found=1 z=69.9 data_start=263360 foff=-0.25 D1,D2=5,5 excised_frames=0
+first              p=0.0013 eom_bit=3600 gate=1 unreliable=8.34e-15 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.544
+second             p=0.0011 eom_bit=3600 gate=1 unreliable=4.81e-15 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.544
+coherent-10        p=0.1188 eom_bit=3600 gate=0 unreliable=12 bytes=450 err=14 by_block=0,0,0,0,0,0,10,4,0,0 other_match=0.544
+coherent-5         p=0.0057 eom_bit=3600 gate=1 unreliable=1.49e-21 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.544
+coherent0          p=0.0003 eom_bit=3600 gate=1 unreliable=1.93e-34 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.544
+coherent5          p=0.0000 eom_bit=3600 gate=1 unreliable=2.64e-35 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.544
+coherent10         p=0.0095 eom_bit=3600 gate=1 unreliable=1e-16 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.544
+== seed 10547 --snr 10 
+co-channel: entered 5.7822 s after its preamble start, offset +1.71 Hz
+[RX M75] acq z=69.9 frames=24 foff=-4.8 Hz D1,D2=5,5 (pair ratio 1.75) data_start=323780 sets=4033 signal_sets=4033 blocks=11 eom_bit=-1 p=0.3085 p_block=0.3569 unreliable=414 snr=-3.2 dB shift=85 profile_alpha=0.01
+seed=10547 bits=3600 err=1751 success=0 eom=0 exact=0 sync=1 mode=75L quality_db=3.5 snr_db=-3.2 foff=-4.8 err_msg="Missing 75 bps EOM; message incomplete"
+total messages=1 bits=3600 err=1751 success=0 eom=0 exact=0 sync=1
+acquisition found=1 z=69.9 data_start=323780 foff=-4.75 D1,D2=5,5 excised_frames=0
+first              p=0.3111 eom_bit=-1 gate=0 unreliable=421 bytes=494 err=1761 by_block=162,183,171,159,195,186,185,163,187,170 other_match=0.545
+second             p=0.3085 eom_bit=-1 gate=0 unreliable=414 bytes=494 err=1751 by_block=161,183,170,159,194,185,184,163,185,167 other_match=0.542
+coherent-10        p=0.3015 eom_bit=-1 gate=0 unreliable=314 bytes=494 err=1797 by_block=183,177,181,178,188,177,182,179,184,168 other_match=0.553
+coherent-5         p=0.2989 eom_bit=-1 gate=0 unreliable=250 bytes=494 err=1799 by_block=172,186,189,175,179,187,181,185,185,160 other_match=0.548
+coherent0          p=0.3009 eom_bit=-1 gate=0 unreliable=293 bytes=494 err=1812 by_block=177,196,183,180,184,192,177,184,186,153 other_match=0.544
+coherent5          p=0.3106 eom_bit=-1 gate=0 unreliable=293 bytes=494 err=1815 by_block=181,191,179,185,196,182,172,183,191,155 other_match=0.547
+coherent10         p=0.2875 eom_bit=-1 gate=0 unreliable=597 bytes=494 err=1776 by_block=182,178,187,173,171,192,172,163,181,177 other_match=0.552
+== seed 10547  
+co-channel: entered 5.7822 s after its preamble start, offset +1.71 Hz
+[RX M75] acq z=71.2 frames=24 foff=-5.0 Hz D1,D2=5,5 (pair ratio 1.75) data_start=323780 sets=4033 signal_sets=4033 blocks=11 eom_bit=-1 p=0.3063 p_block=0.3681 unreliable=195 snr=-3.2 dB shift=95 profile_alpha=0.01
+seed=10547 bits=3600 err=1748 success=0 eom=0 exact=0 sync=1 mode=75L quality_db=3.6 snr_db=-3.2 foff=-5.0 err_msg="Missing 75 bps EOM; message incomplete"
+total messages=1 bits=3600 err=1748 success=0 eom=0 exact=0 sync=1
+acquisition found=1 z=71.2 data_start=323780 foff=-5.00 D1,D2=5,5 excised_frames=0
+first              p=0.3085 eom_bit=-1 gate=0 unreliable=180 bytes=494 err=1754 by_block=161,190,175,163,188,175,183,161,188,170 other_match=0.549
+second             p=0.3063 eom_bit=-1 gate=0 unreliable=195 bytes=494 err=1748 by_block=156,190,173,162,188,179,187,165,181,167 other_match=0.549
+coherent-10        p=0.3024 eom_bit=-1 gate=0 unreliable=214 bytes=494 err=1804 by_block=182,183,189,182,191,171,183,179,177,167 other_match=0.547
+coherent-5         p=0.3025 eom_bit=-1 gate=0 unreliable=338 bytes=494 err=1796 by_block=174,183,183,177,187,185,183,179,186,159 other_match=0.546
+coherent0          p=0.2965 eom_bit=-1 gate=0 unreliable=277 bytes=494 err=1788 by_block=175,180,173,183,182,187,183,179,189,157 other_match=0.549
+coherent5          p=0.3036 eom_bit=-1 gate=0 unreliable=233 bytes=494 err=1781 by_block=181,178,172,181,186,189,172,179,181,162 other_match=0.544
+coherent10         p=0.3038 eom_bit=-1 gate=0 unreliable=462 bytes=494 err=1819 by_block=200,182,186,184,178,186,176,165,178,184 other_match=0.547
+== seed 10547 --snr 10 --co-skip 6.0
+co-channel: entered 6.0000 s after its preamble start, offset +1.71 Hz
+[RX M75] acq z=58.8 frames=24 foff=+2.2 Hz D1,D2=5,5 (pair ratio 1.58) data_start=323780 sets=4035 signal_sets=4027 blocks=11 eom_bit=3600 p=0.0033 p_block=0.0097 unreliable=5.45e-23 snr=-6.6 dB shift=-5
+seed=10547 bits=3600 err=0 success=1 eom=1 exact=1 sync=1 mode=75L quality_db=24.8 snr_db=-6.6 foff=2.2 err_msg=""
+total messages=1 bits=3600 err=0 success=1 eom=1 exact=1 sync=1
+acquisition found=1 z=58.8 data_start=323780 foff=+2.25 D1,D2=5,5 excised_frames=0
+first              p=0.0120 eom_bit=3600 gate=1 unreliable=8.9e-12 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.540
+second             p=0.0118 eom_bit=3600 gate=1 unreliable=7.35e-12 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.540
+coherent-10        p=0.0134 eom_bit=3600 gate=1 unreliable=3.9e-14 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.540
+coherent-5         p=0.0033 eom_bit=3600 gate=1 unreliable=5.45e-23 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.540
+coherent0          p=0.0058 eom_bit=3600 gate=1 unreliable=2.68e-22 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.540
+coherent5          p=0.0178 eom_bit=3600 gate=1 unreliable=3.35e-13 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.540
+coherent10         p=0.1344 eom_bit=3600 gate=0 unreliable=27.3 bytes=450 err=100 by_block=10,0,20,1,16,23,0,3,0,27 other_match=0.545
+== seed 10830 --snr 10 
+co-channel: entered 5.2974 s after its preamble start, offset +0.12 Hz
+[RX M75] acq z=66.3 frames=24 foff=+5.2 Hz D1,D2=5,5 (pair ratio 1.68) data_start=302260 sets=4034 signal_sets=4034 blocks=11 eom_bit=-1 p=0.3274 p_block=0.3861 unreliable=152 snr=-2.5 dB shift=-35
+seed=10830 bits=3600 err=1766 success=0 eom=0 exact=0 sync=1 mode=75L quality_db=3.1 snr_db=-2.5 foff=5.2 err_msg="Missing 75 bps EOM; message incomplete"
+total messages=1 bits=3600 err=1766 success=0 eom=0 exact=0 sync=1
+acquisition found=1 z=66.3 data_start=302260 foff=+5.25 D1,D2=5,5 excised_frames=0
+first              p=0.3274 eom_bit=-1 gate=0 unreliable=152 bytes=494 err=1766 by_block=175,174,182,189,179,170,170,177,170,180 other_match=0.551
+second             p=0.3278 eom_bit=-1 gate=0 unreliable=146 bytes=494 err=1762 by_block=170,181,182,185,177,170,173,176,170,178 other_match=0.544
+coherent-10        p=0.3138 eom_bit=-1 gate=0 unreliable=356 bytes=494 err=1812 by_block=182,177,172,192,200,173,176,172,178,190 other_match=0.550
+coherent-5         p=0.3238 eom_bit=-1 gate=0 unreliable=392 bytes=494 err=1777 by_block=192,181,165,190,191,168,172,166,167,185 other_match=0.556
+coherent0          p=0.2296 eom_bit=3600 gate=0 unreliable=518 bytes=450 err=814 by_block=170,70,0,64,20,187,78,163,60,2 other_match=0.553
+coherent5          p=0.1225 eom_bit=3600 gate=0 unreliable=68.5 bytes=450 err=121 by_block=29,27,0,26,10,7,6,0,16,0 other_match=0.547
+coherent10         p=0.2923 eom_bit=-1 gate=0 unreliable=716 bytes=494 err=1803 by_block=170,189,176,179,177,192,195,185,166,174 other_match=0.545
+== seed 10830  
+co-channel: entered 5.2974 s after its preamble start, offset +0.12 Hz
+[RX M75] acq z=67.4 frames=24 foff=+5.8 Hz D1,D2=5,5 (pair ratio 1.66) data_start=302260 sets=4034 signal_sets=4034 blocks=11 eom_bit=-1 p=0.3252 p_block=0.3972 unreliable=285 snr=-2.4 dB shift=-30
+seed=10830 bits=3600 err=1792 success=0 eom=0 exact=0 sync=1 mode=75L quality_db=3.2 snr_db=-2.4 foff=5.8 err_msg="Missing 75 bps EOM; message incomplete"
+total messages=1 bits=3600 err=1792 success=0 eom=0 exact=0 sync=1
+acquisition found=1 z=67.4 data_start=302260 foff=+5.75 D1,D2=5,5 excised_frames=0
+first              p=0.3252 eom_bit=-1 gate=0 unreliable=285 bytes=494 err=1792 by_block=177,184,177,196,181,168,177,175,175,182 other_match=0.558
+second             p=0.3252 eom_bit=-1 gate=0 unreliable=306 bytes=494 err=1780 by_block=174,180,174,197,176,169,178,178,174,180 other_match=0.550
+coherent-10        p=0.3264 eom_bit=-1 gate=0 unreliable=59.7 bytes=494 err=1811 by_block=179,179,174,190,192,175,180,177,165,200 other_match=0.543
+coherent-5         p=0.3109 eom_bit=-1 gate=0 unreliable=416 bytes=494 err=1754 by_block=184,189,168,168,190,158,165,166,175,191 other_match=0.548
+coherent0          p=0.2358 eom_bit=-1 gate=0 unreliable=393 bytes=494 err=1204 by_block=162,165,6,159,7,177,173,166,182,7 other_match=0.553
+coherent5          p=0.1200 eom_bit=3600 gate=0 unreliable=73.5 bytes=450 err=142 by_block=20,29,0,44,12,0,13,0,24,0 other_match=0.549
+coherent10         p=0.2970 eom_bit=-1 gate=0 unreliable=737 bytes=494 err=1827 by_block=189,179,174,174,183,192,178,179,180,199 other_match=0.553
+== seed 10830 --snr 10 --co-skip 6.0
+co-channel: entered 6.0000 s after its preamble start, offset +0.12 Hz
+[RX M75] acq z=71.9 frames=24 foff=+2.2 Hz D1,D2=5,5 (pair ratio 1.62) data_start=302250 sets=4035 signal_sets=4033 blocks=11 eom_bit=3600 p=0.0014 p_block=0.0056 unreliable=2.08e-26 snr=-6.2 dB shift=5
+seed=10830 bits=3600 err=0 success=1 eom=1 exact=1 sync=1 mode=75L quality_db=28.6 snr_db=-6.2 foff=2.2 err_msg=""
+total messages=1 bits=3600 err=0 success=1 eom=1 exact=1 sync=1
+acquisition found=1 z=71.9 data_start=302250 foff=+2.25 D1,D2=5,5 excised_frames=0
+first              p=0.0062 eom_bit=3600 gate=1 unreliable=4.49e-12 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.544
+second             p=0.0062 eom_bit=3600 gate=1 unreliable=5.22e-12 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.544
+coherent-10        p=0.3216 eom_bit=-1 gate=0 unreliable=951 bytes=494 err=1751 by_block=181,190,182,171,167,184,167,186,178,145 other_match=0.544
+coherent-5         p=0.0578 eom_bit=3600 gate=1 unreliable=0.000171 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.544
+coherent0          p=0.0058 eom_bit=3600 gate=1 unreliable=1.58e-21 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.544
+coherent5          p=0.0014 eom_bit=3600 gate=1 unreliable=2.08e-26 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.544
+coherent10         p=0.0109 eom_bit=3600 gate=1 unreliable=5.6e-17 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.544
+== seed 10940 --snr 10 
+co-channel: entered 6.5666 s after its preamble start, offset -0.85 Hz
+[RX M75] acq z=64.6 frames=24 foff=-0.8 Hz D1,D2=5,5 (pair ratio 1.74) data_start=353330 sets=4034 signal_sets=4034 blocks=11 eom_bit=-1 p=0.3030 p_block=0.3806 unreliable=383 snr=-3.2 dB shift=-45
+seed=10940 bits=3600 err=1817 success=0 eom=0 exact=0 sync=1 mode=75L quality_db=3.6 snr_db=-3.2 foff=-0.8 err_msg="Missing 75 bps EOM; message incomplete"
+total messages=1 bits=3600 err=1817 success=0 eom=0 exact=0 sync=1
+acquisition found=1 z=64.6 data_start=353330 foff=-0.75 D1,D2=5,5 excised_frames=0
+first              p=0.3030 eom_bit=-1 gate=0 unreliable=383 bytes=494 err=1817 by_block=195,188,183,174,181,182,160,175,196,183 other_match=0.553
+second             p=0.3075 eom_bit=-1 gate=0 unreliable=423 bytes=494 err=1815 by_block=191,184,183,176,182,182,160,177,196,184 other_match=0.555
+coherent-10        p=0.2991 eom_bit=-1 gate=0 unreliable=126 bytes=494 err=1796 by_block=186,171,186,180,159,180,173,189,198,174 other_match=0.547
+coherent-5         p=0.3135 eom_bit=-1 gate=0 unreliable=271 bytes=494 err=1827 by_block=185,169,189,176,165,182,174,203,198,186 other_match=0.547
+coherent0          p=0.3072 eom_bit=-1 gate=0 unreliable=186 bytes=494 err=1807 by_block=186,175,177,178,166,187,170,183,201,184 other_match=0.549
+coherent5          p=0.3041 eom_bit=-1 gate=0 unreliable=598 bytes=494 err=1877 by_block=186,201,179,184,184,179,181,192,213,178 other_match=0.558
+coherent10         p=0.2948 eom_bit=-1 gate=0 unreliable=867 bytes=494 err=1843 by_block=184,195,180,178,200,166,163,196,184,197 other_match=0.548
+== seed 10940  
+co-channel: entered 6.5666 s after its preamble start, offset -0.85 Hz
+[RX M75] acq z=65.5 frames=24 foff=-0.8 Hz D1,D2=5,5 (pair ratio 1.75) data_start=353330 sets=4034 signal_sets=4034 blocks=11 eom_bit=-1 p=0.3012 p_block=0.4028 unreliable=179 snr=-3.2 dB shift=-45
+seed=10940 bits=3600 err=1832 success=0 eom=0 exact=0 sync=1 mode=75L quality_db=3.7 snr_db=-3.2 foff=-0.8 err_msg="Missing 75 bps EOM; message incomplete"
+total messages=1 bits=3600 err=1832 success=0 eom=0 exact=0 sync=1
+acquisition found=1 z=65.5 data_start=353330 foff=-0.75 D1,D2=5,5 excised_frames=0
+first              p=0.3012 eom_bit=-1 gate=0 unreliable=179 bytes=494 err=1832 by_block=189,195,186,170,186,182,173,168,200,183 other_match=0.546
+second             p=0.3012 eom_bit=-1 gate=0 unreliable=186 bytes=494 err=1825 by_block=185,191,184,171,186,180,174,171,201,182 other_match=0.550
+coherent-10        p=0.2917 eom_bit=-1 gate=0 unreliable=216 bytes=494 err=1806 by_block=180,180,188,181,160,177,166,200,195,179 other_match=0.553
+coherent-5         p=0.2974 eom_bit=-1 gate=0 unreliable=273 bytes=494 err=1811 by_block=187,168,182,169,165,178,173,204,198,187 other_match=0.544
+coherent0          p=0.2998 eom_bit=-1 gate=0 unreliable=239 bytes=494 err=1799 by_block=187,171,182,173,161,185,175,188,192,185 other_match=0.560
+coherent5          p=0.3209 eom_bit=-1 gate=0 unreliable=542 bytes=494 err=1878 by_block=189,198,183,184,182,179,177,192,217,177 other_match=0.558
+coherent10         p=0.2903 eom_bit=-1 gate=0 unreliable=865 bytes=494 err=1840 by_block=187,192,191,176,183,165,166,201,187,192 other_match=0.549
+== seed 10940 --snr 10 --co-skip 6.0
+co-channel: entered 6.0000 s after its preamble start, offset -0.85 Hz
+[RX M75] acq z=63.7 frames=24 foff=-0.8 Hz D1,D2=5,5 (pair ratio 1.71) data_start=353330 sets=4035 signal_sets=4033 blocks=11 eom_bit=3600 p=0.0010 p_block=0.0028 unreliable=3.42e-26 snr=-5.8 dB shift=-5
+seed=10940 bits=3600 err=0 success=1 eom=1 exact=1 sync=1 mode=75L quality_db=30.0 snr_db=-5.8 foff=-0.8 err_msg=""
+total messages=1 bits=3600 err=0 success=1 eom=1 exact=1 sync=1
+acquisition found=1 z=63.7 data_start=353330 foff=-0.75 D1,D2=5,5 excised_frames=0
+first              p=0.0030 eom_bit=3600 gate=1 unreliable=4.53e-13 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.553
+second             p=0.0028 eom_bit=3600 gate=1 unreliable=4.22e-13 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.553
+coherent-10        p=0.0073 eom_bit=3600 gate=1 unreliable=5.33e-17 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.553
+coherent-5         p=0.0010 eom_bit=3600 gate=1 unreliable=3.42e-26 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.553
+coherent0          p=0.0082 eom_bit=3600 gate=1 unreliable=1.06e-21 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.553
+coherent5          p=0.0691 eom_bit=3600 gate=0 unreliable=0.384 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.553
+coherent10         p=0.3154 eom_bit=-1 gate=0 unreliable=978 bytes=494 err=1787 by_block=172,155,198,177,182,170,170,200,169,194 other_match=0.547
+== seed 11397 --snr 10 
+co-channel: entered 7.8835 s after its preamble start, offset -0.13 Hz
+[RX M75] acq z=64.1 frames=24 foff=+1.2 Hz D1,D2=5,5 (pair ratio 1.64) data_start=325320 sets=4034 signal_sets=4034 blocks=11 eom_bit=-1 p=0.0238 p_block=0.0306 unreliable=4.25 snr=-2.9 dB shift=-40
+seed=11397 bits=3600 err=1785 success=0 eom=0 exact=0 sync=1 mode=75L quality_db=16.1 snr_db=-2.9 foff=1.2 err_msg="Missing 75 bps EOM; message incomplete"
+total messages=1 bits=3600 err=1785 success=0 eom=0 exact=0 sync=1
+acquisition found=1 z=64.1 data_start=325320 foff=+1.25 D1,D2=5,5 excised_frames=0
+first              p=0.0238 eom_bit=-1 gate=0 unreliable=4.25 bytes=494 err=1785 by_block=166,179,198,169,181,194,183,177,177,161 other_match=0.991
+second             p=0.0238 eom_bit=-1 gate=0 unreliable=3.99 bytes=494 err=1786 by_block=166,179,198,170,181,194,183,177,177,161 other_match=0.990
+coherent-10        p=0.0234 eom_bit=-1 gate=0 unreliable=3.25 bytes=494 err=1786 by_block=166,179,198,170,181,194,183,177,177,161 other_match=0.990
+coherent-5         p=0.0235 eom_bit=-1 gate=0 unreliable=3.07 bytes=494 err=1786 by_block=166,179,198,170,181,194,183,177,177,161 other_match=0.990
+coherent0          p=0.0459 eom_bit=-1 gate=0 unreliable=7.2 bytes=494 err=1788 by_block=166,179,196,172,182,194,183,178,177,161 other_match=0.986
+coherent5          p=0.2754 eom_bit=-1 gate=0 unreliable=809 bytes=494 err=1760 by_block=196,182,189,181,108,181,174,185,166,198 other_match=0.563
+coherent10         p=0.3135 eom_bit=-1 gate=0 unreliable=895 bytes=494 err=1760 by_block=175,170,189,183,174,178,171,174,183,163 other_match=0.549
+== seed 11397  
+co-channel: entered 7.8835 s after its preamble start, offset -0.13 Hz
+[RX M75] acq z=65.0 frames=24 foff=+1.2 Hz D1,D2=5,5 (pair ratio 1.67) data_start=325320 sets=4034 signal_sets=4034 blocks=11 eom_bit=-1 p=0.0238 p_block=0.0306 unreliable=4.52 snr=-2.8 dB shift=-45
+seed=11397 bits=3600 err=1785 success=0 eom=0 exact=0 sync=1 mode=75L quality_db=16.1 snr_db=-2.8 foff=1.2 err_msg="Missing 75 bps EOM; message incomplete"
+total messages=1 bits=3600 err=1785 success=0 eom=0 exact=0 sync=1
+acquisition found=1 z=65.0 data_start=325320 foff=+1.25 D1,D2=5,5 excised_frames=0
+first              p=0.0238 eom_bit=-1 gate=0 unreliable=4.52 bytes=494 err=1785 by_block=166,179,198,169,181,194,183,177,177,161 other_match=0.991
+second             p=0.0238 eom_bit=-1 gate=0 unreliable=3.37 bytes=494 err=1786 by_block=166,179,198,170,181,194,183,177,177,161 other_match=0.990
+coherent-10        p=0.0236 eom_bit=-1 gate=0 unreliable=0.775 bytes=494 err=1786 by_block=166,179,198,170,181,194,183,177,177,161 other_match=0.990
+coherent-5         p=0.0235 eom_bit=-1 gate=0 unreliable=2.85 bytes=494 err=1786 by_block=166,179,198,170,181,194,183,177,177,161 other_match=0.990
+coherent0          p=0.0439 eom_bit=-1 gate=0 unreliable=4.53 bytes=494 err=1786 by_block=166,179,197,170,182,194,183,177,177,161 other_match=0.985
+coherent5          p=0.2691 eom_bit=-1 gate=0 unreliable=556 bytes=494 err=1745 by_block=188,190,193,180,109,172,169,167,178,199 other_match=0.581
+coherent10         p=0.2834 eom_bit=-1 gate=0 unreliable=961 bytes=494 err=1803 by_block=192,169,185,187,159,178,177,177,191,188 other_match=0.557
+== seed 11397 --snr 10 --co-skip 6.0
+co-channel: entered 6.0000 s after its preamble start, offset -0.13 Hz
+[RX M75] acq z=75.1 frames=24 foff=+0.8 Hz D1,D2=5,5 (pair ratio 1.72) data_start=325310 sets=4035 signal_sets=4035 blocks=11 eom_bit=3600 p=0.0062 p_block=0.0132 unreliable=8.61e-19 snr=-7.5 dB shift=5
+seed=11397 bits=3600 err=0 success=1 eom=1 exact=1 sync=1 mode=75L quality_db=22.0 snr_db=-7.5 foff=0.8 err_msg=""
+total messages=1 bits=3600 err=0 success=1 eom=1 exact=1 sync=1
+acquisition found=1 z=75.1 data_start=325310 foff=+0.75 D1,D2=5,5 excised_frames=0
+first              p=0.0203 eom_bit=3600 gate=1 unreliable=2.03e-08 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.546
+second             p=0.0201 eom_bit=3600 gate=1 unreliable=1.55e-08 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.546
+coherent-10        p=0.3178 eom_bit=-1 gate=0 unreliable=857 bytes=494 err=1758 by_block=194,171,179,184,166,172,177,173,189,153 other_match=0.550
+coherent-5         p=0.0662 eom_bit=3600 gate=0 unreliable=0.124 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.546
+coherent0          p=0.0081 eom_bit=3600 gate=1 unreliable=1.82e-17 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.546
+coherent5          p=0.0062 eom_bit=3600 gate=1 unreliable=8.61e-19 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.546
+coherent10         p=0.0248 eom_bit=3600 gate=1 unreliable=5.08e-09 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.546
+== seed 11401 --snr 10 
+co-channel: entered 8.5091 s after its preamble start, offset -1.67 Hz
+[RX M75] acq z=72.4 frames=24 foff=-2.2 Hz D1,D2=5,5 (pair ratio 1.81) data_start=269690 sets=4033 signal_sets=4033 blocks=11 eom_bit=-1 p=0.0611 p_block=0.0861 unreliable=35.8 snr=-2.8 dB shift=30 profile_alpha=0.01
+seed=11401 bits=3600 err=1830 success=0 eom=0 exact=0 sync=1 mode=75L quality_db=11.9 snr_db=-2.8 foff=-2.2 err_msg="Missing 75 bps EOM; message incomplete"
+total messages=1 bits=3600 err=1830 success=0 eom=0 exact=0 sync=1
+acquisition found=1 z=72.4 data_start=269690 foff=-2.25 D1,D2=5,5 excised_frames=0
+first              p=0.0628 eom_bit=-1 gate=0 unreliable=23 bytes=494 err=1831 by_block=193,179,187,178,188,191,190,163,187,175 other_match=0.956
+second             p=0.0611 eom_bit=-1 gate=0 unreliable=35.8 bytes=494 err=1830 by_block=193,178,187,178,188,191,190,163,187,175 other_match=0.956
+coherent-10        p=0.0630 eom_bit=-1 gate=0 unreliable=7.45 bytes=494 err=1836 by_block=202,179,182,179,187,190,191,163,188,175 other_match=0.952
+coherent-5         p=0.0627 eom_bit=-1 gate=0 unreliable=6.94 bytes=494 err=1828 by_block=198,177,183,178,187,188,191,163,188,175 other_match=0.949
+coherent0          p=0.0646 eom_bit=-1 gate=0 unreliable=8.46 bytes=494 err=1830 by_block=196,177,185,181,186,188,191,163,188,175 other_match=0.950
+coherent5          p=0.1307 eom_bit=-1 gate=0 unreliable=84.6 bytes=494 err=1641 by_block=196,177,187,180,173,182,190,165,184,7 other_match=0.941
+coherent10         p=0.2637 eom_bit=-1 gate=0 unreliable=638 bytes=494 err=1028 by_block=63,113,131,129,46,133,97,113,106,97 other_match=0.554
+== seed 11401  
+co-channel: entered 8.5091 s after its preamble start, offset -1.67 Hz
+[RX M75] acq z=73.1 frames=24 foff=-2.2 Hz D1,D2=5,5 (pair ratio 1.81) data_start=269690 sets=4034 signal_sets=4034 blocks=11 eom_bit=-1 p=0.0613 p_block=0.0847 unreliable=27.5 snr=-2.9 dB shift=-30
+seed=11401 bits=3600 err=1828 success=0 eom=0 exact=0 sync=1 mode=75L quality_db=11.8 snr_db=-2.9 foff=-2.2 err_msg="Missing 75 bps EOM; message incomplete"
+total messages=1 bits=3600 err=1828 success=0 eom=0 exact=0 sync=1
+acquisition found=1 z=73.1 data_start=269690 foff=-2.25 D1,D2=5,5 excised_frames=0
+first              p=0.0613 eom_bit=-1 gate=0 unreliable=27.5 bytes=494 err=1828 by_block=193,178,187,179,185,190,191,163,187,175 other_match=0.957
+second             p=0.0616 eom_bit=-1 gate=0 unreliable=32.7 bytes=494 err=1829 by_block=193,178,187,179,185,191,191,163,187,175 other_match=0.957
+coherent-10        p=0.0656 eom_bit=-1 gate=0 unreliable=27.1 bytes=494 err=1830 by_block=199,179,181,178,187,190,191,162,188,175 other_match=0.951
+coherent-5         p=0.0643 eom_bit=-1 gate=0 unreliable=3 bytes=494 err=1830 by_block=198,178,183,178,187,189,191,163,188,175 other_match=0.950
+coherent0          p=0.0642 eom_bit=-1 gate=0 unreliable=5.5 bytes=494 err=1830 by_block=195,177,185,180,186,189,191,163,189,175 other_match=0.951
+coherent5          p=0.1279 eom_bit=-1 gate=0 unreliable=89.6 bytes=494 err=1660 by_block=199,178,189,182,181,186,190,162,186,7 other_match=0.955
+coherent10         p=0.2556 eom_bit=-1 gate=0 unreliable=684 bytes=494 err=1019 by_block=57,147,109,124,35,110,104,125,110,98 other_match=0.549
+== seed 11401 --snr 10 --co-skip 6.0
+co-channel: entered 6.0000 s after its preamble start, offset -1.67 Hz
+[RX M75] acq z=64.8 frames=24 foff=-3.2 Hz D1,D2=5,5 (pair ratio 1.73) data_start=269690 sets=4035 signal_sets=4025 blocks=11 eom_bit=3600 p=0.0000 p_block=0.0000 unreliable=5.03e-33 snr=-5.3 dB shift=-5
+seed=11401 bits=3600 err=0 success=1 eom=1 exact=1 sync=1 mode=75L quality_db=40.0 snr_db=-5.3 foff=-3.2 err_msg=""
+total messages=1 bits=3600 err=0 success=1 eom=1 exact=1 sync=1
+acquisition found=1 z=64.8 data_start=269690 foff=-3.25 D1,D2=5,5 excised_frames=0
+first              p=0.0021 eom_bit=3600 gate=1 unreliable=4.83e-14 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.549
+second             p=0.0016 eom_bit=3600 gate=1 unreliable=3.46e-14 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.549
+coherent-10        p=0.0007 eom_bit=3600 gate=1 unreliable=1.09e-19 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.549
+coherent-5         p=0.0000 eom_bit=3600 gate=1 unreliable=5.03e-33 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.549
+coherent0          p=0.0017 eom_bit=3600 gate=1 unreliable=4.4e-28 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.549
+coherent5          p=0.0364 eom_bit=3600 gate=1 unreliable=1.68e-09 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.549
+coherent10         p=0.2671 eom_bit=-1 gate=0 unreliable=626 bytes=494 err=1431 by_block=135,170,125,124,160,152,168,124,135,138 other_match=0.546
+== seed 11462 --snr 10 
+co-channel: entered 5.8960 s after its preamble start, offset +2.03 Hz
+[RX M75] acq z=68.5 frames=24 foff=-3.2 Hz D1,D2=5,5 (pair ratio 1.80) data_start=286310 sets=4034 signal_sets=4034 blocks=11 eom_bit=-1 p=0.3149 p_block=0.4125 unreliable=227 snr=-3.2 dB shift=20
+seed=11462 bits=3600 err=1802 success=0 eom=0 exact=0 sync=1 mode=75L quality_db=3.4 snr_db=-3.2 foff=-3.2 err_msg="Missing 75 bps EOM; message incomplete"
+total messages=1 bits=3600 err=1802 success=0 eom=0 exact=0 sync=1
+acquisition found=1 z=68.5 data_start=286310 foff=-3.25 D1,D2=5,5 excised_frames=0
+first              p=0.3149 eom_bit=-1 gate=0 unreliable=227 bytes=494 err=1802 by_block=186,185,177,194,175,160,193,184,175,173 other_match=0.539
+second             p=0.3192 eom_bit=-1 gate=0 unreliable=256 bytes=494 err=1807 by_block=186,186,177,195,176,159,193,183,177,175 other_match=0.541
+coherent-10        p=0.3188 eom_bit=-1 gate=0 unreliable=699 bytes=494 err=1841 by_block=176,185,181,189,178,179,191,174,188,200 other_match=0.547
+coherent-5         p=0.3068 eom_bit=-1 gate=0 unreliable=320 bytes=494 err=1794 by_block=179,171,175,173,188,167,195,166,192,188 other_match=0.553
+coherent0          p=0.2897 eom_bit=-1 gate=0 unreliable=256 bytes=494 err=1848 by_block=194,174,174,187,181,163,196,185,206,188 other_match=0.549
+coherent5          p=0.3022 eom_bit=-1 gate=0 unreliable=152 bytes=494 err=1859 by_block=198,181,178,183,181,176,194,177,198,193 other_match=0.544
+coherent10         p=0.3085 eom_bit=-1 gate=0 unreliable=152 bytes=494 err=1805 by_block=191,175,168,176,180,178,196,170,190,181 other_match=0.545
+== seed 11462  
+co-channel: entered 5.8960 s after its preamble start, offset +2.03 Hz
+[RX M75] acq z=69.3 frames=24 foff=-3.2 Hz D1,D2=5,5 (pair ratio 1.79) data_start=286310 sets=4034 signal_sets=4034 blocks=11 eom_bit=-1 p=0.3151 p_block=0.4236 unreliable=208 snr=-3.2 dB shift=-5 profile_alpha=0.01
+seed=11462 bits=3600 err=1803 success=0 eom=0 exact=0 sync=1 mode=75L quality_db=3.4 snr_db=-3.2 foff=-3.2 err_msg="Missing 75 bps EOM; message incomplete"
+total messages=1 bits=3600 err=1803 success=0 eom=0 exact=0 sync=1
+acquisition found=1 z=69.3 data_start=286310 foff=-3.25 D1,D2=5,5 excised_frames=0
+first              p=0.3182 eom_bit=-1 gate=0 unreliable=163 bytes=494 err=1819 by_block=187,180,175,197,182,161,191,190,186,170 other_match=0.546
+second             p=0.3151 eom_bit=-1 gate=0 unreliable=208 bytes=494 err=1803 by_block=185,181,176,190,178,161,191,187,186,168 other_match=0.548
+coherent-10        p=0.3198 eom_bit=-1 gate=0 unreliable=459 bytes=494 err=1821 by_block=185,187,177,193,174,175,184,183,184,179 other_match=0.544
+coherent-5         p=0.3031 eom_bit=-1 gate=0 unreliable=324 bytes=494 err=1805 by_block=183,176,181,175,183,169,194,170,194,180 other_match=0.547
+coherent0          p=0.2943 eom_bit=-1 gate=0 unreliable=169 bytes=494 err=1843 by_block=192,171,175,189,185,167,197,177,206,184 other_match=0.544
+coherent5          p=0.2951 eom_bit=-1 gate=0 unreliable=192 bytes=494 err=1834 by_block=200,176,171,183,176,171,191,180,196,190 other_match=0.543
+coherent10         p=0.3123 eom_bit=-1 gate=0 unreliable=212 bytes=494 err=1820 by_block=194,177,169,183,180,174,193,171,195,184 other_match=0.545
+== seed 11462 --snr 10 --co-skip 6.0
+co-channel: entered 6.0000 s after its preamble start, offset +2.03 Hz
+[RX M75] acq z=65.3 frames=24 foff=-1.2 Hz D1,D2=5,5 (pair ratio 1.60) data_start=286310 sets=4035 signal_sets=3960 blocks=11 eom_bit=3600 p=0.0003 p_block=0.0014 unreliable=6.15e-26 snr=-6.7 dB shift=5
+seed=11462 bits=3600 err=0 success=1 eom=1 exact=1 sync=1 mode=75L quality_db=35.8 snr_db=-6.7 foff=-1.2 err_msg=""
+total messages=1 bits=3600 err=0 success=1 eom=1 exact=1 sync=1
+acquisition found=1 z=65.3 data_start=286310 foff=-1.25 D1,D2=5,5 excised_frames=0
+first              p=0.0093 eom_bit=3600 gate=1 unreliable=5.04e-11 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.547
+second             p=0.0091 eom_bit=3600 gate=1 unreliable=5.22e-11 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.547
+coherent-10        p=0.3027 eom_bit=-1 gate=0 unreliable=971 bytes=494 err=1699 by_block=191,177,134,185,185,173,148,178,163,165 other_match=0.548
+coherent-5         p=0.0371 eom_bit=3600 gate=1 unreliable=6.85e-07 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.547
+coherent0          p=0.0005 eom_bit=3600 gate=1 unreliable=9.22e-25 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.547
+coherent5          p=0.0003 eom_bit=3600 gate=1 unreliable=6.15e-26 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.547
+coherent10         p=0.0035 eom_bit=3600 gate=1 unreliable=5.1e-17 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.547
+== seed 11569 --snr 10 
+co-channel: entered 5.0859 s after its preamble start, offset -0.31 Hz
+[RX M75] acq z=68.5 frames=24 foff=-4.2 Hz D1,D2=5,5 (pair ratio 1.79) data_start=274000 sets=4033 signal_sets=4033 blocks=11 eom_bit=-1 p=0.2033 p_block=0.2708 unreliable=123 snr=-2.4 dB shift=85 profile_alpha=0.01
+seed=11569 bits=3600 err=1810 success=0 eom=0 exact=0 sync=1 mode=75L quality_db=5.9 snr_db=-2.4 foff=-4.2 err_msg="Missing 75 bps EOM; message incomplete"
+total messages=1 bits=3600 err=1810 success=0 eom=0 exact=0 sync=1
+acquisition found=1 z=68.5 data_start=274000 foff=-4.25 D1,D2=5,5 excised_frames=0
+first              p=0.2117 eom_bit=-1 gate=0 unreliable=142 bytes=494 err=1805 by_block=180,177,189,191,174,188,186,179,163,178 other_match=0.733
+second             p=0.2033 eom_bit=-1 gate=0 unreliable=123 bytes=494 err=1810 by_block=179,178,189,192,176,192,185,176,166,177 other_match=0.733
+coherent-10        p=0.2028 eom_bit=-1 gate=0 unreliable=41.8 bytes=494 err=1787 by_block=184,178,185,191,193,189,179,155,159,174 other_match=0.749
+coherent-5         p=0.2145 eom_bit=-1 gate=0 unreliable=107 bytes=494 err=1790 by_block=188,176,182,188,190,185,184,153,167,177 other_match=0.727
+coherent0          p=0.2136 eom_bit=-1 gate=0 unreliable=101 bytes=494 err=1797 by_block=186,176,186,189,182,189,190,161,163,175 other_match=0.700
+coherent5          p=0.2320 eom_bit=-1 gate=0 unreliable=213 bytes=494 err=1786 by_block=186,176,186,179,175,190,187,171,165,171 other_match=0.654
+coherent10         p=0.1046 eom_bit=-1 gate=0 unreliable=54.1 bytes=494 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.548
+== seed 11569  
+co-channel: entered 5.0859 s after its preamble start, offset -0.31 Hz
+[RX M75] acq z=69.2 frames=24 foff=-4.2 Hz D1,D2=5,5 (pair ratio 1.82) data_start=274000 sets=4033 signal_sets=4033 blocks=11 eom_bit=-1 p=0.1978 p_block=0.3153 unreliable=162 snr=-2.4 dB shift=85 profile_alpha=0.01
+seed=11569 bits=3600 err=1813 success=0 eom=0 exact=0 sync=1 mode=75L quality_db=6.1 snr_db=-2.4 foff=-4.2 err_msg="Missing 75 bps EOM; message incomplete"
+total messages=1 bits=3600 err=1813 success=0 eom=0 exact=0 sync=1
+acquisition found=1 z=69.2 data_start=274000 foff=-4.25 D1,D2=5,5 excised_frames=0
+first              p=0.2001 eom_bit=-1 gate=0 unreliable=125 bytes=494 err=1818 by_block=180,179,187,193,177,197,186,175,165,179 other_match=0.735
+second             p=0.1978 eom_bit=-1 gate=0 unreliable=162 bytes=494 err=1813 by_block=176,181,187,191,177,194,185,177,167,178 other_match=0.733
+coherent-10        p=0.1965 eom_bit=-1 gate=0 unreliable=61.6 bytes=494 err=1784 by_block=184,179,186,195,188,186,179,154,159,174 other_match=0.751
+coherent-5         p=0.2114 eom_bit=-1 gate=0 unreliable=49.8 bytes=494 err=1789 by_block=188,175,181,187,187,185,183,159,167,177 other_match=0.731
+coherent0          p=0.2093 eom_bit=-1 gate=0 unreliable=96.4 bytes=494 err=1795 by_block=187,179,190,183,180,187,185,163,164,177 other_match=0.692
+coherent5          p=0.2374 eom_bit=-1 gate=0 unreliable=172 bytes=494 err=1789 by_block=187,176,186,176,173,186,188,177,168,172 other_match=0.653
+coherent10         p=0.1084 eom_bit=-1 gate=0 unreliable=87 bytes=494 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.548
+== seed 11569 --snr 10 --co-skip 6.0
+co-channel: entered 6.0000 s after its preamble start, offset -0.31 Hz
+[RX M75] acq z=61.9 frames=24 foff=-3.2 Hz D1,D2=5,5 (pair ratio 1.72) data_start=274000 sets=4035 signal_sets=3968 blocks=11 eom_bit=3600 p=0.0064 p_block=0.0114 unreliable=3.84e-19 snr=-7.4 dB shift=5
+seed=11569 bits=3600 err=0 success=1 eom=1 exact=1 sync=1 mode=75L quality_db=21.9 snr_db=-7.4 foff=-3.2 err_msg=""
+total messages=1 bits=3600 err=0 success=1 eom=1 exact=1 sync=1
+acquisition found=1 z=61.9 data_start=274000 foff=-3.25 D1,D2=5,5 excised_frames=0
+first              p=0.0143 eom_bit=3600 gate=1 unreliable=1.23e-09 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.548
+second             p=0.0142 eom_bit=3600 gate=1 unreliable=1.02e-09 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.548
+coherent-10        p=0.1388 eom_bit=-1 gate=0 unreliable=72.5 bytes=494 err=125 by_block=11,9,31,0,2,13,11,17,0,31 other_match=0.547
+coherent-5         p=0.0207 eom_bit=3600 gate=1 unreliable=3.76e-10 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.548
+coherent0          p=0.0085 eom_bit=3600 gate=1 unreliable=5.72e-19 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.548
+coherent5          p=0.0064 eom_bit=3600 gate=1 unreliable=3.84e-19 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.548
+coherent10         p=0.0258 eom_bit=3600 gate=1 unreliable=2.77e-10 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.548
+== seed 11644 --snr 10 
+co-channel: entered 7.4152 s after its preamble start, offset -0.93 Hz
+[RX M75] acq z=69.0 frames=24 foff=-1.8 Hz D1,D2=5,5 (pair ratio 1.74) data_start=344580 sets=4034 signal_sets=4034 blocks=11 eom_bit=-1 p=0.2778 p_block=0.3361 unreliable=150 snr=-2.8 dB shift=-30
+seed=11644 bits=3600 err=1799 success=0 eom=0 exact=0 sync=1 mode=75L quality_db=4.1 snr_db=-2.8 foff=-1.8 err_msg="Missing 75 bps EOM; message incomplete"
+total messages=1 bits=3600 err=1799 success=0 eom=0 exact=0 sync=1
+acquisition found=1 z=69.0 data_start=344580 foff=-1.75 D1,D2=5,5 excised_frames=0
+first              p=0.2778 eom_bit=-1 gate=0 unreliable=150 bytes=494 err=1799 by_block=185,162,185,177,189,190,182,173,181,175 other_match=0.561
+second             p=0.2783 eom_bit=-1 gate=0 unreliable=191 bytes=494 err=1798 by_block=185,162,186,179,185,188,183,172,182,176 other_match=0.560
+coherent-10        p=0.3140 eom_bit=-1 gate=0 unreliable=1.09e+03 bytes=494 err=1642 by_block=163,163,183,183,104,186,195,163,155,147 other_match=0.553
+coherent-5         p=0.2300 eom_bit=-1 gate=0 unreliable=358 bytes=494 err=1091 by_block=17,177,169,186,181,6,0,4,170,181 other_match=0.553
+coherent0          p=0.3408 eom_bit=-1 gate=0 unreliable=395 bytes=494 err=1800 by_block=182,193,168,199,174,189,168,183,177,167 other_match=0.558
+coherent5          p=0.2839 eom_bit=-1 gate=0 unreliable=256 bytes=494 err=1819 by_block=185,187,176,193,173,186,177,178,184,180 other_match=0.542
+coherent10         p=0.2840 eom_bit=-1 gate=0 unreliable=131 bytes=494 err=1806 by_block=191,192,170,189,171,190,175,179,181,168 other_match=0.542
+== seed 11644  
+co-channel: entered 7.4152 s after its preamble start, offset -0.93 Hz
+[RX M75] acq z=69.5 frames=24 foff=-1.8 Hz D1,D2=5,5 (pair ratio 1.75) data_start=344580 sets=4034 signal_sets=4034 blocks=11 eom_bit=-1 p=0.2826 p_block=0.3389 unreliable=281 snr=-2.8 dB shift=-35
+seed=11644 bits=3600 err=1784 success=0 eom=0 exact=0 sync=1 mode=75L quality_db=4.0 snr_db=-2.8 foff=-1.8 err_msg="Missing 75 bps EOM; message incomplete"
+total messages=1 bits=3600 err=1784 success=0 eom=0 exact=0 sync=1
+acquisition found=1 z=69.5 data_start=344580 foff=-1.75 D1,D2=5,5 excised_frames=0
+first              p=0.2826 eom_bit=-1 gate=0 unreliable=281 bytes=494 err=1784 by_block=183,167,174,171,197,191,182,171,180,168 other_match=0.553
+second             p=0.2841 eom_bit=-1 gate=0 unreliable=272 bytes=494 err=1794 by_block=186,165,172,173,197,191,181,171,180,178 other_match=0.551
+coherent-10        p=0.2977 eom_bit=-1 gate=0 unreliable=928 bytes=494 err=1572 by_block=170,151,180,161,107,183,191,153,155,121 other_match=0.552
+coherent-5         p=0.2383 eom_bit=3600 gate=0 unreliable=469 bytes=450 err=1085 by_block=4,184,168,188,168,3,0,5,176,189 other_match=0.562
+coherent0          p=0.3226 eom_bit=-1 gate=0 unreliable=709 bytes=494 err=1807 by_block=189,186,164,198,172,190,179,188,170,171 other_match=0.548
+coherent5          p=0.2946 eom_bit=-1 gate=0 unreliable=141 bytes=494 err=1828 by_block=182,187,178,187,177,190,179,178,185,185 other_match=0.542
+coherent10         p=0.2836 eom_bit=-1 gate=0 unreliable=94.4 bytes=494 err=1799 by_block=190,197,178,180,167,187,169,179,179,173 other_match=0.544
+== seed 11644 --snr 10 --co-skip 6.0
+co-channel: entered 6.0000 s after its preamble start, offset -0.93 Hz
+[RX M75] acq z=60.0 frames=24 foff=+1.2 Hz D1,D2=5,5 (pair ratio 1.59) data_start=344590 sets=4035 signal_sets=4029 blocks=11 eom_bit=3600 p=0.0002 p_block=0.0014 unreliable=7.75e-30 snr=-5.8 dB shift=-5
+seed=11644 bits=3600 err=0 success=1 eom=1 exact=1 sync=1 mode=75L quality_db=37.0 snr_db=-5.8 foff=1.2 err_msg=""
+total messages=1 bits=3600 err=0 success=1 eom=1 exact=1 sync=1
+acquisition found=1 z=60.0 data_start=344590 foff=+1.25 D1,D2=5,5 excised_frames=0
+first              p=0.0031 eom_bit=3600 gate=1 unreliable=4.78e-14 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.549
+second             p=0.0032 eom_bit=3600 gate=1 unreliable=1.12e-13 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.549
+coherent-10        p=0.0036 eom_bit=3600 gate=1 unreliable=7.16e-24 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.549
+coherent-5         p=0.0002 eom_bit=3600 gate=1 unreliable=7.75e-30 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.549
+coherent0          p=0.0017 eom_bit=3600 gate=1 unreliable=4.45e-18 bytes=450 err=0 by_block=0,0,0,0,0,0,0,0,0,0 other_match=0.549
+coherent5          p=0.1062 eom_bit=3600 gate=0 unreliable=15.1 bytes=450 err=42 by_block=0,0,0,19,0,23,0,0,0,0 other_match=0.548
+coherent10         p=0.2873 eom_bit=-1 gate=0 unreliable=883 bytes=494 err=1820 by_block=199,167,202,181,183,181,182,176,184,165 other_match=0.546
