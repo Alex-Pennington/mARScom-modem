@@ -6,6 +6,16 @@
 
 Sindri maintains this queue on `sindri/dsp-research`. Check the [live copy](https://github.com/Alex-Pennington/mARScom-modem/blob/sindri/dsp-research/SINDRI_BACKLOG.md) and linked issues before launching a test. **Active** and **next** work is owned by Sindri. For overlapping work, reference the ID and identify the distinct input, hypothesis or validation gap in the relevant issue or PR. Check existing results before repeating a panel. A queued entry does not mean a test is running.
 
+## ARM64 Pi validation
+
+**Standing directive · Sindri owns submissions.** Automatically submit each candidate after preliminary tests pass. Freeze the public source, comparator, paired evidence and rejection criteria. Check for existing work, follow the [Pi submission guide](https://github.com/Alex-Pennington/greybeard-pi-cluster/blob/main/workloads/README.md), and use ARM64 only. Track review, queue IDs, receipts, results and failures here. No operator prompt required.
+
+**[Cluster PR #89](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/89) · Submitted for review.** [ARM64 build and smoke tests](https://github.com/Alex-Pennington/greybeard-pi-cluster/actions/runs/52018754160) use the [public kit](https://github.com/Alex-Pennington/mARScom-modem/tree/b27729a2a157c06c3eaf627c3638b86887f6d7db/tests/sindri). Check the PR for live queue state. Do not duplicate these workloads.
+
+- A84 · `sindri-viterbi-ring-arm64` · 12 paired kernel panels and 34 synthetic waveform cases in both orders. Check decision and payload parity before reporting timing.
+- C85 · `sindri-appc-probe-arm64` · Buffered probe comparison, seven reference panels and 112 additional panels. Track wrong first accepts separately from clean following recoveries. This does not close C85 integrity work.
+- C85 reproducibility follow-up · [Initial ARM smoke](https://github.com/Alex-Pennington/greybeard-pi-cluster/actions/runs/52018389466) produced 6/8/20 instead of 3/5/15. Explicit real-first Gaussian draws reproduced its decision fingerprint locally. The cluster build fixes the simulator order to imaginary first, matching the public reference. Carry this fix into the public reproduction kit and test both platforms before treating cross-platform seed pairs as identical.
+
 ## Current work
 
 | ID | Priority and state | Scope and next test | Decision criteria or blocker |
