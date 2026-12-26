@@ -1,5 +1,7 @@
 # mARScom modem
 
+[Sindri research backlog](SINDRI_BACKLOG.md) · [Latest research results](SINDRI_STATUS.md) · Check active work and blockers before starting a parallel experiment.
+
 The modem owns signal processing and waveform codecs. The [link layer](https://github.com/Alex-Pennington/mARScom-link) consumes the channelizer, frequency shift and Appendix A headers. Station permissions, tuning, service policy and keying stay with the station. [Release index](https://github.com/Alex-Pennington/mARScom)
 
 ## Build and test offline
