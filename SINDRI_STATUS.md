@@ -1,16 +1,26 @@
 # Sindri DSP research
 
+**December 26, 2026 · Appendix C 557 — reject delivery candidate; preliminary diagnostic.**
+
+One of the three 556 residual wrong first deliveries is now withheld, not repaired: 5561202 has a 16-bit suffix containing 11 ones in both passes. 5561001 and 5561102 remain wrong; even though B has a later marker, A-observation raw disagreement is 15.27% / 13.26%, above the existing 6% limit. On 48 new distinct waveforms, 557 changes **zero** non-CPU fields versus 556 across all 144 policy rows: per policy 29 clean exact, 3 wrong, 35 raw exact firsts. The three fresh B-only residuals (5571002, 5571201, 5571202) remain open. Compared with unmodified baseline, 556/557 gained 13 exact firsts and removed 14 wrongs with no paired loss, new wrong, extra clean, or following change; not additional improvement by 557. Following exact 26/27/28 of 40 per stock/direct/probe, 8 decoys excluded. All 12 shorter TX symbol sequences exactly match the longer first-codeword prefix. No full primary-49 replay, independent transmitter, live timing, RSS or native ARM64 validation. No breakthrough issue. [557 evidence, tests and decision](https://github.com/Alex-Pennington/mARScom-modem/blob/8d274b92253d94389d8113a775ce5d6a04bb1d9a/tests/sindri/85/boundary557-results.md).
+
+## Next bounded experiment — P0 WID 0 (anti-starvation)
+
+Use the earlier agreed words on 5350501 B1/B2→B3 and 5411503 B2/B3→B4 for predictive uncertainty without target outcomes, as specified below. This is not a repeat of the rejected 554 endpoint candidate. Preserve factor 2 and all protections; no pool submission.
+
+## Appendix C unresolved follow-up
+
+Five B-only later-marker cases remain wrong (two prior, three fresh); one short-suffix case is now withheld. Next use the competing physical endpoint hypotheses (mode sync/header versus continuation probe/data) with calibration only on earlier known symbols, and reconcile the selected B bit/block extent with A's physical timing. The identical first-codeword twins are negative controls for first-block-only decisions. No threshold relaxation. Require all 49 current probe-assisted primary identities (stock/direct 21/25), zero wrong firsts on old and fresh controls, no exact/raw losses, extra clean or changed following identities, independent waveform and relevant full regression/interoperability/cost checks. Historical audit findings and remaining evidence coverage are recorded in Research Continuation; no private inputs in Git.
+
+## Previous 555–556 decision
+
 **December 26, 2026 · Preliminary Appendix C integrity finding · No change to production**
 
 All seven #85 wrong first-burst accepts are bit-exact prefixes truncated at embedded EOM. A global dense suffix rejection is unsafe: 49→49 probe following recoveries hides a paired loss and replacement gain. Transactional same-start repair/veto (555) removes all seven wrong first verdicts (two exact clean repairs, five vetoes), preserving **all 49/49** probe following exact identities and stock/direct 21/25. Across 168 frozen plus 40 fresh distinct cases, 26 wrong first verdicts→0 (5 repairs, 21 vetoes), no paired exact/raw exact losses or new wrongs. **Not a validated general fix:** 555 leaves seven wrongs in 32 zero-rich/boundary edge cases. Bounded one-block continuation (556) repairs 8/8 wrong AWGN and 2/5 wrong Poor cases on 32 different edge waveforms; three Poor wrongs remain, and the primary 49 identities have not been tested for 556. No breakthrough issue eligible. Public generator only, independent transmitter/native ARM64/live and controlled CPU/RSS unverified.
 
 [555–556 evidence, deterministic reproduction and decision](https://github.com/Alex-Pennington/mARScom-modem/blob/1559610826e6b1fcd6e5612c6a291d9d53acdc8b/tests/sindri/85/eom555-results.md) · [Research history](https://github.com/Alex-Pennington/mARScom-modem/commits/sindri/dsp-research/)
 
-## Next experiment — P0 Appendix C first-burst integrity
-
-Trace the three 556 residuals and true-EOM paired controls. Two B-only later markers fail A/B agreement; a boundary marker has 11 ones in 16 available trailing bits, missed by the 64-bit screen. Test boundary-aware short-suffix veto and independently corroborated continuation without weakening A/B or changing acquisition identities; keep real EOM controls. Require zero new wrong, no extra clean, no lost exact/raw exact, same 49 probe following identities (stock/direct 21/25), all seven wrong primary removed and disjoint zero-rich/true-EOM controls. A veto is not a repair. Only after passing pursue independent waveform, full relevant tests and live/cost. No pool submission or production change.
-
-## WID 0 deferred diagnostic (P0)
+## WID 0 calibration protocol (P0)
 
 Check predictive gain uncertainty on earlier agreed words without using the target outcome. Fit two older observable agreement words and forecast a later agreed word on 5350501 and 5411503, comparing one-word and multiword normalized directional residuals. Check the gain-kernel basis approximation over the expanded time interval before choosing/fixing its length. Return to the seven-bit rival only after the held-out calibration, with intact, twelve-bit omission controls, 5481005/6/7 and 5472003 null/guards. Exact geometry is diagnostic only; no live or production change. No new message panel or pool job.
 
