@@ -30,6 +30,8 @@ The [endpoint study](https://github.com/Alex-Pennington/greybeard-pi-cluster/iss
 
 ## Verified research findings · December 26, 2026
 
+[Public reproduction and implementation kit for #84 and #85](tests/sindri/README.md) · Run `python3 -B tests/sindri/run.py all --quick` from the repository root.
+
 - [#84 · 110A Viterbi survivor ring](https://github.com/Alex-Pennington/mARScom-modem/issues/84) reduced isolated decoder time by 30–44% in the original benchmark. A separate rebuild confirmed faster decoding and identical decisions. Whole-receiver latency remains open.
 - [#85 · 110B Appendix C following-burst acquisition](https://github.com/Alex-Pennington/mARScom-modem/issues/85) increased clean exact recoveries from 32 to 56 of 72 paired simulations. Independent waveform testing remains open.
 

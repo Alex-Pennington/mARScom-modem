@@ -1,0 +1,78 @@
+--- a/third_party/m110-modem/src/modem/viterbi.h
++++ b/third_party/m110-modem/src/modem/viterbi.h
+@@ -135,6 +135,9 @@
+         path_metrics_[0] = 0;
+         
+         history_.clear();
++#ifdef M110A_RESEARCH_SURVIVOR_RING
++        survivor_next_ = survivor_pending_ = 0;
++#endif
+         bits_decoded_ = 0;
+     }
+     
+@@ -198,6 +201,28 @@
+             }
+         }
+         
++#ifdef M110A_RESEARCH_SURVIVOR_RING
++        if (config_.traceback_length > 0) {
++            if (survivor_next_ == history_.size())
++                history_.push_back(new_history);
++            else
++                history_[survivor_next_] = new_history;
++            ++bits_decoded_;
++            ++survivor_pending_;
++            if (++survivor_next_ == static_cast<size_t>(config_.traceback_length))
++                survivor_next_ = 0;
++            if (survivor_pending_ < static_cast<size_t>(config_.traceback_length))
++                return -1;
++
++            int state = best_state();
++            size_t cursor = survivor_next_;
++            uint8_t bit = 0;
++            for (size_t i = 0; i < survivor_pending_; ++i)
++                bit = survivor_step(cursor, state);
++            --survivor_pending_;
++            return bit;
++        }
++#endif
+         // Store history (previous state and input for each destination state)
+         history_.push_back(new_history);
+         bits_decoded_++;
+@@ -252,6 +277,18 @@
+     }
+     
+     std::vector<uint8_t> flush_decoder() {
++#ifdef M110A_RESEARCH_SURVIVOR_RING
++        if (config_.traceback_length > 0) {
++            std::vector<uint8_t> output(survivor_pending_);
++            int state = best_state();
++            size_t cursor = survivor_next_;
++            for (auto bit = output.rbegin(); bit != output.rend(); ++bit)
++                *bit = survivor_step(cursor, state);
++            history_.clear();
++            survivor_next_ = survivor_pending_ = 0;
++            return output;
++        }
++#endif
+         std::vector<uint8_t> output;
+         
+         while (!history_.empty()) {
+@@ -290,6 +327,17 @@
+     // History: for each time step, for each state: (previous_state, input)
+     std::vector<std::array<std::pair<uint8_t, uint8_t>, NUM_STATES>> history_;
+     
++#ifdef M110A_RESEARCH_SURVIVOR_RING
++    size_t survivor_next_ = 0;
++    size_t survivor_pending_ = 0;
++
++    uint8_t survivor_step(size_t& cursor, int& state) const {
++        if (cursor == 0) cursor = history_.size();
++        const auto [previous, bit] = history_[--cursor][state];
++        state = previous;
++        return bit;
++    }
++#endif
+     int bits_decoded_;
+     
+     int next_state_[NUM_STATES][2];

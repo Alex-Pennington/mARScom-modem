@@ -1,0 +1,989 @@
+--- a/third_party/m110b-appc/src/appc_rx.cpp
++++ b/third_party/m110b-appc/src/appc_rx.cpp
+@@ -1,4 +1,5 @@
+ #include "appc_rx.h"
++#include "appc_research.h"
+ 
+ #include <map>
+ 
+@@ -12,6 +13,17 @@
+ #include <cstdlib>
+ 
+ namespace appc {
++
++thread_local bool research::qam_feedback_variance = false;
++thread_local bool research::calibrated_6400_short_gate = false;
++thread_local bool research::calibrated_busy_6400_short_gate = false;
++thread_local bool research::overlap_eom_fill = false;
++thread_local bool research::overlap_eom_lookahead = false;
++thread_local bool research::terminal_fill_eom = false;
++thread_local bool research::disjoint_eom_lookahead = false;
++thread_local bool research::busy_sync_override = false;
++thread_local double research::busy_sync_threshold = 0.9;
++thread_local bool research::busy_probe_assist = false;
+ 
+ namespace {
+ 
+@@ -250,6 +262,23 @@
+   return bp;
+ }
+ 
++// Posterior mean under a uniform prior and circular Gaussian output error.
++cd qam_feedback_mean(Rate rate, cd y, cd nearest, double sigma2, double* variance = nullptr) {
++  const double min_dist = std::norm(y - nearest);
++  const double inv_var = 1.0 / std::max(sigma2, 1e-4);
++  cd mean(0);
++  double mass = 0, energy = 0;
++  for (auto p : qam_points(rate)) {
++    const double weight = std::exp((min_dist - std::norm(y - cd(p))) * inv_var);
++    mean += weight * cd(p);
++    mass += weight;
++    if (variance) energy += weight * std::norm(cd(p));
++  }
++  mean /= mass;
++  if (variance) *variance = std::max(0.0, energy / mass - std::norm(mean));
++  return mean;
++}
++
+ // Minimum distance between the points a data decision can take.
+ double decision_dmin(Rate r) {
+   if (r == Rate::R3200) return std::sqrt(2.0);          // QPSK subset of 8PSK
+@@ -320,7 +349,6 @@
+   std::vector<uint8_t> bits;
+   double raw_ber = -1;
+   double soft_ber = -1;  // share of total |LLR| on coded bits the decoded codeword disagrees with
+-  long errors = 0;       // hard decisions that disagree with re-encoding
+   long nbits = 0;        // coded bits the two BERs are counted over (erasures left out)
+ };
+ 
+@@ -366,7 +394,6 @@
+     }
+   }
+   out.raw_ber = tot ? double(bad) / tot : 1.0;
+-  out.errors = bad;
+   out.nbits = tot;
+   out.soft_ber = stot > 0 ? sbad / stot : 1.0;
+   return out;
+@@ -437,16 +464,63 @@
+ }
+ 
+ // Search for EOM (MSB first) in bits starting at `from`; returns index of EOM start or -1.
+-long find_eom(const std::vector<uint8_t>& bits, long from) {
++long find_eom(const std::vector<uint8_t>& bits, long from, bool allow_disjoint = true) {
++  const bool terminal_fill = allow_disjoint && research::terminal_fill_eom;
+   if (from < 0) from = 0;
+   uint32_t reg = 0;
+   long start = std::max(0L, from - 31);
++  long first = -1;
++  // A terminal marker contains the last set bit before zero fill.
++  long last_set = long(bits.size()) - 1;
++  if (terminal_fill) {
++    while (last_set >= start && bits[size_t(last_set)] == 0) --last_set;
++  }
+   for (long i = start; i < long(bits.size()); ++i) {
++    const long marker = i - 31;
++    if (first >= 0 && marker - first >= 32 && !terminal_fill) break;
+     reg = (reg << 1) | (bits[i] & 1);
+-    if (i - start >= 31 && reg == kEom && i - 31 >= from - 31) return i - 31;
+-  }
+-  return -1;
+-}
++    if (i - start < 31 || reg != kEom || marker < from - 31) continue;
++    static_assert((kEom & 3u) == 2u);
++    if (terminal_fill && i == last_set + 1 &&
++        long(bits.size()) - i - 1 >= 16) return marker;  // kEom ends in one zero.
++    if (first < 0) {
++      if (!research::overlap_eom_fill && !terminal_fill) return marker;
++      first = marker;
++    } else if (!terminal_fill && long(bits.size()) - i - 1 >= 16 &&
++               std::all_of(bits.begin() + i + 1, bits.end(), [](uint8_t bit) { return bit == 0; })) {
++      return marker;
++    }
++  }
++  return first;
++}
++
++// A dense immediate suffix contradicts the local transmitter's zero fill.
++bool dense_eom_suffix(const std::vector<uint8_t>& bits, long marker) {
++  const auto suffix = size_t(marker + 32);
++  if (bits.size() - suffix < 64) return false;
++  return std::count(bits.begin() + suffix, bits.begin() + suffix + 64, uint8_t{1}) >= 16;
++}
++
++// True only if undecoded bits could complete an overlapping marker and its minimum fill.
++bool could_extend_eom(const std::vector<uint8_t>& bits, long marker) {
++  const long available = long(bits.size()) - marker - 32;
++  for (int shift = 1; shift < 32; ++shift) {
++    if (available >= shift + 16) continue;
++    const auto mask = (uint32_t(1) << (32 - shift)) - 1;
++    if ((kEom & mask) != (kEom >> shift)) continue;
++    bool compatible = true;
++    for (long i = 0; i < available; ++i) {
++      const unsigned expected = i < shift ? (kEom >> (shift - 1 - i)) & 1u : 0;
++      if (bits[size_t(marker + 32 + i)] != expected) {
++        compatible = false;
++        break;
++      }
++    }
++    if (compatible) return true;
++  }
++  return false;
++}
++
+ 
+ 
+ // ---------------------------------------------------------------------------------------------
+@@ -666,7 +740,7 @@
+ 
+ // 4-point Lagrange interpolation of the CIR at symbol position kq from estimates p0..p3 (any may be
+ // missing: falls back to the rotation-following linear interpolation between p1 and p2).
+-std::vector<cd> cir_at(const std::vector<Cir>& est, size_t j, int base, double kq) {
++std::vector<cd> cir_at(const std::vector<Cir>& est, size_t j, int base, double kq, bool phase_aligned) {
+   const Cir& a = est[j];
+   const Cir& b = est[j + 1];
+   // across a gap in the recording the estimates sit on timing bases far apart; only the two nearest
+@@ -679,69 +753,61 @@
+     return cir_interp(a, b, base, std::min(1.0, std::max(0.0, t)));
+   }
+   const Cir* c[4] = {&est[j - 1], &a, &b, &est[j + 2]};
++  double phase_slope = 0;
++  if (phase_aligned && b.kc > a.kc) {
++    const auto ga = cir_at_base(a, base), gb = cir_at_base(b, base);
++    cd inner(0);
++    for (int i = 0; i < kNg; ++i) inner += gb[size_t(i)] * std::conj(ga[size_t(i)]);
++    phase_slope = std::arg(inner) / (b.kc - a.kc);
++  }
+   std::vector<cd> g(kNg, cd(0));
+   for (int i = 0; i < 4; ++i) {
+     double w = 1;
+     for (int q = 0; q < 4; ++q)
+       if (q != i) w *= (kq - c[q]->kc) / (c[i]->kc - c[q]->kc);
+     auto gi = cir_at_base(*c[i], base);
+-    for (int t = 0; t < kNg; ++t) g[size_t(t)] += w * gi[size_t(t)];
++    const cd weight = phase_aligned ? w * std::polar(1.0, phase_slope * (kq - c[i]->kc)) : cd(w);
++    for (int t = 0; t < kNg; ++t)
++      g[size_t(t)] += phase_aligned ? weight * gi[size_t(t)] : w * gi[size_t(t)];
+   }
+   return g;
+ }
+ 
+-// Each equalizer pass stays two frames behind its input: cubic interpolation
+-// for frame j uses the CIR at j+2, which uses decisions from frame j+2.
+-class SecondPass {
+- public:
+-  SecondPass(const std::vector<cf>& r_, const Mode& m, long sync, int base, bool debug, bool cubic)
+-      : r(r_), rate(m.rate), k_sync(sync), base0(base), dbg(debug), cubic_ok(cubic) {
++// Run the second pass over all frames; fills y / s2 / sigma2 of each frame.
++void second_pass(const std::vector<cf>& r, const Mode& m, long k_sync, int base0, std::vector<FrameRec>& frames, bool dbg,
++                 bool cubic_ok, bool phase_aligned, bool soft_qam_feedback, bool qam_feedback_variance) {
++  if (frames.empty()) return;
++  const size_t F = frames.size();
++  const bool track_variance = qam_feedback_variance && bits_per_symbol(m.rate) >= 4;
++  const bool soft_feedback = (soft_qam_feedback || track_variance) && bits_per_symbol(m.rate) >= 4;
++  // ---- channel estimates: index 0 = preamble tail, j+1 = known symbols after frame j ----
++  std::vector<Cir> est(F + 1);
++  auto window = [&](long ka, long kb, const std::vector<std::pair<long, const std::vector<cd>*>>& known,
++                    std::vector<cd>& syms, std::vector<uint8_t>& valid) {
++    syms.assign(size_t(kb - ka), cd(0));
++    valid.assign(size_t(kb - ka), 0);
++    for (auto& kn : known) {
++      for (size_t i = 0; i < kn.second->size(); ++i) {
++        long kk = kn.first + long(i);
++        if (kk >= ka && kk < kb) {
++          syms[size_t(kk - ka)] = (*kn.second)[i];
++          valid[size_t(kk - ka)] = 1;
++        }
++      }
++    }
++  };
++  const long ext = 32;  // first-pass decisions used on each side of a block of known symbols
++  std::vector<cd> pre;  // sync + mode block
++  {
+     auto sy = psk_seq(std::vector<uint8_t>(kSyncSyms.begin(), kSyncSyms.end()));
+     auto mb = psk_seq(mode_block(m));
+     pre = sy;
+     pre.insert(pre.end(), mb.begin(), mb.end());
+-    for (size_t i = 0; i < pre.size(); ++i) hat[k_sync + long(i)] = pre[i];
+-  }
+-
+-  void append(const FrameRec& frame) {
+-    frames.push_back(frame);
+-    const size_t n = frames.size();
+-    estimate(n - 1);
+-    if (n >= 3) equalize(n - 3);
+-  }
+-
+-  size_t available() const { return finished ? frames.size() : frames.size() - std::min(size_t(2), frames.size()); }
+-
+-  void finish() {
+-    const size_t from = available();
+-    if (!frames.empty()) estimate(frames.size());
+-    for (size_t j = from; j < frames.size(); ++j) equalize(j);
+-    finished = true;
+-  }
+-
+-  std::vector<FrameRec> frames;
+-
+- private:
+-  void estimate(size_t p) {
+-    const size_t F = frames.size();
+-    const long ext = 32;
+-    auto window = [&](long ka, long kb, const std::vector<std::pair<long, const std::vector<cd>*>>& known,
+-                      std::vector<cd>& syms, std::vector<uint8_t>& valid) {
+-      syms.assign(size_t(kb - ka), cd(0));
+-      valid.assign(size_t(kb - ka), 0);
+-      for (auto& kn : known) {
+-        for (size_t i = 0; i < kn.second->size(); ++i) {
+-          long kk = kn.first + long(i);
+-          if (kk >= ka && kk < kb) {
+-            syms[size_t(kk - ka)] = (*kn.second)[i];
+-            valid[size_t(kk - ka)] = 1;
+-          }
+-        }
+-      }
+-    };
+-    est.emplace_back();
++  }
++  for (size_t p = 0; p <= F; ++p) {
+     long ka, kb;
+     std::vector<std::pair<long, const std::vector<cd>*>> known;
++    std::vector<cd> prev_tail, next_head;
+     int base;
+     if (p == 0) {
+       long kend = k_sync + long(pre.size());
+@@ -776,17 +842,23 @@
+       std::fprintf(stderr, "cir %zu base %d energy %.3f nvar %.5f\n", p, base, e, est[p].nvar);
+     }
+   }
+-
+-  void equalize(size_t j) {
++  // ---- equalize every frame ----
++  std::map<long, double> feedback_variance;  // data posterior variance only, probes are exact
++  std::map<long, cd> hat;  // decided/known symbols for the feedback
++  for (size_t i = 0; i < pre.size(); ++i) hat[k_sync + long(i)] = pre[i];
++  for (size_t j = 0; j < F; ++j) {
+     FrameRec& fr = frames[j];
+-    hat.erase(hat.begin(), hat.lower_bound(fr.k0 - kNb));
+     if (j > 0) {
+       const FrameRec& pf = frames[j - 1];
+-      for (size_t i = 0; i < pf.probe.size(); ++i) hat[pf.pk + long(i)] = pf.probe[i];
++      for (size_t i = 0; i < pf.probe.size(); ++i) {
++        const long k = pf.pk + long(i);
++        hat[k] = pf.probe[i];
++        if (track_variance) feedback_variance.erase(k);
++      }
+     }
+     const Cir& a = est[j];
+     const Cir& b = est[j + 1];
+-    if (!a.ok || !b.ok || fr.slipped) return;  // keep the first-pass output
++    if (!a.ok || !b.ok || fr.slipped) continue;  // keep the first-pass output
+     double amse = 0;
+     for (int s2i = 0; s2i < kDataLen; ++s2i) amse += std::norm(fr.y[size_t(s2i)] - fr.dec[size_t(s2i)]) / kDataLen;
+     if (dbg && j < 4) std::fprintf(stderr, "A frame %zu dd-mse %.5f\n", j, amse);
+@@ -827,11 +899,14 @@
+       double kcen = double(fr.k0 + s0) + kSegLen / 2.0;
+       double t = (b.kc > a.kc) ? (kcen - a.kc) / (b.kc - a.kc) : 0.5;
+       t = std::min(1.0, std::max(0.0, t));
+-      auto g = cubic_ok ? cir_at(est, j, fr.base, kcen) : cir_interp(a, b, fr.base, t);
++      auto g = cubic_ok ? cir_at(est, j, fr.base, kcen, phase_aligned) : cir_interp(a, b, fr.base, t);
+       double nv = (1 - t) * a.nvar + t * b.nvar;
+       DfeDesign dz = design_dfe(g, nv);
+       if (!dz.ok) continue;
+-      double sig2 = (1 - dz.beta) / dz.beta;
++      const double sig2 = (1 - dz.beta) / dz.beta;
++      double feedback_power[kNb];
++      if (track_variance)
++        for (int mm = 0; mm < kNb; ++mm) feedback_power[mm] = std::norm(dz.b[size_t(mm)] / dz.beta);
+       for (int s = s0; s < std::min(kDataLen, s0 + kSegLen); ++s) {
+         long kk = fr.k0 + s;
+         long c = 2 * kk + fr.base;
+@@ -844,13 +919,24 @@
+           auto it = hat.find(kk - mm);
+           if (it != hat.end()) z -= dz.b[size_t(mm - 1)] * it->second;
+         }
++        double variance = sig2;
++        if (track_variance) {
++          for (int mm = 1; mm <= kNb; ++mm) {
++            const auto it = feedback_variance.find(kk - mm);
++            if (it != feedback_variance.end()) variance += feedback_power[mm - 1] * it->second;
++          }
++        }
+         cd y = z / dz.beta;
+         fr.y[size_t(s)] = y;
+-        fr.s2[size_t(s)] = float(sig2);
+-        hat[kk] = decide(rate, y, -1);
+-        fr.dec[size_t(s)] = hat[kk];  // for the next iteration's channel estimates
++        fr.s2[size_t(s)] = float(variance);
++        const cd decision = decide(m.rate, y, -1);
++        double posterior_variance;
++        hat[kk] = soft_feedback ? qam_feedback_mean(m.rate, y, decision, variance,
++                                    track_variance ? &posterior_variance : nullptr) : decision;
++        if (track_variance) feedback_variance[kk] = posterior_variance;
++        fr.dec[size_t(s)] = decision;  // for the next iteration's channel estimates
+         s2sum += sig2;
+-        if (dbg && j == 0) segmse[size_t(s0 / kSegLen)] += std::norm(y - hat[kk]) / kSegLen;
++        if (dbg && j == 0) segmse[size_t(s0 / kSegLen)] += std::norm(y - decision) / kSegLen;
+       }
+     }
+     fr.sigma2 = s2sum / kDataLen;
+@@ -863,23 +949,13 @@
+     if (dbg && j < 4) {
+       double mse = 0, mseA = 0;
+       for (int s2i = 0; s2i < kDataLen; ++s2i) {
+-        mse += std::norm(fr.y[size_t(s2i)] - decide(rate, fr.y[size_t(s2i)], -1));
+-        mseA += std::norm(fr.dec[size_t(s2i)] - decide(rate, fr.y[size_t(s2i)], -1)) > 1e-9 ? 1 : 0;
++        mse += std::norm(fr.y[size_t(s2i)] - decide(m.rate, fr.y[size_t(s2i)], -1));
++        mseA += std::norm(fr.dec[size_t(s2i)] - decide(m.rate, fr.y[size_t(s2i)], -1)) > 1e-9 ? 1 : 0;
+       }
+       std::fprintf(stderr, "B frame %zu dd-mse %.5f predicted %.5f decisions differing from A %.0f\n", j, mse / kDataLen, fr.sigma2, mseA);
+     }
+   }
+-
+-  const std::vector<cf>& r;
+-  Rate rate;
+-  long k_sync;
+-  int base0;
+-  bool dbg, cubic_ok;
+-  bool finished = false;
+-  std::vector<cd> pre;
+-  std::vector<Cir> est;
+-  std::map<long, cd> hat;
+-};
++}
+ 
+ // Share of the input energy over one block of known symbols that a short least-squares channel
+ // (13 taps at T/2, +-3 symbols) explains. It does not depend on the adaptive equalizer, so it tells
+@@ -1121,20 +1197,11 @@
+ // complex gain (template_fit), best of +-2 T/2 for clock drift. Returns the mean match. One unknown per
+ // probe, so noise barely fits it, where the differential sync metric of noise reaches that of a burst
+ // at 2-3 dB (docs/RESULTS.md, "Detection below the sync threshold").
+-double probe_presence(const std::vector<cf>& r, long k_sync, int base, int nprobes,
+-                      const Mode* header_mode = nullptr, double min_header = 0) {
+-  if (!nprobes) return 0;
++double probe_presence(const std::vector<cf>& r, long k_sync, int base, int nprobes) {
+   static const std::vector<cd> sync = psk_seq(std::vector<uint8_t>(kSyncSyms.begin(), kSyncSyms.end()));
+   static const std::vector<cd> p31 = probe_seq(+1);  // the gain takes the sign
+   std::vector<cd> g;
+   if (probe_fit(r, k_sync, base, sync, &g) <= 0) return 0;
+-  if (header_mode) {
+-    const auto header = psk_seq(mode_block(*header_mode));
+-    double best = 0;
+-    for (int d = -2; d <= 2; ++d)
+-      best = std::max(best, template_fit(r, k_sync + kSyncLen, base + d, header, g, nullptr));
+-    if (best < min_header) return 0;
+-  }
+   double sum = 0;
+   for (int j = 1; j <= nprobes; ++j) {
+     const long pk = k_sync + kSyncLen + kModeBlockLen + long(j) * kDataLen + long(j - 1) * kProbeLen;
+@@ -1151,18 +1218,32 @@
+   double freq = 0;  // Hz
+ };
+ 
+-// Matched-filtered samples. Only the stream reader appends to the buffer.
+-using ReadBaseband = std::function<bool(std::vector<cf>&)>;
+-
+-std::vector<Detection> find_detections(const std::vector<cf>& bb, long begin, long end,
+-                                       const std::vector<cf>& wdiff, const RxConfig& cfg) {
++}  // namespace
++
++std::vector<Burst> decode_audio(const std::vector<float>& x_in, double rate, const RxConfig& cfg) {
++  std::vector<Burst> bursts;
++  // ---- front end: resample, mix down, matched filter ----
++  auto x = resample(x_in, rate, kFs);
++  const long N = long(x.size());
++  if (N < 2000) return bursts;
++  std::vector<cf> bb(N);
++  {
++    const double w = 2 * kPi * kCarrierHz / kFs;
++    for (long n = 0; n < N; ++n) {
++      double ph = w * double(n);
++      bb[n] = cf(float(2 * x[n] * std::cos(ph)), float(-2 * x[n] * std::sin(ph)));
++    }
++    bb = fir_same(bb, rrc_taps(kSps, 0.35, 8));
++  }
++
++  // ---- acquisition: differential correlation against the 184-symbol sync ----
++  std::vector<cf> sync(kSyncLen);
++  for (int i = 0; i < kSyncLen; ++i) sync[i] = psk8(kSyncSyms[i]);
++  std::vector<cf> wdiff(kSyncLen - 1);
++  for (int k = 1; k < kSyncLen; ++k) wdiff[k - 1] = std::conj(sync[k] * std::conj(sync[k - 1]));
+   const long L = long(kSyncLen - 1) * kSps;
+-  const long win = 40 * kSps;
+-  const long left = std::max(0L, begin - win);
+-  const long N = std::min(long(bb.size()) - left, end - left + win + L);
+-  if (N <= L) return {};
+   std::vector<cf> d(N, cf(0));
+-  for (long n = 0; n + kSps < N; ++n) d[n] = bb[left + n + kSps] * std::conj(bb[left + n]);
++  for (long n = 0; n + kSps < N; ++n) d[n] = bb[n + kSps] * std::conj(bb[n]);
+   std::vector<double> pref(N + 1, 0.0);  // stride-4 prefix sums of |d|^2
+   for (long n = 0; n < N; ++n) pref[n + 1] = std::norm(d[n]) + (n >= kSps ? pref[n + 1 - kSps] : 0.0);
+   auto energy = [&](long n) {
+@@ -1183,64 +1264,32 @@
+     metric[n] = e > 1e-20 ? float(std::abs(acc) / std::sqrt(e * double(kSyncLen - 1))) : 0.f;
+   }
+   std::vector<Detection> dets;
+-  for (long n = begin - left; n < end - left && n + L < N; ++n) {
++  const long win = 40 * kSps;
++  for (long n = 0; n + L < N; ++n) {
+     if (metric[n] < std::min(cfg.detect_threshold, cfg.detect_floor)) continue;
+     bool peak = true;
+     for (long j = std::max(0L, n - win); j <= std::min(N - 1, n + win) && peak; ++j)
+       if (metric[j] > metric[n] || (metric[j] == metric[n] && j < n)) peak = false;
+     if (!peak) continue;
+     Detection dt;
+-    dt.n = left + n;
++    dt.n = n;
+     dt.metric = metric[n];
+     dt.freq = std::arg(cval[n]) * kSymbolRate / (2 * kPi);
+     if (std::fabs(dt.freq) > cfg.max_freq_offset_hz) continue;
+     dets.push_back(dt);
+   }
+ 
+-  return dets;
+-}
+-
+-void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
+-                     const RxConfig& cfg, const BurstSink& emit) {
+-  bool eof = !read;
+-  auto ensure = [&](long need) {
+-    while (long(bb.size()) < need && !eof) eof = !read(bb);
+-    return long(bb.size());
+-  };
+-  if (ensure(2000) < 2000) return;
+-  std::vector<cf> sync(kSyncLen), wdiff(kSyncLen - 1);
+-  for (int i = 0; i < kSyncLen; ++i) sync[i] = psk8(kSyncSyms[i]);
+-  for (int i = 1; i < kSyncLen; ++i) wdiff[i - 1] = std::conj(sync[i] * std::conj(sync[i - 1]));
+   static const bool dbg = std::getenv("APPC_DEBUG") != nullptr;
+-  const long lookahead = long(kSyncLen - 1 + 40) * kSps;
+-  long scan = 0, busy_until = 0, origin = 0;
+-  size_t index = 0;
+-  bool after_eom = false;
+-  std::vector<Detection> dets;
+-  size_t candidate = 0;
+-  while (read || index < size_t(cfg.max_bursts)) {
+-    if (candidate == dets.size()) {
+-      scan = std::max(scan, busy_until);
+-      // Keep the peak window and enough pre-sync samples for channel and timing fit.
+-      if (read && scan >= 2 * long(kFs)) {
+-        const long discard = std::min(scan - 128 * kSps, long(bb.size())) / kSps * kSps;
+-        bb.erase(bb.begin(), bb.begin() + discard);
+-        origin += discard;
+-        scan -= discard;
+-        busy_until -= discard;
+-      }
+-      const long target = read ? scan + long(kFs) / 4 : long(bb.size());
+-      const long end = std::min(target, ensure(target + lookahead) - long(kSyncLen - 1) * kSps);
+-      if (end <= scan) break;
+-      dets = find_detections(bb, scan, end, wdiff, cfg);
+-      scan = end;
+-      candidate = 0;
+-      continue;
+-    }
+-    const Detection dt = dets[candidate++];
+-    if (dt.n < busy_until) continue;
+-    if (dbg) std::fprintf(stderr, "det n=%ld metric=%.3f f=%.2f\n", origin + dt.n, dt.metric, dt.freq);
+-    ensure(dt.n + long(kSyncLen + kModeBlockLen + 96) * kSps);
++  if (dbg)
++    for (auto& dt : dets) std::fprintf(stderr, "det n=%ld metric=%.3f f=%.2f\n", dt.n, dt.metric, dt.freq);
++  long busy_until = -1;  // 4-sps index; skip detections inside a decoded burst
++  for (const auto& dt : dets) {
++    const bool inside_busy = dt.n < busy_until;
++    const bool needs_busy_probes = inside_busy &&
++        dt.metric < std::max(research::busy_sync_threshold, cfg.detect_threshold);
++    if (inside_busy && (!research::busy_sync_override || bursts.back().clean ||
++        (needs_busy_probes && (!research::busy_probe_assist || dt.metric < 0.45)))) continue;
++    if (int(bursts.size()) >= cfg.max_bursts) break;
+ 
+     // ---- refine timing and frequency coherently ----
+     double f = dt.freq;
+@@ -1249,7 +1298,7 @@
+       cd A(0), B(0);
+       for (int k = 0; k < kSyncLen; ++k) {
+         long idx = n + long(k) * kSps;
+-        if (idx < 0 || idx >= long(bb.size())) continue;
++        if (idx < 0 || idx >= N) continue;
+         cd v = cd(bb[idx]) * std::polar(1.0, -2 * kPi * fhz * double(idx) / kFs) * std::conj(cd(sync[k]));
+         (k < kSyncLen / 2 ? A : B) += v;
+       }
+@@ -1317,7 +1366,7 @@
+     if (start2 < 0) start2 = n0 % 2;
+     std::vector<cf> r;
+     auto extend_r = [&](long upto) {  // fill r from start2 up to input sample `upto`
+-      upto = std::min(upto, ensure(upto));
++      upto = std::min(upto, N);
+       for (long idx = start2 + 2 * long(r.size()); idx < upto; idx += 2) {
+         cd v = cd(bb[idx]) * std::polar(1.0 / gain, -2 * kPi * f * double(idx) / kFs - ph0);
+         r.push_back(cf(v));
+@@ -1326,19 +1375,19 @@
+     const long k_sync = (n0 - start2) / kSps;  // symbol index of first sync symbol in r (2k = sample)
+     // (n0 - start2) is a multiple of 2*... make sure sample index 2*k_sync == (n0-start2)/2
+     long ref_off = (n0 - start2) / 2 - 2 * k_sync;  // 0 or 1 depending on parity
+-    if (after_eom) {
+-      extend_r(n0 + long(kSyncLen + kModeBlockLen + 64) * kSps);
+-    } else if (dt.metric < cfg.detect_threshold) {
++    if (dt.metric < cfg.detect_threshold || needs_busy_probes) {
+       // under the sync threshold: only a burst whose probes are there. The check needs the preamble
+       // and 12 frames only; the whole stream is built for the bursts that pass (a long recording
+       // gives thousands of candidates under the threshold).
+-      extend_r(n0 + long(kSyncLen + kModeBlockLen + 13 * kFrameLen + 64) * kSps);
+-      const double pp = probe_presence(r, k_sync, int(ref_off), 12);
++      const int nprobes = needs_busy_probes ? 6 : 12;
++      extend_r(n0 + long(kSyncLen + kModeBlockLen + (nprobes + 1) * kFrameLen + 64) * kSps);
++      const double pp = probe_presence(r, k_sync, int(ref_off), nprobes);
+       if (dbg || std::getenv("APPC_PRESENCE"))
+         std::fprintf(stderr, "presence n0=%ld metric=%.3f probes=%.4f\n", n0, dt.metric, pp);
+       if (pp < cfg.probe_presence_min) continue;
+     }
+-    if (!after_eom) extend_r(long(bb.size()));
++    r.reserve(size_t((N - start2) / 2 + 1));
++    extend_r(N);
+ 
+     Mode override_mode;
+     bool have_override = false;
+@@ -1426,13 +1475,15 @@
+       continue;
+     }
+ 
++    if (inside_busy && !from_header) continue;
++
+     Burst bu;
+     bu.mode = m;
+     bu.mode_from_header = from_header;
+     bu.detect_metric = dt.metric;
+     bu.freq_offset_hz = f;
+     {
+-      double t_s = double(origin + n0) / kFs;
++      double t_s = (double(n0) / kFs);
+       bu.start_s = t_s;
+       bu.start_sample = long(std::llround(t_s * rate));
+     }
+@@ -1442,92 +1493,45 @@
+     std::vector<uint8_t> all_bits;
+     int locked = cfg.variant;  // -1 until chosen
+     std::vector<std::vector<uint8_t>> uncoded_streams(3);
+-    if (after_eom && !have_override) {
+-      // A high sync peak alone cannot establish a new burst after a
+-      // completed message. Cross-check this header and its own early probes
+-      // against the channel fitted independently on this candidate's sync.
+-      // US and other short interleavers need only their first block. Near
+-      // EOF only count probes that are fully present.
+-      const int wanted = std::min(12, intlv_frames(m.intlv));
+-      const long header_end = n0 + long(kSyncLen + kModeBlockLen) * kSps;
+-      const long after_header = ensure(header_end + long(wanted * kFrameLen) * kSps) - header_end;
+-      const int available = int(std::max(0L, after_header) / (kFrameLen * kSps));
+-      const int nprobes = std::min({12, intlv_frames(m.intlv), available});
+-      extend_r(n0 + long(kSyncLen + kModeBlockLen + nprobes * kFrameLen + 4) * kSps);
+-      const double match = probe_presence(r, k_sync, int(ref_off), nprobes, &m, cfg.probe_presence_min);
+-      if (match < cfg.probe_presence_min) continue;
+-      extend_r(long(bb.size()));
+-    }
+-
+     const int fpb = intlv_frames(m.intlv);
+-    std::vector<SecondPass> passes;
+-    if (cfg.two_pass && m.rate != Rate::R12800)
+-      for (int it = 0; it < std::max(1, cfg.second_pass_iters); ++it)
+-        passes.emplace_back(r, m, k_sync, int(ref_off), dbg && it == 0, cfg.cubic_interp);
+-    auto advance_passes = [&](bool finish) {
+-      const std::vector<FrameRec>* input = &frames;
+-      size_t available = frames.size();
+-      for (auto& pass : passes) {
+-        while (pass.frames.size() < available) pass.append((*input)[pass.frames.size()]);
+-        if (finish) pass.finish();
+-        input = &pass.frames;
+-        available = pass.available();
+-      }
+-    };
+-    std::vector<BlockReport> blocksB;
+-    std::vector<uint8_t> bitsB;
+-    long eomB = -1;
+-    int vB = cfg.variant;
+-    auto decode_second_blocks = [&] {
+-      if (passes.empty()) return;
+-      auto& fb = passes.back().frames;
+-      const size_t nblk = passes.back().available() / size_t(fpb);
+-      for (size_t bi = blocksB.size(); bi < nblk && eomB < 0; ++bi) {
+-        size_t f0 = bi * size_t(fpb);
+-        BlockDecode bd;
+-        if (vB < 0) {
+-          std::vector<BlockDecode> all;
+-          for (int v = 0; v < kNumVariants; ++v) all.push_back(decode_block(m, fb, f0, v));
+-          vB = clear_variant(all);
+-          if (vB > 0 && bi > 0) {  // named late: decode the blocks before it again with it
+-            blocksB.clear();
+-            bitsB.clear();
+-            bi = size_t(-1);
+-            continue;
+-          }
+-          bd = std::move(all[size_t(vB >= 0 ? vB : 0)]);
+-        } else {
+-          bd = decode_block(m, fb, f0, vB);
+-        }
+-        BlockReport br;
+-        br.index = int(bi);
+-        double ssum = 0;
+-        for (int i = 0; i < fpb; ++i) ssum += fb[f0 + size_t(i)].sigma2;
+-        br.snr_db = 10 * std::log10(1.0 / std::max(ssum / fpb, 1e-6));
+-        br.raw_ber = bd.raw_ber;
+-        br.soft_ber = bd.soft_ber;
+-        br.reencode_errors = bd.errors;
+-        br.reencode_compared = bd.nbits;
+-        br.erased = count_erased(fb, f0, fpb);
+-        blocksB.push_back(br);
+-        long from = long(bitsB.size());
+-        bitsB.insert(bitsB.end(), bd.bits.begin(), bd.bits.end());
+-        long e = find_eom(bitsB, from);
+-        if (e >= 0) {
+-          eomB = e;
+-        }
+-      }
+-    };
+     double prev_sigma2 = -1;
+     int frame_in_super = 0;
+     int bad_probes = 0, low_pow = 0;
++    std::string end_reason = "end_of_input";
+     long eom_at = -1;
+-    std::string end_reason = "end_of_input";
++    const bool lookahead = research::overlap_eom_fill && research::overlap_eom_lookahead &&
++                           cfg.variant == 0 && m.rate != Rate::R12800;
++    const auto seek_disjoint = [&](const std::vector<uint8_t>& bits, long e) {
++      return e >= 0 && lookahead && research::terminal_fill_eom &&
++             research::disjoint_eom_lookahead && dense_eom_suffix(bits, e);
++    };
++    bool deferred_disjoint = false;
++    struct {
++      long marker = -1, end_k = 0, slip = 0;
++      size_t frames = 0, blocks = 0;
++      int probes = 0, probe_errors = 0, slips = 0, frame_count = 0;
++      double last_sigma2 = 0;
++    } deferred;
++    const auto restore_eom = [&] {
++      k = deferred.end_k;
++      slip_t2 = deferred.slip;
++      frames.resize(deferred.frames);
++      frames.back().sigma2 = deferred.last_sigma2;
++      bu.blocks.resize(deferred.blocks);
++      bu.probes = deferred.probes;
++      bu.probe_sign_errors = deferred.probe_errors;
++      bu.slips = deferred.slips;
++      bu.frames = deferred.frame_count;
++      eom_at = deferred.marker;
++      end_reason = "eom";
++    };
++
+     std::vector<cd> u;
+     std::vector<int> obs_sign(size_t(kFramesPerSuper + 1), 0);
+     const double dd_gate2 = std::pow(0.35 * decision_dmin(m.rate), 2);
+     bool dd_frozen = false;
+     double last_perr = 0;
++    const long last_k = long(r.size()) / 2 - 8;
+     std::vector<double> probe_sig;  // sigma2 per probe
+     bool pending_end = false;
+     Eq eq_good;            // the equalizer after the last probe that trained well
+@@ -1535,13 +1539,7 @@
+     bool have_good = false;
+ 
+     for (;;) {
+-      // Slip detection confirms the timing with the following probe. Keep that
+-      // lookahead, including a possible reinserted preamble, before deciding.
+-      if (read) {
+-        long look = 2 * kFrameLen + kModeBlockLen + cfg.slip_search_syms + 32;
+-        extend_r(start2 + (k + look) * kSps + 2 * std::max(eq.off, 0));
+-      }
+-      if (k + kFrameLen + 12 >= long(r.size()) / 2) {
++      if (k + kFrameLen + 4 >= last_k) {
+         end_reason = "end_of_input";
+         break;
+       }
+@@ -1655,7 +1653,8 @@
+         // cross-check the header against the rate/interleaver code the probes carry (S0..S5 on
+         // mini-probes 9..14 of each 18-frame group). A header read in a fade can be wrong; if the
+         // probes clearly name another mode, start the burst again with that mode.
+-        if (!cfg.force_mode && !have_override && bu.frames + 1 == 14) {
++        // A speculative block must not restart the burst under a different mode.
++        if (deferred.marker < 0 && !cfg.force_mode && !have_override && bu.frames + 1 == 14) {
+           auto mism = [&](const Mode& mm) {
+             int c = 0;
+             for (int i = 9; i <= 14; ++i) c += obs_sign[size_t(i)] != probe_sign(mm, i);
+@@ -1733,12 +1732,10 @@
+           }
+         }
+         if (lost && bad_probes < 12) {
+-          // If the power comes back within ~1.5 s this was a fade.
+-          for (int a = 1; a <= 12 && lost; ++a) {
+-            const long end = k + long(a) * kFrameLen;
+-            if (read) extend_r(start2 + end * kSps + 2 * std::max(slip_t2, 0L));
+-            if (span_pow(end - kFrameLen, end) > 0.25 * ref_pow) lost = false;
+-          }
++          // the whole file is here, so look ahead: if the power comes back within ~1.5 s this was
++          // a fade, not the end of the transmission
++          for (int a = 1; a <= 12 && lost; ++a)
++            if (span_pow(k + long(a - 1) * kFrameLen, k + long(a) * kFrameLen) > 0.25 * ref_pow) lost = false;
+         }
+         if (lost) {
+           end_reason = "signal_lost";
+@@ -1809,9 +1806,6 @@
+               auto t = decode_block(m, frames, b * size_t(fpb), w);
+               bu.blocks[b].raw_ber = t.raw_ber;
+               bu.blocks[b].soft_ber = t.soft_ber;
+-              bu.blocks[b].reencode_errors = t.errors;
+-              bu.blocks[b].reencode_compared = t.nbits;
+-              bu.blocks[b].erased = count_erased(frames, b * size_t(fpb), fpb);
+               all_bits.insert(all_bits.end(), t.bits.begin(), t.bits.end());
+             }
+             long e0 = find_eom(all_bits, 0);
+@@ -1824,19 +1818,29 @@
+           }
+         }
+       }
+-      // A timing-slip frame's erasure positions are settled by the block decoder.
+-      // Ordinary blocks can enter the probe-anchored passes as soon as that happens.
+-      advance_passes(false);
+-      if (cfg.variant >= 0) decode_second_blocks();
+       br.raw_ber = bd.raw_ber;
+       br.soft_ber = bd.soft_ber;
+-      br.reencode_errors = bd.errors;
+-      br.reencode_compared = bd.nbits;
+       br.erased = count_erased(frames, f0, fpb);
+       bu.blocks.push_back(br);
+       long from = long(all_bits.size());
+       all_bits.insert(all_bits.end(), bd.bits.begin(), bd.bits.end());
+-      long e = find_eom(all_bits, from);
++      const long e = find_eom(all_bits, deferred.marker >= 0 ? deferred.marker + 31 : from, deferred.marker < 0 || deferred_disjoint);
++      if (deferred.marker >= 0) {
++        if (e <= deferred.marker) restore_eom();
++        else {
++          eom_at = e;
++          end_reason = "eom";
++        }
++        deferred.marker = -1;
++        break;
++      }
++      deferred_disjoint = seek_disjoint(all_bits, e);
++      if (e >= 0 && lookahead && !pending_end &&
++          (deferred_disjoint || could_extend_eom(all_bits, e))) {
++        deferred = {e, k, slip_t2, frames.size(), bu.blocks.size(), bu.probes, bu.probe_sign_errors,
++                    bu.slips, bu.frames, frames.back().sigma2};
++        continue;
++      }
+       if (e >= 0) {
+         eom_at = e;
+         end_reason = "eom";
+@@ -1848,11 +1852,66 @@
+       }
+     }
+ 
++    if (deferred.marker >= 0) restore_eom();
++
+     // ---- second pass (probe-anchored channel estimates + MMSE-DFE); keep it if it decodes better ----
+-    if (!passes.empty() && int(frames.size()) >= fpb) {
+-      advance_passes(true);
+-      if (cfg.variant < 0) vB = locked;
+-      decode_second_blocks();
++    if (cfg.two_pass && m.rate != Rate::R12800 && int(frames.size()) >= fpb) {
++      std::vector<FrameRec> fb = frames;
++      for (int it = 0; it < std::max(1, cfg.second_pass_iters); ++it)
++        second_pass(r, m, k_sync, int(ref_off), fb, dbg && it == 0, cfg.cubic_interp, cfg.phase_aligned_cubic,
++                    cfg.soft_qam_feedback, research::qam_feedback_variance);
++      const size_t nblk = fb.size() / size_t(fpb);
++      std::vector<BlockReport> blocksB;
++      std::vector<uint8_t> bitsB;
++      long eomB = -1;
++      long deferredB = -1;
++      bool disjointB = false;
++      int vB = locked;  // -1: --variant auto and no block has named it yet
++      for (size_t bi = 0; bi < nblk; ++bi) {
++        size_t f0 = bi * size_t(fpb);
++        BlockDecode bd;
++        if (vB < 0) {
++          std::vector<BlockDecode> all;
++          for (int v = 0; v < kNumVariants; ++v) all.push_back(decode_block(m, fb, f0, v));
++          vB = clear_variant(all);
++          if (vB > 0 && bi > 0) {  // named late: decode the blocks before it again with it
++            blocksB.clear();
++            bitsB.clear();
++            bi = size_t(-1);
++            continue;
++          }
++          bd = std::move(all[size_t(vB >= 0 ? vB : 0)]);
++        } else {
++          bd = decode_block(m, fb, f0, vB);
++        }
++        BlockReport br;
++        br.index = int(bi);
++        double ssum = 0;
++        for (int i = 0; i < fpb; ++i) ssum += fb[f0 + size_t(i)].sigma2;
++        br.snr_db = 10 * std::log10(1.0 / std::max(ssum / fpb, 1e-6));
++        br.raw_ber = bd.raw_ber;
++        br.soft_ber = bd.soft_ber;
++        br.erased = count_erased(fb, f0, fpb);
++        blocksB.push_back(br);
++        long from = long(bitsB.size());
++        bitsB.insert(bitsB.end(), bd.bits.begin(), bd.bits.end());
++        const long e = find_eom(bitsB, deferredB >= 0 ? deferredB + 31 : from, deferredB < 0 || disjointB);
++        if (deferredB >= 0) {
++          if (e <= deferredB) blocksB.pop_back();
++          eomB = std::max(e, deferredB);
++          break;
++        }
++        disjointB = seek_disjoint(bitsB, e);
++        if (e >= 0 && lookahead && bi + 1 < nblk &&
++            (disjointB || could_extend_eom(bitsB, e))) {
++          deferredB = e;
++          continue;
++        }
++        if (e >= 0) {
++          eomB = e;
++          break;
++        }
++      }
+       auto worst = [](const std::vector<BlockReport>& bl) {
+         double w = 0;
+         for (auto& b : bl) w = std::max(w, b.raw_ber);
+@@ -1888,7 +1947,7 @@
+     bu.bits = all_bits;
+     bu.bytes = bits_to_bytes(bu.bits, cfg.msb_first);
+     // end time: k symbols after the first sync symbol
+-    double end_samples4 = double(origin + n0) + double(k - k_sync) * kSps + 2.0 * double(slip_t2);
++    double end_samples4 = double(n0) + double(k - k_sync) * kSps + 2.0 * double(slip_t2);
+     bu.end_s = end_samples4 / kFs;
+ 
+     // ---- quality gate ----
+@@ -1897,67 +1956,25 @@
+       for (auto& b : bu.blocks) ok = ok && b.snr_db >= cfg.clean_min_snr_db_uncoded && b.erased == 0;  // no FEC
+     } else {
+       int ri = int(m.rate) - 1;
++      const bool calibrated = (research::calibrated_6400_short_gate ||
++                               (inside_busy && research::calibrated_busy_6400_short_gate)) &&
++                              m.rate == Rate::R6400 &&
++                              m.intlv == Intlv::S && bu.variant == 0;
++      const double min_snr = calibrated ? 14.0 : cfg.clean_min_snr_db[ri];
++      const double max_soft = calibrated ? 0.0012 : cfg.clean_max_soft_ber[ri];
+       for (auto& b : bu.blocks)
+-        ok = ok && b.raw_ber >= 0 && b.raw_ber <= cfg.clean_max_raw_ber && b.snr_db >= cfg.clean_min_snr_db[ri] &&
++        ok = ok && b.raw_ber >= 0 && b.raw_ber <= cfg.clean_max_raw_ber && b.snr_db >= min_snr &&
+              b.erased <= cfg.clean_max_erased_frac * double(fpb * kDataLen) &&
+-             b.soft_ber >= 0 && b.soft_ber <= cfg.clean_max_soft_ber[ri];
++             b.soft_ber >= 0 && b.soft_ber <= max_soft;
+     }
+     if (bu.probes > 0 && bu.probe_sign_errors * 100 > cfg.max_probe_sign_errors_frac_pct * bu.probes) ok = false;
+     bu.clean = ok;
+-    after_eom = bu.eom_seen;
+-    emit(std::move(bu), index++);
+-    busy_until = n0 + (k - k_sync) * kSps + 2 * slip_t2;
+-  }
+-}
+-
+-std::vector<cf> mix_audio(const std::vector<float>& x, long origin) {
+-  std::vector<cf> bb(x.size());
+-  const double w = 2 * kPi * kCarrierHz / kFs;
+-  for (size_t n = 0; n < x.size(); ++n) {
+-    double ph = w * double(origin + long(n));
+-    bb[n] = cf(float(2 * x[n] * std::cos(ph)), float(-2 * x[n] * std::sin(ph)));
+-  }
+-  return bb;
+-}
+-
+-}  // namespace
+-
+-std::vector<Burst> decode_audio(const std::vector<float>& x, double rate, const RxConfig& cfg) {
+-  auto bb = fir_same(mix_audio(resample(x, rate, kFs), 0), rrc_taps(kSps, 0.35, 8));
+-  std::vector<Burst> bursts;
+-  decode_baseband(std::move(bb), {}, rate, cfg, [&](Burst&& burst, size_t) {
+-    bursts.push_back(std::move(burst));
+-  });
++    if (inside_busy && !bu.clean) continue;
++    bursts.push_back(std::move(bu));
++    const long burst_end = n0 + (k - k_sync) * kSps + 2 * slip_t2;
++    busy_until = inside_busy ? std::max(busy_until, burst_end) : burst_end;
++  }
+   return bursts;
+-}
+-
+-void decode_stream_48k(const AudioSource& source, const RxConfig& cfg, const BurstSink& sink) {
+-  constexpr int rate = 48000, decimation = rate / int(kFs);
+-  // The resampler uses 32 samples on either side at 9600 Hz and the
+-  // matched filter another 32. Process only the interior of each chunk.
+-  constexpr long overlap = 64 * decimation;
+-  const auto taps = rrc_taps(kSps, 0.35, 8);
+-  std::vector<float> history, chunk;
+-  long raw_origin = 0, next = 0;
+-  bool eof = false;
+-  auto read = [&](std::vector<cf>& bb) {
+-    if (eof) return false;
+-    chunk.clear();
+-    eof = !source(chunk);
+-    history.insert(history.end(), chunk.begin(), chunk.end());
+-    const long end = raw_origin + long(history.size());
+-    const long stop = end / decimation - (eof ? 0 : overlap / decimation);
+-    if (stop <= next) return !eof;
+-    auto filtered = fir_same(mix_audio(resample(history, rate, kFs), raw_origin / decimation), taps);
+-    bb.insert(bb.end(), filtered.begin() + (next - raw_origin / decimation),
+-              filtered.begin() + (stop - raw_origin / decimation));
+-    next = stop;
+-    const long discard = std::max(0L, next * decimation - raw_origin - overlap);
+-    history.erase(history.begin(), history.begin() + discard);
+-    raw_origin += discard;
+-    return true;
+-  };
+-  decode_baseband({}, read, rate, cfg, sink);
+ }
+ 
+ std::string burst_json(const Burst& b, int index, const std::string& payload_path) {
+@@ -1982,13 +1999,7 @@
+   o << "],\"block_soft_ber\":[";
+   o.precision(6);
+   for (size_t i = 0; i < b.blocks.size(); ++i) o << (i ? "," : "") << b.blocks[i].soft_ber;
+-  long reencode_errors = 0, reencode_compared = 0;
+-  for (const auto& block : b.blocks) {
+-    reencode_errors += block.reencode_errors;
+-    reencode_compared += block.reencode_compared;
+-  }
+-  o << "],\"reencode_errors\":" << reencode_errors << ",\"reencode_compared\":" << reencode_compared
+-    << ",\"bytes\":" << b.bytes.size() << ",\"bits\":" << b.bits.size()
++  o << "],\"bytes\":" << b.bytes.size() << ",\"bits\":" << b.bits.size()
+     << ",\"eom\":" << (b.eom_seen ? "true" : "false") << ",\"end_reason\":\"" << b.end_reason << "\""
+     << ",\"variant\":" << b.variant << ",\"variant_settled\":" << (b.variant_settled ? "true" : "false")
+     << ",\"variant_name\":\"" << variant_name(b.variant) << "\""
+--- a/third_party/m110b-appc/src/appc_rx.h
++++ b/third_party/m110b-appc/src/appc_rx.h
+@@ -4,7 +4,6 @@
+ // decodes and reports each one. Payloads are returned as bytes and are never interpreted.
+ #pragma once
+ #include <cstdint>
+-#include <functional>
+ #include <string>
+ #include <vector>
+ 
+@@ -33,6 +32,8 @@
+   bool two_pass = true;   // second pass: probe-anchored channel estimates + MMSE-DFE
+   int second_pass_iters = 3;  // re-estimate the channel from the second pass's own decisions
+   bool cubic_interp = true;   // 4-probe cubic channel interpolation (else linear)
++  bool phase_aligned_cubic = false;  // experimental common-phase removal before interpolation
++  bool soft_qam_feedback = false;  // experimental second-pass posterior-mean cancellation
+   double pll_alpha = 0.01, pll_beta = 0.0002;
+   // Decoding
+   int variant = 0;        // open-point variant (0..11, 0 = the standard as read); -1: each block until one names it
+@@ -66,9 +67,7 @@
+   double snr_db = 0;      // post-equalizer SNR (probe errors, or the second pass's MMSE design), block mean
+   double raw_ber = -1;    // hard-decision vs re-encoded disagreement (-1 when uncoded)
+   double soft_ber = -1;   // share of |LLR| mass the decoded codeword disagrees with (-1 when uncoded)
+-  long reencode_errors = 0;    // disagreeing hard decisions
+-  long reencode_compared = 0;  // compared coded bits, excluding erasures
+-  int erased = 0;             // data symbols erased (lost in a gap in the recording)
++  int erased = 0;         // data symbols erased (lost in a gap in the recording)
+ };
+ 
+ struct Burst {
+@@ -101,12 +100,6 @@
+ // Decode every burst in a mono buffer.
+ std::vector<Burst> decode_audio(const std::vector<float>& x, double rate, const RxConfig& cfg);
+ 
+-// Read the next chunk of 48 kHz mono audio. Return false on the final chunk
+-// (which may be empty). The sink runs as each burst is decoded.
+-using AudioSource = std::function<bool(std::vector<float>&)>;
+-using BurstSink = std::function<void(Burst&&, size_t)>;
+-void decode_stream_48k(const AudioSource& source, const RxConfig& cfg, const BurstSink& sink);
+-
+ // JSON line for one burst (no payload bytes; those go to files).
+ std::string burst_json(const Burst& b, int index, const std::string& payload_path);
+ 

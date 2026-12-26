@@ -1,0 +1,258 @@
+{
+  "historical": {
+    "3400001": {
+      "exact": [
+        6,
+        16
+      ],
+      "first_wrong": [
+        0,
+        0
+      ],
+      "gains": 10,
+      "gained_indices": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        18,
+        19,
+        20,
+        21
+      ]
+    },
+    "3401001": {
+      "exact": [
+        13,
+        18
+      ],
+      "first_wrong": [
+        0,
+        0
+      ],
+      "gains": 5,
+      "gained_indices": [
+        0,
+        2,
+        4,
+        6,
+        7
+      ]
+    },
+    "3402001": {
+      "exact": [
+        13,
+        22
+      ],
+      "first_wrong": [
+        2,
+        2
+      ],
+      "gains": 9,
+      "gained_indices": [
+        0,
+        2,
+        3,
+        4,
+        5,
+        12,
+        18,
+        19,
+        22
+      ]
+    },
+    "3500001": {
+      "exact": [
+        0,
+        0
+      ],
+      "first_wrong": [
+        2,
+        2
+      ],
+      "gains": 0,
+      "gained_indices": []
+    },
+    "3600001": {
+      "exact": [
+        0,
+        0
+      ],
+      "first_wrong": [
+        1,
+        1
+      ],
+      "gains": 0,
+      "gained_indices": []
+    },
+    "3601001": {
+      "exact": [
+        4,
+        6
+      ],
+      "first_wrong": [
+        3,
+        3
+      ],
+      "gains": 2,
+      "gained_indices": [
+        10,
+        20
+      ]
+    },
+    "3602001": {
+      "exact": [
+        4,
+        8
+      ],
+      "first_wrong": [
+        1,
+        1
+      ],
+      "gains": 4,
+      "gained_indices": [
+        6,
+        7,
+        10,
+        12
+      ]
+    }
+  },
+  "current": {
+    "3400001": {
+      "exact": [
+        3,
+        5,
+        15
+      ],
+      "first_wrong": [
+        1,
+        1,
+        1
+      ],
+      "gains": 10,
+      "gained_indices": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        18,
+        19,
+        20,
+        21
+      ]
+    },
+    "3401001": {
+      "exact": [
+        9,
+        9,
+        14
+      ],
+      "first_wrong": [
+        1,
+        1,
+        1
+      ],
+      "gains": 5,
+      "gained_indices": [
+        0,
+        2,
+        4,
+        6,
+        7
+      ]
+    },
+    "3402001": {
+      "exact": [
+        9,
+        11,
+        20
+      ],
+      "first_wrong": [
+        5,
+        5,
+        5
+      ],
+      "gains": 9,
+      "gained_indices": [
+        0,
+        2,
+        3,
+        4,
+        5,
+        12,
+        18,
+        19,
+        22
+      ]
+    },
+    "3500001": {
+      "exact": [
+        0,
+        0,
+        0
+      ],
+      "first_wrong": [
+        3,
+        3,
+        3
+      ],
+      "gains": 0,
+      "gained_indices": []
+    },
+    "3600001": {
+      "exact": [
+        0,
+        0,
+        0
+      ],
+      "first_wrong": [
+        2,
+        2,
+        2
+      ],
+      "gains": 0,
+      "gained_indices": []
+    },
+    "3601001": {
+      "exact": [
+        4,
+        4,
+        6
+      ],
+      "first_wrong": [
+        6,
+        6,
+        6
+      ],
+      "gains": 2,
+      "gained_indices": [
+        10,
+        20
+      ]
+    },
+    "3602001": {
+      "exact": [
+        4,
+        4,
+        8
+      ],
+      "first_wrong": [
+        3,
+        3,
+        3
+      ],
+      "gains": 4,
+      "gained_indices": [
+        6,
+        7,
+        10,
+        12
+      ]
+    }
+  }
+}
