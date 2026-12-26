@@ -1,14 +1,18 @@
 # Sindri DSP research
 
-**December 26, 2026 · Preliminary finding · No change to production**
+**December 26, 2026 · Preliminary diagnostic · No change to production**
 
-The receiver model should reproduce native linear interpolation before we judge its timing estimates. On two synthetic sequences at a half-sample offset, cubic interpolation left **1.80% and 1.93% relative waveform error** after fitting one complex gain. Omitting the carrier image alone left **0.056% and 0.058%**. At integer positions the cubic mismatch disappeared. This identifies a modeling error worth isolating. It does not establish a change in payload delivery, sensitivity or interoperability.
+On the frozen seven-bit rival, reproducing the native fractional clock, real-carrier image, filter and receiver interpolation reduced shared clean waveform squared residual energy by **99.07%** and difference residual by **99.31%** compared with timing552. At the same noisy lock the old weight gave an apparent rescue (+0.564), but matching the full real-noise predictive weight rejected it (−1.037). The twelve-bit deletion control remains wrong even with exact waveforms. There is no demonstrated delivery gain. Retain factor 2 and all integrity guards; do not remove projected prior uncertainty merely to rescue this case.
 
-[Calibration code at 85714dd](https://github.com/Alex-Pennington/mARScom-modem/blob/85714dd5baa15481e5a8bc82e959a959e10871ee/tests/wid0_integrity/operator553.py) · [Earlier timing rejection](tests/wid0_integrity/timing552-results.md) · [Research history](https://github.com/Alex-Pennington/mARScom-modem/commits/sindri/dsp-research/)
+[Native operator 554 report and reproducible diagnostic code](https://github.com/Alex-Pennington/mARScom-modem/blob/ba7415733558d8462f1433442cee55a44db335c4/tests/wid0_integrity/operator554-results.md) · [Earlier timing rejection](tests/wid0_integrity/timing552-results.md) · [Research history](https://github.com/Alex-Pennington/mARScom-modem/commits/sindri/dsp-research/)
 
 ## Next experiment
 
-Recover the fixed 5471002 seven-bit pair, rival 280, omission 10. Match the original clock coordinates and the receiver's fractional positions. Apply the clock before the channel, linear interpolation after matched filtering and frequency correction after interpolation. Compare with and without the conjugate image at the frozen 552 weight. Check the shared-gain pair and difference errors against 0.317622 and 0.070969. Require a positive noisy guarded margin and intact, deletion and null controls before expanding the study. Retain factor 2 and all existing protections.
+Check predictive gain uncertainty on earlier agreed words without using the target outcome. Fit two older observable agreement words and forecast a later agreed word on 5350501 and 5411503, comparing one-word and multiword normalized directional residuals. Check the gain-kernel basis approximation over the expanded time interval before choosing/fixing its length. Return to the seven-bit rival only after the held-out calibration, with intact, twelve-bit omission controls, 5481005/6/7 and 5472003 null/guards. Exact geometry is diagnostic only; no live or production change. No new message panel or pool job.
+
+## Native operator 554
+
+The native fading replay verified the raw and sampled differences to relative L2 below 2e-8. The widely-linear real basis uses the same complex gain for both carrier images, not independent image parameters. The actual real noise covariance matches a direct impulse Gram to 1e-12. Seven-bit omission 10 pair/delta squared whitened residual energies changed .317622/.070969 → .00295343/.00048791. The frozen-weight positive noisy margin becomes negative under both matched circular and real covariance. The prior gain uncertainty contribution changes the sign even for exact waveforms. Eight paired noise-only draws generated no wrong signs in either direction for the four fixed contrasts; this does not establish delivery rates or independent fading coverage. The actual twelve-bit omission 12 has negative exact-waveform margin under both the old and new noise weights. All five diagnostic scripts ran locally; their private archived synthetic fixture is not in Git. No new null test or native cost claim. [Detailed method, controls, limitations and next steps](https://github.com/Alex-Pennington/mARScom-modem/blob/ba7415733558d8462f1433442cee55a44db335c4/tests/wid0_integrity/operator554-results.md).
 
 ## Calibration 553
 
