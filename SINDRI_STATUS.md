@@ -27,3 +27,10 @@ Run from the repository root on the research branch with `OPENBLAS_NUM_THREADS=1
 ## Release decision
 
 The [endpoint study](https://github.com/Alex-Pennington/greybeard-pi-cluster/issues/39) failed its acceptance rule. Both architectures reported 709/709 tasks, with 108 gains, one exact delivery replaced by a wrong delivery and 59 unexplained disagreements among 144 shared cases. Independent verification still requires private exports. No new fleet jobs requested.
+
+## Verified research findings · December 26, 2026
+
+- [#84 · 110A Viterbi survivor ring](https://github.com/Alex-Pennington/mARScom-modem/issues/84) reduced isolated decoder time by 30–44% in the original benchmark. A separate rebuild confirmed faster decoding and identical decisions. Whole-receiver latency remains open.
+- [#85 · 110B Appendix C following-burst acquisition](https://github.com/Alex-Pennington/mARScom-modem/issues/85) increased clean exact recoveries from 32 to 56 of 72 paired simulations. Independent waveform testing remains open.
+
+Both findings are scoped to the reported tests. Neither changes production defaults.
