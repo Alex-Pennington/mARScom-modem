@@ -2,6 +2,17 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
+**December 26, 2026 · 18:32 EST · ARM validation review blockers repaired; no Pi result yet. WID 0 fresh control search finds additional native wrong-EOM cases, no verified fix.**
+
+### Latest decision and evidence
+
+- **ARM64 #84/#85:** [pinned PR head 8fb3853e0835](https://github.com/Alex-Pennington/greybeard-pi-cluster/commit/8fb3853e083572c7bc054b5d9f94e4e9a23a83b9); [hosted ARM64 run](https://github.com/Alex-Pennington/greybeard-pi-cluster/actions/runs/52024441247) succeeded, two identical bundle builds each. #84 split task groups, hosted 4/80 measured incl. panel/0, clean/noisy 75L and fading; max 199.4 MiB and 18.8 s (limits 320 MiB, 360 s declared). #85 1/119 hosted max 28.2 MiB, 10.7 s; native report bytes and EOM lengths, reference mt19937 regeneration, second payload 64 x 0xa5, frozen panels 0–6 counts/gain IDs, independently derived exactness. Local panel0 3/5/15 and fresh panel7 pass, all six verifier qualifications plus forged byte mutations behave as expected. Retrieved hosted panel0 receipt rechecked using bundled verifier. submit.py --check confirms current pins. [new-head RECEIVED](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/89#issuecomment-8106369087) and [REVIEWING](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/89#issuecomment-8106369342); no Pi queue/registration or Pi performance claimed.
+- **W0 preliminary diagnosis:** [607](https://github.com/Alex-Pennington/mARScom-modem/blob/ce1213aa8bba6c16f6e1eef4c80c75c732bba243/tests/wid0_integrity/benefit607-results.md): 56/56 trace/output identity, 37/46 non-null exact, 40/46 complete EOM, 3 additional native wrong complete 240-bit EOMs on two disjoint seed clusters, 10/10 null no EOM. Actual physical perturbation pairs 0/5 gains/losses (3 exact→wrong; 2 miss); 33/36 observed same prior state/changed target, 3 missing trace. 43 recovery calls, 3 changes (7→25, 28→23, 17→14 wrong bits), 0 changed-to-exact, 40 unchanged; 15 refinement-to-exact retained. Held still favors one wrong, two intact words negative held. Reject veto, no new receiver policy. Next W0: authorized 585 17-error beneficial overwrite novel 603 trace only if exact retained waveform/receipt available; separate prospectively frozen fresh slow fading/noise positive-control family, not the completed 56. No ranking without genuine beneficial and independent support; preserve exact/marker/neighbors/null.
+- **Next active scope · I11 · Sindri:** from 606 actual conditional variance, test natural `estimate_cir`/`design_dfe`/HPD reachability with deterministic bounded near-degenerate finite physical CIR and legal symbol designs, exact native output/no-fault checks. If unreachable in tested domain, retain conditional finding; inspect floor and distinguish invalid numerical state. No threshold/production change. Then C85 signed phase / same-burst continuity, and W0 positive-control acquisition. Preserve all 49/25/21 primary #85 identities and guards.
+- No verified gain, new ARM candidate, raw/private publication or breakthrough issue. Legacy #39 exports still inaccessible, no new terminal four-core M110A evidence. No old alert repeated.
+
+---
+
 **December 26, 2026 · 17:38 EST · WID 0 integrity: three synthetic complete wrong payloads reproduced across two fresh independent seeds. Appendix C: conditional DFE variance defect confirmed in an injected-fault unit. No validated fix or production regression.**
 
 ### Current decision and evidence
