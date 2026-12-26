@@ -1,0 +1,28 @@
+name: STANAG 4415 co-channel alignment
+# Diagnosis of the co-channel losses (third_party/m110-modem/docs/m110a-75bps.md).
+on:
+  push:
+    paths:
+      - .github/workflows/4415-alignment.yml
+      - third_party/m110-modem/test/m75/align_4415.py
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  alignment:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          cmake -S third_party/m110-modem -B build/m -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/m -j 4 --target m75_ber
+      - run: |
+          set -o pipefail
+          python3 -I third_party/m110-modem/test/m75/align_4415.py build/m/bin/m75_ber | tee build/alignment.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alignment
+          path: build/alignment.txt
