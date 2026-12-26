@@ -208,7 +208,7 @@ def summarize(out, data_scorer=summarize_data):
                     assert old['key']==ob['key'] and old['bits']==ob['bits']
                     assert old['frames'].keys()==ob['frames'].keys()
                     for f,fr in ob['frames'].items():
-                        assert old['frames'][f]['fit']==fr['fit']
+                        assert old['frames'][f]['fit']==fr['fit'] and old['frames'][f]['base']==fr['base']
                         for name in ('g','y','a','b'):
                             np.testing.assert_array_equal(old['frames'][f][name],fr[name])
                     continue # deduplicate only identical native observations
@@ -244,7 +244,7 @@ def summarize(out, data_scorer=summarize_data):
                 ob=dict(key=tuple(map(int,a[1:])),bits=[],frames={})
             elif tag in ('AB564','BB564'):ob['bits'].append(a[1])
             elif tag=='FR564':
-                f=int(a[1]);fr=dict(fit=list(map(float,a[4:])))
+                f=int(a[1]);fr=dict(base=int(a[2]),fit=list(map(float,a[4:])))
                 assert f not in ob['frames'];ob['frames'][f]=fr
             elif tag in ('G564','Y564','A564','B564'):
                 fr[tag[0].lower()]=cx(a[1:])
