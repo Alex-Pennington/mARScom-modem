@@ -2,6 +2,17 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
+**December 26, 2026 · 18:38 EST · PR #89 review capacity failure after corrected successful hosted ARM smoke. Appendix C I11 remains conditional; no natural HPD rejection in new finite tests.**
+
+### Latest decisions
+- [REVIEW FAILED](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/89#issuecomment-8106437329): reviewer returned no usable verdict because combined submission did not fit one review; neither approved. Autoqueue says retry by itself after 2026-12-27 00:03 UTC, two further tries. Do not churn the corrected pins or duplicate/split submissions while retry pending. Both exact corrected pins remain current at [8fb3853e0835](https://github.com/Alex-Pennington/greybeard-pi-cluster/commit/8fb3853e083572c7bc054b5d9f94e4e9a23a83b9). Follow existing PR; no Pi result or direct dispatch.
+- [608](tests/sindri/85/reach608-results.md): 540 bounded finite legal-symbol CIR groups, 4,320/4,320 trace pairs; 720/1,080 CIR estimates pass, 360 intended too-few-row rejections, no HPD reject. 3,240/3,240 DFE designs pass; min pivot .0001106275; positive regularization floor >=.000101 exact arithmetic. Twelve independent dynamic input-FrameRec groups, 120/120 B/C frame trace pairs, 144/144 CIR and 960/960 DFE HPD, zero skip/fallback/failure/nonfinite; frame variance mean error <=8.14e-10. Total 0/5,064 HPD failures. Native pass A not exercised. Retain I11 conditional risk, no natural reachability or payload effect established. Fault-path variance semantics still unresolved. Do not repeat these units; only return on actual solver failure or new valid numerical-state evidence.
+- [608](tests/sindri/85/reach608-results.md): controlled synthetic FrameRec sequence B/C both 0/60 lost despite 5,763/15,360 and 5,775/15,360 hard symbol mismatches; 24 lost-neighbor training exclusions in earlier state. Supplied input decisions/flags are not native pass A. Not a wrong delivery or regression. Next actual native A/B/C per-frame variance/lost and known hard/soft confidence with same physical input and disjoint weak/strong true-short/long control, separate from failed DFE. Preserve all 49/25/21 and full integrity gates.
+- Fixture qualification: an initial invalid transmit scrambler index was detected and discarded; corrected legal index 0 with native constellation membership assertions, both units rerun, only corrected observations reported.
+- **Next C85 / I08 · Sindri:** independent legitimate signed-phase and same-burst corrective override positives (not prior 604/605 stimuli); native phase/pilot support vs legal misleading-header, actual short successor, noise/decoy controls. No admission until independent calibration and all 49/25/21 identities, no new wrong, loss, extra/shift, full regression/interoperability/live controls. Separately test confidence on genuine native pass-A states; W0 still needs beneficial overwrite positive (607). No new ARM candidate or breakthrough.
+
+---
+
 **December 26, 2026 · 18:32 EST · ARM validation review blockers repaired; no Pi result yet. WID 0 fresh control search finds additional native wrong-EOM cases, no verified fix.**
 
 ### Latest decision and evidence
