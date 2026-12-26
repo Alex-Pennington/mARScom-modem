@@ -323,6 +323,7 @@ int main(int argc, char** argv) {
         if (!std::isnan(o.sweep_sir)) add_scaled(y, sweep(y.size(), ir), ps, o.sweep_sir);
         if (!std::isnan(o.fsk_sir)) add_scaled(y, fsk(y.size(), ir), ps, o.fsk_sir);
         if (!std::isnan(o.voice_sir)) add_scaled(y, speech_like(y.size(), ir), ps, o.voice_sir);
+        std::vector<uint8_t> other;  // the co-channel interferer's payload
         if (!std::isnan(o.co_sir)) {
             // a long 75L transmission, entered after its preamble and a seeded 0-5 s of data
             std::vector<uint8_t> d2;
@@ -339,6 +340,7 @@ int main(int argc, char** argv) {
                                    skip / double(FS), c2.foff_hz);
             appe::Stats st2;
             add_scaled(y, appe::apply(part, FS, c2, st2), ps, o.co_sir);
+            other = d2;
         }
         if (seed == o.save_seed) {
             std::ofstream f(o.save_path, std::ios::binary);
@@ -346,6 +348,11 @@ int main(int argc, char** argv) {
             f.write(reinterpret_cast<const char*>(audio.data()), audio.size() * sizeof(float));
             f.close();
             if (!f) usage("cannot save capture");
+            // the payloads beside the capture, for test/m75/stage_4415.cpp
+            std::ofstream w(o.save_path + ".wanted", std::ios::binary), v(o.save_path + ".other", std::ios::binary);
+            w.write(reinterpret_cast<const char*>(data.data()), static_cast<long>(data.size()));
+            v.write(reinterpret_cast<const char*>(other.data()), static_cast<long>(other.size()));
+            if (!w || !v) usage("cannot save payloads");
             if (!o.mix_path.empty()) return 0;
         }
 

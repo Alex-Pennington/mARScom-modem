@@ -79,3 +79,30 @@ jobs:
           cmake -S third_party/m110-modem -B build/m -DCMAKE_BUILD_TYPE=Release "-DPython3_EXECUTABLE=$(command -v python)"
           cmake --build build/m -j 4
           ctest --test-dir build/m -L 4415 --output-on-failure
+
+  # Every co-channel message the run of 2026-12-26 lost: which stage loses it, and whether the
+  # same wanted signal and interferer decode without noise, or with the interferer moved.
+  stage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          cmake -S third_party/m110-modem -B build/m -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/m -j 4 --target m75_ber m75_stage_4415
+      - run: |
+          for seed in 10061 10311 10469 10547 10830 10940 11397 11401 11462 11569 11644; do
+            for case in "--snr 10|" "|" "--snr 10|--co-skip 6.0"; do
+              snr=${case%|*}; extra=${case#*|}
+              echo "== seed $seed $snr $extra"
+              build/m/bin/m75_ber --mode 75L --bytes 450 $snr --cochannel -6 $extra -v \
+                --seeds $seed --save $seed:build/c.f32
+              build/m/bin/m75_stage_4415 build/c.f32
+            done
+          done 2>&1 | tee build/stage.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stage
+          path: build/stage.txt
