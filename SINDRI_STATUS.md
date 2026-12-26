@@ -1,12 +1,16 @@
 # Sindri DSP research
 
-**December 26, 2026 · Preliminary diagnostic · No change to production**
+**December 26, 2026 · Preliminary Appendix C integrity finding · No change to production**
 
-On the frozen seven-bit rival, reproducing the native fractional clock, real-carrier image, filter and receiver interpolation reduced shared clean waveform squared residual energy by **99.07%** and difference residual by **99.31%** compared with timing552. At the same noisy lock the old weight gave an apparent rescue (+0.564), but matching the full real-noise predictive weight rejected it (−1.037). The twelve-bit deletion control remains wrong even with exact waveforms. There is no demonstrated delivery gain. Retain factor 2 and all integrity guards; do not remove projected prior uncertainty merely to rescue this case.
+All seven #85 wrong first-burst accepts are bit-exact prefixes truncated at embedded EOM. A global dense suffix rejection is unsafe: 49→49 probe following recoveries hides a paired loss and replacement gain. Transactional same-start repair/veto (555) removes all seven wrong first verdicts (two exact clean repairs, five vetoes), preserving **all 49/49** probe following exact identities and stock/direct 21/25. Across 168 frozen plus 40 fresh distinct cases, 26 wrong first verdicts→0 (5 repairs, 21 vetoes), no paired exact/raw exact losses or new wrongs. **Not a validated general fix:** 555 leaves seven wrongs in 32 zero-rich/boundary edge cases. Bounded one-block continuation (556) repairs 8/8 wrong AWGN and 2/5 wrong Poor cases on 32 different edge waveforms; three Poor wrongs remain, and the primary 49 identities have not been tested for 556. No breakthrough issue eligible. Public generator only, independent transmitter/native ARM64/live and controlled CPU/RSS unverified.
 
-[Native operator 554 report and reproducible diagnostic code](https://github.com/Alex-Pennington/mARScom-modem/blob/ba7415733558d8462f1433442cee55a44db335c4/tests/wid0_integrity/operator554-results.md) · [Earlier timing rejection](tests/wid0_integrity/timing552-results.md) · [Research history](https://github.com/Alex-Pennington/mARScom-modem/commits/sindri/dsp-research/)
+[555–556 evidence, deterministic reproduction and decision](https://github.com/Alex-Pennington/mARScom-modem/blob/1559610826e6b1fcd6e5612c6a291d9d53acdc8b/tests/sindri/85/eom555-results.md) · [Research history](https://github.com/Alex-Pennington/mARScom-modem/commits/sindri/dsp-research/)
 
-## Next experiment
+## Next experiment — P0 Appendix C first-burst integrity
+
+Trace the three 556 residuals and true-EOM paired controls. Two B-only later markers fail A/B agreement; a boundary marker has 11 ones in 16 available trailing bits, missed by the 64-bit screen. Test boundary-aware short-suffix veto and independently corroborated continuation without weakening A/B or changing acquisition identities; keep real EOM controls. Require zero new wrong, no extra clean, no lost exact/raw exact, same 49 probe following identities (stock/direct 21/25), all seven wrong primary removed and disjoint zero-rich/true-EOM controls. A veto is not a repair. Only after passing pursue independent waveform, full relevant tests and live/cost. No pool submission or production change.
+
+## WID 0 deferred diagnostic (P0)
 
 Check predictive gain uncertainty on earlier agreed words without using the target outcome. Fit two older observable agreement words and forecast a later agreed word on 5350501 and 5411503, comparing one-word and multiword normalized directional residuals. Check the gain-kernel basis approximation over the expanded time interval before choosing/fixing its length. Return to the seven-bit rival only after the held-out calibration, with intact, twelve-bit omission controls, 5481005/6/7 and 5472003 null/guards. Exact geometry is diagnostic only; no live or production change. No new message panel or pool job.
 
@@ -36,7 +40,8 @@ The [endpoint study](https://github.com/Alex-Pennington/greybeard-pi-cluster/iss
 
 [Public reproduction and implementation kit for #84 and #85](tests/sindri/README.md) · Run `python3 -B tests/sindri/run.py all --quick` from the repository root.
 
-- [#84 · 110A Viterbi survivor ring](https://github.com/Alex-Pennington/mARScom-modem/issues/84) reduced isolated decoder time by 30–44% in the original benchmark. A separate rebuild confirmed faster decoding and identical decisions. Whole-receiver latency remains open.
-- [#85 · 110B Appendix C following-burst acquisition](https://github.com/Alex-Pennington/mARScom-modem/issues/85) increased clean exact recoveries from 32 to 56 of 72 paired simulations. Independent waveform testing remains open.
+- [#84 · 110A Viterbi survivor ring](https://github.com/Alex-Pennington/mARScom-modem/issues/84) reduced isolated decoder time by 30–44% in the original benchmark. A separate rebuild confirmed faster decoding and identical decisions. Whole-receiver latency, CPU/RSS, and the two common-baseline receiver failures remain open; subsequent fresh public replay confirmed 30/30 whole/stream outputs identical and 59.5–80.6% isolated decoder time reduction in that environment.
+- [#85 · 110B Appendix C following-burst acquisition](https://github.com/Alex-Pennington/mARScom-modem/issues/85) increased clean exact recoveries from 32 to 56 of 72 paired simulations. The current public source first/following study gives 21/25/49 clean following exact (stock/direct/probe), not the historical 32→56; subsequent public-clone audit reproduced both scoped configurations. First-burst integrity remains open as above; independent waveform testing remains open.
 
 Both findings are scoped to the reported tests. Neither changes production defaults.
+
