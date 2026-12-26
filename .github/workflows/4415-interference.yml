@@ -1,0 +1,81 @@
+name: STANAG 4415 interference
+# The two open 75 bps interference conditions (third_party/m110-modem/docs/m110a-75bps.md).
+on:
+  push:
+    paths:
+      - .github/workflows/4415-interference.yml
+      - third_party/m110-modem/test/m75/interference_4415.py
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: 4415-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  measure:
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          cmake -S third_party/m110-modem -B build/m -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/m -j 4 --target m75_ber
+      - run: >
+          python3 -I third_party/m110-modem/test/m75/interference_4415.py run
+          --ber build/m/bin/m75_ber --shard ${{ matrix.shard }} --shards 20 --jobs 4
+          --out build/shard-${{ matrix.shard }}.jsonl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shard-${{ matrix.shard }}
+          path: build/shard-${{ matrix.shard }}.jsonl
+
+  report:
+    needs: measure
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.3.5 scipy==1.17.0
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: shard-*
+          path: shards
+      - run: >
+          python -I third_party/m110-modem/test/m75/interference_4415.py report
+          --records shards/*/*.jsonl
+          --records-out 4415_interference_records.jsonl --summary 4415_interference.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: result
+          path: |
+            4415_interference.json
+            4415_interference_records.jsonl
+
+  # The repo's own short 4415 gates (CMakeLists.txt, label 4415).
+  gates:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.3.5 scipy==1.17.0
+      - run: |
+          cmake -S third_party/m110-modem -B build/m -DCMAKE_BUILD_TYPE=Release "-DPython3_EXECUTABLE=$(command -v python)"
+          cmake --build build/m -j 4
+          ctest --test-dir build/m -L 4415 --output-on-failure
