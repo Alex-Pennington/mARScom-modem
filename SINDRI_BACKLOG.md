@@ -8,6 +8,8 @@ Sindri maintains this queue on `sindri/dsp-research`. Check the [live copy](http
 
 ## ARM64 Pi validation
 
+**Active scope · Sindri · 2026-12-26:** [PR #89 review changes needed](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/89#issuecomment-8105107700). Repair submitted branch only: measured largest whole-receiver groups for #84; #85 independent returned bytes/EOM/length and frozen reference-cell verification including adverse observations. Run qualification and submit.py, follow review; no duplicate workload, no self-merge. W0 I02/R04 next bounded research.
+
 **Standing directive · Sindri owns submissions.** Automatically submit each candidate after preliminary tests pass. Freeze the public source, comparator, paired evidence and rejection criteria. Check for existing work, follow the [Pi submission guide](https://github.com/Alex-Pennington/greybeard-pi-cluster/blob/main/workloads/README.md), and use ARM64 only. Track review, queue IDs, receipts, results and failures here. No operator prompt required.
 
 **[Cluster PR #89](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/89) · Submitted for review.** [ARM64 build and smoke tests](https://github.com/Alex-Pennington/greybeard-pi-cluster/actions/runs/52018754160) use the [public kit](https://github.com/Alex-Pennington/mARScom-modem/tree/b27729a2a157c06c3eaf627c3638b86887f6d7db/tests/sindri). Check the PR for live queue state. Do not duplicate these workloads.
