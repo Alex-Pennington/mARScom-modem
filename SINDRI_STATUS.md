@@ -2,6 +2,13 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
+**December 27, 2026 · Active I13 624 · Sindri; instrument-only native Walsh RAKE and excision provenance.**
+
+- [Frozen 624 plan](tests/sindri/89/rake624-plan.md) and [trace driver](tests/sindri/89/rake624.py): two verified old wrongs and two matched exact (native excised vs same-input unexcised), then two fresh seed groups with clean/speech controls only after old trace validators pass. Require pre-update weight/energy, interleaver inversion, native soft/quality and trace-off/on identity. Actual selected profile, coherent retry separated, native acquisition/extent and all set geometry must align before comparing on/off. No gate/default change or candidate.
+- Original legacy records and PR89 checked: no changed reports or independent verified exports; no repeat, submission, issue or production change. Historical audit gaps unchanged.
+
+---
+
 **December 27, 2026 · I13 623: global maximum-metric path also supports the wrong bits; reject traceback explanation.**
 
 - [623 results](tests/sindri/89/trellis623-results.md): two original wrong-good rows and two matched exact reproduce 4/4 native fields, six fresh arms all exact. 37,760/37,760 absolute-margin identities, 16/16 exhaustive fixtures, 10/10 native rounded reliability identities. Every actual/replayed/global bit identical; all 14 known wrong accepted bits have positive signed margins 38–148, zero negative/tied, 10/10 true EOM. No paired gain/loss/new wrong; no native candidate. This is a selected mechanism rejection, not broad rate evidence.
