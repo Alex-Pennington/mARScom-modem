@@ -2,6 +2,13 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
+**December 27, 2026 · I12 620 preliminary integrity evidence: reproduced 4800S file wrong accept and fresh shared wrong.**
+
+- [620](tests/sindri/84/file620-results.md): pinned #84 public generator, eight distinct WAVs, ten comparisons. Target same 2 wrong accepted bits in file, stream exact for chunks 480/1919/4096, both q 16.69234 and bq 16.32173, marker bit 1600. Independent fresh seed 6200104 file 2/stream 1 wrong accepted, identical q/bq 16.83060/16.46414, clean and three fresh exact retained. Lower-SNR same draw file misses, stream accepts 5 wrong bits. File 5/8 and stream 6/8 exact; 2 wrong accepted each; no fallback/paced live. Source explicitly 4800S uncoded, quality not integrity proof. Not ring regression or verified fix; independent Pi raw receipts still pending.
+- **Active I12 Sindri 620b:** [frozen follow-up](tests/sindri/84/file620b-plan.md), four already identified inputs, distinct stage trace only, identify exact prefix divergence before hard decisions; compare prior identities. Then W0. No new candidate/submission/default.
+
+---
+
 **December 27, 2026 · I13 619 negative; I12 620 active (Sindri).**
 
 - [619](tests/sindri/89/local619-results.md): 16/16 native exact, EOM, sync; all four same-wanted/noise clusters and same-energy shifted segments verify. 293/295 localized nonzero hard errors in target code-order blocks (2 spill), 1188 diffuse, 0 clean. Cap127 and 96 identical exact words in all 16; no fresh wrong-good positive. Reject further cap ranking; no candidate or delivery change. I13 unresolved.
