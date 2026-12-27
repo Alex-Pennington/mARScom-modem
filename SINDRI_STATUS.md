@@ -2,6 +2,12 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
+**December 27, 2026 · Active I12 621 · Sindri · fixed native preliminary protocol.**
+
+- [Frozen implementation and allocation](tests/sindri/84/file621-plan.md), [scratch-only patch](tests/sindri/84/sign621.patch), [quantizer unit](tests/sindri/84/sign621.cpp), [paired harness](tests/sindri/84/file621.py); 39 unique paired WAVs, 12 independent fresh noisy/clean clusters, coded and null controls. Require fresh native exact gain with no newly wrong/lost/false/null or coded-path change. No outcomes yet; no submission or production changes.
+
+---
+
 **December 27, 2026 · I12 causal diagnosis 620b: quantized negative soft values account for file/stream bit differences.**
 
 - [620b](tests/sindri/84/file620b-results.md): 4/4 native trace identities; 17,280/17,280 aligned raw, phase, DFE symbol pairs identical. Actual weighted demapper SNR uses full equalized capture in file vs first block in stream; 106/106 hard sign differences file 0 vs stream -1; three payload bits exactly explain 620 discrepancies, no marker differences. Sign shadow before quantization corrects target 2→0 and fresh wrong 2→1, same streaming payloads, exact controls unchanged. No validated native patch or independent gain; not a candidate submission yet.

@@ -1,0 +1,15 @@
+--- a/src/modem/soft_demapper.h
++++ b/src/modem/soft_demapper.h
+@@ -100 +100 @@
+-    std::array<soft_bit_t, 3> demap(complex_t sym) const {
++    std::array<soft_bit_t, 3> demap(complex_t sym, bool preserve_negative_sign = false) const {
+@@ -131,0 +132 @@
++            const bool negative_distance = min_dist1 < min_dist0;
+@@ -135,0 +137,2 @@
++            if (preserve_negative_sign && negative_distance && soft[bit] == 0)
++                soft[bit] = -1;
+--- a/src/modem/m110a_codec.h
++++ b/src/modem/m110a_codec.h
+@@ -667 +667 @@
+-                        auto bits = demapper_8psk.demap(descrambled_sym);
++                        auto bits = demapper_8psk.demap(descrambled_sym, uncoded());
