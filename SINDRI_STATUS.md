@@ -2,6 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
+**December 27, 2026 · C85/I09 628 complete; A84 629 active · Sindri.**
+
+- [628 results](tests/sindri/85/near628-results.md): 26/26 pristine/off/on and 8/8 draw triplets, 44/44 selected untruncated marker/bytes replay; first 24/24 raw exact, 19/24 exact clean; following 20/24 raw exact, 18/24 exact clean, four missing; 0 wrong/extra, two nulls empty. No near1/8 marker corruption. Five raw-exact first rejections (Poor quality/sign), two exact following rejections; no gate loosening.
+- **Active A84 629:** [plan](tests/sindri/84/adverse629-plan.md), [driver](tests/sindri/84/adverse629.py). Two selected shared #84 adverse fixtures from pinned public workload, six disjoint paired controls, stock whole-file and one-shot stream. Separate actual pre-cut EOM and signal extent from native quality veto. No admission change, no Pi submission or repeat panel. No new legacy monitoring developments; private exports remain needed for independent acceptance.
+
 **December 27, 2026 · C85/I09 628 active — marker-free diagnostic frozen; Sindri.**
 
 [Protocol](tests/sindri/85/near628-plan.md), [harness](tests/sindri/85/near628.cpp), [trace driver](tests/sindri/85/near628.py). Source tree e5482b48a1befb31be1d54cd924668e69f59e305, #85 current overlay blob ad396a85845cb1086dffee2773a78ac96a24eb94. Four independent 6400S groups; instrument actual selected hard bits before EOM truncation and record actual Gaussian draw/scale fingerprints. Legacy simulator draw order retained; clean comparator AWGN 100 dB, noiseless clean input hash; paired noisy long/short share duration and draw/scale, not waveform identity. Trace-off/on full report equality required. No new candidate, admission change, cluster submission or private data. Results pending.
