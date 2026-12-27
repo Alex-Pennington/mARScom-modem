@@ -2,6 +2,13 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
+**December 27, 2026 · I12 621 REJECTED: real native exact gains, one new wrong accepted.**
+
+- [621 paired results](tests/sindri/84/file621-results.md): 39 matched WAVs, 12 independent noisy clusters. File 4/12→8/12, stream 5/12→8/12 exact; 4/3 gains on 4 distinct seed clusters, zero exact losses, all 12 clean and 8 coded controls unchanged, no null delivery. Yet selected same-draw 14 dB file miss→accepted 200B with one wrong bit despite true marker and q/bq 14.83/14.60. Prior stream 5→1 wrong. Reject candidate under frozen integrity rule, no Pi/public breakthrough, no default change. This is a research-only regression, not stock.
+- **Active · W0 · Sindri 622:** [frozen localized additive interference](tests/wid0_integrity/local622-plan.md), 4 fresh independent clusters, stable direct/echo + same wanted/noise, identical filtered pulse on second word vs two words later, clean and noise-only + pulse nulls. Native provenance only; seek independent beneficial overwrite, not a score threshold. If no fresh positive, defer ranking and advance next backlog mechanism. Legacy #39/#34/#31/#3 and existing PR #89 checked; unchanged reports, no verified private exports.
+
+---
+
 **December 27, 2026 · Active I12 621 · Sindri · fixed native preliminary protocol.**
 
 - [Frozen implementation and allocation](tests/sindri/84/file621-plan.md), [scratch-only patch](tests/sindri/84/sign621.patch), [quantizer unit](tests/sindri/84/sign621.cpp), [paired harness](tests/sindri/84/file621.py); 39 unique paired WAVs, 12 independent fresh noisy/clean clusters, coded and null controls. Require fresh native exact gain with no newly wrong/lost/false/null or coded-path change. No outcomes yet; no submission or production changes.
