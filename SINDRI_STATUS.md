@@ -2,6 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
+**December 27, 2026 · A84 631 completed; W0/I01–03 next · Sindri.**
+
+- [631](tests/sindri/84/lag631-results.md): 12 cases (8 retrospective, 4 fresh), all pilot identities; fresh 4/4 native/TX trace identity, 3/4 complete paired stages (one missing native stream stage). Sole retrospective −2 pick yields 970/1696 wrong supported data signs and zero common-supported signs; no fresh nonzero pick (one eligible Poor8, one missing), six clean unaffected, both new Poor8 safely rejected. No candidate, threshold change, or repeat.
+- **Next W0/I01–03:** freeze distinct spectrally concentrated two-tone local interference with equal-energy off-time twin rather than completed broadband 622, lag 614, attenuation 616 or prior fade families. Two disjoint seeds fixed direct/echo and shared noise with clean/stable/null controls, trace actual pre-target state/eligibility/first-refined-final/marker and neighbors. Require independently beneficial native overwrite before any ranking; no gate bypass. Legacy evidence and private receipt blockers unchanged. No new submission.
+
 **December 27, 2026 · A84 630 completed; 631 active · Sindri.**
 
 - [630](tests/sindri/84/grid630-results.md): 8/8 TX/RX parity and 8/8 file/stream native stages. Selected 6290102 raw wrong-grid −2 improves median data .0215→.5781 and pilot .0419→.5575, actual +36 samples. Other three Poor8 native lag0 despite +1/+95/+95; physical/DFE distortion persists. Four clean exact,four adverse safely rejected; no reindex, no candidate.

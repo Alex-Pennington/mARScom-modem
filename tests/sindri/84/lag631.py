@@ -53,9 +53,16 @@ def main():
             chunk=480 if lev is None else 479
             plain=decode(o,work,payload,chunk,False);tr=decode(o,work,payload,chunk,True)
             assert all(tr[k]==plain[k] for k in plain)
+            # Early native stream exit can leave a stage absent. Preserve that
+            # outcome, but do not treat an unpaired vector as eligible evidence.
+            stages={}
             for st in ('raw','phase','eq'):
-                assert (work/('stage.file_'+st)).read_bytes()==(work/('stage.stream_'+st)).read_bytes()
-            tr.update(clean_sha256=clean,render_sha256=render)
+                f,w=(work/('stage.file_'+st),work/('stage.stream_'+st))
+                stages[st]=dict(file_bytes=f.stat().st_size if f.exists() else 0,
+                                stream_bytes=w.stat().st_size if w.exists() else 0)
+                if f.exists() and w.exists():
+                    assert f.read_bytes()==w.read_bytes()
+            tr.update(clean_sha256=clean,render_sha256=render,stage_coverage=stages)
             cases.append((tag,lev,True,tr,seed))
     refpilot=None
     with (o/'lag631.jsonl').open('x') as log:
@@ -64,8 +71,13 @@ def main():
             pilot=[ref[i] for i in range(len(ref)) if i%48>=32]
             if refpilot is None:refpilot=pilot
             assert len(pilot)==960 and refpilot==pilot
-            v=read(work/'stage.file_raw');w=read(work/'stage.stream_raw');assert v==w
-            stats=score(v,ref)
+            eligible=all((work/('stage.'+side+'_'+st)).exists() and
+                         (work/('stage.'+side+'_'+st)).stat().st_size==2880*8
+                         for side in ('file','stream') for st in ('raw','phase','eq'))
+            stats=None
+            if eligible:
+                v=read(work/'stage.file_raw');w=read(work/'stage.stream_raw');assert v==w
+                stats=score(v,ref)
             result=dict(tag=tag,seed=seed,snr=lev,fresh=fresh,native=native,stats=stats)
             log.write(json.dumps(result)+'\n');log.flush()
             print(tag,'fresh',fresh,'native exact',native['fields']['whole_exact'],native['fields']['stream_exact'],stats,flush=True)
