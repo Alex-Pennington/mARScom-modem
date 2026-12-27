@@ -2,6 +2,13 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
+**December 27, 2026 · I13 verified public evidence audit: 75L false accepts confirmed, no validated fix.**
+
+- [617](tests/sindri/89/audit617-results.md) · actual PR86 pin c742cd545d02e58e4d5e42a8aeceaa887a60440d; 5,200/5,200 unique records reconciled, T5 8/2,000 wrong accepted (34 bits), 1,990 exact accepted, 1,998 successes. Aggregate q cutoff loses at least 712 exact accepts; 8/8 rounded-q matched pairs, all four local window metrics overlap, hypothetical cuts lose 1–2/8 exact controls. 16/16 targeted native report fields match, 4/4 fresh trace identities. Clip96 shadow corrects one old wrong codeword (10→0), 12 original exact words retained; 12 additional disjoint exact controls retained, no new positive; clip64/32 worsen wrongs. Not a delivery gain/candidate. No repeated panel, no issue or ARM submission. I13 remains P0.
+- **Next · C85 · Sindri:** inspect actual protocol EOM/flush, escaping or independent framing/length evidence in public source/identified references. Freeze falsifiable invariant test against same-prefix true-short + legal same-mode successor, aligned orphan, true longer early-marker/ordinary-long and null; distinguish exact waveform identifiability from error correction. If no on-air invariant exists, document limitation and develop safe opt-in application-layer framing diagnostic (no production defaults). Then I13 independent physical speech timing/envelope and I12 baseline 4800S file path; W0 distinct additive interference/off-time controls after integrity rank. I11 conditional and R14 receipt hash gaps remain. [Backlog](SINDRI_BACKLOG.md).
+
+---
+
 **December 27, 2026 · W0 616 fixed-lag secondary amplitude evolution completed, no candidate. I13 public evidence audit active.**
 
 - [616](tests/wid0_integrity/atten616-results.md): 18/18 trace identity, 9/9 shared prior/changed target, 15/15 signal exact, 3 nulls no EOM. Three native recovery calls, zero changes; five first→refined exact repairs. No positive, gate or new wrong/loss. Move to distinctly localized additive interference with off-time control, not amplitude/lag reruns.
