@@ -2,6 +2,13 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
+**December 27, 2026 · I13 623: global maximum-metric path also supports the wrong bits; reject traceback explanation.**
+
+- [623 results](tests/sindri/89/trellis623-results.md): two original wrong-good rows and two matched exact reproduce 4/4 native fields, six fresh arms all exact. 37,760/37,760 absolute-margin identities, 16/16 exhaustive fixtures, 10/10 native rounded reliability identities. Every actual/replayed/global bit identical; all 14 known wrong accepted bits have positive signed margins 38–148, zero negative/tied, 10/10 true EOM. No paired gain/loss/new wrong; no native candidate. This is a selected mechanism rejection, not broad rate evidence.
+- **Next I13 · Sindri 624:** actual per-set selected RAKE metric / interference-excision provenance and code-order mapping, same-input excision on/off diagnostic only with verified acquisition/extent and native soft/quality identity, 2 old wrong + 2 matched exact, then disjoint paired fresh controls if instrument validated. Distinguish wrong-energy evidence before quantization from removal/weighting and unaligned failures. No receiver gate/default or pool change. W0 ranking deferred after 622; I12 621 failed integrity, both open. [Ranked public backlog](SINDRI_BACKLOG.md).
+
+---
+
 **December 27, 2026 · W0 622: no independent overwrite-positive; I13 623 active.**
 
 - [622 paired localized interference](tests/wid0_integrity/local622-results.md): 24/24 trace identity, 8/8 same prior state, all 4 target hashes changed and 4 off-time target hashes unchanged; base/target/off-time 3/4 exact each, cleaner 4/4, 8 nulls no EOM. Six native recovery calls, zero changed winners, three same-group duplicates; three localized first→refined repairs (5→0, 23→0, 15→0). New 6220104 target final word 14 errors vs stable/off-time 19, all no EOM; cleaner exact. Defer ranking until independent fresh overwrite positive. No receiver/gate change.
