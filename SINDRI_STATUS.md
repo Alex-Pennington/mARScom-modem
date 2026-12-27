@@ -2,6 +2,19 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
+**December 27, 2026 · Active I13 625 · Sindri; selected coherent pilot residual shadow.**
+
+- [625 freeze](tests/sindri/89/phase625-plan.md), [driver](tests/sindri/89/phase625.py). Fixed disjoint neighboring residual pilot sums, omit ±8 around target, require support/angle agreement, use same native gate on complete shadow replay only. Four old selected/matched and two new independent groups with clean/speech control. No native selection or defaults change; any exact loss/new wrong rejects. No independent gain means move to C85/I12, not retune.
+
+---
+
+**December 27, 2026 · I13 624: actual wrong-good decisions come from coherent single-tap retry, not multiple RAKE weights.**
+
+- [624 results](tests/sindri/89/rake624-results.md): 16/16 trace and code/audio identity, 122,968/122,968 native soft bits, 64,520 selected sets; 10,642,624 exact weight entries. All 6 excised speech cases select one-tap coherent retry; two wrongs have 18/10 wrong coded bits and unquantized net wrong-word support +76.0065/+38.9322, only one saturated. All six unexcised speech rows miss with nonmatching extent/carrier/profile; clean pairs identical. Error sets see much stronger local excision, but mixture energy overlaps exact controls; no causal claim. Fresh speech both exact, no new candidate.
+- **Next 625 · Sindri:** bounded coherent phase-local residual correction shadow, held neighboring pilot sums and native whole-code replay; old matched and disjoint fresh controls, no output selection/gate/default change. If no independent positive advance C85/I12.
+
+---
+
 **December 27, 2026 · Active I13 624 · Sindri; instrument-only native Walsh RAKE and excision provenance.**
 
 - [Frozen 624 plan](tests/sindri/89/rake624-plan.md) and [trace driver](tests/sindri/89/rake624.py): two verified old wrongs and two matched exact (native excised vs same-input unexcised), then two fresh seed groups with clean/speech controls only after old trace validators pass. Require pre-update weight/energy, interleaver inversion, native soft/quality and trace-off/on identity. Actual selected profile, coherent retry separated, native acquisition/extent and all set geometry must align before comparing on/off. No gate/default change or candidate.
@@ -59,7 +72,7 @@
 
 **December 27, 2026 · C85 618: actual first-marker semantics, explicit DTE framing diagnostic (not DSP candidate).**
 
-- [618 source/spec and test](tests/sindri/85/framing618-results.md): standard receive scans all bits and terminates at EOM; length/duration control is external. 66,122 marker-free exact format round trips, 75,984 each truncated/single-bit rejects; 28 paired different-waveform native arms. Raw first exact 6/14, wrong clean 3; framed 8/14, wrong clean 0; +2 exact, one veto, no paired user exact loss, following 3/6 unchanged, 2 nulls no EOM. 16 bytes overhead in native pairs; near interleaver boundary +1 block. Explicit both-DTE opt-in only, no authentication, no production/native changes, no ARM study. C85 legacy spontaneous corrupted-EOM/quality remains open; no repeat of raw deliberate-marker panels. 
+- [618 source/spec and test](tests/sindri/85/framing618-results.md): standard receive scans all bits and terminates at EOM; length/duration control is external. 66,122 marker-free exact format round trips, 75,984 each truncated/single-bit rejects; 28 paired different-waveform native arms. Raw first exact 6/14, wrong clean 3; framed 8/14, wrong clean 0; +2 exact, one veto, no paired user exact loss, following 3/6 unchanged, 2 nulls no EOM. 16 bytes overhead in native pairs; near interleaver boundary +1 block. Explicit both-DTE opt-in only, no authentication, no production/native changes, no ARM study. C85 legacy spontaneous corrupted-EOM/quality remains open; no repeat of raw deliberate-marker panels.
 - **Active · I13 · Sindri 619:** [frozen physical speech placement](tests/sindri/89/local619-plan.md), actual pin with equal total interfering energy at distinct block locations and same wanted/noise; fixed cap96 shadow, new wrong-good and independent exact control required, no thresholds. Then I12 and W0. Legacy monitoring checked original records; no new evidence/private exports.
 
 ---
