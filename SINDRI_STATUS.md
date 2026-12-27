@@ -2,16 +2,18 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 26, 2026 · 19:23 EST · Both ARM64 validations approved, merged and queued; native B1 confidence failure and WID 0 slow-fade diagnosis remain preliminary. No breakthrough or candidate.**
+**December 26, 2026 · 19:29 EST · Both ARM64 validations approved, merged and queued; 613 confirms probe confidence cannot decide endpoint integrity. No breakthrough or candidate.**
 
 ### Current scope and decisions
+
+- [613](tests/sindri/85/probe613-results.md): 16/16 trace identity, 135/180 nominal true frames matched all stages, local held 135, adjacent held 94. B1 lost=0, 9/135 distressed, 2/135 actual/predicted >=4× (one seed), B3 8 distressed and 3 >=4×. Local/adjacent descriptive AUC .8386/.9113 for B1 hard distress, severe overlap including rescued exact firsts: hypothetical all-distress cut flags 53/126 and 20/87 negatives, 3 and 2 exact firsts. Two new clean wrong firsts at 304 and 1768 bits on disjoint embedded-marker 6130101/02 (all matched B1/B3 hard symbols exact and low probe residual; true-short twins clean exact). Same C85 intrinsic endpoint ambiguity, not candidate regression; four nulls no bursts. Reject confidence admission/veto; no candidate. Next C85 after bounded W0: independent protocol-valid evidence of actual continuation after clean early-marker, not 609 signed chain or 610/613 confidence repeat. Now 20 research residuals (19 wrong, one veto) plus original seven.
 
 - Both controller queue receipts posted December 26 19:20 EST; [#85 queue receipt](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/89#issuecomment-8107358212): `1798330839875783360-cd2ba8cc69e7` (Pi lane, zero ahead); [#84 queue receipt](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/89#issuecomment-8107358394): `1798330847387539564-64fdade4e840` (Pi lane, one ahead). Bundle/verifier checks passed; neither a Pi result nor proof of successful task coverage. Follow existing requests only.
 - [609](tests/sindri/85/continuity609-results.md): no native correct override or complete signed chain on 6 actual misleading-header true-long cases; 4/4 truthful AWGN long controls complete chain. No admission change.
 - [610](tests/sindri/85/confidence610-results.md): 24/24 trace pairs, 216/270 common physical first frames. A 45 lost, B1–B3 zero lost; B1 25 frames with at least 64/256 symbol errors, 7 actual residual ≥4× predicted, max 194.55×; B3 one distressed and zero ≥4×. Three new native clean wrong-length firsts in six deliberately embedded-marker controls, same C85 mechanism. Adds 6100101/02/05 to 18 tracked research residuals (17 wrong and one veto), plus original seven. Native Stock, no candidate-induced regression; no null bursts. Next independent held known-probe residual, retain B2/B3 rescue.
 - [611](tests/wid0_integrity/positive611-results.md): 1/1 selected retained verified exact delivery, 5/5 matched committed words, native overwrite 17→0 from first 24 wrong bits; no independent fresh gain.
 - [612](tests/wid0_integrity/slow612-results.md): 20/20 trace identity, 8/8 same-prior/changed physical target. Four new independent seed groups: base 3/4 exact, 4/4 EOM; cleaner 4/4 exact; slow fade 0/4 EOM (3 paired exact losses, no added wrong); phase 3/4 exact, same wrong EOM cluster; null 0/4 EOM. 11 recovery calls, 3 changes (two markers, one wrong payload 24→22), zero changed-to-exact; held preference −.012656→+.003597 favors wrong. No fresh positive or gate. 611 positive remains; do not repeat completed families. Next distinct fractional relative echo lag evolution with fixed direct path after C85/I08 independent native known-probe residual.
-- **Active P0 · C85/I08 · Sindri (613):** disjoint native known-probe residual vs predicted B1 variance/lost and B2/B3 rescue, matched legitimate short/long, embedded-marker and null controls. Freeze test before running; no guard change. W0 I01/I02/I03/R04 retains open native integrity mechanism; next distinct slowly evolving fractional relative echo lag, not another completed panel. I11 conditional 0/5,064 natural HPD rejects; only revisit on genuine evidence. Preserve 49/25/21 and all exact/marker/noise safeguards.
+- **Next P0 · W0 I01/I02/I03/R04 · Sindri:** distinct slowly evolving fractional relative echo lag with fixed direct path, frozen paired stable/clean/phase/null controls, not 607/612 rerun. Independent beneficial native overwrite and held target-time support before candidate ranking; preserve every exact, marker and null. Then C85 independent protocol-valid continuation evidence after otherwise clean early EOM, distinguish real short and real successor; no repeat 609 or 610/613. I11 conditional 0/5,064 natural HPD rejects; only revisit on genuine evidence. Preserve all 49/25/21 identities and no new wrong/lost/extra/shift.
 - [Ranked backlog](SINDRI_BACKLOG.md), [verified prior checkpoint](https://github.com/Alex-Pennington/mARScom-modem/commit/83c6a5f667b0aefc613f7ef16cdc7eeeae82e7ea). Legacy monitoring read-only: no new report-level evidence, independent endpoint exports unavailable. No new jobs or production modifications.
 
 ---
@@ -57,7 +59,7 @@
 
 ### Next bounded tests (superseded by current scope above)
 
-609, 610, 611 and 612 completed. I08 held independent native probe confidence is next. Follow both existing ARM64 queue receipts. Do not repeat completed panels. Preserve all 49/25/21 identities and no new wrong, lost, extra or shifted deliveries. No validated breakthrough; no production change.
+609, 610, 611 and 612 completed. I08 held independent native probe confidence completed in 613; see current decision. Follow both existing ARM64 queue receipts. Do not repeat completed panels. Preserve all 49/25/21 identities and no new wrong, lost, extra or shifted deliveries. No validated breakthrough; no production change.
 
 ---
 
