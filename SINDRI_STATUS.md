@@ -2,6 +2,13 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
+**December 27, 2026 · I13 619 negative; I12 620 active (Sindri).**
+
+- [619](tests/sindri/89/local619-results.md): 16/16 native exact, EOM, sync; all four same-wanted/noise clusters and same-energy shifted segments verify. 293/295 localized nonzero hard errors in target code-order blocks (2 spill), 1188 diffuse, 0 clean. Cap127 and 96 identical exact words in all 16; no fresh wrong-good positive. Reject further cap ranking; no candidate or delivery change. I13 unresolved.
+- **Active · I12 · Sindri:** [620 frozen plan](tests/sindri/84/file620-plan.md), actual #84 build and task, reconstruct one reported shared 4800S uncoded wrong file accept, compare same-input chunk variants, clean and 4 nearby independent noise seeds; instrument whether streaming fallback, quality thresholds and bit event with off/on identity. No repeated 34-case panel, no default/threshold change or candidate. Then W0 distinct localized additive interference.
+
+---
+
 **December 27, 2026 · C85 618: actual first-marker semantics, explicit DTE framing diagnostic (not DSP candidate).**
 
 - [618 source/spec and test](tests/sindri/85/framing618-results.md): standard receive scans all bits and terminates at EOM; length/duration control is external. 66,122 marker-free exact format round trips, 75,984 each truncated/single-bit rejects; 28 paired different-waveform native arms. Raw first exact 6/14, wrong clean 3; framed 8/14, wrong clean 0; +2 exact, one veto, no paired user exact loss, following 3/6 unchanged, 2 nulls no EOM. 16 bytes overhead in native pairs; near interleaver boundary +1 block. Explicit both-DTE opt-in only, no authentication, no production/native changes, no ARM study. C85 legacy spontaneous corrupted-EOM/quality remains open; no repeat of raw deliberate-marker panels. 
