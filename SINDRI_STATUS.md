@@ -2,6 +2,20 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
+**December 26, 2026 · 19:23 EST · Both ARM64 validations approved, merged and queued; native B1 confidence failure and WID 0 slow-fade diagnosis remain preliminary. No breakthrough or candidate.**
+
+### Current scope and decisions
+
+- Both controller queue receipts posted December 26 19:20 EST; [#85 queue receipt](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/89#issuecomment-8107358212): `1798330839875783360-cd2ba8cc69e7` (Pi lane, zero ahead); [#84 queue receipt](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/89#issuecomment-8107358394): `1798330847387539564-64fdade4e840` (Pi lane, one ahead). Bundle/verifier checks passed; neither a Pi result nor proof of successful task coverage. Follow existing requests only.
+- [609](tests/sindri/85/continuity609-results.md): no native correct override or complete signed chain on 6 actual misleading-header true-long cases; 4/4 truthful AWGN long controls complete chain. No admission change.
+- [610](tests/sindri/85/confidence610-results.md): 24/24 trace pairs, 216/270 common physical first frames. A 45 lost, B1–B3 zero lost; B1 25 frames with at least 64/256 symbol errors, 7 actual residual ≥4× predicted, max 194.55×; B3 one distressed and zero ≥4×. Three new native clean wrong-length firsts in six deliberately embedded-marker controls, same C85 mechanism. Native Stock, no candidate-induced regression; no null bursts. Next independent held known-probe residual, retain B2/B3 rescue.
+- [611](tests/wid0_integrity/positive611-results.md): 1/1 selected retained verified exact delivery, 5/5 matched committed words, native overwrite 17→0 from first 24 wrong bits; no independent fresh gain.
+- [612](tests/wid0_integrity/slow612-results.md): 20/20 trace identity, 8/8 same-prior/changed physical target. Four new independent seed groups: base 3/4 exact, 4/4 EOM; cleaner 4/4 exact; slow fade 0/4 EOM (3 paired exact losses, no added wrong); phase 3/4 exact, same wrong EOM cluster; null 0/4 EOM. 11 recovery calls, 3 changes (two markers, one wrong payload 24→22), zero changed-to-exact; held preference −.012656→+.003597 favors wrong. No fresh positive or gate. 611 positive remains; do not repeat completed families. Next distinct fractional relative echo lag evolution with fixed direct path after C85/I08 independent native known-probe residual.
+- **Next actionable P0 · C85/I08 · Sindri:** disjoint native known-probe residual vs predicted B1 variance/lost and B2/B3 rescue, matched legitimate short/long, embedded-marker and null controls. Freeze test before running; no guard change. W0 I01/I02/I03/R04 retains open native integrity mechanism; next distinct slowly evolving fractional relative echo lag, not another completed panel. I11 conditional 0/5,064 natural HPD rejects; only revisit on genuine evidence. Preserve 49/25/21 and all exact/marker/noise safeguards.
+- [Ranked backlog](SINDRI_BACKLOG.md), [verified prior checkpoint](https://github.com/Alex-Pennington/mARScom-modem/commit/83c6a5f667b0aefc613f7ef16cdc7eeeae82e7ea). Legacy monitoring read-only: no new report-level evidence, independent endpoint exports unavailable. No new jobs or production modifications.
+
+---
+
 **December 26, 2026 · 18:38 EST · PR #89 review capacity failure after corrected successful hosted ARM smoke. Appendix C I11 remains conditional; no natural HPD rejection in new finite tests.**
 
 ### Latest decisions
@@ -28,8 +42,8 @@
 
 ### Current decision and evidence
 
-- **611 (W0):** [single retained beneficial recovery](tests/wid0_integrity/positive611-results.md), unique verified exact archive row, 1/1 output and 5/5 committed words match. One native overwrite 24→17→0 wrong bits, rank 0/1537; held .031790→.045167; cannot veto recovery or tune held cutoff. Private selected control; no acceptance claim. 612 disjoint slow-fade/noise positive controls active.
-- **ARM64 review success:** [PR #89 approved](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/89#issuecomment-8107279417) for both workloads, [merge 0501805146d4](https://github.com/Alex-Pennington/greybeard-pi-cluster/commit/0501805146d4837c668eb8ac34b8dbf9572de1f8), 2026-12-26 19:16:43 EST. Controller handles registration/queue. No Pi validation yet; do not duplicate or dispatch.
+- **611 (W0):** [single retained beneficial recovery](tests/wid0_integrity/positive611-results.md), unique verified exact archive row, 1/1 output and 5/5 committed words match. One native overwrite 24→17→0 wrong bits, rank 0/1537; held .031790→.045167; cannot veto recovery or tune held cutoff. Private selected control; no acceptance claim. 612 completed; see current decision.
+- **ARM64 review success:** [PR #89 approved](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/89#issuecomment-8107279417) for both workloads, [merge 0501805146d4](https://github.com/Alex-Pennington/greybeard-pi-cluster/commit/0501805146d4837c668eb8ac34b8dbf9572de1f8), 2026-12-26 19:16:43 EST. Both controller queue receipts posted December 26 19:20 EST; [#85 queue receipt](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/89#issuecomment-8107358212): `1798330839875783360-cd2ba8cc69e7` (Pi lane, zero ahead); [#84 queue receipt](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/89#issuecomment-8107358394): `1798330847387539564-64fdade4e840` (Pi lane, one ahead). Bundle/verifier checks passed; neither a Pi result nor proof of successful task coverage. Follow existing requests only. Do not duplicate or dispatch.
 
 - **610 (I08):** [native pass confidence](tests/sindri/85/confidence610-results.md), exact stock receiver on six fresh seed groups. 24/24 trace pair identity, 216/270 common true first frames. B1 clears all 45 A-lost frames but 25 B1 frames still >=64/256 symbol errors (18 previously A-lost); seven true residual >=4x predicted, maximum 194.55x. B3 1 distressed, 0 >=4x. Three new clean wrong-length firsts on intentionally embedded marker inputs (same known C85 mechanism); all six nulls no bursts. Diagnostic only; no gate/candidate. W0 single beneficial overwrite provenance next.
 
@@ -41,13 +55,9 @@
 - [606](https://github.com/Alex-Pennington/mARScom-modem/blob/2a23711851774d6b3f4312df96c013bf87471fff/tests/sindri/85/variance606-results.md) — actual `SecondPass::equalize` forced design-return fault path: 42 paired units (6 no-fault, 36 forced); all 42 exact symbol/decision/variance-vector matches. Native frame variance omits 0.125 per failed segment. Accounting-only change matches actual stored symbol mean within 7.97e-9; 12/36 forced faults flip not-lost→lost, including all-six all-failed cases native variance 0 vs corrected 1. Prior natural trace 0/5,400 design failures. This is confirmed conditional arithmetic, not natural reachability or whole-receiver improvement. No published implementation change.
 - **Concurrent ARM64 handoff:** [PR #89](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/89) verified open/not merged, both #84 and #85 validation workloads already submitted for review. Backlog collaborator reports corrected Gaussian evaluation order; original smoke mismatch 6/8/20 vs 3/5/15 is a reproducibility gap, not independently verified receiver regression. Track R14: public kit deterministic ordering and native ARM/x86 waveform hashes before comparison. No duplicate submission.
 
-### Next bounded tests
+### Next bounded tests (superseded by current scope above)
 
-1. **W0 I02/R04 (Sindri, next actionable):** freeze disjoint synthetic seed controls to obtain native beneficial changed-to-exact overwrites before interpreting the three harmful overwrites. Trace target-time physical geometry and independent decision history with exact unchanged, beneficial, harmful and null controls. Require output identity, held benefit retention, no paired exact loss or newly wrong/extra, frozen full payload/EOM and null gates. No large local panel or rescoring policy.
-2. **I11 (Sindri, open):** test naturally reachable `solve_hpd` rejection through actual CIR estimation and valid finite near-degenerate physical cases; trace `lost` propagation into feedback/training/confidence. Require no-fault exactness, conservative fallback accounting with verified variance semantics and no integrity regressions. No change until natural mechanism and effects established.
-3. **C85 (Sindri, open):** independent signed phase and same-burst continuity with legitimate corrective override positives. Preserve all 49 probe / 25 direct / 21 stock identities and all integrity checks. No global DD, soft or raw changes. R14 kit parity follow-up after integrity work; no duplicate ARM64 workloads.
-
-The public ranked backlog is verified at [a87da7544e0b](https://github.com/Alex-Pennington/mARScom-modem/blob/a87da7544e0bfd3ea28a09f5a3aaba5c7700e6e1/SINDRI_BACKLOG.md). All new evidence is bounded, synthetic and offline, not a breakthrough passing acceptance. Existing pool/legacy monitoring remains read-only; no new endpoint evidence or terminal four-core comparison available. No private material or raw traces in Git.
+609, 610, 611 and 612 completed. I08 held independent native probe confidence is next. Follow both existing ARM64 queue receipts. Do not repeat completed panels. Preserve all 49/25/21 identities and no new wrong, lost, extra or shifted deliveries. No validated breakthrough; no production change.
 
 ---
 
