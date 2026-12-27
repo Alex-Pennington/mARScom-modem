@@ -28,6 +28,8 @@
 
 ### Current decision and evidence
 
+- **610 (I08):** [native pass confidence](tests/sindri/85/confidence610-results.md), exact stock receiver on six fresh seed groups. 24/24 trace pair identity, 216/270 common true first frames. B1 clears all 45 A-lost frames but 25 B1 frames still >=64/256 symbol errors (18 previously A-lost); seven true residual >=4x predicted, maximum 194.55x. B3 1 distressed, 0 >=4x. Three new clean wrong-length firsts on intentionally embedded marker inputs (same known C85 mechanism); all six nulls no bursts. Diagnostic only; no gate/candidate. W0 single beneficial overwrite provenance next.
+
 - **609 (C85):** [same-rate interleaver and signed-chain diagnostic](tests/sindri/85/continuity609-results.md). 24/24 trace identity, 2/2 old target rows reproduced. No correct native override / complete signed shadow on 6 actually wrong-header true-long arms; 4/4 truthfully read AWGN long complete chain. One new short false mode restart, unclean, not wrong-clean delivery. Reject gate; proceed I08 real native A/B confidence.
 - **ARM validation hold:** [PR #89 WAITING](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/89#issuecomment-8106553353). Submissions on operator hold; check resumes by itself on release. Neither workload approved or queued. No new submission or repair action while held.
 
