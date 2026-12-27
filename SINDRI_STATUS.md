@@ -2,6 +2,13 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
+**December 27, 2026 · C85 618: actual first-marker semantics, explicit DTE framing diagnostic (not DSP candidate).**
+
+- [618 source/spec and test](tests/sindri/85/framing618-results.md): standard receive scans all bits and terminates at EOM; length/duration control is external. 66,122 marker-free exact format round trips, 75,984 each truncated/single-bit rejects; 28 paired different-waveform native arms. Raw first exact 6/14, wrong clean 3; framed 8/14, wrong clean 0; +2 exact, one veto, no paired user exact loss, following 3/6 unchanged, 2 nulls no EOM. 16 bytes overhead in native pairs; near interleaver boundary +1 block. Explicit both-DTE opt-in only, no authentication, no production/native changes, no ARM study. C85 legacy spontaneous corrupted-EOM/quality remains open; no repeat of raw deliberate-marker panels. 
+- **Active · I13 · Sindri 619:** [frozen physical speech placement](tests/sindri/89/local619-plan.md), actual pin with equal total interfering energy at distinct block locations and same wanted/noise; fixed cap96 shadow, new wrong-good and independent exact control required, no thresholds. Then I12 and W0. Legacy monitoring checked original records; no new evidence/private exports.
+
+---
+
 **December 27, 2026 · Active scope C85 · Sindri 618 · protocol identifiability and opt-in framing diagnostic.**
 
 - Prior 555 proves exact shared first-block symbols; 615 disproves treating held continuation as message identity. Audit ITU-R F.763-5 Annex 6 §1.5.2–1.5.4 and MIL-STD-188-110B C.5.4.3–C.5.4.6 against actual TX/RX. Independent length is external; test bounded opt-in transparent encoding plus length/CRC and native clean EOM, without RX changes. Freeze plan and independent seeds before running. Compare payload, bit length, EOM, correct native starts and following reports; distinguish changed waveform from decoder improvements. No production defaults, no repeated 49-identity run absent candidate; no pool/issue until applicable gates. [618 frozen plan](tests/sindri/85/framing618-plan.md).
