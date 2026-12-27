@@ -2,6 +2,13 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
+**December 27, 2026 · I12 causal diagnosis 620b: quantized negative soft values account for file/stream bit differences.**
+
+- [620b](tests/sindri/84/file620b-results.md): 4/4 native trace identities; 17,280/17,280 aligned raw, phase, DFE symbol pairs identical. Actual weighted demapper SNR uses full equalized capture in file vs first block in stream; 106/106 hard sign differences file 0 vs stream -1; three payload bits exactly explain 620 discrepancies, no marker differences. Sign shadow before quantization corrects target 2→0 and fresh wrong 2→1, same streaming payloads, exact controls unchanged. No validated native patch or independent gain; not a candidate submission yet.
+- **Next active I12 · Sindri 621:** [frozen plan](tests/sindri/84/file621-plan.md) restrict sign preservation to uncoded 4800S, same-input paired native regression + disjoint mixed payload/noise and coded/null controls, independent new exact gain with zero new wrong/lost/extra and unchanged coded paths required. W0 localized additive interference remains next after I12. No default change; old endpoint and M110A records unchanged/no new exports.
+
+---
+
 **December 27, 2026 · I12 620 preliminary integrity evidence: reproduced 4800S file wrong accept and fresh shared wrong.**
 
 - [620](tests/sindri/84/file620-results.md): pinned #84 public generator, eight distinct WAVs, ten comparisons. Target same 2 wrong accepted bits in file, stream exact for chunks 480/1919/4096, both q 16.69234 and bq 16.32173, marker bit 1600. Independent fresh seed 6200104 file 2/stream 1 wrong accepted, identical q/bq 16.83060/16.46414, clean and three fresh exact retained. Lower-SNR same draw file misses, stream accepts 5 wrong bits. File 5/8 and stream 6/8 exact; 2 wrong accepted each; no fallback/paced live. Source explicitly 4800S uncoded, quality not integrity proof. Not ring regression or verified fix; independent Pi raw receipts still pending.
