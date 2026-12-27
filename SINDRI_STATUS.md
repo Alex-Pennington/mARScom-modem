@@ -2,6 +2,13 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
+**December 27, 2026 · W0 616 fixed-lag secondary amplitude evolution completed, no candidate. I13 public evidence audit active.**
+
+- [616](tests/wid0_integrity/atten616-results.md): 18/18 trace identity, 9/9 shared prior/changed target, 15/15 signal exact, 3 nulls no EOM. Three native recovery calls, zero changes; five first→refined exact repairs. No positive, gate or new wrong/loss. Move to distinctly localized additive interference with off-time control, not amplitude/lag reruns.
+- **Active · I13 · Sindri 617:** [modem PR86](https://github.com/Alex-Pennington/mARScom-modem/pull/86) merged at 8441166b4dd64f29d19ceba52734959649945981. Independently reconcile 5,200 committed public per-message records, identify true wrong-good and compare rounded gate-quality distribution against exact accepted controls; no simulation, production or gate change. Separate source/pin and evidence limits; next falsifiable targeted native quality diagnostic if justified, C85 framing invariant remains P0.
+
+---
+
 **December 27, 2026 · Preliminary 615/615b: held data + late EOM does not prove same-message continuation. No candidate.**
 
 - [C85 615/615b](tests/sindri/85/continuing615-results.md): 30/30 trace identities, 10 disjoint clusters, 7 new baseline clean truncated firsts; B3 held FEC/zero-fill identifies 6/7 (4/5 independent holdout), but 2 legitimate true shorts with deliberately aligned unrelated orphan coded data pass at zero held errors. Reject a veto/promotion; 6 missing short shadows not negatives. No delivery change. 27 research residuals (26 wrong, one veto) plus original seven. Next distinct protocol framing invariant/identifiability study after W0.
