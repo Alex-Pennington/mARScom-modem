@@ -2,6 +2,13 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
+**December 27, 2026 · Active I12 626 · Sindri: independent-of-data-decision known-probe observation of uncoded 4800S.**
+
+- [626 freeze](tests/sindri/84/stage626-plan.md), [driver](tests/sindri/84/stage626.py), [shadow](tests/sindri/84/stage626.cpp). Three selected old residual/exact controls; two disjoint fresh paired clean/noisy seed groups. Trace actual raw, phase, DFE and native weighted bits, compare fixed two-set known-probe-only direct phase shadow against actual unquantized sign. No native receiver change. Require aligned trace/output identities, held support and independent full repair with exact/marker preservation before actual candidate; agreement not integrity certification.
+- [625 result](tests/sindri/89/phase625-results.md): 8/8 exact full native code/quality/verdict replay, all true EOM. Six coherent arms changed 13,164 full-code soft values across 20,564 active sets; both old wrongs unchanged 12→12 and 2→2, 6/8 exact both, all fresh exact. Reject frozen shadow, no gain or new wrong/loss, I13 remains open. No native candidate or ARM submission. Do not retune or repeat.
+
+---
+
 **December 27, 2026 · Active I13 625 · Sindri; selected coherent pilot residual shadow.**
 
 - [625 freeze](tests/sindri/89/phase625-plan.md), [driver](tests/sindri/89/phase625.py). Fixed disjoint neighboring residual pilot sums, omit ±8 around target, require support/angle agreement, use same native gate on complete shadow replay only. Four old selected/matched and two new independent groups with clean/speech control. No native selection or defaults change; any exact loss/new wrong rejects. No independent gain means move to C85/I12, not retune.

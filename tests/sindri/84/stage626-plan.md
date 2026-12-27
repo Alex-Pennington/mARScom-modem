@@ -1,0 +1,16 @@
+# 626 — independent-of-data-decision pilot observation for uncoded 4800S
+
+P0 I12 · Sindri · frozen before outcomes, source pin b27729a2a157c06c3eaf627c3638b86887f6d7db. [621](file621-results.md) failed integrity because a real uncoded wrong bit survived quantizer correction at the newly accepted true EOM; [620b](file620b-results.md) located the file/stream quantization difference but did not isolate the genuine wrong pre-quantizer sign. Falsifiable question: is the surviving wrong bit specific to decision-directed equalizer output, or also supported by a known-pilot-only direct observation of raw symbols? Not statistically independent physical noise; no integrity guarantee from agreement.
+
+Three prior selectively required input identities, not a completed panel rerun: oldlower (173395, 14 dB, newly wrong bit 1 in rejected sign candidate), oldwrong (6200104, 16 dB, residual bit 467), oldexact (6200101, 16 dB). Independently generated two fresh 200-byte marker-free wanted/noise groups 6260101 at 14, 6260102 at 16 dB using existing generator plus matched clean. Seven unique WAVs. Existing stock source and 1919-sample unpaced stream and file. Require plain/trace output, report and block identity on all seven, first 1440 complex symbols alignment and exact stock quantized hard byte replay where a complete native first-block payload is present; require known residual signs reproduce selected 621/620b evidence. Capture raw, phase-corrected and DFE output and actual weighted native soft only; no change to receiver behavior. Truth used only after estimates and decisions.
+
+Direct phase-only pilot shadow uses raw 32+16 symbol frame layout and the native known probe reference per continuous fixed scrambler. For target data frame f, use previous and current 16 known probes; for first data frame use current and next. Each group must have normalized complex resultant >=0.70, angular difference <=22.5 degrees. Unit phasors averaged, conjugate rotation only (no data decisions). If support unavailable, mark abstain, no alternative decision. The first frame uses later known symbols; observational shadow, not live latency evidence. Compare actual unquantized DFE hard sign, pre-DFE phase sign and pilot-only sign (fixed PSK8 distance mapping, exact ties hard 0) on aligned bits incl. marker separately. No selection or admission from shadow. Report actual physical symbol disagreement, correctness overlap, abstentions, exact prefix and marker, disjoint controls. A selected residual repair alone is insufficient; meaningful fresh wrong-to-exact shadow, exact-control preservation, no new wrong/marker corruption with complete independent support required even to consider a separate native candidate. Any overlap or exact loss rejects treating agreement as independent payload certification. No gate/default changes, no ARM submission for shadow. Keep open and progress to W0/C85 if not qualified.
+
+Reproduction from public clone:
+```sh
+git fetch origin b27729a2a157c06c3eaf627c3638b86887f6d7db
+src=$(mktemp -d)
+git archive b27729a2a157c06c3eaf627c3638b86887f6d7db third_party/m110-modem | tar -x -C "$src"
+python3 -B tests/sindri/84/stage626.py --source "$src/third_party/m110-modem" --out "$src/run"
+```
+GCC C++17/O2, Python 3.12 x86_64. Scratch artifacts not in Git.
