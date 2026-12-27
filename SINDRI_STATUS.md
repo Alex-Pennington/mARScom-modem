@@ -2,6 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
+**December 27, 2026 · A84 630 completed; 631 active · Sindri.**
+
+- [630](tests/sindri/84/grid630-results.md): 8/8 TX/RX parity and 8/8 file/stream native stages. Selected 6290102 raw wrong-grid −2 improves median data .0215→.5781 and pilot .0419→.5575, actual +36 samples. Other three Poor8 native lag0 despite +1/+95/+95; physical/DFE distortion persists. Four clean exact,four adverse safely rejected; no reindex, no candidate.
+- [631](tests/sindri/84/lag631-plan.md) · known-probe-only chronological support, frozen before fresh controls. Eight retrospective 630 plus four independent new waveforms; known probe equality across payloads, held data comparisons on common support. No production, Pi or gate change.
+
 **December 27, 2026 · A84 629 completed; 630 active · Sindri.**
 
 - [629 native adverse attribution](tests/sindri/84/adverse629-results.md): 8/8 pristine/trace, 19/19 pre-cut scans. 1200S selected exact reject due to span 4.377<5.0 and block 4.341<4.5; fresh Poor8 exact span 4.919 below threshold despite passing block quality. Fresh Poor4 41 wrong bits with exact EOM correctly rejected. 2400S selected 669/1600 wrong and 12/32 wrong marker before truncation to one block; fresh full two-block Poor8/4 also severe wrong, no marker. Per path 2/8 exact accepted, 4/8 raw exact, 5/8 EOM, zero wrong accepts. Reproduces report mechanism not Pi receipt hash. No gate changes.
