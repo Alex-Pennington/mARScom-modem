@@ -2,6 +2,13 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
+**December 27, 2026 · Active W0 627 · Sindri: actual weak-word termination predicate.**
+
+- [627 frozen plan](tests/wid0_integrity/exit627-plan.md), [trace](tests/wid0_integrity/exit627.py): selected 6220104 base/target/clean (off-time already equivalent) plus two disjoint fresh stable/cleaner/null groups. Attribute actual bq/weak/alternate/pending/recovery gate and exit; native report/inherited trace identity, no alternative score or bypass. No candidate.
+- [626 results](tests/sindri/84/stage626-results.md): 7/7 native trace identity, 30,240 identical complex pairs, 13/13 accepted output hashes exact stock bit replay. Both selected residual wrong bits 1/467 agree wrong in pre-DFE and pilot-only raw signs. Fresh 6260101 eight DFE and eight pilot-only wrong, six shared; two removed/two introduced; selected lower adds one raw-pilot wrong. No pilot abstentions/marker error, no DFE wrong→exact. Fresh 6260102 file wrong→exact sign shadow (stream already exact) remains prior rejected sign mechanism. Reject independent-of-data-decision pilot agreement as integrity certification; I12 open. No candidate/default change.
+
+---
+
 **December 27, 2026 · Active I12 626 · Sindri: independent-of-data-decision known-probe observation of uncoded 4800S.**
 
 - [626 freeze](tests/sindri/84/stage626-plan.md), [driver](tests/sindri/84/stage626.py), [shadow](tests/sindri/84/stage626.cpp). Three selected old residual/exact controls; two disjoint fresh paired clean/noisy seed groups. Trace actual raw, phase, DFE and native weighted bits, compare fixed two-set known-probe-only direct phase shadow against actual unquantized sign. No native receiver change. Require aligned trace/output identities, held support and independent full repair with exact/marker preservation before actual candidate; agreement not integrity certification.
