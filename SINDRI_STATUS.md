@@ -2,6 +2,13 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
+**December 27, 2026 · W0 622: no independent overwrite-positive; I13 623 active.**
+
+- [622 paired localized interference](tests/wid0_integrity/local622-results.md): 24/24 trace identity, 8/8 same prior state, all 4 target hashes changed and 4 off-time target hashes unchanged; base/target/off-time 3/4 exact each, cleaner 4/4, 8 nulls no EOM. Six native recovery calls, zero changed winners, three same-group duplicates; three localized first→refined repairs (5→0, 23→0, 15→0). New 6220104 target final word 14 errors vs stable/off-time 19, all no EOM; cleaner exact. Defer ranking until independent fresh overwrite positive. No receiver/gate change.
+- **Active I13 · Sindri 623:** [frozen signed max-log diagnosis](tests/sindri/89/trellis623-plan.md), 4 old verified wrong/exact cases and 2 new independent envelope groups with clean/full voice controls. Compare actual native committed decisions against exact terminal path and signed reliability, with brute force and native absolute consistency. No candidate until fresh wrong-good→exact with controls. No changes to prior acceptance or submitted jobs.
+
+---
+
 **December 27, 2026 · I12 621 REJECTED: real native exact gains, one new wrong accepted.**
 
 - [621 paired results](tests/sindri/84/file621-results.md): 39 matched WAVs, 12 independent noisy clusters. File 4/12→8/12, stream 5/12→8/12 exact; 4/3 gains on 4 distinct seed clusters, zero exact losses, all 12 clean and 8 coded controls unchanged, no null delivery. Yet selected same-draw 14 dB file miss→accepted 200B with one wrong bit despite true marker and q/bq 14.83/14.60. Prior stream 5→1 wrong. Reject candidate under frozen integrity rule, no Pi/public breakthrough, no default change. This is a research-only regression, not stock.

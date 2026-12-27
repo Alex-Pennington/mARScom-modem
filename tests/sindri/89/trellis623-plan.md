@@ -1,0 +1,19 @@
+# 623 — 75L native committed path versus terminated whole-message maximum metric
+
+**Active I13, Sindri, December 27. Observation only.** After [617](audit617-results.md), [619](local619-results.md), [621](../84/file621-results.md) and [622](../../wid0_integrity/local622-results.md), test a different mechanism: native Viterbi finite traceback commits symbols before the whole scored extent is available, while its reliability statistic takes the magnitude of the terminated max-log best-path bit difference. Hypothesis: a wrong accepted bit could actually disagree with that max-log sign; the magnitude then measures a competing path instead of supporting the committed decision. If wrong bits are globally favored, this explanation fails on those cases. Ties and nonterminated committed paths are separate. Global best is a **shadow**, not a receiver, and may still be wrong.
+
+## Freeze
+- Original source `c742cd545d02e58e4d5e42a8aeceaa887a60440d`, original per-case report at `8441166b4dd64f29d19ceba52734959649945981`; actual public 75L/450B, +10 dB SNR, −25 dB speech: 11499 (12 wrong accepted bits), matched exact 10083; 11524 (2 wrong accepted bits, old clip96 shadow corrected), matched exact 10070. Four limited old targets/controls; no panel repeat. Old native report fields must match.
+- Fresh independent generators 6230101 at −28 dB SIR, 6230102 at −30 dB SIR; each has clean, unmodified full speech and same speech draw with slow 1.25 Hz amplitude envelope `1 + 0.65 cos(2 pi 1.25 t)`, normalized natively to identical total interfering power. Same wanted/noise, same speech draw hash, different rendered hashes. This differs from 619 localized pulse placement. No cap search, no seed expansion.
+- Independent terminated whole-message DP, 64 states K=7, polynomials 0x5B/0x79, start/end zero; explicit scores from signed native soft decisions. 16 fixtures with 4 free bits and six flushed zeros exhaustive oracle. Reconstruct actual native path from its scored reencode and check inversion; compare independent DP margins to native abs reliability at every bit, report native payload error, negative/tied/positive wrong-bit margin, score gap conditional on termination, marker, and exact whole-path payload difference. Separately record replayed finite-lag path differences (scored extent is not necessarily full original traceback extent). Use truth only after native and shadow bits and margins frozen. Match native reported payload errors. Record missing/mismatched extent as missing, not a negative or gain.
+- A native wrong-good case with signed contradiction and shadow correction supports diagnosis only. Require fresh independent wrong-good→exact shadow with true EOM, zero paired exact loss or new wrong and matched controls before proposing a native candidate. A prior-only improvement or absence of fresh wrong-positive is not acceptance. No native gate/delivery, production, Pi or issue change. A numerical/shadow failure invalidates the diagnostic; retain the observations. If no independent positive, advance distinct exciser/RAKE per-set causal provenance or another ranked integrity mechanism.
+
+## Reproduce
+Linux C++17 GCC 14.2 and Python 3.12; no private resources.
+```sh
+git fetch origin c742cd545d02e58e4d5e42a8aeceaa887a60440d 8441166b4dd64f29d19ceba52734959649945981
+mkdir /tmp/sindri-623-src
+git archive c742cd545d02e58e4d5e42a8aeceaa887a60440d third_party/m110-modem | tar -x -C /tmp/sindri-623-src
+python3 -B tests/sindri/89/trellis623.py --source /tmp/sindri-623-src/third_party/m110-modem --root "$PWD" --out /tmp/sindri-623-run
+```
+Expect four old record matches, six fresh paired native reports and two verified paired base/voice fingerprints, 16/16 brute force fixtures and native absolute-margin equality on every eligible scored bit. Do not publish raw traces.
