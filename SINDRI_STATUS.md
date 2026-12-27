@@ -2,6 +2,10 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
+**December 27, 2026 · C85/I09 628 active — marker-free diagnostic frozen; Sindri.**
+
+[Protocol](tests/sindri/85/near628-plan.md), [harness](tests/sindri/85/near628.cpp), [trace driver](tests/sindri/85/near628.py). Source tree e5482b48a1befb31be1d54cd924668e69f59e305, #85 current overlay blob ad396a85845cb1086dffee2773a78ac96a24eb94. Four independent 6400S groups; instrument actual selected hard bits before EOM truncation and record actual Gaussian draw/scale fingerprints. Legacy simulator draw order retained; clean comparator AWGN 100 dB, noiseless clean input hash; paired noisy long/short share duration and draw/scale, not waveform identity. Trace-off/on full report equality required. No new candidate, admission change, cluster submission or private data. Results pending.
+
 **December 27, 2026 · W0 627: native weak-word disagreement stops selected WID0 misses; no guard change.**
 
 - [627 results](tests/wid0_integrity/exit627-results.md): nine unique waveforms 9/9 inherited and new trace identities, all 39 observed block gates reconstructed. Selected 6220104 stable/target q .215405/.221182 (<.25), alt wins both, cached delay 10, block0 committed exact, block1 18→19→19 / 20→14→14; both *actual weak_disagree exit*, not missing lag/alternate loss. Cleaner and all four fresh signal controls exact; 2 null no block/EOM. No independent changed-to-exact overwrite, ranking still deferred. No gate bypass or candidate.
