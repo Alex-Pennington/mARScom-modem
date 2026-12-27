@@ -2,6 +2,13 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
+**December 27, 2026 · W0 627: native weak-word disagreement stops selected WID0 misses; no guard change.**
+
+- [627 results](tests/wid0_integrity/exit627-results.md): nine unique waveforms 9/9 inherited and new trace identities, all 39 observed block gates reconstructed. Selected 6220104 stable/target q .215405/.221182 (<.25), alt wins both, cached delay 10, block0 committed exact, block1 18→19→19 / 20→14→14; both *actual weak_disagree exit*, not missing lag/alternate loss. Cleaner and all four fresh signal controls exact; 2 null no block/EOM. No independent changed-to-exact overwrite, ranking still deferred. No gate bypass or candidate.
+- **Next C85/I09 · Sindri 628:** [queued specific protocol](tests/sindri/85/near628-plan.md) genuine marker-free near-EOM long (distance1 vs fixed distance8 and genuine short), disjoint channel/noise and clean/valid successor/null controls; exact independent bitwise marker checks, actual selected code/marker trace and native identity, no admission change. Distinguish actual corrupted marker from intentional 618 semantics and monitor 49/25/21. Implement and freeze public driver after checking live backlog. No new monitoring evidence, exports or submissions.
+
+---
+
 **December 27, 2026 · Active W0 627 · Sindri: actual weak-word termination predicate.**
 
 - [627 frozen plan](tests/wid0_integrity/exit627-plan.md), [trace](tests/wid0_integrity/exit627.py): selected 6220104 base/target/clean (off-time already equivalent) plus two disjoint fresh stable/cleaner/null groups. Attribute actual bq/weak/alternate/pending/recovery gate and exit; native report/inherited trace identity, no alternative score or bypass. No candidate.
