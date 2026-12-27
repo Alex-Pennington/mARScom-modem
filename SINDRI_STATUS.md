@@ -2,6 +2,12 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
+**December 27, 2026 · Active scope C85 · Sindri 618 · protocol identifiability and opt-in framing diagnostic.**
+
+- Prior 555 proves exact shared first-block symbols; 615 disproves treating held continuation as message identity. Audit ITU-R F.763-5 Annex 6 §1.5.2–1.5.4 and MIL-STD-188-110B C.5.4.3–C.5.4.6 against actual TX/RX. Independent length is external; test bounded opt-in transparent encoding plus length/CRC and native clean EOM, without RX changes. Freeze plan and independent seeds before running. Compare payload, bit length, EOM, correct native starts and following reports; distinguish changed waveform from decoder improvements. No production defaults, no repeated 49-identity run absent candidate; no pool/issue until applicable gates. [618 frozen plan](tests/sindri/85/framing618-plan.md).
+
+---
+
 **December 27, 2026 · I13 verified public evidence audit: 75L false accepts confirmed, no validated fix.**
 
 - [617](tests/sindri/89/audit617-results.md) · actual PR86 pin c742cd545d02e58e4d5e42a8aeceaa887a60440d; 5,200/5,200 unique records reconciled, T5 8/2,000 wrong accepted (34 bits), 1,990 exact accepted, 1,998 successes. Aggregate q cutoff loses at least 712 exact accepts; 8/8 rounded-q matched pairs, all four local window metrics overlap, hypothetical cuts lose 1–2/8 exact controls. 16/16 targeted native report fields match, 4/4 fresh trace identities. Clip96 shadow corrects one old wrong codeword (10→0), 12 original exact words retained; 12 additional disjoint exact controls retained, no new positive; clip64/32 worsen wrongs. Not a delivery gain/candidate. No repeated panel, no issue or ARM submission. I13 remains P0.
