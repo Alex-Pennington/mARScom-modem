@@ -2,6 +2,13 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
+**December 27, 2026 · Preliminary 615/615b: held data + late EOM does not prove same-message continuation. No candidate.**
+
+- [C85 615/615b](tests/sindri/85/continuing615-results.md): 30/30 trace identities, 10 disjoint clusters, 7 new baseline clean truncated firsts; B3 held FEC/zero-fill identifies 6/7 (4/5 independent holdout), but 2 legitimate true shorts with deliberately aligned unrelated orphan coded data pass at zero held errors. Reject a veto/promotion; 6 missing short shadows not negatives. No delivery change. 27 research residuals (26 wrong, one veto) plus original seven. Next distinct protocol framing invariant/identifiability study after W0.
+- **Active · W0 · Sindri 616:** fixed direct path and fractional secondary lag, independently varied echo attenuation over one bounded target-span; stable, cleaner, phase-only and null paired fresh seed controls. Require same prior state/changed target, real native overwrite changed-to-exact and independent preservation before any selection; no threshold or delivery change. Do not repeat 612/614.
+
+---
+
 **December 27, 2026 · ARM64 validation reports received; both prior opt-ins retain measured gains, baseline early-EOM integrity unresolved. Active C85 experiment 615.**
 
 - [#85 ARM64 detailed report](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/89#issuecomment-8107767527) · 119/119, 2,304 fresh signal pairs, 384 decoys: clean exact following 3200S 259/326/721 of 1,152 (stock/direct/probe), 6400S 114/148/236 of 1,152. +395/+88 vs direct, no losses or new wrong following/first changes/extra clean. 288 baseline clean truncated firsts on deliberately earlier-marker cases. See backlog for intervals, costs and limits.
