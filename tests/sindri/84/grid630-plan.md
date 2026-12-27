@@ -1,0 +1,14 @@
+# 630 — locate 2400S severe wrong signs on the physical data grid
+
+**Active A84 · Sindri · December 27, 2026 · preliminary diagnosis only.** 629 establishes severe corruption already present before file truncation; full two-block extent also fails on disjoint 6290102 Poor8/4. Distinguish bad start/symbol grid, carrier/sign phase, and DFE output from poor raw physical observations. No alternative receiver state, admission or threshold. Actual source b27729a2a157c06c3eaf627c3638b86887f6d7db, same 629 public workload baseline and generator. Selected 2400S target seed 173 Poor8 and fresh 6290102 Poor8 (not both fresh 629 fades), matched clean same respective payload; two prospectively disjoint marker-free 200-byte groups 6300101 and 6300102 with same-payload clean/Poor8. Eight unique deterministic waveforms, fresh four. No panel duplication beyond selected diagnostic replays. Retain selected hash matches to 629. 1200S quality issue separately open.
+
+Instrument actual TX data symbols before modulation; assert TX WAV unchanged. Native file and stream start/cut/data-start, carrier, countdown, phase and actual timing steps, normalized raw, phase-corrected and DFE first two blocks, actual probe phase correction. Require both receiver paths' trace versus pristine full summary/blocks/status/bytes identity all eight; actual 629 selected hashes/outputs match. Physical coordinate offset against matched clean (same lead/length); compare stage raw/phase/DFE reference agreement on native index, fixed lags {-48,-2,-1,0,1,2,48} using independent per-frame truth-only normalized correlations separately on data and probe. No optimization applied to RX. Fixed per-frame complex scalar from *known probes* only, score held data signs as descriptive observation, abstain with probe coherence <.25. Also report actual DFE hard-angle disagreements with native 0/4 phase correction. Pair exact known TX vectors and waveform hashes; file/stream actual shared vectors compared only over available first two blocks. Correct clean control data geometry and DFE hard agreement are sanity controls; matching low quality or attractive alternate reference on one noisy case is not receiver evidence or a new candidate. Falsify a gross alignment explanation if no relative start/step/lag separates actual wrong case from clean, distinguish physical versus post-equalizer changes. No live latency, interoperability, or ARM claims.
+
+Reproduction (GCC 14.2 / Python3.12 x86_64):
+```sh
+git fetch origin b27729a2a157c06c3eaf627c3638b86887f6d7db
+src=$(mktemp -d)
+git archive b27729a2a157c06c3eaf627c3638b86887f6d7db third_party/m110-modem | tar -x -C "$src"
+python3 -B tests/sindri/84/grid630.py --source "$src/third_party/m110-modem" --out "$src/run"
+```
+Keep raw outputs out of Git. Never relax integrity or submit observational diagnostic to Pi.

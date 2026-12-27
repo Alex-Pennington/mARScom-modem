@@ -2,6 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
+**December 27, 2026 · A84 629 completed; 630 active · Sindri.**
+
+- [629 native adverse attribution](tests/sindri/84/adverse629-results.md): 8/8 pristine/trace, 19/19 pre-cut scans. 1200S selected exact reject due to span 4.377<5.0 and block 4.341<4.5; fresh Poor8 exact span 4.919 below threshold despite passing block quality. Fresh Poor4 41 wrong bits with exact EOM correctly rejected. 2400S selected 669/1600 wrong and 12/32 wrong marker before truncation to one block; fresh full two-block Poor8/4 also severe wrong, no marker. Per path 2/8 exact accepted, 4/8 raw exact, 5/8 EOM, zero wrong accepts. Reproduces report mechanism not Pi receipt hash. No gate changes.
+- [630 active grid/phase/DFE plan](tests/sindri/84/grid630-plan.md) and [driver](tests/sindri/84/grid630.py). Actual native TX reference, grid/phase and pre/post DFE stage observations on selected 2400S wrongs and matched clean plus two fresh pairs. Separate physical alignment from stage distortion; no receiver alternative, no Pi submission.
+
 **December 27, 2026 · C85/I09 628 complete; A84 629 active · Sindri.**
 
 - [628 results](tests/sindri/85/near628-results.md): 26/26 pristine/off/on and 8/8 draw triplets, 44/44 selected untruncated marker/bytes replay; first 24/24 raw exact, 19/24 exact clean; following 20/24 raw exact, 18/24 exact clean, four missing; 0 wrong/extra, two nulls empty. No near1/8 marker corruption. Five raw-exact first rejections (Poor quality/sign), two exact following rejections; no gate loosening.
