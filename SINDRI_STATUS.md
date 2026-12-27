@@ -2,6 +2,15 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
+**December 27, 2026 · ARM64 validation reports received; both prior opt-ins retain measured gains, baseline early-EOM integrity unresolved. Active C85 experiment 615.**
+
+- [#85 ARM64 detailed report](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/89#issuecomment-8107767527) · 119/119, 2,304 fresh signal pairs, 384 decoys: clean exact following 3200S 259/326/721 of 1,152 (stock/direct/probe), 6400S 114/148/236 of 1,152. +395/+88 vs direct, no losses or new wrong following/first changes/extra clean. 288 baseline clean truncated firsts on deliberately earlier-marker cases. See backlog for intervals, costs and limits.
+- [#84 ARM64 detailed report](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/89#issuecomment-8108986456) · 80/80; exact decision parity on all 34 cases and all 12 kernels; isolated speed 3.9–9.1x but median full CPU reduction only 0.4% file / 1.9% stream. Baseline wrong file accept 4800S and other shared adverse cases added to queue. Actual Pi reports, not independently verified raw receipts; no live latency/field claim or default change. Existing #84/#85 issues retained, no repeat request.
+- [New 75L integrity report #89](https://github.com/Alex-Pennington/mARScom-modem/issues/89) · 8/2,000 wrong-good under strong voice interference; T4 recovery problem separately logged. Review actual pins and collaborator scope before distinct test.
+- **Active scope · C85 · Sindri · 615:** diagnostic only, fresh matched protocol-valid same-burst continuing-data evidence after selected clean early EOM versus legitimate short with same-mode successor, modulated decoy and null. No signed-chain/confidence repeat, no gate change. Preserve 49 probe identities and integrity protections; report actual payload/extent and independently estimated continuation support; then W0 independent secondary attenuation. Legacy endpoint and M110A monitoring: no new report-level evidence, no verified endpoint exports.
+
+---
+
 **December 26, 2026 · 19:33 EST · ARM64 #85 execution ended 119/119 accepted tasks; detailed evidence pending; 613 confidence gate rejected. No breakthrough or candidate.**
 
 ### Current scope and decisions
