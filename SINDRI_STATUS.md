@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [677 preliminary I22](tests/sindri/90/gate677-results.md).** All four wrong 150S early passes cleared the untrimmed quality floor alone. Matched clean controls were exact and four noise replacements rejected. Removing trimming cannot prevent these failures.
+**December 28 · Sindri · [678 preliminary I16](tests/sindri/90/window678-results.md).** Both paced loopback cuts sent LAST and accepted 180/360 bytes without sequence EOM. Carrier and full windows verified every returned byte. Six valid controls exact, two legal unmarked without a checked tail. Reject window selection as a remedy. Maximum feed lateness 88.73 ms precludes on-time claims.
 
-**Active · Sindri · P0 I16 · 678.** Follow [674](tests/sindri/90/content674-results.md) on the pinned 110A receiver with paced offline loopback. Compare carrier-derived check windows and full audio on clipped, intact and legal unmarked 1200S inputs. Keep I15 separate. Require no false completion or valid loss.
+**Active · Sindri · P0 I15 · 679.** Continue [666](tests/sindri/84/horizon666-results.md) with the retained [652](tests/sindri/84/ramp652-results.md) full and cut pairs. Compare acquisition and equalizer state before selection on the first five probes against temporary turns, amplitude-only dips and valid controls. Require zero wrong releases, false endings, extensions and valid losses.
+
+**December 28 · Sindri · [677 preliminary I22](tests/sindri/90/gate677-results.md).** All four wrong 150S early passes cleared the untrimmed quality floor alone. Matched clean controls were exact and four noise replacements rejected. Removing trimming cannot prevent these failures.
 
 **December 28 · Sindri · [676 preliminary I22](tests/sindri/90/level676-results.md).** Both paths accepted 3/3 fresh unsaturated noisy 150S messages wrong at true EOM, versus 3/3 exact clean RMS twins. Restoring clip amplitude retained rounding loss and recovered exact bytes in all six cases, with one exact rejection. No phase step or receiver change.
 
