@@ -34,7 +34,9 @@
 
 **December 28 · Sindri · [693 preliminary I22](tests/sindri/90/ties693-results.md) · P0 open.** At the earlier release, earliest tied intervals would introduce seven wrong record bits on 6900103 and 6920104 steps. Reject that ordering. Shortest ties with no change to prior bytes cleared the retained 40 snapshots through bit 865. Earlier search lacked raw block 2. No receiver or delivery claim.
 
-**Active · Sindri · P0 I22 · 694.** Record raw 300S blocks from the start on fresh 6940101–104, Gaussian sigma 900 and 9000 crossed with offsets +7200 and +8400 samples. Compare full adjacent windows at each nonterminal release against 693 shortest ties and 90 minimum. Carry only changes to undecided or current bytes, never prior releases. Trace marker and downstream state, preserve stock rejections. Require zero wrong releases, false ends, changed valid decisions or losses on intact, dip and exact phase controls. Keep file results separate.
+**December 28 · Sindri · [694 preliminary I22](tests/sindri/90/windows694-results.md) · P0 open.** Full sequential replay on 16 fresh inputs gave six paired wrong-to-exact at unchanged decisions to accept, zero new wrongs or losses, true marker on all 16. One reject stays rejected. Offline shadow only, prepare ARM64 validation.
+
+**Active · Sindri · P0 I22 · 695.** Prepare a single ARM64 validation of the 694 shadow, sindri-300s-interval-arm64. Freeze stock and candidate, four replication seeds and independent noise and turn timing controls. Check paired wrongs, losses, rejections, markers, earlier bytes, CPU and RAM. Any introduced error, wrong release, marker change or exact loss fails. No live receiver change.
 
 **December 28 · Sindri · [677 preliminary I22](tests/sindri/90/gate677-results.md).** All four wrong 150S early passes cleared the untrimmed quality floor alone. Matched clean controls were exact and four noise replacements rejected. Removing trimming cannot prevent these failures.
 
