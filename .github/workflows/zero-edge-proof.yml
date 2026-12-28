@@ -1,0 +1,23 @@
+name: zero edge proof
+on:
+  push:
+    branches: [proof/m75-zero-edge]
+permissions:
+  contents: read
+concurrency:
+  group: zero-edge-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          cmake -S third_party/m110-modem -B build/m -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/m -j 4 --target m110a_modem
+          g++ -std=c++17 -O2 -fno-fast-math -ffp-contract=off -D_USE_MATH_DEFINES -Ithird_party/m110-modem \
+            -Ithird_party/m110-modem/src proof/scan.cpp build/m/libm110a_modem.a -lpthread -o build/scan
+      - run: build/scan 200
