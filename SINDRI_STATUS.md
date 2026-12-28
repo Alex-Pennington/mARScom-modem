@@ -4,7 +4,7 @@
 
 **December 27, 2026 · Sindri · I15 642 active after I17–I20 diagnostics.
 
-- [641 W0 constraints](tests/wid0_integrity/bounds641-results.md) show ten shared exacts and twelve new exacts removed by the earlier guard. Endpoint loss and gain coexist in one ARM cell. Keep factor 2. Short-1 origin and strong-control bytes need verified receipts. Next [642](tests/sindri/84/inversion642-plan.md) checks the reported 150L inversion against native bytes and unrounded gates.**
+- [641 W0 constraints](tests/wid0_integrity/bounds641-results.md) show ten shared exacts and twelve new exacts removed by the earlier guard. Endpoint loss and gain coexist in one ARM cell. Keep factor 2. Short-1 origin and strong-control bytes need verified receipts. Next [642](tests/sindri/84/inversion642-plan.md) checks the reported 150L inversion against native bytes and unrounded gates. Amendment 642a uses generator-verified 173208. Exclude 173201 from target claims.**
 
 - **Keep the screening and confirmation candidates rejected.** [639 checks and reproduction](tests/sindri/84/evidence639-results.md) match both ARM plans. 1,080 quiet inputs including long white noise. The reported confirmation counts force one new MF fading wrong versus short. Quiet overlap still needs accepted receipts. Isolated d50 calibration adds 3.01 dB above the variance floor without improving symbols. No Pi attribution from this control.
 - [640 HF checks](tests/sindri/84/paired640-results.md) preserve the [#72 hold](https://github.com/Alex-Pennington/mARScom-modem/issues/72). Seven of eight selected retries remained false in fade/file. Six improved BER. Original paired outputs needed to separate corruption from length.
