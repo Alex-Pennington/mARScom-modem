@@ -50,7 +50,9 @@
 
 **December 28 · Sindri · [700 preliminary I15](tests/sindri/84/noise700-results.md) · P0 open.** Filtering recovered 14 missed flags but lost nine others. Combining raw and filtered magnitudes separated all 156 retained streams yet would reverse 6/8 valid 64-sample splits on two fresh payloads. Both sustained controls passed false 100-byte endings before finish. Reject both rules.
 
-**Active · Sindri · P0 I15 · 701.** Measure the full phase turn against adjacent interior windows on 698–700 before first release. Check gain dips, noise and winding separately. Require zero wrong passes, false endings, extensions and exact losses. I16 still needs independent framing. Follow #95 without resubmitting.
+**December 28 · Sindri · [701 preliminary I15](tests/sindri/84/profile701-results.md) · P0 open.** Comparing whole turns with interior windows flagged 54/54 retained wrong streams but also 42/114 exact. On 16 fresh arms both valid probe splits with dips would lose 685/686 prefix bits. Four disjoint groups prove at least four classification errors for any affine threshold on the 12 window coordinates. Reject.
+
+**Active · Sindri · P0 I15 · 702.** Map the six startup code positions from 648 to individual repetitions in retained 652 and 698–701 first blocks. Test for conflicting signs before combining. Keep 648 crossed and erased controls. Require zero false endings, wrong releases, extensions and exact losses. I16 awaits independent framing. Continue #95 review follow-up without resubmission.
 
 **December 28 · Sindri · [677 preliminary I22](tests/sindri/90/gate677-results.md).** All four wrong 150S early passes cleared the untrimmed quality floor alone. Matched clean controls were exact and four noise replacements rejected. Removing trimming cannot prevent these failures.
 
