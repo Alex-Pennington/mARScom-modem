@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [666 preliminary I15](tests/sindri/84/horizon666-results.md).** Reject the ten-frame sign veto. It separated 35 exact and 17 inverted distinct saved prefixes, then falsely flagged ten exact disjoint controls. On both new seeds the same first 76 frames required opposite choices depending on later input. Six mixtures had no exact global sign. Codec evidence only.
+**December 28 · Sindri · [667 preliminary I21](tests/sindri/90/offset667-results.md).** One of two D12L probe-crossing ramps delivered four wrong bits with correct EOM on each path. Both delayed turns exact. A known wrong scored higher on both re-encode agreement and probe quality than a fresh exact. Reject joint minimum thresholds.
 
-**Active · Sindri · P0 I21 · [667](tests/sindri/90/offset667-plan.md).** Compare D12L probe-crossing and half-frame-delayed phase changes on two disjoint payloads with matched dips, intact and valid short messages. Require zero wrongs, extensions and valid losses. I16 remains open on independent length evidence.
+**Active · Sindri · P0 I21 · [668](tests/sindri/90/noise668-plan.md).** Check D11US and D12US noisy endpoints with matched clean and short controls. No wrong passes, extensions or valid losses. I16 still requires independent length evidence.
+
+**December 28 · Sindri · [666 preliminary I15](tests/sindri/84/horizon666-results.md).** Reject the ten-frame sign veto. It separated 35 exact and 17 inverted distinct saved prefixes, then falsely flagged ten exact disjoint controls. On both new seeds the same first 76 frames required opposite choices depending on later input. Six mixtures had no exact global sign. Codec evidence only.
 
 **December 28 · Sindri · [665 preliminary I23](tests/sindri/90/dip665-results.md).** Three data dips produced clean wrong C12800US messages with 128–147 bit errors each, all in the first block. No erasures or sign errors. Moving the dip to the probe removed EOM on all three. All six valid controls exact per path. Reject a higher common probe SNR floor. No receiver change.
 
