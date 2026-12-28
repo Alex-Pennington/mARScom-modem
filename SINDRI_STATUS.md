@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [664 preliminary I22](tests/sindri/90/stress664-results.md).** Reject the 150S count veto. Three valid early releases had more FEC disagreements and worse local quality than a known wrong. All 26 controls exact on both paths. 300S remains unqualified.
+**December 28 · Sindri · [665 preliminary I23](tests/sindri/90/dip665-results.md).** Three data dips produced clean wrong C12800US messages with 128–147 bit errors each, all in the first block. No erasures or sign errors. Moving the dip to the probe removed EOM on all three. All six valid controls exact per path. Reject a higher common probe SNR floor. No receiver change.
 
-**Active · Sindri · P0 I23 · 665.** Compare C12800US intact, true short, native dip and a dip centered on a probe for 7000430 and fresh clean/noise seeds 6650101/2. Map bit errors to frames and test whether the 25 dB probe gate and erasure count miss data-only damage. Require zero clean wrongs, valid losses or new errors. Preserve all 49 probe recoveries.
+**Active · Sindri · P0 I15 · [652 controls](tests/sindri/84/ramp652-results.md).** 666 compares retained first-release evidence for abrupt and gradual turns to temporary excursions and marker-free controls. Identify the earliest distinguishing observation before any wrong release. No future verdicts, wrong passes, false completions or valid losses. I21 follows. I16, I22 and I23 remain open.
+
+**December 28 · Sindri · [664 preliminary I22](tests/sindri/90/stress664-results.md).** Reject the 150S count veto. Three valid early releases had more FEC disagreements and worse local quality than a known wrong. All 26 controls exact on both paths. 300S remains unqualified.
 
 **[Cluster #91 truth audit](tests/sindri/85/fill91.py) · I14.** On 8441166 the native marker function rejected all 376 designed early markers on perfect input. The remaining first-block fill region contained 48.23–52.02% ones versus a 25% limit. All 752 true ends located. No RF or decoder replay. Run `python3 -B tests/sindri/85/fill91.py . /path/to/cluster` with modem 8441166 and cluster 00290b6 Git objects available, Python 3.12 and GCC 14.2. This explains the truth-level distinction only. Received bit errors and revision attribution still need matched records.
 
