@@ -2,6 +2,10 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
+**December 27, 2026 · W0/I01–03 632 active · Sindri.**
+
+- [Frozen plan](tests/wid0_integrity/tone632-plan.md), [driver](tests/wid0_integrity/tone632.py): two fresh matched synthetic clusters, two coherent in-channel tones under identical pulse energy/placement controls, same wanted/noise/echo, actual native weak/alternate/recovery/commit and EOM provenance. Require native trace identity and genuine independent changed-to-exact overwrite before ranking. No receiver change, raw publication or duplicate study.
+
 **December 27, 2026 · A84 631 completed; W0/I01–03 next · Sindri.**
 
 - [631](tests/sindri/84/lag631-results.md): 12 cases (8 retrospective, 4 fresh), all pilot identities; fresh 4/4 native/TX trace identity, 3/4 complete paired stages (one missing native stream stage). Sole retrospective −2 pick yields 970/1696 wrong supported data signs and zero common-supported signs; no fresh nonzero pick (one eligible Poor8, one missing), six clean unaffected, both new Poor8 safely rejected. No candidate, threshold change, or repeat.
