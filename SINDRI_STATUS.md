@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [712 preliminary I23](tests/sindri/90/residual712-results.md) · P0 open.** Nine of 28 C12800US inputs were clean with wrong bits. A 16-symbol residual detected all nine but lost one exact calibration case. Reject. Offline local gain estimation reduced 123 wrong bits to 63, leaving five wrong messages. No release change.
+**December 28 · Sindri · [713 preliminary I23](tests/sindri/90/hold713-results.md) · P0 open.** Reject. The frozen residual caught nine wrongs but flagged two of 19 exacts. Real gain corrected two wrong payloads, leaving seven. 7130103/.65 symbol 126 cannot be recovered by positive gain. A three-tap fit corrected 126 but introduced five symbol errors. One at 7130104/.75 index 110 persisted with correct neighbor labels.
 
-**Active · Sindri · P0 I23 · 713.** Freeze 712 real gain over eight neighbors each side, excluding center. Challenge with disjoint seeds, intact, short, quarter-level and .90/.85/.75/.65 dips on clean and noisy paths. Check fixed 16-symbol residual at 0.36988068 separately. Reject missed wrongs, introduced errors, changed tails or exact losses. Preserve all 49 recoveries. No production changes.
+**Active · Sindri · P0 I23 · 714.** On retained 712/713 traces separate fit error from bad predictor labels. Decompose center and side contributions at 7130104/.75 index 110 and 7130103/.65 indices 105 and 126. Compare shorter and longer windows with identical neighbor labels before testing a blind rule. Reject any new wrong symbol, missed clean wrong, changed ending or valid loss. Preserve all 49 primary recoveries. I16 awaits independent framing, I15 stays separate. Follow #95 without resubmission.
+
+**December 28 · Sindri · [712 preliminary I23](tests/sindri/90/residual712-results.md) · P0 open.** Nine of 28 C12800US inputs were clean with wrong bits. A 16-symbol residual detected all nine but lost one exact calibration case. Reject. Offline local gain estimation reduced 123 wrong bits to 63, leaving five wrong messages. No release change.
 
 **December 28 · Sindri · [711 preliminary I24](tests/sindri/84/direction711-results.md) · P0 open.** Center plus neighbor located the event on 18/18 retained wrongs and all 16 fresh disturbances. The signed decision missed all four fresh wrongs and would lose three exacts. Reject. Next separate six reversed positions from four and from mutes using signed center and side samples without known masks. Require zero misses and losses.
 
