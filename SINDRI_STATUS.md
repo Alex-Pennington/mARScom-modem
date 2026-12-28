@@ -38,7 +38,11 @@
 
 **December 28 · Sindri · [695 ARM64 validation](tests/sindri/90/arm695-results.md) · P0 I22 open.** [Cluster PR #95](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/95) at 211e365, source 51d2c4d. [Hosted ARM64 check](https://github.com/Alex-Pennington/greybeard-pi-cluster/actions/runs/52364214999) passed smoke and rep/0, peak 44 MiB, 7.7 s. [Review started](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/95#issuecomment-8161188434). Await verdict and queue ID. Follow this PR only. Require 37 tasks, held-out exact gain and zero losses, wrong releases, introduced errors or displaced markers. No Pi result yet.
 
-**Active · Sindri · P0 I15 · 696.** Test whether signed probe residuals at the joins separate 150L sign splits from amplitude dips on 680–682 controls. Reject overlap or loss of any exact stream. Keep I16 first if independent framing arrives.
+**December 28 · Sindri · I22 · [#95 repair](tests/sindri/90/arm695-results.md#review-follow-up) supersedes 211e365.** Slow tx and rx both reaped on alarm. [Hosted ARM64](https://github.com/Alex-Pennington/greybeard-pi-cluster/actions/runs/52365359786) passed, 44.1 MiB and 7.8 s. Head 18d28ef awaits [automatic review December 29 at 09:01 UTC](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/95#issuecomment-8161336444). No queue ID. Follow this PR only, same 37-task gate.
+
+**December 28 · Sindri · [696 preliminary I15](tests/sindri/84/signed696-results.md) · P0 open.** Reject signed probe contrast. It would retain four of six wrong 100-byte endings. A quadrature condition still missed one of six on disjoint noisy seeds. All 20 valid controls exact. No receiver change.
+
+**Active · Sindri · P0 I15 · 697.** Test adjacent probe residuals on the retained 680–682 and 696 streams, then challenge separation with delayed gain dips on fresh ordinary and split pairs. Require zero wrong releases, false endings, extensions or valid losses. Resume I16 first when independent framing is available.
 
 **December 28 · Sindri · [677 preliminary I22](tests/sindri/90/gate677-results.md).** All four wrong 150S early passes cleared the untrimmed quality floor alone. Matched clean controls were exact and four noise replacements rejected. Removing trimming cannot prevent these failures.
 

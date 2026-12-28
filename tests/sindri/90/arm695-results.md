@@ -66,3 +66,24 @@ matched both builds, accepted smoke (0.3 s, 22.4 MiB) and rep/0
 Verified the measurement archive, pins, remote tree and PR head.
 No Pi result follows from these hosted checks. Follow #95 through review,
 queue and report. No duplicate request.
+
+## Review follow-up
+
+[Review](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/95#issuecomment-8161220059)
+found an unhandled task alarm and five oversized serial
+timeout budgets. Supersede the initial pins above with
+[18d28ef36d3f93a9c20af316b9c6d1586dfb3791](https://github.com/Alex-Pennington/greybeard-pi-cluster/tree/18d28ef36d3f93a9c20af316b9c6d1586dfb3791/workloads/marscom-modem/sindri-300s-interval-arm64).
+Source 2b8804ddc2c505c8fa7fe1c6093af3017613ed72,
+bundle `e32b911fbb02171bb2dc7d8665269f1cabc8e9db4a8c10022b4025d2eaf70ded`.
+The five serial calls now have 60 s each, within a 420 s alarm.
+SIGALRM raises TimeoutError for subprocess cleanup. With slow tx
+and separately slow rx the child PID was gone after the exception
+and neither attempt wrote a result. See the pinned README for reproduction.
+The scoring pins, candidate, task IDs, seeds and native hashes are unchanged.
+
+[Revised CI](https://github.com/Alex-Pennington/greybeard-pi-cluster/actions/runs/52365359786)
+passed both builds, comparison, smoke (0.3 s, 22.6 MiB), rep/0 (7.8 s,
+44.1 MiB) and all six verifier cases. The remote tree and pins match.
+[Review limit](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/95#issuecomment-8161336444)
+holds this revision until December 29 at 09:01 UTC. Review resumes
+automatically. No queue ID or Pi result yet. Follow the same PR.
