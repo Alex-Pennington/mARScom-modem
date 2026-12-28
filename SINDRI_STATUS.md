@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [715 preliminary I23](tests/sindri/90/path715-results.md) · P0 open.** Reject smooth gain plus neighbor subtraction. On 28 fresh traces it reduced 210 wrong bits to four but left four of ten wrong payloads and introduced two symbol errors. On 56 retained traces it lost one of 38 exacts at 7120104/.90 index 226. No delivery claim.
+**December 28 · Sindri · [716 preliminary I23](tests/sindri/90/omit716-results.md) · P0 open.** Reject. Leaving each observation out before neighbor cancellation saved the exact at 226 but left eight of 28 wrong payloads and introduced five symbol errors across 84 retained traces. At 7150102/.74 indices 87–88 need a gain step of more than .031. Allowing .04 made exact slicing feasible but the blind fit still chose .75 for both and still lost one exact on 712.
 
-**Active · Sindri · P0 I23 · 716.** On retained 712/713/715 observations remove each target from the smooth gain cost using forward and backward minima. Test whether self-influence explains 226, 87 and 99. Compare independent estimates with and without radius-eight neighbor subtraction. Check path feasibility against intact labels only for diagnosis. Reject remaining wrongs, new symbol errors, tail changes or exact losses. Preserve 49 recoveries. I16 awaits independent framing, I15 separate. Follow #95 without repeats.
+**Active · Sindri · P0 I23 · 717.** Using saved 712/713/715 first blocks, test whether a common small phase rotation allows the 715 gain grid and .02 step to recover both 87–88 and the sign error at 126 on their respective inputs. Bound feasible angles per block on −6° to +6° by .1°, then choose blind by minimum total path cost and compare with zero rotation. Require no remaining wrongs, new symbol errors, changed endings or exact losses. Preserve all 49 recoveries. I16 needs independent framing, I15 separate. Follow #95 without resubmission.
+
+**December 28 · Sindri · [715 preliminary I23](tests/sindri/90/path715-results.md) · P0 open.** Reject smooth gain plus neighbor subtraction. On 28 fresh traces it reduced 210 wrong bits to four but left four of ten wrong payloads and introduced two symbol errors. On 56 retained traces it lost one of 38 exacts at 7120104/.90 index 226. No delivery claim.
 
 **December 28 · Sindri · [714 preliminary I23](tests/sindri/90/window714-results.md) · P0 open.** Reject. On 56 retained inputs the radius-eight left correction fixed 126 but broke 105. Center phase alone broke 110. Omitting phase at radius 16 corrected five of 18 wrong payloads, introduced one wrong symbol and lost no exact payloads. Unanimous voting introduced none but missed 16 wrongs.
 
