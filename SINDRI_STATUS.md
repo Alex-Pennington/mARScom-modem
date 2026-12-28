@@ -2,6 +2,12 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
+**December 27, 2026 · W0/R05 636 complete; 637 queued · Sindri.**
+
+- [636](tests/wid0_integrity/entry636-results.md): 10/10 native/trace, 4/4 retrospective hashes; 14 checked reads, four actual Walsh entries, 28 block gates. Selected 6320101 three correlated no-word arms all valid-checksum raw1023 (WID15, K9), native excludes K9 before payload (origin −0.116 sample); independent 6360102 weak base valid raw889 (WID13, K9) after failed nine-check and wrong single lock (−1733.786 sample), also safely excluded. 6360101 native moving retry exact after invalid first raw312; four exact total, no wrong EOM; two nulls no valid down-count/EOM. Do not bypass K9 or use parity alone.
+- **Next 637 (R05/W0, Sindri):** freeze read-only isolated existing moving/joint alternate header shadow after checksum-valid unsupported header; two selected residuals and exact twins, disjoint weak/clean/null + genuine legal unsupported/K9 safeguards if available. No forced truth or delivery change; require independent correct supported header and alignment, no new false, no lost exact before any candidate. If negative fixture missing, defer and advance next actionable integrity item. I06 remains P0 compatibility/terminal-contract unresolved; no candidate or submission.
+- Routine monitoring: original legacy #37/#39/#34, #31/#3/replacements and #89 records rechecked with no new report-level developments. Independent exports unavailable; legacy pool rejection stays, M110A public replacement not yet confirmed ended, controller receipts for both Pi jobs already logged. Historical audit previously completed; only missing raw/receipt and inaccessible unlinked source coverage remain. No raw data, production change or duplicate submission.
+
 **December 27, 2026 · I06 635 confirmed stream finalizer defect; W0/R05 636 active · Sindri.**
 
 - [635](tests/sindri/84/ending635-results.md): 20/20 trace identity, ten unique WAVs and ten matched chunk pairs, no fallback. Legitimate zeros 38→39 change 135→95 final bytes (native pre-judge zeros 39→40, heuristic only); 43→44 changes 91→90, actual already-emitted 2 / terminal nb 3→2, last+EOM record disappears despite final success+detected. Two fresh unique failures, both chunks, no wrong overlap; two genuine marker controls exact and last/EOM. Existing I06 P0 open; no safe behavioral fix from threshold or chunk, legacy interoperability/explicit length contract needed. No candidate or Pi submission.
