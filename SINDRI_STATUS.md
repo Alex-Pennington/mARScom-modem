@@ -18,7 +18,9 @@
 
 **December 28 · Sindri · [685 preliminary I22](tests/sindri/90/repeats685-results.md) · P0 open.** All 2,700 repeat sums reproduced native input. Removing the limit left cheaper wrong paths on 8/10 noisy failures. Three fixed rivals beat truth at every positive cap. Three exact controls retained positive margins. The sparse error still crosses the block boundary. Reject a cap-only remedy.
 
-**Active · Sindri · P0 I22 · 686.** Test fixed nonnegative weights on the four repeats before any limiting. Use 685 observations to seek an exact contradiction across cases. Require a strictly better true path on all noisy failures and no loss on exact controls. Keep sparse boundary errors separate. No new receiver runs.
+**December 28 · Sindri · [686 preliminary I22](tests/sindri/90/weights686-results.md) · P0 open.** On three of ten noisy 150S failures, every nonzero nonnegative linear combination constant within the block favors at least one wrong path. Three of five unequal truth-selected fits on other inputs endangered exact controls. Reject fixed uncapped weights.
+
+**Active · Sindri · P0 I22 · 687.** On 300S block 3, test whether a single inverted interval in transmit order explains the errors. Compare six 663 phase changes and two disjoint seeds 6870101–102 with intact and dip controls. Use truth only for diagnosis. Check rejoining path cost before and after reversing the most negative interval. Require positive truth margins on every phase case and no harm to controls. No decoder changes.
 
 **December 28 · Sindri · [677 preliminary I22](tests/sindri/90/gate677-results.md).** All four wrong 150S early passes cleared the untrimmed quality floor alone. Matched clean controls were exact and four noise replacements rejected. Removing trimming cannot prevent these failures.
 
