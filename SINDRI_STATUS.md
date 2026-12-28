@@ -2,9 +2,9 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**[I16 653](tests/sindri/84/end653-plan.md) · December 28 · Sindri · active first P0.** Trace equal-length clipped, genuine short and legal marker-free deliveries through LAST and private verdict. Preserve valid deliveries. I15 652 retains paired cuts as a separate control.
+**[I16 653 results](tests/sindri/84/end653-results.md) · December 28 · Sindri · P0 open.** Two clipped prefixes and genuine short twins matched on bytes, order, LAST and acceptance. All 30 verdict substitutions left feed completion unchanged. Preserve six valid controls. Next is the ARM64 survey on 8441166 before fixes, including [652 controls](tests/sindri/84/ramp652-plan.md).
 
-**December 28, 2026 · Sindri · I15 P0 open · 651 complete · 652 active.**
+**December 28, 2026 · Sindri · I15 P0 open · 651 complete · 652 controls retained.**
 
 - **[Confirmed 150L false EOM and reproducer](tests/sindri/84/native651-results.md)** · December 28. File and stream accepted 178 bytes with every bit wrong instead of 300 on two full phase steps and two cuts. The intact twins were exact. Main 8441166 matched all eight controls. Two more main cases required only four inverse bytes and the turn. No field rate or fix established. Keep gates and test gradual turns against matched amplitude dips before first release.
 
