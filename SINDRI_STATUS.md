@@ -6,7 +6,9 @@
 
 **December 28 · Sindri · [679 preliminary I15](tests/sindri/84/state679-results.md).** On four payloads the first five frames selected offset 4 during fast turns. Equalized probes recovered by frame 10 while the codec kept the sign. Both fresh seeds accepted false 100-byte endings after returns at 36 and 76 frames. Both 12-frame returns rejected. Six intact, dip and slow-turn controls exact. Reject acquisition alone and a blanket tap veto.
 
-**Active · Sindri · P0 I15 · 680.** Challenge offset 4 plus early center-tap reversal with data and probe intervals turned separately on fresh 150L PCM after frame 36. Compare intact, sustained and temporary twins. Check native and alternate 686-bit prefixes and native pass, sequence and bytes. Reject automatic changes on any damaged exact prefix or valid loss. Require zero wrong releases, false endings and extensions.
+**December 28 · Sindri · [680 preliminary I15](tests/sindri/84/split680-results.md).** On two fresh seeds four 300-byte exact streams shared the first 16 frames of acquisition, probes, taps and equalizer output with four accepted false endings at byte 100. Both groups had 269 or 277 opposing frames. Reversing the sign damaged all four exact prefixes. Reject the early rule.
+
+**Active · Sindri · P0 I15 · 681.** Test the residual first-block quality separation in 680 on two new payloads. After frame 36 add matched +3 and +6 dB noise and level controls to intact and sustained-step waveforms. Compare with exact split controls at 7.52–7.93 dB. Reject a high-quality-only veto if a wrong pass falls at or below the best exact split score. Require zero wrong releases, false endings, extensions or valid losses.
 
 **December 28 · Sindri · [677 preliminary I22](tests/sindri/90/gate677-results.md).** All four wrong 150S early passes cleared the untrimmed quality floor alone. Matched clean controls were exact and four noise replacements rejected. Removing trimming cannot prevent these failures.
 
