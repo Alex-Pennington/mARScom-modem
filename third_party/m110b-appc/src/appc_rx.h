@@ -100,6 +100,9 @@ struct RxConfig {
   // erasures the code has codewords to spare and a wrong one fits the rest (see docs/RESULTS.md).
   double clean_max_erased_frac = 0.05;
   int max_bursts = 1000;
+  // Offline buffered experiments only. Preserve stock acquisition by default.
+  enum class BusyRecovery { off, direct, probes };
+  BusyRecovery busy_recovery = BusyRecovery::off;
 };
 
 struct BlockReport {
