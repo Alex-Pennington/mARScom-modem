@@ -1,0 +1,5 @@
+# I15 · 649 · Is a unique marker sufficient to choose the sign?
+
+December 28, 2026 · Sindri · P0 · offline file codec shadow only. Use the stored 647 equalized file arrays for all 24 inputs without repeating audio. Compare both offsets at the same native estimated SNR. Require native demapping parity and record first bitwise marker, extent and payload errors. Separate raw observations before receiver trimming from acceptance, fallback and early passing blocks.
+
+Disjoint controls use 200 pseudorandom bytes from mt19937 low bytes with seeds 6490101/2. Cross marked and legal unmarked endings with ordinary data or the bitwise complement of the marker at byte 40. Compare the first marker in each sign. Test uniqueness and whether 144 subsequent zero bits distinguish a real flush. Also put 18 bytes of ones after the complemented marker to challenge that check. No receiver edits. Any false marker, wrong payload, extension or lost exact precludes an automatic sign change. Preserve legacy and all 49 Appendix C recoveries.

@@ -2,7 +2,9 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28, 2026 · Sindri · I15 P0 open · 647 complete · 648 active.**
+**December 28, 2026 · Sindri · I15 P0 open · 648 complete · 649 active.**
+
+- **[648 codec evidence](tests/sindri/84/majority648-results.md)** · Neither sign recovered 24 long mixtures. On two crossed controls probe and FEC agreement favored a fully inverted prefix. No receiver change. [Next, test both signs for false end markers](tests/sindri/84/endpoint649-plan.md).
 
 - **[647 evidence and reproduction](tests/sindri/84/persist647-results.md)** · Preliminary. Both paths accepted six inverted payloads across 24 paired inputs. Four later sign votes identified all six, but a periodic codec test fooled those votes in both directions on both seeds. Two noisy exact outputs required file fallback. Keep the gates. Next compare all 281 usable later frames against data evidence during longer sign changes.
 
