@@ -24,7 +24,9 @@
 
 **December 28 · Sindri · [688 preliminary I22](tests/sindri/90/trace688-results.md) · P0 open.** Blind release-time traceback removed 126 wrong decisions on eight phase changes at one timing, including six stock wrong passes. No actions on eight exact controls. Shadow only, no modified deliveries. Challenge the single-block assumption.
 
-**Active · Sindri · P0 I22 · 689.** Shift the 300S turn later by 1200, 4800 and 7200 samples for fresh clean seeds 6890101–103 respectively. Keep 688 blind selection and native shadow. Compare step and ramp to intact and dip. Require no missed wrong passes, residual errors through the next decided segment, changed prior bits or exact-control actions. No receiver change.
+**December 28 · Sindri · [689 preliminary I22](tests/sindri/90/shift689-results.md) · P0 open.** Reject single-block selection. Two shifts left bit 719 passing wrong before final rejection. One delivered 18 wrong next-block bits. Even a correct current record can leave wrong following bytes. Preserve the exact 6890102 step file and all six controls.
+
+**Active · Sindri · P0 I22 · 690.** At block 3 release estimate one interval over both 300S blocks, treating undecided positions as zero in selection. Keep the 90-position span rule and reverse all observed soft inputs inside the interval. Check 689 then challenge on 6900101–103 with noise and the same three offsets. Require no early or residual errors through bit 865, prior changes or exact-control actions. Offline shadow only.
 
 **December 28 · Sindri · [677 preliminary I22](tests/sindri/90/gate677-results.md).** All four wrong 150S early passes cleared the untrimmed quality floor alone. Matched clean controls were exact and four noise replacements rejected. Removing trimming cannot prevent these failures.
 
