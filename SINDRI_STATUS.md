@@ -66,7 +66,9 @@
 
 **December 28 · Sindri · [708 preliminary I24](tests/sindri/84/extent708-results.md) · P0 open.** Reject scaled count. All four wrongs escaped, including two with zero disagreements identical to intact twins at all 5,760 soft inputs. Rank by distortion also flags 5/12 exact. I24a · P1 · Sindri. Probe reference replay changed combined metrics on 30/120 streams but zero of 82,320 prefix decisions. No rescue here. Revisit only on unsaturated ambiguous paths with first-block parity and no losses.
 
-**Active · Sindri · P0 I24 · 709.** Score every complete one-bit neighborhood without target coordinates. Compare intact, sign change and mute fits on retained 703–708 first blocks. Test transfer across window widths and noise. Require zero wrong passes and zero exact losses. I16 awaits independent framing, I15 needs evidence outside sign choice. Track #95 only.
+**December 28 · Sindri · [709 preliminary I24](tests/sindri/84/fit709-results.md) · P0 open.** Reject one-bit substitution. The three-state fit would correct 20/35 wrong streams including all four from 708, but lose 14/85 exact. On 707 it corrected none and would lose eleven. The search ignores complex scatter within repetitions.
+
+**Active · Sindri · P0 I24 · 710.** Test whether the neighboring symbols explain the false winners at bits 635 and 185 on 707. Map interleaved copy distances and compare residuals on adjacent and isolated symbols, with 706 shifted controls and 708 zero-disagreement pairs. Exclude oracle locations from scoring. Require zero wrong releases or completions and no exact losses. I16 awaits independent framing. I15 stays separate. Track #95 without resubmission.
 
 **December 28 · Sindri · [677 preliminary I22](tests/sindri/90/gate677-results.md).** All four wrong 150S early passes cleared the untrimmed quality floor alone. Matched clean controls were exact and four noise replacements rejected. Removing trimming cannot prevent these failures.
 
