@@ -16,7 +16,9 @@
 
 **December 28 · Sindri · [684 preliminary I22](tests/sindri/90/rival684-results.md) · P0 open.** Both cutoffs missed 6840103 at 30k. A wrong block scored 70 versus correct 52 and 67. The 56 decided next bits exposed sparse 7000025 but did not help the ten noisy wrongs. In eight, another path beat truth and rejoined before block end. Reject score-only veto and longer traceback as complete remedies.
 
-**Active · Sindri · P0 I22 · 685.** Read the four deinterleaved repeats before ±127 limiting on the ten noisy wrongs, three near-threshold exact controls and the sparse step plus parent. Compare true-path cost ordering under native and unlimited sums. Require no worse exact controls, no remaining cheaper wrong paths and separate sparse results. Offline observer only.
+**December 28 · Sindri · [685 preliminary I22](tests/sindri/90/repeats685-results.md) · P0 open.** All 2,700 repeat sums reproduced native input. Removing the limit left cheaper wrong paths on 8/10 noisy failures. Three fixed rivals beat truth at every positive cap. Three exact controls retained positive margins. The sparse error still crosses the block boundary. Reject a cap-only remedy.
+
+**Active · Sindri · P0 I22 · 686.** Test fixed nonnegative weights on the four repeats before any limiting. Use 685 observations to seek an exact contradiction across cases. Require a strictly better true path on all noisy failures and no loss on exact controls. Keep sparse boundary errors separate. No new receiver runs.
 
 **December 28 · Sindri · [677 preliminary I22](tests/sindri/90/gate677-results.md).** All four wrong 150S early passes cleared the untrimmed quality floor alone. Matched clean controls were exact and four noise replacements rejected. Removing trimming cannot prevent these failures.
 
