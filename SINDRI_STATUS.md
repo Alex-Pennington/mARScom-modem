@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [675 preliminary I22](tests/sindri/90/track675-results.md).** With no phase change, reducing a clipped noisy block to 16% amplitude turned three exact 150S deliveries into three accepted wrongs per path. Unsaturated noise with a step also passed three wrong early blocks versus zero on matched clean controls. Stock diagnostic, no receiver change.
+**December 28 · Sindri · [676 preliminary I22](tests/sindri/90/level676-results.md).** Both paths accepted 3/3 fresh unsaturated noisy 150S messages wrong at true EOM, versus 3/3 exact clean RMS twins. Restoring clip amplitude retained rounding loss and recovered exact bytes in all six cases, with one exact rejection. No phase step or receiver change.
 
-**Active · Sindri · P0 I22 · [676](tests/sindri/90/level676-plan.md).** Separate rounding and level using restored clips and matched clean and unsaturated controls on discovery and held-out seeds. Require zero wrong passes, valid losses or extensions.
+**Active · Sindri · P0 I22 · [677](tests/sindri/90/gate677-plan.md).** Compare all-probe and trimmed quality with matched clean, noisy and noise replacement controls. No wrong releases, valid losses or extensions.
+
+**December 28 · Sindri · [675 preliminary I22](tests/sindri/90/track675-results.md).** With no phase change, reducing a clipped noisy block to 16% amplitude turned three exact 150S deliveries into three accepted wrongs per path. Unsaturated noise with a step also passed three wrong early blocks versus zero on matched clean controls. Stock diagnostic, no receiver change.
 
 **December 28 · Sindri · [674 preliminary I16](tests/sindri/90/content674-results.md).** The post-feed content check verified all 360 supplied bytes in four half-length 1200S messages. Zero of ten changed-byte controls passed. A checked-tail requirement would lose both intact unmarked controls. Reject both completion rules. Keep I15 separate.
 
