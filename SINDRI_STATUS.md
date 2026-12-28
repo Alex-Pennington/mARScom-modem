@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [667 preliminary I21](tests/sindri/90/offset667-results.md).** One of two D12L probe-crossing ramps delivered four wrong bits with correct EOM on each path. Both delayed turns exact. A known wrong scored higher on both re-encode agreement and probe quality than a fresh exact. Reject joint minimum thresholds.
+**December 28 · Sindri · [668 preliminary I21](tests/sindri/90/noise668-results.md).** Two noisy D11US messages lost exact delivery on both paths with 27 and 33 wrong bits at native EOM 1920. Two D12US inputs returned 80 extra bytes without EOM. All eight valid controls exact per path. No candidate.
 
-**Active · Sindri · P0 I21 · [668](tests/sindri/90/noise668-plan.md).** Check D11US and D12US noisy endpoints with matched clean and short controls. No wrong passes, extensions or valid losses. I16 still requires independent length evidence.
+**Active · Sindri · P0 I21 · [669](tests/sindri/90/frame669-plan.md).** Isolate the D11US payload and marker frames with matched noise, intact and short inputs. Require zero wrong passes, extensions or exact losses. I16 needs independent length evidence.
+
+**December 28 · Sindri · [667 preliminary I21](tests/sindri/90/offset667-results.md).** One of two D12L probe-crossing ramps delivered four wrong bits with correct EOM on each path. Both delayed turns exact. A known wrong scored higher on both re-encode agreement and probe quality than a fresh exact. Reject joint minimum thresholds.
 
 **December 28 · Sindri · [666 preliminary I15](tests/sindri/84/horizon666-results.md).** Reject the ten-frame sign veto. It separated 35 exact and 17 inverted distinct saved prefixes, then falsely flagged ten exact disjoint controls. On both new seeds the same first 76 frames required opposite choices depending on later input. Six mixtures had no exact global sign. Codec evidence only.
 
