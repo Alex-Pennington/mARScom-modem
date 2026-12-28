@@ -32,7 +32,9 @@
 
 **December 28 · Sindri · [692 preliminary I22](tests/sindri/90/noise692-results.md) · P0 open.** On 16 new inputs the replay cleared 136 wrong decisions through bit 865. No actions on eight intact or dip controls. Two valid ramps triggered with no hard change, so unrestricted action on valid data remains unsafe. Preserve 6920102 step file. No delivery gain established.
 
-**Active · Sindri · P0 I22 · 693.** Check tied repeat scores on 689, 690 and 692. Compare the frozen two-block selection with what is visible one release earlier when only block 3 of the affected pair is available. Score both polarities where complementary intervals tie. Require no exact harm or earlier changes. No new waveforms or receiver actions.
+**December 28 · Sindri · [693 preliminary I22](tests/sindri/90/ties693-results.md) · P0 open.** At the earlier release, earliest tied intervals would introduce seven wrong record bits on 6900103 and 6920104 steps. Reject that ordering. Shortest ties with no change to prior bytes cleared the retained 40 snapshots through bit 865. Earlier search lacked raw block 2. No receiver or delivery claim.
+
+**Active · Sindri · P0 I22 · 694.** Record raw 300S blocks from the start on fresh 6940101–104, Gaussian sigma 900 and 9000 crossed with offsets +7200 and +8400 samples. Compare full adjacent windows at each nonterminal release against 693 shortest ties and 90 minimum. Carry only changes to undecided or current bytes, never prior releases. Trace marker and downstream state, preserve stock rejections. Require zero wrong releases, false ends, changed valid decisions or losses on intact, dip and exact phase controls. Keep file results separate.
 
 **December 28 · Sindri · [677 preliminary I22](tests/sindri/90/gate677-results.md).** All four wrong 150S early passes cleared the untrimmed quality floor alone. Matched clean controls were exact and four noise replacements rejected. Removing trimming cannot prevent these failures.
 
