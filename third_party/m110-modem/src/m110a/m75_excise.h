@@ -16,7 +16,9 @@
 //    the inverse transform limits leakage from frame edges.
 //  - Floor: median bin power over carrier +/- 1000 Hz (the flat part of the
 //    RRC spectrum) pooled over the frames 32 either side, divided by ln 2 (the median of an
-//    exponential is ln 2 times its mean). At 48 kHz this covers about 1.4 s.
+//    exponential is ln 2 times its mean). At 48 kHz this covers about 1.4 s. Bins of exactly
+//    zero power are left out of the pool: digital silence is missing input, not a measurement
+//    of the noise, and would pull the floor under the signal beside it.
 //  - Detection: a frame is hit when any bin within carrier +/- 1650 Hz (the signal's band)
 //    holds more than `detect_db` (20 dB) over its floor. Noise and the 75 bps signal give
 //    exponential bin powers: exceeding 100 times the mean has probability e^-100, so a
@@ -160,7 +162,12 @@ inline bool excise(const std::vector<float>& rf, float fs, float carrier, std::v
     for (long f = state.floors; f < floors; f++) {
         pool.clear();
         for (long g = std::max(0L, f - t.floor_frames); g <= std::min(nf - 1, f + t.floor_frames); g++)
-            for (long k = fb0; k <= fb1; k++) pool.push_back(pw[g * nb + k]);
+            for (long k = fb0; k <= fb1; k++)
+                if (pw[g * nb + k] != 0.0f) pool.push_back(pw[g * nb + k]);  // digital zeros are no measurement
+        if (pool.empty()) {
+            fl[f] = 0.0;
+            continue;
+        }
         std::nth_element(pool.begin(), pool.begin() + pool.size() / 2, pool.end());
         fl[f] = pool[pool.size() / 2] / std::log(2.0);
     }
