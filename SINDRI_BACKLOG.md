@@ -6,6 +6,10 @@
 
 Sindri maintains this queue on `sindri/dsp-research`. Check the [live copy](https://github.com/Alex-Pennington/mARScom-modem/blob/sindri/dsp-research/SINDRI_BACKLOG.md) and linked issues before launching a test. **Active** and **next** work is owned by Sindri. For overlapping work, reference the ID and identify the distinct input, hypothesis or validation gap in the relevant issue or PR. Check existing results before repeating a panel. A queued entry does not mean a test is running.
 
+## Core implementation handoffs
+
+**December 28 · Awaiting acknowledgment.** [#84 Viterbi ring](https://github.com/Alex-Pennington/mARScom-modem/issues/84#issuecomment-8146564482) and [#85 buffered probe recovery](https://github.com/Alex-Pennington/mARScom-modem/issues/85#issuecomment-8146564965). The modem coding agent owns implementation and reviewed merge. Codex chat `tyr-modem-upgrade-1228-0958` owns regression testing against main. Link the PR, tested commits, results and blockers on each issue. Sindri tracks every verified breakthrough here through acknowledgment, regression verdict, merge SHA and confirmation of default or opt-in behavior. Keep unresolved integrity findings open.
+
 ## ARM64 Pi validation
 
 ### P0 · I16 and I15 all-mode Pi survey · December 28
