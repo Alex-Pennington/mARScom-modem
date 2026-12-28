@@ -44,7 +44,9 @@
 
 **December 28 · Sindri · [697 preliminary I15](tests/sindri/84/shape697-results.md) · P0 open.** Reject adjacent probe shape. Shifted dips would retain two of four wrong 100-byte endings and reverse four of eight exact splits, damaging 686 replayed bits each. Four intact controls exact. Raw join separation disappeared one sample either side.
 
-**Active · Sindri · P0 I15 · 698.** Challenge a short join timing search on band-limited ordinary and split inputs with paired gain dips and smooth turns. Reject overlap, wrong releases, false endings, extensions or valid losses. Keep I16 first if independent framing arrives. Follow cluster #95 at 18d28ef through automatic review and #94 v3 through report without duplication.
+**December 28 · Sindri · [698 preliminary I15](tests/sindri/84/timing698-results.md) · P0 open.** Filtered lag searches overlap. A centered phase cutoff would reverse four exact splits along with four wrong endings on disjoint slower turns. Two false endings differ from a perfect inversion at bit 2. Keep stock unchanged.
+
+**Active · Sindri · P0 I15 · 699.** Separate the two join directions in 698 and test opposite phase rotations against gain-only controls. Reject overlap, wrong releases, false endings, extensions or exact losses. I16 resumes first with independent framing. Track cluster #94 and #95 without duplication.
 
 **December 28 · Sindri · [677 preliminary I22](tests/sindri/90/gate677-results.md).** All four wrong 150S early passes cleared the untrimmed quality floor alone. Matched clean controls were exact and four noise replacements rejected. Removing trimming cannot prevent these failures.
 
