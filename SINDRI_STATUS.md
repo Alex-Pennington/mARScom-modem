@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [665 preliminary I23](tests/sindri/90/dip665-results.md).** Three data dips produced clean wrong C12800US messages with 128–147 bit errors each, all in the first block. No erasures or sign errors. Moving the dip to the probe removed EOM on all three. All six valid controls exact per path. Reject a higher common probe SNR floor. No receiver change.
+**December 28 · Sindri · [666 preliminary I15](tests/sindri/84/horizon666-results.md).** Reject the ten-frame sign veto. It separated 35 exact and 17 inverted distinct saved prefixes, then falsely flagged ten exact disjoint controls. On both new seeds the same first 76 frames required opposite choices depending on later input. Six mixtures had no exact global sign. Codec evidence only.
 
-**Active · Sindri · P0 I15 · [652 controls](tests/sindri/84/ramp652-results.md).** [666](tests/sindri/84/horizon666-plan.md) compares retained first-release evidence for abrupt and gradual turns to temporary excursions and marker-free controls. Identify the earliest distinguishing observation before any wrong release. No future verdicts, wrong passes, false completions or valid losses. I21 follows. I16, I22 and I23 remain open.
+**Active · Sindri · P0 I21 · [667](tests/sindri/90/offset667-plan.md).** Compare D12L probe-crossing and half-frame-delayed phase changes on two disjoint payloads with matched dips, intact and valid short messages. Require zero wrongs, extensions and valid losses. I16 remains open on independent length evidence.
+
+**December 28 · Sindri · [665 preliminary I23](tests/sindri/90/dip665-results.md).** Three data dips produced clean wrong C12800US messages with 128–147 bit errors each, all in the first block. No erasures or sign errors. Moving the dip to the probe removed EOM on all three. All six valid controls exact per path. Reject a higher common probe SNR floor. No receiver change.
 
 **December 28 · Sindri · [664 preliminary I22](tests/sindri/90/stress664-results.md).** Reject the 150S count veto. Three valid early releases had more FEC disagreements and worse local quality than a known wrong. All 26 controls exact on both paths. 300S remains unqualified.
 
