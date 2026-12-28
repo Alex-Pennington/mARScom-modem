@@ -14,7 +14,9 @@
 
 **December 28 · Sindri · [683 preliminary I22](tests/sindri/90/reliability683-results.md) · P0 open.** All three release-time checks flagged four known wrong blocks but also 1, 3 and 2 of nine fresh exact controls. Only the rival path check found the sparse early error. A single path substitution still left 13 and 6 wrong bits on two examples. Reject all three cutoffs and automatic substitution.
 
-**Active · Sindri · P0 I22 · 684.** Challenge rival cost ≤2 and ≤0 on the other four unsaturated 676 errors and fresh 6840101–104 at matched 30k and 32k Gaussian levels plus clean RMS twins. Compare same-block closure to the 56 available next bits. Preserve the sparse 670 check. Require no missed wrong passes or flagged exacts. Diagnostic only, no gate change.
+**December 28 · Sindri · [684 preliminary I22](tests/sindri/90/rival684-results.md) · P0 open.** Both cutoffs missed 6840103 at 30k. A wrong block scored 70 versus correct 52 and 67. The 56 decided next bits exposed sparse 7000025 but did not help the ten noisy wrongs. In eight, another path beat truth and rejoined before block end. Reject score-only veto and longer traceback as complete remedies.
+
+**Active · Sindri · P0 I22 · 685.** Read the four deinterleaved repeats before ±127 limiting on the ten noisy wrongs, three near-threshold exact controls and the sparse step plus parent. Compare true-path cost ordering under native and unlimited sums. Require no worse exact controls, no remaining cheaper wrong paths and separate sparse results. Offline observer only.
 
 **December 28 · Sindri · [677 preliminary I22](tests/sindri/90/gate677-results.md).** All four wrong 150S early passes cleared the untrimmed quality floor alone. Matched clean controls were exact and four noise replacements rejected. Removing trimming cannot prevent these failures.
 
