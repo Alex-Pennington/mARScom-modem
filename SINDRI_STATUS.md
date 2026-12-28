@@ -58,7 +58,9 @@
 
 **December 28 · Sindri · [704 preliminary I24](tests/sindri/84/band704-results.md) · P0 open.** 5/14 stream arms passed wrong at genuine EOM. Both six-position phase faults survived 300–3300 Hz filtering, both matched mutes were exact. Equal metrics on five-position changes yielded one wrong and one exact. Reject filtering or a tie veto alone.
 
-**Active · Sindri · P0 I24 · 705.** Compare filtered six-position errors with complementary four-position changes on one-bit payload twins. Verify whether the full first-block metrics coincide, then test pre-decision waveform residuals on both arms. Require zero early and final wrong passes, extensions and valid losses. Preserve 652 cut controls. I16 needs independent framing. Follow #95 without resubmission.
+**December 28 · Sindri · [705 preliminary I24](tests/sindri/84/twins705-results.md) · P0 open.** All four disturbed one-bit twin pairs matched across 1,440 combined decoder inputs despite opposite correctness. Both 20-sample pairs matched even before combining at all 5,760 quantized values. The 0.85 projection rule caught four wrong but flagged both exact 32-sample twins. Reject.
+
+**Active · Sindri · P0 I24 · 706.** Test pre-quantization projections under matched small timing offsets and gain changes on one-bit twins. Challenge the remaining ratio gap on disjoint payloads with intact and muted controls. Require zero wrong releases or completions and no exact losses. Keep I15 and I16 distinct. Check #95 review without resubmission.
 
 **December 28 · Sindri · [677 preliminary I22](tests/sindri/90/gate677-results.md).** All four wrong 150S early passes cleared the untrimmed quality floor alone. Matched clean controls were exact and four noise replacements rejected. Removing trimming cannot prevent these failures.
 
