@@ -74,6 +74,7 @@ def classify(data, e):
     b = bytes.fromhex(e['hex'])
     diffs = [x ^ y for x, y in zip(data, b)]
     bad = sum(v.bit_count() for v in diffs)
+    offsets = [i for i, v in enumerate(diffs) if v]
     # Keep corruption, length and termination orthogonal.
     if not b:
         shape = 'empty'
@@ -86,6 +87,8 @@ def classify(data, e):
     else:
         shape = 'exact'
     return dict(shape=shape, n=len(b), overlap_bit_errors=bad,
+                wrong_bytes=len(offsets),
+                wrong_span=[offsets[0], offsets[-1]] if offsets else None,
                 complemented=bool(diffs) and all(v == 255 for v in diffs),
                 ok=e['ok'], eom=e['eom'],
                 **{k: e[k] for k in ('clean', 'sequence', 'sync', 'detected', 'end', 'il',

@@ -127,6 +127,10 @@ class Audit(unittest.TestCase):
     def test_independent_events(self):
         x = b'ABCD'
         bad = bytes(v ^ 255 for v in x[:2])
+        summary = s.classify(x, event(bad, True, True, sequence=1))
+        self.assertEqual(summary['wrong_span'], [0, 1])
+        self.assertEqual(summary['wrong_bytes'], 2)
+        self.assertIsNone(s.classify(x, event(x[:2], True, False))['wrong_span'])
         row = dict(stream=[event(bad, True, True, sequence=1)],
                    blocks=[{'hex': bad.hex(), 'pass': '1', 'eom': '0', 'last': '0'},
                            {'hex': '', 'pass': '1', 'eom': '1', 'last': '1'}],
