@@ -20,8 +20,11 @@ CONTROL = """
         def same_power(ref):
             ratio = math.sqrt(power(scaled)/power(ref))
             return render([ratio*s for s in ref])
-        v = dict(intact=clean,clip=clipped,scaled=scaled,restored=restored,
-                 pure=same_power(clean),noise=same_power(mix))[NAME]
+        if NAME=='replacement':
+            v = same_power([a-b for a,b in zip(mix,clean)])
+        else:
+            v = dict(intact=clean,clip=clipped,scaled=scaled,restored=restored,
+                     pure=same_power(clean),noise=same_power(mix))[NAME]
         def digest(block):
             return sha(x[:start].tobytes()+array.array('h',block).tobytes()+x[end:].tobytes())
         refs = [digest(clipped),digest(scaled),delta]
@@ -34,7 +37,7 @@ def channel(source,task):
     end = CHANNEL.index('        assert max',begin)
     body = CHANNEL[:begin]+CONTROL+CHANNEL[end:]
     body = replace_once(body,'sha(y[end:].tobytes())','sha(y[end:].tobytes()),*refs')
-    require(k in MATCH+('intact','clip','scaled'),'unknown treatment')
+    require(k in MATCH+('intact','clip','scaled','replacement'),'unknown treatment')
     return replace_once(source,"        return array.array('h',(clamp(v+rng.gauss(0,900)) for v in x))",
                         body.replace('NAME',repr(k)))
 

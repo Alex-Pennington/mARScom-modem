@@ -78,7 +78,8 @@ def inspect(row,data,lines):
     return blocks
 
 
-def run(repo,job,seeds=SEEDS,names=NAMES,transform=channel,*,roster=None,arms=None):
+def run(repo,job,seeds=SEEDS,names=NAMES,transform=channel,*,roster=None,arms=None,
+        trace=study.TRACE,observer=inspect):
     cases = roster or [(f'noise/150S/hold675-{name}',s) for s in seeds for name in names]
     old = study.COMPARE
     try:
@@ -86,7 +87,7 @@ def run(repo,job,seeds=SEEDS,names=NAMES,transform=channel,*,roster=None,arms=No
             """        lines.append('T663 level '+Path('level').read_text())
         with Path('trace')""")
         study.run(repo,job,cases=cases,arms=arms or ['full','step-full'],extra=patches(repo),
-                  inspect=inspect,channel=transform)
+                  inspect=observer,trace=trace,channel=transform)
     finally:
         study.COMPARE = old
 
