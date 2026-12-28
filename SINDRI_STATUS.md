@@ -2,6 +2,10 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
+**December 27, 2026 · I16 637 active · Sindri (historical cluster audit follow-up).**
+
+- Reconciled collaborator audit checkpoints `fb6984f` and `ea9068a`. [Live backlog](SINDRI_BACKLOG.md) retains new I16–I20/R22–R27/D11–D12 and Pi follow-ups; I16 first assigned historical integrity slot. [Frozen plan](tests/sindri/84/cut637-plan.md) and [driver](tests/sindri/84/cut637.py): native study observer host, recording adapter, trace-only native completion/host private verdict and actual DTE packet LAST, disjoint clean half-data and genuine marked short controls. No candidate, no submission. W0/R05 shadow remains deferred pending adequate independent unsupported-K9 negative.
+
 **December 27, 2026 · W0/R05 636 complete; 637 queued · Sindri.**
 
 - [636](tests/wid0_integrity/entry636-results.md): 10/10 native/trace, 4/4 retrospective hashes; 14 checked reads, four actual Walsh entries, 28 block gates. Selected 6320101 three correlated no-word arms all valid-checksum raw1023 (WID15, K9), native excludes K9 before payload (origin −0.116 sample); independent 6360102 weak base valid raw889 (WID13, K9) after failed nine-check and wrong single lock (−1733.786 sample), also safely excluded. 6360101 native moving retry exact after invalid first raw312; four exact total, no wrong EOM; two nulls no valid down-count/EOM. Do not bypass K9 or use parity alone.
