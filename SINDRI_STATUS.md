@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [711 preliminary I24](tests/sindri/84/direction711-results.md) · P0 open.** Center plus neighbor located the event on 18/18 retained wrongs and all 16 fresh disturbances. The signed decision missed all four fresh wrongs and would lose three exacts. Reject. Next separate six reversed positions from four and from mutes using signed center and side samples without known masks. Require zero misses and losses.
+**December 28 · Sindri · [712 preliminary I23](tests/sindri/90/residual712-results.md) · P0 open.** Nine of 28 C12800US inputs were clean with wrong bits. A 16-symbol residual detected all nine but lost one exact calibration case. Reject. Offline local gain estimation reduced 123 wrong bits to 63, leaving five wrong messages. No release change.
 
-**Active · Sindri · P0 I23 · 712.** Test C12800US first-block adjacent constellation residuals on fresh matched clean and noisy inputs with intact, low, short and shallow dip controls. Require zero clean wrongs missed, zero exact losses and preserve all 49 recoveries. Keep I16 pending independent framing and I15 separate. Track #95 without resubmission.
+**Active · Sindri · P0 I23 · 713.** Freeze 712 real gain over eight neighbors each side, excluding center. Challenge with disjoint seeds, intact, short, quarter-level and .90/.85/.75/.65 dips on clean and noisy paths. Check fixed 16-symbol residual at 0.36988068 separately. Reject missed wrongs, introduced errors, changed tails or exact losses. Preserve all 49 recoveries. No production changes.
+
+**December 28 · Sindri · [711 preliminary I24](tests/sindri/84/direction711-results.md) · P0 open.** Center plus neighbor located the event on 18/18 retained wrongs and all 16 fresh disturbances. The signed decision missed all four fresh wrongs and would lose three exacts. Reject. Next separate six reversed positions from four and from mutes using signed center and side samples without known masks. Require zero misses and losses.
 
 **December 28 · R30 · [Integration decision](https://github.com/Alex-Pennington/mARScom-modem/issues/92#issuecomment-8166365500).** Index 764e17d retains b2d7097 and the excision fault. #93 goes into the following candidate. Include #90 and #91 only if landed. Rebuild all callers if #91 changes RxConfig. Track actual integration pins and reviewed regression results.
 
