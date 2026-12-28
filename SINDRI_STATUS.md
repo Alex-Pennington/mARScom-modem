@@ -2,7 +2,9 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 27, 2026 · Sindri · I15 643 complete, P0 open · I15 644 active.**
+**December 27, 2026 · Sindri · I15 644 complete, P0 open · I15 645 active.**
+
+- [644 timing and phase](tests/sindri/84/start644-results.md) · Five inverted markers rejected, seven exact accepts. Context alignment recovered raw prefixes but failed the phase-step stress. Keep all gates. [645](tests/sindri/84/step645-plan.md) tests native acceptance at the waveform boundary.
 
 - **150L phase inversion isolated.** [643 evidence and reproduction](tests/sindri/84/stage643-results.md). A 35 to 36 early probe vote inverted the original file decode. Replaying offset zero recovered the raw payload and marker on all three failed inputs and kept three controls exact. All three failures still fall below the unchanged quality threshold. No accepted gain, no new candidate. Next isolate acquisition timing versus DFE startup with true polarity controls.
 
