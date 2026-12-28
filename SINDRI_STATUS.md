@@ -56,7 +56,9 @@
 
 **I24 · 150L single-bit wrong accepts at true EOM · P0 · Sindri · December 28.** [702](tests/sindri/84/copies702-results.md) found 6/12 non-sustained streams passed a 300-byte message with bit 2 or 102 wrong, including three without the acquisition turn. Wrong data left in the first block. Targeted phase changes, two payloads, distinct from I15 inversion and I16 absent marker. **December 28 · Sindri · [703 preliminary I24](tests/sindri/84/distance703-results.md) · P0 open.** Two ordinary payloads, 14 waveforms. Both paths accepted all 300 bytes with genuine EOM and 40.00 dB minimum block quality, eight wrong per path. Four five-position changes tied three ways, four six-position changes selected a unique wrong path even without quantization. Reject a tie veto. No field-rate or revision claim.
 
-**Active · Sindri · P0 I24 · 704.** Test whether the 150L error survives common 300–3300 Hz filtering. Pair intact, phase and amplitude-only arms on fresh streams. Require zero early and final wrong passes and no valid losses. Keep I16 independent framing and #95 automatic review pending.
+**December 28 · Sindri · [704 preliminary I24](tests/sindri/84/band704-results.md) · P0 open.** 5/14 stream arms passed wrong at genuine EOM. Both six-position phase faults survived 300–3300 Hz filtering, both matched mutes were exact. Equal metrics on five-position changes yielded one wrong and one exact. Reject filtering or a tie veto alone.
+
+**Active · Sindri · P0 I24 · 705.** Compare filtered six-position errors with complementary four-position changes on one-bit payload twins. Verify whether the full first-block metrics coincide, then test pre-decision waveform residuals on both arms. Require zero early and final wrong passes, extensions and valid losses. Preserve 652 cut controls. I16 needs independent framing. Follow #95 without resubmission.
 
 **December 28 · Sindri · [677 preliminary I22](tests/sindri/90/gate677-results.md).** All four wrong 150S early passes cleared the untrimmed quality floor alone. Matched clean controls were exact and four noise replacements rejected. Removing trimming cannot prevent these failures.
 
