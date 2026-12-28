@@ -26,7 +26,9 @@
 
 **December 28 · Sindri · [689 preliminary I22](tests/sindri/90/shift689-results.md) · P0 open.** Reject single-block selection. Two shifts left bit 719 passing wrong before final rejection. One delivered 18 wrong next-block bits. Even a correct current record can leave wrong following bytes. Preserve the exact 6890102 step file and all six controls.
 
-**Active · Sindri · P0 I22 · 690.** At block 3 release estimate one interval over both 300S blocks, treating undecided positions as zero in selection. Keep the 90-position span rule and reverse all observed soft inputs inside the interval. Check 689 then challenge on 6900101–103 with noise and the same three offsets. Require no early or residual errors through bit 865, prior changes or exact-control actions. Offline shadow only.
+**December 28 · Sindri · [690 preliminary I22](tests/sindri/90/joint690-results.md) · P0 open.** Reject joint interval selection from released bits. Two clean boundary misses persist. On the 6900103 ramp, 36 decisions improved but 30 became wrong and 62 remained wrong. Truth-based localization cleared all three in shadow only. Protect both exact 6900102 files.
+
+**Active · Sindri · P0 I22 · 691.** On retained 689–690 inputs, score intervals without decoded signs by agreement of repeated observations weighted by the weaker magnitude. Search spans up to one block, apply the 90-position minimum after selection. Require zero residual or introduced errors, prior changes and exact-control actions. No receiver changes.
 
 **December 28 · Sindri · [677 preliminary I22](tests/sindri/90/gate677-results.md).** All four wrong 150S early passes cleared the untrimmed quality floor alone. Matched clean controls were exact and four noise replacements rejected. Removing trimming cannot prevent these failures.
 
