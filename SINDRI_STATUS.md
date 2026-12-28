@@ -2,11 +2,13 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 27, 2026 · Sindri · I15 642 complete, P0 open · I15 643 active.
+**December 27, 2026 · Sindri · I15 643 complete, P0 open · I15 644 active.**
 
-- **Keep the 150L integrity checks.** [642 results and reproduction](tests/sindri/84/inversion642-results.md) · [amended plan](tests/sindri/84/inversion642-plan.md). On local x86 the original target inverted all 1,600 payload bits and the marker before truncation to 180 bytes, with 20 missing. Rejected 0.017053 dB below threshold. Two fresh inverted markers included a payload with two errors after complement. No wrong accept. The two fresh −2 dB exacts were offline fallbacks. Original Pi receipt identity remains unverified. Next compare signed data and probes through acquisition, equalization and traceback using the wrong inputs and exact twins.
+- **150L phase inversion isolated.** [643 evidence and reproduction](tests/sindri/84/stage643-results.md). A 35 to 36 early probe vote inverted the original file decode. Replaying offset zero recovered the raw payload and marker on all three failed inputs and kept three controls exact. All three failures still fall below the unchanged quality threshold. No accepted gain, no new candidate. Next isolate acquisition timing versus DFE startup with true polarity controls.
 
-- [641 W0 constraints](tests/wid0_integrity/bounds641-results.md) show ten shared exacts and twelve new exacts removed by the earlier guard. Endpoint loss and gain coexist in one ARM cell. Keep factor 2. Short-1 origin and strong-control bytes need verified receipts.**
+- **Keep the 150L integrity checks.** [642 results and reproduction](tests/sindri/84/inversion642-results.md) · [amended plan](tests/sindri/84/inversion642-plan.md). On local x86 the original target inverted all 1,600 payload bits and the marker before truncation to 180 bytes, with 20 missing. Rejected 0.017053 dB below threshold. Two fresh inverted markers included a payload with two errors after complement. No wrong accept. The two fresh −2 dB exacts were offline fallbacks. Original Pi receipt identity remains unverified.
+
+- [641 W0 constraints](tests/wid0_integrity/bounds641-results.md) show ten shared exacts and twelve new exacts removed by the earlier guard. Endpoint loss and gain coexist in one ARM cell. Keep factor 2. Short-1 origin and strong-control bytes need verified receipts.
 
 - **Keep the screening and confirmation candidates rejected.** [639 checks and reproduction](tests/sindri/84/evidence639-results.md) match both ARM plans. 1,080 quiet inputs including long white noise. The reported confirmation counts force one new MF fading wrong versus short. Quiet overlap still needs accepted receipts. Isolated d50 calibration adds 3.01 dB above the variance floor without improving symbols. No Pi attribution from this control.
 - [640 HF checks](tests/sindri/84/paired640-results.md) preserve the [#72 hold](https://github.com/Alex-Pennington/mARScom-modem/issues/72). Seven of eight selected retries remained false in fade/file. Six improved BER. Original paired outputs needed to separate corruption from length.
