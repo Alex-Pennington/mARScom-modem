@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28, 2026 · Sindri · I15 P0 open · 650 complete · 651 active.**
+**December 28, 2026 · Sindri · I15 P0 open · 651 complete · 652 active.**
 
-- **[650 padding evidence](tests/sindri/84/padding650-results.md)** · Two clipped messages passed every coded padding check on the wrong sign. A strict veto would also lose three noisy exacts. Reject this rule. [Next, native EOM checks](tests/sindri/84/native651-plan.md).
+- **[Confirmed 150L false EOM and reproducer](tests/sindri/84/native651-results.md)** · December 28. File and stream accepted 178 bytes with every bit wrong instead of 300 on two full phase steps and two cuts. The intact twins were exact. Main 8441166 matched all eight controls. Two more main cases required only four inverse bytes and the turn. No field rate or fix established. Keep gates and test gradual turns against matched amplitude dips before first release.
+
+- **[650 padding evidence](tests/sindri/84/padding650-results.md)** · Two clipped messages passed every coded padding check on the wrong sign. A strict veto would also lose three noisy exacts. Reject this rule. [Frozen native EOM checks](tests/sindri/84/native651-plan.md).
 
 - **[649 EOM evidence and reproduction](tests/sindri/84/endpoint649-results.md)** · Preliminary. The alternate sign gave raw exact payloads on six earlier wrong accepts, but a unique marker plus 144 zero bits selected corrupt prefixes on four fresh unmarked decoys. No delivery rule or gain. Next measure coded padding on both signs, including cases with none.
 
