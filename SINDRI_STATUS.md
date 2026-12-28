@@ -2,6 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
+**December 27, 2026 · I06 634 completed; 635 active · Sindri.**
+
+- [634](tests/sindri/84/ending634-results.md): 14/14 native trace identities, 12 unique WAVs; 2/2 native no-marker vs standardized long cut prefixes bit-identical (115,200 float samples each, identical PCM WAV). Full legacy zero 45/134 final, ordinary 135/134 with pad; shared cut 45/134 or 45/180 by truth, no true EOM. All 4 true-marker controls exact, 2 nulls empty. Four unique zero-rich observations also emit 90 passing stream bytes then finish with 45 and EOM but no last record. [633 clarification](tests/sindri/84/ending633-results.md) same block-contract mismatch 4/4 cuts. Existing risk, not regression, no new candidate.
+- **635 active:** [plan](tests/sindri/84/ending635-plan.md), [driver](tests/sindri/84/ending635.py), two independent groups at adjacent zero-heuristic and already-emitted 90-byte boundaries, 479/4096 chunks, actual early emission and final nb/records; complete genuine marker twins. No admission/default or legacy policy change.
+
 **December 27, 2026 · I06 633 confirmed pre-existing false heuristic EOM; 634 active · Sindri.**
 
 - [633 results](tests/sindri/84/ending633-results.md): 16/16 trace identity. Both independent 600S groups, EOF and silent cut: 4/4 per path success + detected EOM **without true marker**, 45/180 bytes delivered (1,080 bits missing; correct overlap). Ordinary cuts 4/4 correct 135-byte prefix without EOM; 6/6 complete controls exact true EOM incl. short with 90 trailing zeros; 2 nulls empty. Existing baseline, not candidate regression; no field or live claim.
