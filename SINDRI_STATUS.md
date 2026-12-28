@@ -2,7 +2,9 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 27, 2026 · Sindri · I15 P0 open · 646 complete · 647 active.**
+**December 28, 2026 · Sindri · I15 P0 open · 647 complete · 648 active.**
+
+- **[647 evidence and reproduction](tests/sindri/84/persist647-results.md)** · Preliminary. Both paths accepted six inverted payloads across 24 paired inputs. Four later sign votes identified all six, but a periodic codec test fooled those votes in both directions on both seeds. Two noisy exact outputs required file fallback. Keep the gates. Next compare all 281 usable later frames against data evidence during longer sign changes.
 
 - **[646 evidence and reproduction](tests/sindri/84/votes646-results.md)** · On 22 paired inputs, vetoing any sign disagreement would catch four wrong accepts and lose four exact deliveries per path. Three later opposing votes isolated all four failures here, but two codec controls gave identical votes requiring opposite corrections. Keep native gates. Next test whether the sign persists under temporary and sustained waveform changes, separating SNR weighting from polarity.
 
