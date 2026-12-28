@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [673 preliminary I16](tests/sindri/90/consumer673-results.md).** All four fixed cut pairs reconstructed identical DATA transfers to valid short messages with counter and chunking fixed. On both seeds the parser detected damage only after packetization. No independent expected length in the audited 110A feed.
+**December 28 · Sindri · [674 preliminary I16](tests/sindri/90/content674-results.md).** The post-feed content check verified all 360 supplied bytes in four half-length 1200S messages. Zero of ten changed-byte controls passed. A checked-tail requirement would lose both intact unmarked controls. Reject both completion rules. Keep I15 separate.
 
-**Active · Sindri · P0 I16 · 674.** Test the separate post-feed content verdict on clipped, intact and legal unmarked controls. Distinguish payload agreement from complete-message evidence. No false completions or valid losses. Keep I15 separate.
+**Active · Sindri · P0 I22 · 675.** Follow [670](tests/sindri/90/boundary670-results.md) with matched unsaturated noise and gain-only twins before the 150S phase step. Compare tracker state and block 7 release against block 8 verdict, retaining no-step and intact controls. No wrong releases, extensions or exact losses.
+
+**December 28 · Sindri · [673 preliminary I16](tests/sindri/90/consumer673-results.md).** All four fixed cut pairs reconstructed identical DATA transfers to valid short messages with counter and chunking fixed. On both seeds the parser detected damage only after packetization. No independent expected length in the audited 110A feed.
 
 **December 28 · Sindri · [672 preliminary I23](tests/sindri/90/soft672-results.md).** The frozen confidence flag missed two of seven clean wrongs and flagged three of 17 exacts. One wrong beat an intact control on both block SNRs, minimum confidence and relative energy. Reject monotone combinations of these measurements.
 
