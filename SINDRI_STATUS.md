@@ -28,7 +28,9 @@
 
 **December 28 · Sindri · [690 preliminary I22](tests/sindri/90/joint690-results.md) · P0 open.** Reject joint interval selection from released bits. Two clean boundary misses persist. On the 6900103 ramp, 36 decisions improved but 30 became wrong and 62 remained wrong. Truth-based localization cleared all three in shadow only. Protect both exact 6900102 files.
 
-**Active · Sindri · P0 I22 · 691.** On retained 689–690 inputs, score intervals without decoded signs by agreement of repeated observations weighted by the weaker magnitude. Search spans up to one block, apply the 90-position minimum after selection. Require zero residual or introduced errors, prior changes and exact-control actions. No receiver changes.
+**December 28 · Sindri · [691 preliminary I22](tests/sindri/90/agreement691-results.md) · P0 open.** Selecting by repeat agreement alone cleared 378 wrong decisions on twelve retained phase changes through bit 865. No changes on twelve controls. Retrospective and limited to one release. No delivery result.
+
+**Active · Sindri · P0 I22 · 692.** Challenge 691 on fresh noisy 300S seeds 6920101–104 with Gaussian sigma 9000 and turn offsets 0, 3600, 6000, 8400 samples respectively. Freeze weights, search and 90-position span. Compare intact and dip against step and ramp. Require zero residual errors through 865, no earlier changes, no actions on valid controls or introduced errors. Keep file separate.
 
 **December 28 · Sindri · [677 preliminary I22](tests/sindri/90/gate677-results.md).** All four wrong 150S early passes cleared the untrimmed quality floor alone. Matched clean controls were exact and four noise replacements rejected. Removing trimming cannot prevent these failures.
 
