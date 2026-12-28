@@ -51,7 +51,7 @@ def audit(row,data,lines):
     return blocks
 
 
-def run(repo,job):
+def run(repo,job,*,levels=False,cases=CASES,arms=PHASE,local=False):
     require(__debug__ and sys.byteorder=='little','platform')
     with TemporaryDirectory() as folder:
         root = Path(folder)
@@ -62,29 +62,49 @@ def run(repo,job):
             base.build(repo,job,root)
         finally:
             base.TRACES = original
-        for task,seed in CASES:
+        for task,seed in cases:
             if 'hold' in task:
                 require(task not in jobs and seed not in jobs.values(),'held-out collision')
             else:
                 require(jobs[task]==seed,'survey identity')
-            d = root/str(seed)
+            d = root/(str(seed)+'-'+task.split('/')[-1])
             d.mkdir()
             common = (root/'common.py').read_text()
             common += f'\njobs[{task!r}]={seed}\noriginal=arms\ndef arms(a):\n'
-            common += f'    return ((k,v) for k,v in original(a) if k in {PHASE!r})\n'
+            common += f'    return ((k,v) for k,v in original(a) if k in {arms!r})\n'
             (d/'common.py').write_text(common)
             (d/'verify.py').write_bytes((root/'verify.py').read_bytes())
             anchor = '    return p.stdout.decode()'
-            (d/'task.py').write_text(replace_once((root/'task.py').read_text(),anchor,COMPARE+anchor))
+            source = (root/'task.py').read_text()
+            if levels:
+                sd = int(task.rsplit('-',1)[-1])
+                require(sd in (900,9000) and task.startswith('noise/'),'noise arm')
+                source = replace_once(source,'rng.gauss(0,900)',f'rng.gauss(0,{sd})')
+            if local:
+                sd = int(task.rsplit('-',1)[-1])
+                require(not levels and sd in (0,14000,20000,26000,32000) and
+                        task.startswith('noise/150S/'),'local stress')
+                # Preserve preamble and all other blocks. Measure over-range draws.
+                source = replace_once(source,
+                    "return array.array('h',(clamp(v+rng.gauss(0,900)) for v in x))",
+                    f"""assert fs==48000
+        y = x[:]
+        start = 24000+28800+7*28800
+        v = [s+rng.gauss(0,{sd}) for s in y[start:start+28800]]
+        assert len(v)==28800
+        Path('over').write_text(str(sum(abs(round(x))>32767 for x in v)))
+        y[start:start+28800] = array.array('h',map(clamp,v))
+        return y""")
+            (d/'task.py').write_text(replace_once(source,anchor,COMPARE+anchor))
             subprocess.run([sys.executable,'-IB',d/'task.py','--task-id',task,'--seed',str(seed),
                             '--attempt-dir',d,'--work-dir',d],cwd=root,check=True,timeout=600)
             r,truth = verified(d,task,seed,(d/'result.json').read_bytes())
-            require(list(truth)==PHASE,'arm inventory')
+            require(list(truth)==arms,'arm inventory')
             for (label,row),line in zip(r['rows'],(d/'trace').read_text().splitlines(),strict=True):
                 blocks = audit(row,truth[label],json.loads(line))
                 events = {s:classify(truth[label],row[s][0]) for s in ('whole','stream')}
                 print(json.dumps(dict(seed=seed,task=task,label=label,blocks=blocks,
-                                      pcm=row['pcm'],**events)),flush=True)
+                                      pcm=row['pcm'],over=int((d/'over').read_text()) if local else None,**events)),flush=True)
 
 
 if __name__=='__main__':

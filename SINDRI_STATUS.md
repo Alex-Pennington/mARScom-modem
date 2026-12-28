@@ -2,7 +2,13 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [663 preliminary I22 results](tests/sindri/90/release663-results.md).** Six wrong blocks among 389 passing before finish on 24 selected captures. Five 300S wrong passes at small positive margins. One 150S block passed two wrong bits at the intact +39.5 dB margin before final rejection. All 12 intact and dip controls exact per path. **Active · 664 · Sindri** test whether the 3/59 disagreement counts also flag exact deliveries on disjoint noisy controls. Require zero wrong passes and zero valid losses. I16 stays open.
+**December 28 · Sindri · [664 preliminary I22](tests/sindri/90/stress664-results.md).** Reject the 150S count veto. Three valid early releases had more FEC disagreements and worse local quality than a known wrong. All 26 controls exact on both paths. 300S remains unqualified.
+
+**Active · Sindri · P0 I23 · 665.** Compare C12800US intact, true short, native dip and a dip centered on a probe for 7000430 and fresh clean/noise seeds 6650101/2. Map bit errors to frames and test whether the 25 dB probe gate and erasure count miss data-only damage. Require zero clean wrongs, valid losses or new errors. Preserve all 49 probe recoveries.
+
+**[Cluster #91 truth audit](tests/sindri/85/fill91.py) · I14.** On 8441166 the native marker function rejected all 376 designed early markers on perfect input. The remaining first-block fill region contained 48.23–52.02% ones versus a 25% limit. All 752 true ends located. No RF or decoder replay. Run `python3 -B tests/sindri/85/fill91.py . /path/to/cluster` with modem 8441166 and cluster 00290b6 Git objects available, Python 3.12 and GCC 14.2. This explains the truth-level distinction only. Received bit errors and revision attribution still need matched records.
+
+**December 28 · Sindri · [663 preliminary I22 results](tests/sindri/90/release663-results.md).** Six wrong blocks among 389 passing before finish on 24 selected captures. Five 300S wrong passes at small positive margins. One 150S block passed two wrong bits at the intact +39.5 dB margin before final rejection. All 12 intact and dip controls exact per path.
 
 **December 28 · Implementation and regression follow-up.** [Modem PR #90](https://github.com/Alex-Pennington/mARScom-modem/pull/90) implements #84 at 10108a1 and [modem PR #91](https://github.com/Alex-Pennington/mARScom-modem/pull/91) implements #85 at 9539915. Both open, opt-in and off by default. Applying the research patches separately to 8441166 reproduced both PR trees. The authors report 198 exact clean loopbacks on #84 and 31 Appendix C tests on #85. No independent regression rerun here. Track review, integrated regression and merge. [Ring conformance submission](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/92) is separate and owned elsewhere.
 
