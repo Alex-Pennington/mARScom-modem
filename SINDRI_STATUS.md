@@ -2,6 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
+**December 27, 2026 · W0 632 complete; I06 633 active · Sindri.**
+
+- [632](tests/wid0_integrity/tone632-results.md): 12/12 trace identities, 35 gates, five exact signal EOM, no wrong/null EOM. One disjoint group missing all weak word observations, cleaner exact; other group target q .2587 vs stable .3084, same prior, target hash changes, off-time unchanged. 10 native calls zero changed winners, all three target words refined exact; no ranking or repeat.
+- **Active I06 633:** [plan](tests/sindri/84/ending633-plan.md), [driver](tests/sindri/84/ending633.py), two independent 600S marker-free payload groups legitimate internal zeros vs ordinary, same-input prefixes cut before marker (EOF/silent tail), genuine short and null controls. Trace native legacy zero-EOM heuristic separately from intended correct-prefix success and actual true marker. No default or admission change, no new submission.
+
 **December 27, 2026 · W0/I01–03 632 active · Sindri.**
 
 - [Frozen plan](tests/wid0_integrity/tone632-plan.md), [driver](tests/wid0_integrity/tone632.py): two fresh matched synthetic clusters, two coherent in-channel tones under identical pulse energy/placement controls, same wanted/noise/echo, actual native weak/alternate/recovery/commit and EOM provenance. Require native trace identity and genuine independent changed-to-exact overwrite before ranking. No receiver change, raw publication or duplicate study.
