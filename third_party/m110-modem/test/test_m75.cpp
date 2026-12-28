@@ -329,10 +329,7 @@ static void forced_wrong() {
     report(buf, !r.success);
 }
 
-// 6. AUTO: a transmission of another mode handed to the 75 bps decoder as 75S (the mode a
-// misread preamble frame or find_low_snr's D1-only fallback names) is refused when the 75
-// bps acquisition, reading the whole preamble, says it is not 75 bps (m75::auto_contradicts).
-// Digital zeros beside a burst are missing input, not quiet noise, and must not make the
+// 7. Digital zeros beside a burst are missing input, not quiet noise, and must not make the
 // excision see interference. A transmitter that stops or starts in mid-waveform, on these
 // sample counts against the analysis hop, put ordinary signal bins 20 dB over a floor that
 // the zeros had pulled down. A real tone beside the same zeros must still be excised.
@@ -387,6 +384,9 @@ static void silent_edges() {
     silent_edge("75S 1500 Hz tone, burst into zeros", tone, text, true);
 }
 
+// 6. AUTO: a transmission of another mode handed to the 75 bps decoder as 75S (the mode a
+// misread preamble frame or find_low_snr's D1-only fallback names) is refused when the 75
+// bps acquisition, reading the whole preamble, says it is not 75 bps (m75::auto_contradicts).
 static void auto_contradicts_rule() {
     m75::Acquisition a;
     a.found = true;
