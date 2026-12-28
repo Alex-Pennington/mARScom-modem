@@ -10,7 +10,9 @@
 
 **December 28 · Sindri · [681 preliminary I15](tests/sindri/84/quality681-results.md).** All four noisy steps passed with 100 wrong bytes at first-block quality 1.87–4.17 dB, below all four exact split controls. Six intact twins exact. Reject the quality shortcut.
 
-**Active · Sindri · P0 I15 · 682.** Measure probe error power in outer four symbols at each edge versus middle twelve over frames 40–285 on retained 679–681. Test if edge concentration identifies split-turn controls despite matched early sign. Challenge on two fresh noisy split and sustained twins, no threshold tuning on validation. Require zero damaged exact prefixes, wrong releases, extensions and false endings.
+**December 28 · Sindri · [682 preliminary I15](tests/sindri/84/edge682-results.md) · P0 open.** The frozen edge-power cutoff misclassified all eight noisy exact streams. Four gain-dip controls also put wrong releases above the cutoff. Reject either polarity action on this score. Next compare signed residuals with amplitude errors at matched joins, keeping 680–682 counterexamples. Require zero damaged exacts, wrong passes, false endings or extensions.
+
+**Active · Sindri · P0 I22 · 683.** Follow [677](tests/sindri/90/gate677-results.md). Compare local coded-bit disagreement and soft reliability before block 7 release on the four wrong 150S controls, exact 6640301 at 32k and rejected exact 6760101. Challenge any separation with fresh disjoint near-threshold exact twins. Keep sparse [670](tests/sindri/90/boundary670-results.md) cases separate. Require zero passing wrong blocks, false endings, extensions and valid losses.
 
 **December 28 · Sindri · [677 preliminary I22](tests/sindri/90/gate677-results.md).** All four wrong 150S early passes cleared the untrimmed quality floor alone. Matched clean controls were exact and four noise replacements rejected. Removing trimming cannot prevent these failures.
 
