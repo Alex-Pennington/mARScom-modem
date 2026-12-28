@@ -64,7 +64,9 @@
 
 **December 28 · Sindri · [707 preliminary I24](tests/sindri/84/noise707-results.md) · P0 open.** Reject fixed 0.12. It missed one of six wrong streams and flagged 0/30 exact. Exploratory probe scaling flagged 6/6 and 0/30. I24a · P1 open · Sindri. Counting D1/D2 as ordinary probes inflated intact RMS from about 0.017 to 0.106. Replay both SNR references on saved 150L arrays for metric and decision changes before attributing receiver impact. Require no wrongs or losses.
 
-**Active · Sindri · P0 I24 · 708.** Challenge count ≥4 below max(0.12, twice the D1/D2-aware probe RMS) on fresh 150L twins. Change seven or ten coded positions and compare complementary, intact and muted controls. Test whether wrong accepts survive zero disagreements. Require zero wrong releases or completions and no valid losses. I15 and I16 stay separate. Track #95 without resubmission.
+**December 28 · Sindri · [708 preliminary I24](tests/sindri/84/extent708-results.md) · P0 open.** Reject scaled count. All four wrongs escaped, including two with zero disagreements identical to intact twins at all 5,760 soft inputs. Rank by distortion also flags 5/12 exact. I24a · P1 · Sindri. Probe reference replay changed combined metrics on 30/120 streams but zero of 82,320 prefix decisions. No rescue here. Revisit only on unsaturated ambiguous paths with first-block parity and no losses.
+
+**Active · Sindri · P0 I24 · 709.** Score every complete one-bit neighborhood without target coordinates. Compare intact, sign change and mute fits on retained 703–708 first blocks. Test transfer across window widths and noise. Require zero wrong passes and zero exact losses. I16 awaits independent framing, I15 needs evidence outside sign choice. Track #95 only.
 
 **December 28 · Sindri · [677 preliminary I22](tests/sindri/90/gate677-results.md).** All four wrong 150S early passes cleared the untrimmed quality floor alone. Matched clean controls were exact and four noise replacements rejected. Removing trimming cannot prevent these failures.
 
