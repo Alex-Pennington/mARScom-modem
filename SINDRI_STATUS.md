@@ -2,6 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
+**December 27, 2026 · I06 635 confirmed stream finalizer defect; W0/R05 636 active · Sindri.**
+
+- [635](tests/sindri/84/ending635-results.md): 20/20 trace identity, ten unique WAVs and ten matched chunk pairs, no fallback. Legitimate zeros 38→39 change 135→95 final bytes (native pre-judge zeros 39→40, heuristic only); 43→44 changes 91→90, actual already-emitted 2 / terminal nb 3→2, last+EOM record disappears despite final success+detected. Two fresh unique failures, both chunks, no wrong overlap; two genuine marker controls exact and last/EOM. Existing I06 P0 open; no safe behavioral fix from threshold or chunk, legacy interoperability/explicit length contract needed. No candidate or Pi submission.
+- **636 active · R05/W0:** [plan](tests/wid0_integrity/entry636-plan.md), [driver](tests/wid0_integrity/entry636.py), selected hash-verified 6320101 no-word residual, four prior and six disjoint new clean/weak/null controls. Trace actual acquisition/WID/counts/entry and first block guard; no bypass or retune.
+
 **December 27, 2026 · I06 634 completed; 635 active · Sindri.**
 
 - [634](tests/sindri/84/ending634-results.md): 14/14 native trace identities, 12 unique WAVs; 2/2 native no-marker vs standardized long cut prefixes bit-identical (115,200 float samples each, identical PCM WAV). Full legacy zero 45/134 final, ordinary 135/134 with pad; shared cut 45/134 or 45/180 by truth, no true EOM. All 4 true-marker controls exact, 2 nulls empty. Four unique zero-rich observations also emit 90 passing stream bytes then finish with 45 and EOM but no last record. [633 clarification](tests/sindri/84/ending633-results.md) same block-contract mismatch 4/4 cuts. Existing risk, not regression, no new candidate.
