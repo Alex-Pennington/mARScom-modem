@@ -1,0 +1,5 @@
+# 656 · Native D12L endpoint and phase timing
+
+December 28 · Sindri · P0 I21. While I16 awaits the [#90 report](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/90#issuecomment-8147245425), test whether byte rounding masked endpoint motion in [655](hold655-results.md). No receiver decision changes.
+
+Use fresh seeds 6560201 and 6560202 in the pinned #90 fade channel with D12L, 240 bytes. Pair a phase ramp and an amplitude dip at the original turn and ±1280 input samples (384 symbols at 8000 Hz). Keep intact and 120-byte short controls per seed, on file and stream. Require exact controls. Inspect native marker bit (1920 or 960), decoded blocks, boundary frames, tracking and error spans. Separate missing events, misplaced markers, wrong bytes with a correct marker, and wrong mode. Reject a marker-displacement-only explanation if even one accepted wrong payload retains the exact endpoint. Check whether the error moves with the disturbance. Treat paths and shifts within seed as dependent. No rate estimate, application verdict or promotion. Require zero wrong completions and no valid losses for any future candidate.

@@ -2,6 +2,8 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
+**December 28 · Sindri · [Pi survey #90 ended](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/90#issuecomment-8147245169).** The controller accepted 896 tasks in 18.7 compute hours. I16 clipped versus valid first and I15 separately await detailed evidence. [656](tests/sindri/90/shift656-plan.md) checks the native D12L endpoint locally.
+
 **December 28 · Sindri · [655 held-out results and reproduction](tests/sindri/90/hold655-results.md) · preliminary.** Six new seeds, 44 waveforms. Both paths recovered all intact and short controls exactly. Two half-length and two exact 1200S cuts shared the same terminal flags. Do not discard every marker-free result. D12L ramps yielded 30 and 27 wrong bits despite matching EOM, versus exact dips. C late ramps yielded 45 and 26 wrong bits with clean=false. These are local proxies. Check #90 I16 first, then I21 marker bit and error position under shifted phase controls. No production change.
 
 **December 28 · Sindri · [654 offline checks](tests/sindri/90/survey654-results.md).** Nine checks passed. A passing LAST without a sequence occurred on both an exact and a half-length serial delivery. Full-length C and D EOM can coexist with wrong bytes. Keep proxies separate from application acceptance. [655 design](tests/sindri/90/hold655-plan.md) tested above. No Pi or production inference.
