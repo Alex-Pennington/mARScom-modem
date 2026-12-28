@@ -62,7 +62,9 @@
 
 **December 28 · Sindri · [706 preliminary I24](tests/sindri/84/offset706-results.md) · P0 open.** Reject the 0.98 projection cutoff. It missed five of eight wrong deliveries after small shifts, each with extra disagreements. Four low-residual disagreements flagged 8/8 wrong and 0/20 exact in exploration only.
 
-**Active · Sindri · P0 I24 · 707.** Challenge four opposite-symbol RMS values below 0.12 under paired filtered noise at 24 and 18 dB on disjoint 150L twins with intact and muted controls. Require zero wrong releases or completions and no exact losses. Keep I15 and I16 distinct. Track #95 without resubmission.
+**December 28 · Sindri · [707 preliminary I24](tests/sindri/84/noise707-results.md) · P0 open.** Reject fixed 0.12. It missed one of six wrong streams and flagged 0/30 exact. Exploratory probe scaling flagged 6/6 and 0/30. I24a · P1 open · Sindri. Counting D1/D2 as ordinary probes inflated intact RMS from about 0.017 to 0.106. Replay both SNR references on saved 150L arrays for metric and decision changes before attributing receiver impact. Require no wrongs or losses.
+
+**Active · Sindri · P0 I24 · 708.** Challenge count ≥4 below max(0.12, twice the D1/D2-aware probe RMS) on fresh 150L twins. Change seven or ten coded positions and compare complementary, intact and muted controls. Test whether wrong accepts survive zero disagreements. Require zero wrong releases or completions and no valid losses. I15 and I16 stay separate. Track #95 without resubmission.
 
 **December 28 · Sindri · [677 preliminary I22](tests/sindri/90/gate677-results.md).** All four wrong 150S early passes cleared the untrimmed quality floor alone. Matched clean controls were exact and four noise replacements rejected. Removing trimming cannot prevent these failures.
 
