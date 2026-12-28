@@ -2,9 +2,13 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [710 preliminary I24](tests/sindri/84/adjacent710-results.md) · P0 open.** Neighboring samples account for four misleading negative costs at bits 635 and 185. Restoring those samples removed 4/4, restoring the rest removed none. Reject median and three-copy fits with 8 and 6 exact losses respectively among 85 controls.
+**December 28 · Sindri · [711 preliminary I24](tests/sindri/84/direction711-results.md) · P0 open.** Center plus neighbor located the event on 18/18 retained wrongs and all 16 fresh disturbances. The signed decision missed all four fresh wrongs and would lose three exacts. Reject. Next separate six reversed positions from four and from mutes using signed center and side samples without known masks. Require zero misses and losses.
 
-**Active · Sindri · P0 I24 · 711.** Test whether the direction of distortion beyond each symbol center predicts the affected copies without intact samples. Use 706 opposite shifts, 707 noise and 708 centered sign and mute controls. Compare all 680 locations. Reject any wrong release, completion or exact loss. Return to I23 adjacent constellation residuals after this test if blocked. I16 still needs independent framing, I15 separate. Track #95 without resubmission.
+**Active · Sindri · P0 I23 · 712.** Test C12800US first-block adjacent constellation residuals on fresh matched clean and noisy inputs with intact, low, short and shallow dip controls. Require zero clean wrongs missed, zero exact losses and preserve all 49 recoveries. Keep I16 pending independent framing and I15 separate. Track #95 without resubmission.
+
+**December 28 · R30 · [Integration decision](https://github.com/Alex-Pennington/mARScom-modem/issues/92#issuecomment-8166365500).** Index 764e17d retains b2d7097 and the excision fault. #93 goes into the following candidate. Include #90 and #91 only if landed. Rebuild all callers if #91 changes RxConfig. Track actual integration pins and reviewed regression results.
+
+**December 28 · Sindri · [710 preliminary I24](tests/sindri/84/adjacent710-results.md) · P0 open.** Neighboring samples account for four misleading negative costs at bits 635 and 185. Restoring those samples removed 4/4, restoring the rest removed none. Reject median and three-copy fits with 8 and 6 exact losses respectively among 85 controls.
 
 **December 28 · Sindri · [678 preliminary I16](tests/sindri/90/window678-results.md).** Both paced loopback cuts sent LAST and accepted 180/360 bytes without sequence EOM. Carrier and full windows verified every returned byte. Six valid controls exact, two legal unmarked without a checked tail. Reject window selection as a remedy. Maximum feed lateness 88.73 ms precludes on-time claims.
 
