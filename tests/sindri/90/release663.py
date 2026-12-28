@@ -52,14 +52,14 @@ def audit(row,data,lines):
 
 
 def run(repo,job,*,levels=False,cases=CASES,arms=PHASE,local=False,
-        configure=None,trace=TRACE,inspect=audit):
+        configure=None,trace=TRACE,inspect=audit,extra=(),channel=None):
     require(__debug__ and sys.byteorder=='little','platform')
     with TemporaryDirectory() as folder:
         root = Path(folder)
         jobs = pinned_sources(job,root)
         original = base.TRACES
         try:
-            base.TRACES = [('        r.below_quality = !r.passes;\n        r.last = last;',trace)]
+            base.TRACES = [('        r.below_quality = !r.passes;\n        r.last = last;',trace), *extra]
             base.build(repo,job,root)
         finally:
             base.TRACES = original
@@ -79,6 +79,8 @@ def run(repo,job,*,levels=False,cases=CASES,arms=PHASE,local=False,
             (d/'verify.py').write_bytes((root/'verify.py').read_bytes())
             anchor = '    return p.stdout.decode()'
             source = (root/'task.py').read_text()
+            if channel is not None:
+                source = channel(source,task)
             if levels:
                 sd = int(task.rsplit('-',1)[-1])
                 require(sd in (900,9000) and task.startswith('noise/'),'noise arm')

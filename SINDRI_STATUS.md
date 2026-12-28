@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [674 preliminary I16](tests/sindri/90/content674-results.md).** The post-feed content check verified all 360 supplied bytes in four half-length 1200S messages. Zero of ten changed-byte controls passed. A checked-tail requirement would lose both intact unmarked controls. Reject both completion rules. Keep I15 separate.
+**December 28 · Sindri · [675 preliminary I22](tests/sindri/90/track675-results.md).** With no phase change, reducing a clipped noisy block to 16% amplitude turned three exact 150S deliveries into three accepted wrongs per path. Unsaturated noise with a step also passed three wrong early blocks versus zero on matched clean controls. Stock diagnostic, no receiver change.
 
-**Active · Sindri · P0 I22 · 675.** Follow [670](tests/sindri/90/boundary670-results.md) with matched unsaturated noise and gain-only twins before the 150S phase step. Compare tracker state and block 7 release against block 8 verdict, retaining no-step and intact controls. No wrong releases, extensions or exact losses.
+**Active · Sindri · P0 I22 · [676](tests/sindri/90/level676-plan.md).** Separate rounding and level using restored clips and matched clean and unsaturated controls on discovery and held-out seeds. Require zero wrong passes, valid losses or extensions.
+
+**December 28 · Sindri · [674 preliminary I16](tests/sindri/90/content674-results.md).** The post-feed content check verified all 360 supplied bytes in four half-length 1200S messages. Zero of ten changed-byte controls passed. A checked-tail requirement would lose both intact unmarked controls. Reject both completion rules. Keep I15 separate.
 
 **December 28 · Sindri · [673 preliminary I16](tests/sindri/90/consumer673-results.md).** All four fixed cut pairs reconstructed identical DATA transfers to valid short messages with counter and chunking fixed. On both seeds the parser detected damage only after packetization. No independent expected length in the audited 110A feed.
 
