@@ -2,6 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
+**December 27, 2026 · I06 633 confirmed pre-existing false heuristic EOM; 634 active · Sindri.**
+
+- [633 results](tests/sindri/84/ending633-results.md): 16/16 trace identity. Both independent 600S groups, EOF and silent cut: 4/4 per path success + detected EOM **without true marker**, 45/180 bytes delivered (1,080 bits missing; correct overlap). Ordinary cuts 4/4 correct 135-byte prefix without EOM; 6/6 complete controls exact true EOM incl. short with 90 trailing zeros; 2 nulls empty. Existing baseline, not candidate regression; no field or live claim.
+- **634 active:** [plan](tests/sindri/84/ending634-plan.md), [native generator](tests/sindri/84/ending634.cpp), [driver](tests/sindri/84/ending634.py). Disjoint explicit native legacy no-marker vs standardized true-marker TX; freeze shared interleaver boundary, exact raw/PCM prefix comparison and complete controls. Preserve legacy support, no policy change or candidate, no Pi submission.
+
 **December 27, 2026 · W0 632 complete; I06 633 active · Sindri.**
 
 - [632](tests/wid0_integrity/tone632-results.md): 12/12 trace identities, 35 gates, five exact signal EOM, no wrong/null EOM. One disjoint group missing all weak word observations, cleaner exact; other group target q .2587 vs stable .3084, same prior, target hash changes, off-time unchanged. 10 native calls zero changed winners, all three target words refined exact; no ranking or repeat.
