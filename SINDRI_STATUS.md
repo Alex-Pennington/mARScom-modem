@@ -42,7 +42,9 @@
 
 **December 28 · Sindri · [696 preliminary I15](tests/sindri/84/signed696-results.md) · P0 open.** Reject signed probe contrast. It would retain four of six wrong 100-byte endings. A quadrature condition still missed one of six on disjoint noisy seeds. All 20 valid controls exact. No receiver change.
 
-**Active · Sindri · P0 I15 · 697.** Test adjacent probe residuals on the retained 680–682 and 696 streams, then challenge separation with delayed gain dips on fresh ordinary and split pairs. Require zero wrong releases, false endings, extensions or valid losses. Resume I16 first when independent framing is available.
+**December 28 · Sindri · [697 preliminary I15](tests/sindri/84/shape697-results.md) · P0 open.** Reject adjacent probe shape. Shifted dips would retain two of four wrong 100-byte endings and reverse four of eight exact splits, damaging 686 replayed bits each. Four intact controls exact. Raw join separation disappeared one sample either side.
+
+**Active · Sindri · P0 I15 · 698.** Challenge a short join timing search on band-limited ordinary and split inputs with paired gain dips and smooth turns. Reject overlap, wrong releases, false endings, extensions or valid losses. Keep I16 first if independent framing arrives. Follow cluster #95 at 18d28ef through automatic review and #94 v3 through report without duplication.
 
 **December 28 · Sindri · [677 preliminary I22](tests/sindri/90/gate677-results.md).** All four wrong 150S early passes cleared the untrimmed quality floor alone. Matched clean controls were exact and four noise replacements rejected. Removing trimming cannot prevent these failures.
 
