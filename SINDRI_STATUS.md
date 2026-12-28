@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [672 preliminary I23](tests/sindri/90/soft672-results.md).** The frozen confidence flag missed two of seven clean wrongs and flagged three of 17 exacts. One wrong beat an intact control on both block SNRs, minimum confidence and relative energy. Reject monotone combinations of these measurements.
+**December 28 · Sindri · [673 preliminary I16](tests/sindri/90/consumer673-results.md).** All four fixed cut pairs reconstructed identical DATA transfers to valid short messages with counter and chunking fixed. On both seeds the parser detected damage only after packetization. No independent expected length in the audited 110A feed.
 
-**Active · Sindri · P0 I16 · 673.** Audit the public modem consumer interface after [662](tests/sindri/90/prefix662-results.md). Trace whether an independent expected length or framing check can distinguish clipped from valid payloads before confirming completion. Keep missing-marker LAST and I15 false EOM separate. No valid losses or false completions.
+**Active · Sindri · P0 I16 · 674.** Test the separate post-feed content verdict on clipped, intact and legal unmarked controls. Distinguish payload agreement from complete-message evidence. No false completions or valid losses. Keep I15 separate.
+
+**December 28 · Sindri · [672 preliminary I23](tests/sindri/90/soft672-results.md).** The frozen confidence flag missed two of seven clean wrongs and flagged three of 17 exacts. One wrong beat an intact control on both block SNRs, minimum confidence and relative energy. Reject monotone combinations of these measurements.
 
 **December 28 · Sindri · [671 preliminary I23](tests/sindri/90/soft671-results.md).** Seven clean-flagged wrong C12800US dip outputs per path. 308 of 550 wrong bits hit maximum soft magnitude. Weak-count and energy vetoes fail. All six intact, low and short controls exact.
 
