@@ -22,7 +22,9 @@
 
 **December 28 · Sindri · [687 preliminary I22](tests/sindri/90/interval687-results.md) · P0 open.** On 300S, reversing a single interval in transmit order removed cheaper local paths on 8/10 phase changes. The other two streams were wrong despite positive native margins. All ten controls kept positive margins, one dip selected one symbol. One of four fresh phase changes passed wrong per path. No modified delivery.
 
-**Active · Sindri · P0 I22 · 688.** Directly re-encode emitted 300S bits at release with no truth input. On disjoint 6880101–104 alternating clean and noise, compare step and ramp against intact and dip. Freeze the minimum-sum interval with a 90-position minimum for action after selection. Require no exact-control actions or missed wrong passes. Test native 35-step traceback separately from local margins before considering a receiver change.
+**December 28 · Sindri · [688 preliminary I22](tests/sindri/90/trace688-results.md) · P0 open.** Blind release-time traceback removed 126 wrong decisions on eight phase changes at one timing, including six stock wrong passes. No actions on eight exact controls. Shadow only, no modified deliveries. Challenge the single-block assumption.
+
+**Active · Sindri · P0 I22 · 689.** Shift the 300S turn later by 1200, 4800 and 7200 samples for fresh clean seeds 6890101–103 respectively. Keep 688 blind selection and native shadow. Compare step and ramp to intact and dip. Require no missed wrong passes, residual errors through the next decided segment, changed prior bits or exact-control actions. No receiver change.
 
 **December 28 · Sindri · [677 preliminary I22](tests/sindri/90/gate677-results.md).** All four wrong 150S early passes cleared the untrimmed quality floor alone. Matched clean controls were exact and four noise replacements rejected. Removing trimming cannot prevent these failures.
 
