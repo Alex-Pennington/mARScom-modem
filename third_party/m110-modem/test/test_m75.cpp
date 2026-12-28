@@ -20,6 +20,7 @@
 //    as 75L: success=0. A 75L signal forced as 75S: success=0.
 // 6. AUTO: m75::auto_contradicts on set readings; a 150S (cut after one block) and a 1200L
 //    handed to the 75 bps decoder as 75S in AUTO: success=0, refused by the preamble reading.
+// 7. Digital zeros beside a burst: no excised frame; a tone on such a burst is still excised.
 
 #include "api/modem.h"
 #include "m110a/brain_preamble.h"
@@ -331,6 +332,61 @@ static void forced_wrong() {
 // 6. AUTO: a transmission of another mode handed to the 75 bps decoder as 75S (the mode a
 // misread preamble frame or find_low_snr's D1-only fallback names) is refused when the 75
 // bps acquisition, reading the whole preamble, says it is not 75 bps (m75::auto_contradicts).
+// Digital zeros beside a burst are missing input, not quiet noise, and must not make the
+// excision see interference. A transmitter that stops or starts in mid-waveform, on these
+// sample counts against the analysis hop, put ordinary signal bins 20 dB over a floor that
+// the zeros had pulled down. A real tone beside the same zeros must still be excised.
+static void silent_edge(const std::string& what, const Samples& s, const std::string& text, bool want_hit) {
+    RxConfig cfg;
+    cfg.sample_rate = 48000;
+    cfg.mode = Mode::M75_SHORT;
+    std::ofstream sink;
+    std::streambuf* out = std::cout.rdbuf(sink.rdbuf());
+    std::streambuf* err = std::cerr.rdbuf(sink.rdbuf());
+    m75::last_rx() = m75::RxOut();
+    const DecodeResult whole = decode(s, cfg);
+    const long whole_hits = m75::last_rx().excised_frames;
+    m75::last_rx() = m75::RxOut();
+    ModemRX stream(cfg);
+    stream.start();
+    for (size_t i = 0; i < s.size(); i += 997)
+        stream.push_samples(Samples(s.begin() + i, s.begin() + std::min(s.size(), i + 997)));
+    const DecodeResult pushed = stream.finish();
+    const long pushed_hits = m75::last_rx().excised_frames;
+    std::cout.rdbuf(out);
+    std::cerr.rdbuf(err);
+    auto check = [&](const char* how, const DecodeResult& r, long hits) {
+        const bool exact = std::string(r.data.begin(), r.data.end()) == text;
+        char buf[200];
+        snprintf(buf, sizeof buf, "%s, %s: excised frames %ld, success=%d eom=%d bytes %s", what.c_str(), how, hits,
+                 r.success, r.eom_sequence, exact ? "exact" : "WRONG");
+        report(buf, (hits > 0) == want_hit && r.success && r.eom_sequence && exact);
+    };
+    check("whole", whole, whole_hits);
+    check("stream", pushed, pushed_hits);
+}
+
+static void silent_edges() {
+    const std::string text = "EDGE 000";
+    Samples burst = tx_audio(Mode::M75_SHORT, text, false);
+    if (burst.size() <= 24000 + 9100) { report("encode for the silent edges", false); return; }
+    burst.resize(burst.size() - 24000);  // tx_audio's trailing zeros
+
+    Samples stop(burst.begin(), burst.end() - 8900);  // stops inside the flush bits
+    Samples tone = stop;
+    for (size_t i = 0; i < tone.size(); i++) tone[i] += static_cast<float>(0.5 * std::sin(2 * M_PI * 1500 * i / 48000.0));
+    stop.insert(stop.end(), 48000, 0.0f);
+    tone.insert(tone.end(), 48000, 0.0f);
+
+    Samples start(96000, 0.0f);
+    start.insert(start.end(), burst.begin() + 9100, burst.end());  // starts inside the preamble
+    start.insert(start.end(), 24000, 0.0f);
+
+    silent_edge("75S burst into zeros", stop, text, false);
+    silent_edge("75S zeros into burst", start, text, false);
+    silent_edge("75S 1500 Hz tone, burst into zeros", tone, text, true);
+}
+
 static void auto_contradicts_rule() {
     m75::Acquisition a;
     a.found = true;
@@ -433,6 +489,7 @@ int main() {
     noise_forced(Mode::M75_SHORT);
     noise_forced(Mode::M75_LONG);
     forced_wrong();
+    silent_edges();
     auto_contradicts_rule();
     other_mode_as_75(Mode::M150_SHORT, 1250);  // the 3-frame preamble, one 0.6 s block and 0.05 s
     other_mode_as_75(Mode::M1200_LONG, 0);
