@@ -54,7 +54,7 @@ fallback occurred. No application or paced-live verdict follows.
 ## Reproduce from local records
 
 Use Python 3.12 and the reviewed [job](https://github.com/Alex-Pennington/greybeard-pi-cluster/tree/97a451319bb40a925ad4dc2de48d8369919ccb71/workloads/marscom-modem/sindri-completion-arm64)
-at modem 8441166. Use the [local build](hold655-results.md#reproduce)
+at modem 8441166. Use the [local build](hold655-results.md#reproduction)
 through unpacking only. Set job and d as there. For independent reproduction
 only, the six source records can be generated with the following loop.
 Skip generation with retained outputs.
@@ -69,6 +69,7 @@ do
   (cd "$d/local" && python3 -IB task.py --task-id "$id" --seed "${pair#*:}" --work-dir "$dir" --attempt-dir "$dir")
 done
 python3 -B tests/sindri/90/terminal657.py "$job" "$d"/local657/*/*/*/result.json > "$d/summary.json"
+python3 -B tests/sindri/90/check657.py "$d/summary.json"
 ```
 
 Require exact counts on the tested toolchain. No waveform authentication

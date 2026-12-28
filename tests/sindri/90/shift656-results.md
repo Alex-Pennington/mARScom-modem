@@ -54,6 +54,7 @@ git -C "$d/c" checkout --detach 97a451319bb40a925ad4dc2de48d8369919ccb71
 job="$d/c/workloads/marscom-modem/sindri-completion-arm64"
 python3 -B tests/sindri/90/shift656.py . "$job" > "$d/trace.jsonl"
 test "$(wc -l < "$d/trace.jsonl")" -eq 32
+python3 -B tests/sindri/90/check656.py "$d/trace.jsonl"
 ```
 
 Compare integer outcomes exactly and timing differences to 0.0001 sample on the
