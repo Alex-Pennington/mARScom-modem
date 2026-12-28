@@ -30,7 +30,9 @@
 
 **December 28 · Sindri · [691 preliminary I22](tests/sindri/90/agreement691-results.md) · P0 open.** Selecting by repeat agreement alone cleared 378 wrong decisions on twelve retained phase changes through bit 865. No changes on twelve controls. Retrospective and limited to one release. No delivery result.
 
-**Active · Sindri · P0 I22 · 692.** Challenge 691 on fresh noisy 300S seeds 6920101–104 with Gaussian sigma 9000 and turn offsets 0, 3600, 6000, 8400 samples respectively. Freeze weights, search and 90-position span. Compare intact and dip against step and ramp. Require zero residual errors through 865, no earlier changes, no actions on valid controls or introduced errors. Keep file separate.
+**December 28 · Sindri · [692 preliminary I22](tests/sindri/90/noise692-results.md) · P0 open.** On 16 new inputs the replay cleared 136 wrong decisions through bit 865. No actions on eight intact or dip controls. Two valid ramps triggered with no hard change, so unrestricted action on valid data remains unsafe. Preserve 6920102 step file. No delivery gain established.
+
+**Active · Sindri · P0 I22 · 693.** Check tied repeat scores on 689, 690 and 692. Compare the frozen two-block selection with what is visible one release earlier when only block 3 of the affected pair is available. Score both polarities where complementary intervals tie. Require no exact harm or earlier changes. No new waveforms or receiver actions.
 
 **December 28 · Sindri · [677 preliminary I22](tests/sindri/90/gate677-results.md).** All four wrong 150S early passes cleared the untrimmed quality floor alone. Matched clean controls were exact and four noise replacements rejected. Removing trimming cannot prevent these failures.
 
