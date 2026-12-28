@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 27, 2026 · Sindri · I15 644 complete, P0 open · I15 645 active.**
+**December 27, 2026 · Sindri · I15 P0 wrong accepts · 645 verified locally · 646 active.**
 
-- [644 timing and phase](tests/sindri/84/start644-results.md) · Five inverted markers rejected, seven exact accepts. Context alignment recovered raw prefixes but failed the phase-step stress. Keep all gates. [645](tests/sindri/84/step645-plan.md) tests native acceptance at the waveform boundary.
+- **[150L accepts 270 bytes for 200 after a phase step](tests/sindri/84/step645-results.md).** File and streaming each accepted four wrong payloads out of four, with 1,599–1,600 bit errors and 70 extra bytes. All eight paired controls were exact per path. Both fresh cases reproduced on [8441166](https://github.com/Alex-Pennington/mARScom-modem/commit/8441166b4dd64f29d19ceba52734959649945981). Synthetic x86_64 baseline defect. No fix validated. Keep gates and defaults. Next test sign disagreement before any passing block, including genuine negative and valid marker-free controls.
+
+- [644 timing and phase](tests/sindri/84/start644-results.md) · Five inverted markers rejected, seven exact accepts. Context alignment recovered raw prefixes but failed the phase-step stress. Keep all gates. [645](tests/sindri/84/step645-results.md) confirms the waveform risk.
 
 - **150L phase inversion isolated.** [643 evidence and reproduction](tests/sindri/84/stage643-results.md). A 35 to 36 early probe vote inverted the original file decode. Replaying offset zero recovered the raw payload and marker on all three failed inputs and kept three controls exact. All three failures still fall below the unchanged quality threshold. No accepted gain, no new candidate. Next isolate acquisition timing versus DFE startup with true polarity controls.
 
