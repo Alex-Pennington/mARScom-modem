@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [669 preliminary I21](tests/sindri/90/frame669-results.md).** Noise confined to the D11US payload frame produced two wrongs at EOM 1920 per path (27 and 37 bits). Identical noise in the marker frame alone left both exact, with lower re-encode agreement than the wrongs. Both-frame noise reproduced the same corrupt bytes. All four intact and short controls exact. Reject a whole-message score floor. No candidate or production change.
+**December 28 · Sindri · [670 preliminary I22](tests/sindri/90/boundary670-results.md).** Disagreements in the six encoder steps on each side of a release boundary flagged two of six wrong early passes and two exact disjoint controls. Four 300S wrong passes had no disagreement in the available next segment. Reject the veto.
 
-**Active · Sindri · P0 I22 · 670.** [663](tests/sindri/90/release663-results.md) and [664](tests/sindri/90/stress664-results.md) found wrong 150S/300S releases and exact controls that defeat a count veto. Locate disagreements relative to the release boundary on retained evidence first. Include only next-block bits already decided at release. Separate localized from distributed errors. Require no wrong passes, extensions or valid losses. I23 localized reliability follows. I16 still needs independent length evidence.
+**Active · Sindri · P0 I23 · [671](tests/sindri/90/soft671-plan.md).** Compare C12800US local soft decisions and equalized energy on graded dips, uniform attenuation, intact and short controls. Require zero wrong passes, extensions or valid losses. I16 still needs independent length evidence.
+
+**December 28 · Sindri · [669 preliminary I21](tests/sindri/90/frame669-results.md).** Noise confined to the D11US payload frame produced two wrongs at EOM 1920 per path (27 and 37 bits). Identical noise in the marker frame alone left both exact, with lower re-encode agreement than the wrongs. Both-frame noise reproduced the same corrupt bytes. All four intact and short controls exact. Reject a whole-message score floor. No candidate or production change.
 
 **December 28 · Sindri · [668 preliminary I21](tests/sindri/90/noise668-results.md).** Two noisy D11US messages lost exact delivery on both paths with 27 and 33 wrong bits at native EOM 1920. Two D12US inputs returned 80 extra bytes without EOM. All eight valid controls exact per path. No candidate.
 

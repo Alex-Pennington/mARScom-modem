@@ -51,18 +51,21 @@ def audit(row,data,lines):
     return blocks
 
 
-def run(repo,job,*,levels=False,cases=CASES,arms=PHASE,local=False):
+def run(repo,job,*,levels=False,cases=CASES,arms=PHASE,local=False,
+        configure=None,trace=TRACE,inspect=audit):
     require(__debug__ and sys.byteorder=='little','platform')
     with TemporaryDirectory() as folder:
         root = Path(folder)
         jobs = pinned_sources(job,root)
         original = base.TRACES
         try:
-            base.TRACES = [('        r.below_quality = !r.passes;\n        r.last = last;',TRACE)]
+            base.TRACES = [('        r.below_quality = !r.passes;\n        r.last = last;',trace)]
             base.build(repo,job,root)
         finally:
             base.TRACES = original
         for task,seed in cases:
+            if configure is not None:
+                arms, local, levels = configure(task,seed)
             if 'hold' in task:
                 require(task not in jobs and seed not in jobs.values(),'held-out collision')
             else:
@@ -101,7 +104,7 @@ def run(repo,job,*,levels=False,cases=CASES,arms=PHASE,local=False):
             r,truth = verified(d,task,seed,(d/'result.json').read_bytes())
             require(list(truth)==arms,'arm inventory')
             for (label,row),line in zip(r['rows'],(d/'trace').read_text().splitlines(),strict=True):
-                blocks = audit(row,truth[label],json.loads(line))
+                blocks = inspect(row,truth[label],json.loads(line))
                 events = {s:classify(truth[label],row[s][0]) for s in ('whole','stream')}
                 print(json.dumps(dict(seed=seed,task=task,label=label,blocks=blocks,
                                       pcm=row['pcm'],over=int((d/'over').read_text()) if local else None,**events)),flush=True)
