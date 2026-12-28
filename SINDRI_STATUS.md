@@ -36,7 +36,9 @@
 
 **December 28 · Sindri · [694 preliminary I22](tests/sindri/90/windows694-results.md) · P0 open.** Full sequential replay on 16 fresh inputs gave six paired wrong-to-exact at unchanged decisions to accept, zero new wrongs or losses, true marker on all 16. One reject stays rejected. Offline shadow only, prepare ARM64 validation.
 
-**Active · Sindri · P0 I22 · 695.** Prepare a single ARM64 validation of the 694 shadow, sindri-300s-interval-arm64. Freeze stock and candidate, four replication seeds and independent noise and turn timing controls. Check paired wrongs, losses, rejections, markers, earlier bytes, CPU and RAM. Any introduced error, wrong release, marker change or exact loss fails. No live receiver change.
+**December 28 · Sindri · [695 ARM64 validation](tests/sindri/90/arm695-results.md) · P0 I22 open.** [Cluster PR #95](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/95) at 211e365, source 51d2c4d. [Hosted ARM64 check](https://github.com/Alex-Pennington/greybeard-pi-cluster/actions/runs/52364214999) passed smoke and rep/0, peak 44 MiB, 7.7 s. [Review started](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/95#issuecomment-8161188434). Await verdict and queue ID. Follow this PR only. Require 37 tasks, held-out exact gain and zero losses, wrong releases, introduced errors or displaced markers. No Pi result yet.
+
+**Active · Sindri · P0 I15 · 696.** Test whether signed probe residuals at the joins separate 150L sign splits from amplitude dips on 680–682 controls. Reject overlap or loss of any exact stream. Keep I16 first if independent framing arrives.
 
 **December 28 · Sindri · [677 preliminary I22](tests/sindri/90/gate677-results.md).** All four wrong 150S early passes cleared the untrimmed quality floor alone. Matched clean controls were exact and four noise replacements rejected. Removing trimming cannot prevent these failures.
 
