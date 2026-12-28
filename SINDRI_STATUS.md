@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [670 preliminary I22](tests/sindri/90/boundary670-results.md).** Disagreements in the six encoder steps on each side of a release boundary flagged two of six wrong early passes and two exact disjoint controls. Four 300S wrong passes had no disagreement in the available next segment. Reject the veto.
+**December 28 · Sindri · [671 preliminary I23](tests/sindri/90/soft671-results.md).** Seven clean-flagged wrong C12800US dip outputs per path. 308 of 550 wrong bits hit maximum soft magnitude. Weak-count and energy vetoes fail. All six intact, low and short controls exact.
 
-**Active · Sindri · P0 I23 · [671](tests/sindri/90/soft671-plan.md).** Compare C12800US local soft decisions and equalized energy on graded dips, uniform attenuation, intact and short controls. Require zero wrong passes, extensions or valid losses. I16 still needs independent length evidence.
+**Active · Sindri · P0 I23 · [672](tests/sindri/90/soft672-plan.md).** Challenge the observed first-block minimum gap at four on new clean and noisy seeds. Zero missed wrongs, false alarms, extensions or valid losses required. I16 awaits independent length evidence.
+
+**December 28 · Sindri · [670 preliminary I22](tests/sindri/90/boundary670-results.md).** Disagreements in the six encoder steps on each side of a release boundary flagged two of six wrong early passes and two exact disjoint controls. Four 300S wrong passes had no disagreement in the available next segment. Reject the veto.
 
 **December 28 · Sindri · [669 preliminary I21](tests/sindri/90/frame669-results.md).** Noise confined to the D11US payload frame produced two wrongs at EOM 1920 per path (27 and 37 bits). Identical noise in the marker frame alone left both exact, with lower re-encode agreement than the wrongs. Both-frame noise reproduced the same corrupt bytes. All four intact and short controls exact. Reject a whole-message score floor. No candidate or production change.
 
