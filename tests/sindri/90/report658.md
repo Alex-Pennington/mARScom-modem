@@ -78,3 +78,70 @@ release, require paired controls and separate no event from rejection.
 Check the reported streaming-only late prefix, a passing wrong block
 despite rejection, ordinary 300S corruption and a clean wrong C proxy.
 A subset cannot validate Pi prevalence or match unpublished PCM digests.
+
+## Local evidence and decision
+
+[Subset wrapper](replay658.py) · [Scope frozen before replay](https://github.com/Alex-Pennington/mARScom-modem/commit/c730bec255aab0944243bf45b66f8bac60daabba).
+All four selected records passed the pin-checked driver and verifier with
+only arm selection restricted. Sixteen distinct arms, two receiver paths
+per arm. Every full reference was exact. The serial block concatenations
+matched the streams and no serial fallback occurred. No complemented
+byte spans appeared in the serial outputs. All positions below are
+zero-based. These were synthetic x86_64 diagnostics on reported or
+challenge IDs. No comparison to authenticated Pi PCM was possible.
+
+| ID, seed | File | Stream | Consequence |
+|---|---|---|---|
+| clean/300L/1, 7000051 | Late cut rejected 240 bytes with sequence and 21 wrong bits at bytes 226–239 | Late cut accepted an exact 180/240 prefix without marker, one passing LAST at finish | One exact lost on each path versus intact, new wrong success only on stream |
+| noise/150S/2, 7000025 | Step rejected 240 bytes with 14 wrong bits | Step rejected 240 bytes with 18 wrong bits. Block 7 passed bytes 78–89 before finish with byte 89 wrong. Block 8 failed | Final rejection did not protect the first wrong release |
+| clean/300S/0, 7000040 | Step and ramp accepted 240 bytes with 13 and 3 wrong bits | Step and ramp accepted 240 bytes with 15 and 9 wrong bits. Block 3 passed bytes 67–89 before finish, errors within 82–86 | Explicit sequence, no inversion. Each change lost the single exact versus its dip on each path |
+| clean/C12800US/0, 7000430 | Dip returned clean, matched EOM and 142 wrong bits over bytes 36–96 | Same flags, length 240 and error count | One lost exact and one new clean wrong proxy versus intact on each path. No application verdict |
+
+Both 300L mid cuts returned no bytes. Both paths accepted the genuine
+marked short and unmarked short exactly at 120 bytes. The latter had
+heuristic EOM only. Both serial dips were exact. The 150S ramp rejected
+even though all 240 bytes were correct. The C step yielded 576 bytes,
+504 overlap errors, no EOM and clean false on each path. Do not treat it
+as an acceptance. Individual observations cannot estimate failure rates.
+
+At the [pinned serial judge](https://github.com/Alex-Pennington/mARScom-modem/blob/8441166b4dd64f29d19ceba52734959649945981/third_party/m110-modem/api/modem_rx.cpp#L1231-L1262)
+empty output and certain uncertain acquisitions trigger a missing-marker
+failure. The [finish path](https://github.com/Alex-Pennington/mARScom-modem/blob/8441166b4dd64f29d19ceba52734959649945981/third_party/m110-modem/api/modem_rx.cpp#L2971-L3003)
+can count complete received blocks without a marker and sets LAST and
+detection separately. That explains how a prefix can be terminal.
+The reason file and stream retained different extents is still open.
+
+**Decision.** Reject a blanket sequence requirement. Preserve exact late
+and marker-free bytes while distinguishing transport finish, quality,
+explicit termination, inferred end and unknown length. Next trace 300L
+late coverage at judge entry (whole blocks, frame count, acquisition,
+countdown and EOM position), plus noise/300L/2 and true short and legacy
+twins. Check provenance before any application completion. For I22 trace
+block quality and truth at the first wrong release. For I23 compare the
+C clean calculation with the first damaged data region against matched
+dips in a second condition. Require zero false completions, passing wrong
+blocks, new wrongs, extensions or valid losses before advancing a change.
+
+Wilson 95% intervals recomputed from the **reported** screening counts are
+36.6–54.3% (53/117), 35.8–53.5% (52/117), 56.5–98.0% (8/9) and 70.1–100%
+(9/9). Heterogeneous modes, three seeds per condition, shared inputs and
+post-selection limit interpretation. Missing per-ID paired gains, overlaps,
+timing, fallback and native byte identities cannot be recovered from totals.
+This pre-fix survey has no linked modem candidate issue. Keep its findings
+separate from the #89 results on #84 and #85.
+
+## Reproduce 658
+
+Use the [655 build instructions](hold655-results.md#reproduction) through
+unpacking and setting executable bits only. From the research checkout
+with the same job and local build variables on Linux x86_64, GCC 14.2.0
+and Python 3.12.16, run the following. The local check uses only retained
+build products and synthetic inputs. No controller commands are involved.
+
+```sh
+python3 -B tests/sindri/90/replay658.py "$job" "$d/local" > "$d/replay658.jsonl"
+python3 -B tests/sindri/90/check658.py "$d/replay658.jsonl"
+```
+
+Require exact integer counts and verdicts for this build. A passing check
+reproduces baseline defects. It does not certify a receiver or Pi result.
