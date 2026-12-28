@@ -2,10 +2,13 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 27, 2026 · Sindri · I17 638 complete, I18 639 active.**
+**December 27, 2026 · Sindri · I17–I18 638–639 complete, I19 640 active.**
+
+- **Keep the screening and confirmation candidates rejected.** [639 checks and reproduction](tests/sindri/84/evidence639-results.md) match both ARM plans. 1,080 quiet inputs including long white noise. The reported confirmation counts force one new MF fading wrong versus short. Quiet overlap still needs accepted receipts. Isolated d50 calibration adds 3.01 dB above the variance floor without improving symbols. No Pi attribution from this control.
+- Next I19 640 checks guided false deliveries and guarded retries against pinned HF scoring. Hold [#72](https://github.com/Alex-Pennington/mARScom-modem/issues/72), no production changes.
 
 - **Keep short rejected.** [638 preliminary results](tests/sindri/84/wrong638-results.md) and [frozen reproduction](tests/sindri/84/wrong638-plan.md). On local x86 Q401, ML short accepted 360/512 correct prefix bytes after two marker errors and 293 wrong bits in the discarded block. Stock rejected. MF short rejected 349 errors with a true marker. 28/28 trace identities. Original ARM waveform parity remains unknown.
-- Both fresh fades gained strict exact on MF and ML, zero losses. MF rejected both, ML accepted one with invalid native timing. No candidate. Preserve prefix and marker provenance under I16. Next I18 639 reconciles stock and short comparison evidence across all channels, including the corrected selection and new wrong accepts.
+- Both fresh fades gained strict exact on MF and ML, zero losses. MF rejected both, ML accepted one with invalid native timing. No candidate. Preserve prefix and marker provenance under I16.
 - [637 results](tests/sindri/84/cut637-results.md): 26/26 native/trace identities, 8/8 matched clipped waveforms and independently rechecked payloads. Native ML accepted LAST without true/heuristic EOM for 6/8 cuts vs MF 0/8 complete; 225/512 bytes in 600S and 180/512 in 1200S/2400S (both seeds), 15,216 missing bits, zero wrong overlap/extra. 1200L cut no bytes; 16/16 intact/genuine short controls exact+marked on each path, 2/2 nulls empty, no fallback or drops. Baseline completion semantics, not candidate regression. Native terminal block LAST and good prefix success become host ACCEPTED, although no marker; preserve legitimate marker-free transport closure. P0 remains open for explicit completion/marker provenance and compatibility; no threshold, policy or production change. Pacing starvation prevents live capacity claims.
 - Original #37/#39/#34, #31/#3, related replacements, #89 reports/edits and issue posts checked; no substantive new cluster result to alert or repost. Legacy W39 acceptance remains failed and M110A public replacement final disposition/combined report not independently available. No private export, no repeat submissions. Reconciled reviewer findings into full ranked public backlog and Continuation Page.
 
