@@ -60,7 +60,9 @@
 
 **December 28 · Sindri · [705 preliminary I24](tests/sindri/84/twins705-results.md) · P0 open.** All four disturbed one-bit twin pairs matched across 1,440 combined decoder inputs despite opposite correctness. Both 20-sample pairs matched even before combining at all 5,760 quantized values. The 0.85 projection rule caught four wrong but flagged both exact 32-sample twins. Reject.
 
-**Active · Sindri · P0 I24 · 706.** Test pre-quantization projections under matched small timing offsets and gain changes on one-bit twins. Challenge the remaining ratio gap on disjoint payloads with intact and muted controls. Require zero wrong releases or completions and no exact losses. Keep I15 and I16 distinct. Check #95 review without resubmission.
+**December 28 · Sindri · [706 preliminary I24](tests/sindri/84/offset706-results.md) · P0 open.** Reject the 0.98 projection cutoff. It missed five of eight wrong deliveries after small shifts, each with extra disagreements. Four low-residual disagreements flagged 8/8 wrong and 0/20 exact in exploration only.
+
+**Active · Sindri · P0 I24 · 707.** Challenge four opposite-symbol RMS values below 0.12 under paired filtered noise at 24 and 18 dB on disjoint 150L twins with intact and muted controls. Require zero wrong releases or completions and no exact losses. Keep I15 and I16 distinct. Track #95 without resubmission.
 
 **December 28 · Sindri · [677 preliminary I22](tests/sindri/90/gate677-results.md).** All four wrong 150S early passes cleared the untrimmed quality floor alone. Matched clean controls were exact and four noise replacements rejected. Removing trimming cannot prevent these failures.
 
