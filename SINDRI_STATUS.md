@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [859 tail](tests/sindri/90/tail859-results.md) · P0 I22 preliminary.** Both 857 step errors were complete by feed 11. Original replay corrected both offline and preserved all final 26 payload bits, padding and five controls. One stock wrong accept remains. Test near-marker unmarked payloads after 860.
+**December 29 · Sindri · [860 adjacent](tests/sindri/90/adjacent860-results.md) · P0 I22 preliminary.** Both-block sign changes on two rejected replacements introduce 29 new erroneous positions despite 27 fewer in total. Passing records and four controls stay exact. Keep the underlying wrong accepts open.
 
-**Active · Sindri · P0 I22 · 860.** I22-L. On both 844 payloads compare strict opposition in block 7 alone, 8 alone and both under paired scaled, pure and replacement audio. Require native byte identity, zero newly wrong bits, intact controls and no error in a passing neighbor. Reject the substitution if it merely moves errors.
+**Active · Sindri · P0 I22 · 861.** I22-O. Challenge unmarked 269-byte payloads one bit from EOM at bit 1912. Use disjoint seeds, first and last marker bits, +3770 ms step and paired full and dip controls at sigma 9000. Require no invented marker, introduced wrong bits or edits to prior data in original replay. Compare native flags and payloads.
+
+**December 29 · Sindri · [859 tail](tests/sindri/90/tail859-results.md) · P0 I22 preliminary.** Both 857 step errors were complete by feed 11. Original replay corrected both offline and preserved all final 26 payload bits, padding and five controls. One stock wrong accept remains. Test near-marker unmarked payloads after 860.
 
 **December 29 · Sindri · [858 transfer](tests/sindri/90/transfer858-results.md) · P0 I22 preliminary.** Whole-block sign substitution cleared 6 and 9 errors at stock magnitude on two prior scaled cases. Known block only. Gain still rejects both full clips. No gate or receiver qualification. Check adjacent records next.
 
