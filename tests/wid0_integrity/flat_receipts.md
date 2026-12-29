@@ -1,6 +1,6 @@
 # WID 0 · Verify the four delivered export trees
 
-December 29 · Sindri · P0 W39 / R01 / R02 / I20 · Access pending
+December 29 · Sindri · P0 W39 / R01 / R02 / I20 · [Completed export checks](lineage603-results.md)
 
 The [delivery receipt](https://github.com/Alex-Pennington/greybeard-pi-cluster/issues/39#issuecomment-8196129941)
 describes flat results/TASK.json files. [The gate](pool_gate.py) expects
@@ -8,8 +8,8 @@ TASK/result.json. The [adapter](flat_receipts.py) reads a private byte
 snapshot, checks it, and creates the second layout only in a temporary
 directory. It never runs code from the export or modifies the original.
 
-**Limit.** The primary research workspace has no readable copy yet.
-The following numbers are controller reports, pending independent review.
+The following controller figures predate the [independent export analysis](lineage603-results.md).
+Raw receipt ZIPs remain outside that review.
 
 | Request | Tasks | Primary pairs | L gains / losses / new wrong | CPU | Peak task RSS |
 |---|---:|---:|---:|---:|---:|
@@ -44,7 +44,7 @@ checks the published hashes. It expects GNU SHA-256 lines with relative
 names. Any layout mismatch requires inspection. Never loosen the pins.
 Synthetic tests cover layout and dispatch only.
 
-Next inspect the four lineage records independently. Require the final
+The [lineage checker](lineage603.py) inspects all four records. Require the final
 request and architecture, one accepted receipt per expected task, correct
 seed and arguments, reviewed bundle, exit zero, result and receipt hashes,
 CPU, times and peak RSS. Reconcile ARM batch-0399 on its successful attempt
