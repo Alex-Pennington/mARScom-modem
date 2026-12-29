@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [974 extend](tests/sindri/90/extend974-results.md) · P0 I22 preliminary.** Extension 5 adds a seventh differing bit and 8 reverses an earlier match. Only 13 restores the original 29-error output. All 14 controls exact. Keep veto.
+**December 29 · Sindri · [975 conditional](tests/sindri/90/conditional975-results.md) · P0 I22 preliminary.** All 56 conditional comparisons match native decisions without ties. The wrong bit at 681 wins by 22 at extensions 5–6. At 8–9 bit 682 is wrong by a strict margin of 8. Keep veto.
 
-**Active · Sindri · P0 I22 · 975.** I22-P. Compute the minimum rolling costs conditional on either bit at 681 and 682 for all 14 extensions on both 968 seeds. Distinguish ties from strict reversals, check native decisions and preserve exact controls.
+**Active · Sindri · P0 I22 · 976.** I22-P. Constrain both 681 and 682 on every 974 input. Score all four pairs at steps 715 and 716 and check whether the emitted pair minimizes either joint cost. Preserve exact controls and compare against 975 marginal costs.
+
+**December 29 · Sindri · [974 extend](tests/sindri/90/extend974-results.md) · P0 I22 preliminary.** Extension 5 adds a seventh differing bit and 8 reverses an earlier match. Only 13 restores the original 29-error output. All 14 controls exact. Keep veto.
 
 **December 29 · Sindri · [973 context](tests/sindri/90/context973-results.md) · P0 I22 preliminary.** Six rolling bits differ despite identical best full words. Restoring steps 706–718 alone reproduces all original decisions on 9680101, still 29 errors. All six 9680102 controls exact. No candidate.
 
