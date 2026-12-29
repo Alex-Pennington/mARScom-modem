@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [847 caller](tests/sindri/90/caller847-results.md) · P0 I22 preliminary.** A passing record exposed eight excess bytes at 8.600 s of input before finish. Clean 269-byte unmarked control matches timing, 270-byte length, success and absent marker. Keep I16 framing open. No blanket veto.
+**December 29 · Sindri · [848 prefix](tests/sindri/90/prefix848-results.md) · P0 I22 preliminary.** Original replay restored all three local overruns by feed 11 without changing earlier records. The unmarked control stayed unmarked. One rejected ramp kept 35 wrong bits with a correct marker. #99 remains failed. Next I22-O challenge disturbed valid unmarked data for false endings.
 
-**Active · Sindri · P0 I22 · 848.** I22-O. At the instant before record 10 release, compare 11- and 12-feed replay for fresh/0 and fresh/13 with intact, dip and unmarked controls. Require restored end 1912 and exact prefix without prior changes on overruns, no invented marker on valid unmarked data. Then 8370102.
+**Active · Sindri · P0 I22 · 849.** Apply 845 to the accepted 8370102 early scaled 150S error and 8370101 control. Bind to prior PCM and record gates. Compare first error margin and all payload positions through full history for both streams. Reject delay-only attribution if any error persists.
+
+**December 29 · Sindri · [847 caller](tests/sindri/90/caller847-results.md) · P0 I22 preliminary.** A passing record exposed eight excess bytes at 8.600 s of input before finish. Clean 269-byte unmarked control matches timing, 270-byte length, success and absent marker. Keep I16 framing open. No blanket veto.
 
 **December 29 · Sindri · [846 overrun](tests/sindri/90/overrun846-results.md) · P0 I22 preliminary.** Local x86_64 fresh/0 step reproduced 270 accepted bytes for 239 on file and stream, 58 wrong prefix bits each. Record 10 created eight excess bytes before EOF. Three disturbed controls rejected, four intact and dip controls exact. #99 stays failed.
 
