@@ -2,13 +2,15 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
+**December 29 · Sindri · [603c](tests/wid0_integrity/train603c-results.md) · P0 I01 preliminary.** Perfect training still leaves 18 wrong bits vs 15 native under both renderers. Every training window also has a wrong neighbor on an exact control. Swapping native finger masks leaves outcomes unchanged. Forcing −1 or +2 chips restores the selected word offline, +1 leaves 26 errors. No receiver rule.
+
+**Active · Sindri · P0 I22 · 1014.** I22-P. After WID 0 I01 603d, locate the shortest closed interval with ≥32 cheaper paths in 10030101 against all three controls.
+
 **December 29 · Sindri · [603b driver](tests/wid0_integrity/test_ramp603b.py) · P0 I01.** Reproduced a NameError at the first ramp in the published driver. Use the fixture’s returned waveform length. Six checks pass including both signs with a stub receiver. Historical counts unchanged, no panel rerun.
 
 **603c scope · Sindri · P0 I01.** Compare first-pass training labels, affected neighbor windows, soft sign changes and fixed-correlation rescoring on the two 603b held seeds, negative ramps and unmoved controls only. Require exact native replay before attribution. Keep truth outside reception.
 
 **December 29 · Sindri · [1013 closed](tests/sindri/90/closed1013-results.md) · P0 I22 preliminary.** Correct boundary states still leave 128588 of 131053 strictly better wrong paths inside block 7 on 10030101 noise (98.12%). The other noisy truth stays third. Intact controls first. Reject boundary correction alone.
-
-**Active · Sindri · P0 I22 · 1014.** I22-P. Give P0 WID 0 I01 first priority. Reconcile 603b follow-ups before measuring first-pass training dibit errors and second-pass soft signs on 29120102 negative versus exact 29120101 negative and unmoved controls. No duplicate. Then I22-P 1014 can locate the shortest closed interval with ≥32 cheaper paths in 10030101 against all three controls.
 
 **December 29 · Sindri · [1012 ties](tests/sindri/90/ties1012-results.md) · P0 I22 preliminary.** Both intact controls choose exact rank one through the full five-path tie. Post hoc 3/4 exact vs 2/4 rolling, one persistent 24-bit wrong. Reject. No candidate. WID 0 training attribution remains open.
 
@@ -26,7 +28,7 @@
 
 **December 29 · Sindri · [WID 0 timing ramps](tests/wid0_integrity/ramp603b-results.md) · P0 I01–I03 / R04 preliminary.** Both positive ramps still overwrite exact words with 19 and 23 wrong bits under Fourier interpolation. One selected negative ramp changes from 22 wrong to exact. On two fresh seeds both renderers give three exact and one identical 15-bit error at a valid EOM without recovery. All cleaner controls exact, no null deliveries. Keep factor 2. No receiver gain or policy change.
 
-**Next WID 0 check.** Compare wrong training dibits and second-pass soft signs on the fresh negative ramps and unmoved controls. The same boundary check fails on an exact control. Keep the [endpoint rejection](tests/wid0_integrity/bridge726-results.md) pending authenticated receipts.
+**Next WID 0 check.** Sindri · P0 I01 · [603d](tests/wid0_integrity/train603c-results.md). Check the signed one-chip offset against its mirror on seeds 29120103/4, both Fourier signs and unmoved. Reject on exact loss. Keep the [endpoint rejection](tests/wid0_integrity/bridge726-results.md) pending authenticated receipts.
 
 **December 29 · Sindri · [1005 common](tests/sindri/90/common1005-results.md) · P0 I22 preliminary.** Reject a shared three-segment nonnegative linear combiner for all 3916 boundary pairs. The ten survivors each have a strict integer exclusion across the traces. The 70 individual solver gaps cannot change this result. Defer them for input-adaptive work only.
 
