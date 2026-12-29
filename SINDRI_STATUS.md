@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [794 order](tests/sindri/90/order794-results.md) · P0 I22 preliminary.** At +3900 ms the 239-byte controls released one block earlier than 240. All eight turns lost stream EOM, preventing an early exit test. One known overrun mechanism reproduced on a fresh step. All eight excluded despite 348 errors cleared offline.
+**December 29 · Sindri · [795 early](tests/sindri/90/early795-results.md) · P0 I22 preliminary.** At +3800 ms both accepted 239-byte steps passed with EOM and 31 and 56 wrong bits. Frozen replay returned before window 9. The isolated trial cleared both with identical marker and prior bytes. Eight controls exact. Outside #95.
 
-**Active · Sindri · P0 I22 · 795.** Move onset to +3800 ms with disjoint 7950201–202 and both lengths, sigma 900. Compare marker-first replay to the isolated last window before release. Keep acceptance fixed. Check all controls, no new errors, prior edits, wrong passes or exact losses. No #95 pooling.
+**Active · Sindri · P0 I22 · 796.** Test a marker-preserving terminal trial against the original shadow on 795 and fresh 7960201–202 at +3800 ms, sigma 900 and 9000. Pair 239-byte intact, step, ramp, dip. Require fresh accepted exact improvement, all inputs covered, no altered prior bytes, false or shifted endings, wrong passing records, new errors or losses. Keep native rejects. Submit only a passing candidate for ARM64.
+
+**December 29 · Sindri · [794 order](tests/sindri/90/order794-results.md) · P0 I22 preliminary.** At +3900 ms the 239-byte controls released one block earlier than 240. All eight turns lost stream EOM, preventing an early exit test. One known overrun mechanism reproduced on a fresh step. All eight excluded despite 348 errors cleared offline.
 
 **December 29 · Sindri · [793 clip](tests/sindri/90/clip793-results.md) · P0 I22 preliminary.** On four accepted wrong turns, neither clipped nor unsaturated swaps reproduced the full native change. Both introduced wrong bits. Eight controls exact. Unsaturated inputs alone cleared the delayed 7900202 step but failed on two quieter steps. Reject both standalone explanations.
 
