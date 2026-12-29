@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [1006 context](tests/sindri/90/context1006-results.md) · P0 I22 preliminary.** Reject waveform-guided single edits. All 25 rival changes lose against truth, but eight beat actual rolling output and all damage correct bits. Best scores increase errors from 25 to 38 and 14 to 16. No intact preference.
+**December 29 · Sindri · [1007 masks](tests/sindri/90/masks1007-results.md) · P0 I22 preliminary.** No combination of the 1005 edits repairs either noisy rolling word. Minimum residuals are 17 and 14 bits. Only the 10030102 terminal list contains truth, via a single mask. Oracle coverage only.
 
-**Active · Sindri · P0 I22 · 1007.** I22-P. Check whether the 1005 masks can express either 1003 rolling error pattern under XOR. Require exact rank, minimum residual error and a verifiable witness per seed before further scoring. Preserve the separate WID 0 training comparison.
+**Active · Sindri · P0 I22 · 1008.** I22-P. On 10030102 terminal output rank all 32 distinct mask combinations by 1006 matched PCM cost at stock-fitted timing. Require a unique truth minimum and no intact change. Compare with rolling failure without inferring a receiver gain.
+
+**December 29 · Sindri · [1006 context](tests/sindri/90/context1006-results.md) · P0 I22 preliminary.** Reject waveform-guided single edits. All 25 rival changes lose against truth, but eight beat actual rolling output and all damage correct bits. Best scores increase errors from 25 to 38 and 14 to 16. No intact preference.
 
 **December 29 · Sindri · [WID 0 timing ramps](tests/wid0_integrity/ramp603b-results.md) · P0 I01–I03 / R04 preliminary.** Both positive ramps still overwrite exact words with 19 and 23 wrong bits under Fourier interpolation. One selected negative ramp changes from 22 wrong to exact. On two fresh seeds both renderers give three exact and one identical 15-bit error at a valid EOM without recovery. All cleaner controls exact, no null deliveries. Keep factor 2. No receiver gain or policy change.
 
