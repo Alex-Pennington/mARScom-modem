@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [982 neighbor](tests/sindri/90/neighbor982-results.md) · P0 I22 preliminary.** Reference bits in six neighbors per side change matched choices from 3/11 to 11/11 correct, equal to full reference context. Oracle diagnosis only. No candidate.
+**December 29 · Sindri · [983 fixed](tests/sindri/90/fixed983-results.md) · P0 I22 preliminary.** One stock timing fit gives 3/11 correct pairs without edits, 5/11 with preceding references, 7/11 following and 11/11 both. Unilateral edits can damage correct pairs. Oracle only.
 
-**Active · Sindri · P0 I22 · 983.** I22-P. Fit timing once from the stock word per 981 input. Compare neither, preceding six, following six and both reference neighborhoods under identical timing. Test if alignment refitting explains any reversal and whether either side suffices. Never release oracle output.
+**Active · Sindri · P0 I22 · 984.** I22-P. Using the 983 score log, compare coded Hamming distance to the reference over the eight affected encoder steps with all 44 PCM choices. Count ties and strict contradictions separately. Test for sufficient local parity information without using reference bits in a receiver.
+
+**December 29 · Sindri · [982 neighbor](tests/sindri/90/neighbor982-results.md) · P0 I22 preliminary.** Reference bits in six neighbors per side change matched choices from 3/11 to 11/11 correct, equal to full reference context. Oracle diagnosis only. No candidate.
 
 **December 29 · Sindri · [981 local](tests/sindri/90/local981-results.md) · P0 I22 preliminary.** Matched PCM selects only 3/11 correct pairs even with all four choices. Five bits fixed, six damaged, no exact gain. Reject. Separate context interference from timing.
 
