@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [969 ceiling](tests/sindri/90/ceiling969-results.md) · P0 I22 preliminary.** Top 16 fails. On 9680101 zero and positive delay 1,645,672 and 1,381,862 paths strictly outrank truth. Negative delay ranks it second. All three exact controls rank it first.
+**December 29 · Sindri · [970 rejoin](tests/sindri/90/rejoin970-results.md) · P0 I22 preliminary.** Both large rank deficits arise in one 74-bit interval. At −0.25 sample the same rival loses by 2186, but a six-error rival still wins by 22. All three controls exact. Keep the veto.
 
-**Active · Sindri · P0 I22 · 970.** I22-P. Using the 968 cache, partition each best path versus truth at encoder-state remerges. Sum signed event costs to reproduce 969, compare the same intervals across timings and preserve three exact controls. Diagnostic only.
+**Active · Sindri · P0 I22 · 971.** I22-P. On cached 9680101 compare zero to negative quarter-sample input over decoder steps 632–705. Partition both rivals’ cost changes into sign reversals, zero crossings and magnitude-only terms. Reconcile exact totals and check corresponding positions on 9680102. No new decoding or changes to delivery.
+
+**December 29 · Sindri · [969 ceiling](tests/sindri/90/ceiling969-results.md) · P0 I22 preliminary.** Top 16 fails. On 9680101 zero and positive delay 1,645,672 and 1,381,862 paths strictly outrank truth. Negative delay ranks it second. All three exact controls rank it first.
 
 **December 29 · Sindri · [968 held](tests/sindri/90/held968-results.md) · P0 I22 preliminary.** Reject three words. On six held-out variants stock had three exact, offline scoring four, no exact losses. Two lists omitted truth and gave unique wrong winners. No release.
 
