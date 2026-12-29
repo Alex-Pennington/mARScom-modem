@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [992 drop](tests/sindri/90/drop992-results.md) · P0 I22 preliminary.** Reject deleting any one copy. B still wins by ≥10 on zero and positive delays, even with separate choices. All 48 control comparisons favor truth. Pairwise only.
+**December 29 · Sindri · [993 cone](tests/sindri/90/cone993-results.md) · P0 I22 preliminary.** Three rivals within block 7 rule out every nonzero fixed nonnegative uncapped copy weighting on zero and positive delays separately. Negative delay admits an oracle fit. All controls pass equal weights. Full paths only.
 
-**Active · Sindri · P0 I22 · 993.** I22-P. On each 990 recording separately, test whether any fixed nonnegative uncapped copy weights can uniquely favor truth over every 1920-bit path. Require exact integer witnesses or a checked positive minimum, retain controls. Oracle diagnosis only.
+**Active · Sindri · P0 I22 · 994.** I22-P. Split block 7 at bit 675. Test two separate nonnegative equal-total weight vectors, fixed unit weighting elsewhere, per 990 recording. Require checked integer exclusion or positive all-path margin, compare rolling output and paired control transfer of any fit. Oracle only.
+
+**December 29 · Sindri · [992 drop](tests/sindri/90/drop992-results.md) · P0 I22 preliminary.** Reject deleting any one copy. B still wins by ≥10 on zero and positive delays, even with separate choices. All 48 control comparisons favor truth. Pairwise only.
 
 **December 29 · Sindri · [991 wide](tests/sindri/90/wide991-results.md) · P0 I22 preliminary.** Reject unclipped sums. Best payloads identical on all six. Rolling repairs 11 bits and damages 13, leaving three wrong and three exact. No paired exact gains or losses.
 
