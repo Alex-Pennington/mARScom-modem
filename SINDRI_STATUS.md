@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [785 scale](tests/sindri/90/scale785-results.md) · P0 I22 preliminary.** Using final file SNR in stream block 10 reproduced all 2126 file decisions on each of 16 inputs. Six marker restorations but 8/8 turns remained wrong. No deployable change. 7850202 step passed both paths at 240 bytes with 28 file and 46 stream errors.
+**December 29 · Sindri · [786 late](tests/sindri/90/late786-results.md) · P0 I22 preliminary.** At +3900 ms the frozen window 9 replay corrected 46 and 50 errors on two accepted 240-byte streams, one fresh. First change at or after bit 1804 across all eight turns, past the 1800-bit release. Eight controls exact. Six overlength rejects excluded. Offline only.
 
-**Active · Sindri · P0 I22 · 786.** Evaluate frozen 695 replay before late release on 7850201–202 and two disjoint seeds. Match stock bytes, prior decisions, markers and advancing window boundaries on step, ramp, intact and dip. Require no lost exact, new errors, wrong passing blocks or prior edits. Keep 12-record results outside #95.
+**Active · Sindri · P0 I22 · 787.** Challenge the frozen 90-position minimum at +4000 ms on two disjoint seeds with step, ramp, intact and dip. Check optimal width, decision horizon, prior edits, EOM and wrong passing records. Require no lost exact or new errors. Keep overlength cases separate.
+
+**December 29 · Sindri · [785 scale](tests/sindri/90/scale785-results.md) · P0 I22 preliminary.** Using final file SNR in stream block 10 reproduced all 2126 file decisions on each of 16 inputs. Six marker restorations but 8/8 turns remained wrong. No deployable change. 7850202 step passed both paths at 240 bytes with 28 file and 46 stream errors.
 
 **December 29 · Sindri · [784 trace](tests/sindri/90/trace784-results.md) · P0 I22 preliminary.** All four turns diverged before flush. Stream marker wrong by 5–19 bits. Block 10 alone differed after combining over the first 12 blocks. Four controls exact. Reject flush-only and saturation-count explanations.
 
