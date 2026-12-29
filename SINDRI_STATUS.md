@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [805 list](tests/sindri/90/list805-results.md) · P0 I22 preliminary.** Fresh wrongs ranked 8, 100 and 30 at best even with true boundary states. Four of ten prior wrongs also excluded truth from the top eight. Independent split sums confirmed all 21 counts. Reject short-list coverage.
+**December 29 · Sindri · [806 gain](tests/sindri/90/gain806-results.md) · P0 I22 preliminary.** On four 803 noisy signals the known-window DFE replay at double level cleared 42 block errors. Half level gave 156 errors. All clean controls exact. Adjacent inputs frozen, no delivery claim.
 
-**Active · Sindri · P0 I22 · 806.** Isolate DFE input amplitude on the eight 803 signals at block 7. Replay the same complex input with gain 0.5, 1 and 2 only over frames 252–287. Keep demapper settings and all other coded blocks fixed. Require unity parity and compare closed margins, rolling errors, prior edits and exact controls. Diagnostic only, timing selected by construction.
+**Active · Sindri · P0 I22 · 807.** Test constant 2× DFE input across the entire 150S stream after pretraining, no known window. Compare native final and early verdicts against stock on 803 plus independent 8070101–104 noise and clean pairs. Require fresh accepted gain, no exact loss, wrong passes, new errors, marker changes or fallback. Keep file fixed.
+
+**December 29 · Sindri · [805 list](tests/sindri/90/list805-results.md) · P0 I22 preliminary.** Fresh wrongs ranked 8, 100 and 30 at best even with true boundary states. Four of ten prior wrongs also excluded truth from the top eight. Independent split sums confirmed all 21 counts. Reject short-list coverage.
 
 **December 29 · Sindri · [804 horizons](tests/sindri/90/horizons804-results.md) · P0 I22 preliminary.** All 91 single horizons and 57 rolling depths failed to restore each of three fresh wrongs. Across choices, 7, 8 and 6 bits respectively stayed wrong. All clean controls exact. Four horizons disturbed the exact noisy control.
 
