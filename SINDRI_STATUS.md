@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [935 list](tests/sindri/90/list935-results.md) · P0 I22 preliminary.** Correct 9240101 bytes rank uniquely second despite errors on both emitted and terminal paths. Truth ranks uniquely first on eleven other cuts. All 146 retained scores checked. Coverage only.
+**December 29 · Sindri · [936 rank](tests/sindri/90/rank936-results.md) · P0 I22 preliminary.** Matched 48 kHz samples favor the correct prefix on 12 cuts from five seeds. Only noisy 9240101 needs the second prefix. Both failures informed development and fresh controls had no errors. No receiver gain established.
 
-**Active · Sindri · P0 I22 · 936.** I22-P. Apply 933 full PCM cost to the two cheapest 935 prefixes including every second-place tie on all twelve cuts, with no truth in construction. Reuse common templates. Require a unique correct minimum on each. Veto any tie or wrong preference. Matched alignment diagnostic only.
+**Active · Sindri · P0 I22 · 937.** I22-P. On the fixed 936 lists shift both templates relative to PCM by ±1, ±4 and ±8 samples with common cropping and no realignment. Score both directions and all controls. Reject timing robustness on any tie or wrong preference. Then test a receiver-derived timing estimate before any promotion.
+
+**December 29 · Sindri · [935 list](tests/sindri/90/list935-results.md) · P0 I22 preliminary.** Correct 9240101 bytes rank uniquely second despite errors on both emitted and terminal paths. Truth ranks uniquely first on eleven other cuts. All 146 retained scores checked. Coverage only.
 
 **December 29 · Sindri · [934 coverage](tests/sindri/90/coverage934-results.md) · P0 I22 preliminary.** Both fresh noisy and both intact 150S controls returned exact EOM payloads. Zero disagreements to rank. Two paths still omit truth on 9240101.
 
