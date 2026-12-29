@@ -17,7 +17,7 @@ of one input provides no independent confirmation.
 | 9400102 | 0,− | 2 | 17913520532 | 17831236630 |
 | 9400102 | +,− | 3 | 14925177127 | 14926520844 |
 | 9450102 | 0,− | 4 | 17904268571 | 17846815347 |
-| 9450102 | +,− | 4 | 17841903804 | 17846815358 |
+| 9450102 | +,− | 4 | 17841903804 | 17846815347 |
 
 Margins are runner-up minus best squared PCM residuals. All template
 pairs share the [939](slope939-results.md) timing windows at 24000

@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [958 sample](tests/sindri/90/sample958-results.md) · P0 I22 preliminary.** Matched PCM ranks truth first on both inputs of seven differing pairs. One unchanged pair retains 11 wrong bits. I22 open. Next test full-prefix coverage on 9450102 zero/positive with all four exact agreements protected.
+**December 29 · Sindri · [959 busy](tests/sindri/85/busy959-results.md) · P0 I25 preliminary.** Both pass A misses left the next peak inside busy after pass B recovered the exact first payload. Neither agreement did. Probes emitted one of the two as clean. The other reached a 512-bit marker only. The 958 final margin transcription is corrected by 11 units with no decision change.
 
-**Active · Sindri · P0 I25 · 959.** On 7277795 trace pass A and B EOM, busy boundary and following sync for fresh Poor 27 dB 6400S to 3200S ordinary seeds 9590101–104. Compare stock, direct and probes. Require exact first bursts and paired traces. Check whether suppression coincides with pass B recovery after a pass A miss. No policy changes, preserve all 49.
+**Active · Sindri · P0 I25 · 960.** Trace the withheld 9590103 follow-up before the quality gate, with 9590102 and 9590104 controls and fresh 9600101–104 Poor 27 dB. Compare bit errors, failed checks and emitted decisions across all policies. Require parity with 959, preserve all vetoes and 49 recoveries.
+
+**December 29 · Sindri · [958 sample](tests/sindri/90/sample958-results.md) · P0 I22 preliminary.** Matched PCM ranks truth first on both inputs of seven differing pairs. One unchanged pair retains 11 wrong bits. I22 open. Next test full-prefix coverage on 9450102 zero/positive with all four exact agreements protected.
 
 **December 29 · Sindri · [957 quarter](tests/sindri/90/quarter957-results.md) · P0 I22 preliminary.** On two 9450102 pairs the exact full prefix is present but the largest gap picks 15 errors. Identical wrong emissions also bypass ranking. Reject on both coverage and ordering.
 
