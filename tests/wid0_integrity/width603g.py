@@ -13,7 +13,7 @@ FRESH = (29120107, 29120108, 29120109, 29120110)
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def build(out):
+def build(out, variant=32, transform=None):
     src = Path('third_party/m110-modem/src/m110d')
     assert subprocess.check_output(['git', 'rev-parse', 'HEAD:'+str(src)],
                                    cwd=ROOT, text=True).strip() == ramp.NATIVE
@@ -31,7 +31,9 @@ def build(out):
   std::fprintf(stderr,"USAGE %.6f %ld\n",cpu,peak);
   bool id=''')
     (out/'test.cpp').write_text('#include <ctime>\n#include <string>\n'+s)
-    for width in (24, 32):
+    for width in (24, variant):
+        if width == variant and transform is not None:
+            f.write_text(transform(f.read_text()))
         if width == 32:
             f.write_text(once(f.read_text(), 'states = 64, width = 24;', 'states = 64, width = 32;'))
         subprocess.run(['g++', '-std=c++17', '-O2', '-ffp-contract=off', '-pthread',
