@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [940 native](tests/sindri/90/native940-results.md) · P0 I22 preliminary.** Reject two-prefix recovery. Stock accepted 13 wrong bits on shifted 9240101 and eight on fresh 9400101. Both lists omit truth despite <0.042 sample timing error. Four exact controls.
+**December 29 · Sindri · [941 count](tests/sindri/90/count941-results.md) · P0 I22 preliminary.** Reject eight paths. Correct noisy payload ranks are 98–101 on 9240101 and 24–26 on 9400101. Four controls uniquely first. Independent cost checks and three exhaustive fixtures passed.
 
-**Active · Sindri · P0 I22 · 941.** I22-P. Count strictly cheaper and equal 1920-bit prefixes on all six 940 captures, unrestricted end states. Check histogram against independent top-eight costs and exhaustive short fixtures. Reject eight paths if truth is absent or ties overflow.
+**Active · Sindri · P0 I22 · 942.** I22-P. Separate delay (+5.25 samples) and clock (−17.5 ppm) in 940 on the three noisy seeds. Reuse joint captures and unshifted 9240101. Add unshifted 9400101/2. Check stock and replay parity, exact losses and ranks. Attribute to one factor only if it reproduces the joint omissions alone and its complement preserves baseline coverage.
+
+**December 29 · Sindri · [940 native](tests/sindri/90/native940-results.md) · P0 I22 preliminary.** Reject two-prefix recovery. Stock accepted 13 wrong bits on shifted 9240101 and eight on fresh 9400101. Both lists omit truth despite <0.042 sample timing error. Four exact controls.
 
 **December 29 · Sindri · [939 slope](tests/sindri/90/slope939-results.md) · P0 I22 preliminary.** Two timing anchors restored 12 intact rankings without losses on 72 paired checks. All 24 extra fractional checks favored truth. Matched interpolation and fixed decoder lists only.
 
