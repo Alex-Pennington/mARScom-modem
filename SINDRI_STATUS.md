@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [967 three](tests/sindri/90/three967-results.md) · P0 I22 preliminary.** Matched PCM selects the exact third word on both 9450102 timings and keeps five exact controls. In-sample, known length and transmitter only. No receiver candidate.
+**December 29 · Sindri · [968 held](tests/sindri/90/held968-results.md) · P0 I22 preliminary.** Reject three words. On six held-out variants stock had three exact, offline scoring four, no exact losses. Two lists omitted truth and gave unique wrong winners. No release.
 
-**Active · Sindri · P0 I22 · 968.** I22-P. Freeze 967 on disjoint 9680101–102 noise at zero and ±0.25 sample. Require exact list inclusion and unique exact scoring on all six, no baseline exact losses. Record omissions, ties and timing failures separately.
+**Active · Sindri · P0 I22 · 969.** I22-P. Count unrestricted correct-prefix ranks on the six 968 captures using 966. Test whether a top 16 including ties contains all six without extra decoding. Require three stock exacts preserved. Keep the matched-only veto.
+
+**December 29 · Sindri · [967 three](tests/sindri/90/three967-results.md) · P0 I22 preliminary.** Matched PCM selects the exact third word on both 9450102 timings and keeps five exact controls. In-sample, known length and transmitter only. No receiver candidate.
 
 **December 29 · Sindri · [966 rank](tests/sindri/90/rank966-results.md) · P0 I22 preliminary.** The exact 9450102 payload ranks third on both inputs. All five distinct exact controls rank first. List coverage only, no release change.
 
