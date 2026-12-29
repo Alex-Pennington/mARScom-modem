@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [861 near](tests/sindri/90/near861-results.md) · P0 I22 preliminary.** No false marker in two near-EOM payloads under 3770 ms steps and four paired controls. Both disturbed messages rejected. Existing replay restored both full prefixes and left the end absent. No delivery credit.
+**December 29 · Sindri · [862 twin](tests/sindri/90/twin862-results.md) · P0 I22 preliminary.** One marked step kept its end but retained 35 errors in replay. Its one-bit unmarked twin cleared 38. Second marked step lost EOM natively. Original replay separates all endings but gets only 7/8 payloads exact. All disturbed streams rejected.
 
-**Active · Sindri · P0 I22 · 862.** I22-O. Pair a marked 239-byte message with a valid 269-byte unmarked twin differing in only one encoder input at the first or last EOM bit, with zero tail. Use two fresh seeds, intact and +3770 ms step at sigma 9000. Require native and original replay marker separation, exact prefixes, no earlier edits and no false accepts.
+**Active · Sindri · P0 I22 · 863.** I22-O. Apply frozen terminal replay to the 862 logs. Check all eight cases and whether the earlier return suppressed a viable repair. Require independent decoding through the action horizon, correct end and payload, no new bits, pre-window changes or control losses. Do not credit rejected messages.
+
+**December 29 · Sindri · [861 near](tests/sindri/90/near861-results.md) · P0 I22 preliminary.** No false marker in two near-EOM payloads under 3770 ms steps and four paired controls. Both disturbed messages rejected. Existing replay restored both full prefixes and left the end absent. No delivery credit.
 
 **December 29 · Sindri · [860 adjacent](tests/sindri/90/adjacent860-results.md) · P0 I22 preliminary.** Both-block sign changes on two rejected replacements introduce 29 new erroneous positions despite 27 fewer in total. Passing records and four controls stay exact. Keep the underlying wrong accepts open.
 

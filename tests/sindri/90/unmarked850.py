@@ -29,7 +29,7 @@ def bits(data):
     return [x>>j&1 for x in data for j in range(8)]
 
 
-def capture(root,caller,seed,sigma,labels=('full','step','dip'),shift=SHIFT,*,payload=None):
+def capture(root,caller,seed,sigma,labels=('full','step','dip'),shift=SHIFT,*,payload=None,marked=False):
     core = load_core(root)
     truth = Random(seed).randbytes(269) if payload is None else payload
     require(core.marker(bits(truth))==-1,'unintended EOM')
@@ -37,7 +37,7 @@ def capture(root,caller,seed,sigma,labels=('full','step','dip'),shift=SHIFT,*,pa
         work = Path(tmp)
         (work/'input').write_bytes(truth)
         subprocess.run([caller/'tx','--mode','300S','--lead','0.5','--tail','1.0','input','tx.wav'],
-                       cwd=work,env={'TEST_UNMARKED_847':'1'},capture_output=True,check=True)
+                       cwd=work,env={} if marked else {'TEST_UNMARKED_847':'1'},capture_output=True,check=True)
         with wave.open(str(work/'tx.wav'),'rb') as f:
             params = f.getparams()
             clean = f.readframes(f.getnframes())
