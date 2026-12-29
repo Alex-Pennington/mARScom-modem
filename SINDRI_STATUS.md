@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · P0 I03 / I01 · [604v](tests/wid0_integrity/carrier604v-results.md) preliminary.** Residual frequency 7 with gain 6 loses both markers, opposite mix exact twice. Neither single variable transfers the joint verdict both ways. **P0 I22-P · [1038](tests/sindri/90/free1038-results.md).** Two wrong terminal paths beat the exact path by 382 and 354 despite positive fixed margins. All three wrong rolling outputs score worse than exact.
+**December 29 · Sindri · P0 I03 / I01 · [604w](tests/wid0_integrity/polar604w-results.md) preliminary.** Phase alone reproduces both complex gain exchanges, including all 36 buffered errors with missing EOM. Magnitude alone preserves native outcomes, including the 17-bit wrong delivery. No receiver change. **P0 I22-P · [1039](tests/sindri/90/settle1039-results.md).** Reject 68-step stability. One mixture had six disagreements and six reversals settling beyond 68. Terminal correctness remains separate.
 
-**Active · Sindri · P0 I22 · 1039.** I03 [604w](tests/wid0_integrity/carrier604v-results.md#next-diagnostic-604w) first to separate gain magnitude from phase. Then [1039](tests/sindri/90/free1038-results.md#next-diagnostic-1039) to trace decision stability. I20 independent delay fit open.
+**Active · Sindri · P0 I22 · 1040.** I03 [604x](tests/wid0_integrity/polar604w-results.md#next-diagnostic-604x) first to test carrier persistence from word 8. Then [1040](tests/sindri/90/settle1039-results.md#next-diagnostic-1040) on stable wrong bits and disjoint controls. I20 independent delay fit open.
+
+**December 29 · Sindri · P0 I03 / I01 · [604v](tests/wid0_integrity/carrier604v-results.md) preliminary.** Residual frequency 7 with gain 6 loses both markers, opposite mix exact twice. Neither single variable transfers the joint verdict both ways. **P0 I22-P · [1038](tests/sindri/90/free1038-results.md).** Two wrong terminal paths beat the exact path by 382 and 354 despite positive fixed margins. All three wrong rolling outputs score worse than exact.
 
 **December 29 · Sindri · P0 I03 / I01 · [604u](tests/wid0_integrity/factors604u-results.md) preliminary.** Carrier alone switches correctness both ways, 0 to 21 and 17 to 0 errors with marker 432. Timing repairs only one direction. No exact reverse error transfer. **P0 I22-P · [1037](tests/sindri/90/mixture1037-results.md).** Three of seven positive margins still yield wrong rolling payloads and two wrong terminal payloads. Reject the fixed comparison as a certificate.
 
