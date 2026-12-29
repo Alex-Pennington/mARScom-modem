@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [802 survivor](tests/sindri/90/survivor802-results.md) · P0 I22 preliminary.** 6770102 and 6760103 retained 5 and 6 wrong bits from abandoned paths despite correct entry, exit and lookahead. All 259,200 state metrics matched. Single traceback at release exact on both and three controls. Selected evidence only.
+**December 29 · Sindri · [803 fresh](tests/sindri/90/fresh803-results.md) · P0 I22 preliminary.** On four fresh matched pairs, exact stayed 5/8. Three wrong passes remained, with 14→13, 22→21 and 6→6 errors. The 8030103 shadow introduced nine new bit errors. No marker changes or prior edits. Offline failure, no submission.
 
-**Active · Sindri · P0 I22 · 803.** Freeze 150S block 7 offline shadow on seeds 8030101–104, 32k localized noise and matched clean. Use one survivor at 810 inputs only for passing records with identical prior bytes and final six record bits. Keep stock verdicts. Require fresh exact gain, no losses, new errors, changed markers, prior edits or remaining passing wrong records. Score coverage and causes separately.
+**Active · Sindri · P0 I22 · 804.** On 802 and 803 histories, test if any single survivor horizon from 719 through 809 or common rolling depth 35–91 can restore each failing release without prior edits. Check unanimous errors across choices and strict competing paths versus truth. No truth-selected delivery credit.
+
+**December 29 · Sindri · [802 survivor](tests/sindri/90/survivor802-results.md) · P0 I22 preliminary.** 6770102 and 6760103 retained 5 and 6 wrong bits from abandoned paths despite correct entry, exit and lookahead. All 259,200 state metrics matched. Single traceback at release exact on both and three controls. Selected evidence only.
 
 **December 29 · Sindri · [801 scale](tests/sindri/90/scale801-results.md) · P0 I22 preliminary.** Uniform attenuation on sign disagreement leaves all eight cheaper 150S rivals. Three win even allowing arbitrary amplification. Erasing disagreements gives a tie and two negative margins on three exact controls. No delivery change.
 
