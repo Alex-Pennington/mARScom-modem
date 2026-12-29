@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [991 wide](tests/sindri/90/wide991-results.md) · P0 I22 preliminary.** Reject unclipped sums. Best payloads identical on all six. Rolling repairs 11 bits and damages 13, leaving three wrong and three exact. No paired exact gains or losses.
+**December 29 · Sindri · [992 drop](tests/sindri/90/drop992-results.md) · P0 I22 preliminary.** Reject deleting any one copy. B still wins by ≥10 on zero and positive delays, even with separate choices. All 48 control comparisons favor truth. Pairwise only.
 
-**Active · Sindri · P0 I22 · 992.** I22-P. Decompose A and B margins by repetition and drop each copy separately on the six 990 captures. Require additive agreement and the same deletion to favor truth on every target and control before pursuing it.
+**Active · Sindri · P0 I22 · 993.** I22-P. On each 990 recording separately, test whether any fixed nonnegative uncapped copy weights can uniquely favor truth over every 1920-bit path. Require exact integer witnesses or a checked positive minimum, retain controls. Oracle diagnosis only.
+
+**December 29 · Sindri · [991 wide](tests/sindri/90/wide991-results.md) · P0 I22 preliminary.** Reject unclipped sums. Best payloads identical on all six. Rolling repairs 11 bits and damages 13, leaving three wrong and three exact. No paired exact gains or losses.
 
 **December 29 · Sindri · [990 repeat](tests/sindri/90/repeat990-results.md) · P0 I22 preliminary.** Unclipped sums reverse two wrong A preferences but leave B wrong on all target inputs. A zero is repetition cancellation. All 28,080 original weights and six payloads reproduced. Pairwise only.
 
