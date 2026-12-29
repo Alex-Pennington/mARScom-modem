@@ -7,7 +7,7 @@ from feedback1023 import parse
 from fresh1003 import unpack
 
 
-def metrics(cache,folder,key,suffix=''):
+def metrics(cache,folder,key,suffix='',return_rows=False):
     with (cache/(key+suffix)).open('rb') as f:
         f.seek(240)
         stock = np.frombuffer(f.read(4680),dtype=np.int8).astype(np.int64)
@@ -23,6 +23,8 @@ def metrics(cache,folder,key,suffix=''):
         if weight==1:
             np.testing.assert_array_equal(q,rows)
             np.testing.assert_array_equal(values,stock)
+    if return_rows:
+        return rows,q
     return stock,values
 
 
