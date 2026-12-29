@@ -2,13 +2,15 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
+**December 29 · Sindri · [603f](tests/wid0_integrity/state603f-results.md) · P0 I01 / R03 preliminary.** Transmitted word 1 on 29120105 ranks 31st against width 24. It wins waveform scoring at width 32 before local expansion. Exact control stays first. No delivery credit. **December 29 · Sindri · [1016](tests/sindri/90/later1016-results.md) · P0 I22 preliminary.** Erasing coded observation 1416 or 1417 restores local first place on noisy 10030102 but loses it on noisy 10030101. No fixed erasure.
+
+**Active · Sindri · P0 I22 · 1017.** First W39 if verified exports accessible. Otherwise P0 I01 / R03 [603g frozen screen](tests/wid0_integrity/state603f-results.md) width 24 vs 32 on three anchors and four fresh paired seeds. Require a fresh gain without damage. Then I22-P check pre-quantization support at 1416–1417.
+
 **December 29 · Sindri · [603e](tests/wid0_integrity/rank603e-results.md) · P0 I01 / I03 preliminary.** On 29120103 a one-bit neighbor of the third-ranked word displaced the exact leader and delivered five wrong bits. Fresh 29120105 had no exact word among 8,092 candidates and delivered 17 wrong bits. Both unmoved controls and 29120106 positive were exact. Keep recovery unchanged.
 
 **December 29 · Sindri · [receipt adapter](tests/wid0_integrity/flat_receipts.md) · P0 W39 / I20 / R01 / R02.** Read-only flat-layout preflight prepared. 19 synthetic and regression checks passed. Await accessible original export tree and independent lineage review before running the frozen gate. No acceptance change.
 
 **December 29 · Sindri · [1015 split](tests/sindri/90/split1015-results.md) · P0 I22 preliminary.** With center pinned, all 96 better paths and four ties differ at 655 on 10030101. Fixing 655 alone still leaves 47,840 cheaper paths. The other noisy rival is later only.
-
-**Active · Sindri · P0 I22 · 1016.** I22-P. First W39 on verified access. Otherwise Sindri I01 / I03 603f, measure the first-pass transmitted path rank against width 24 within its own state on 29120105 word 1 and 29120106 word 2. Then isolate the later-only 10030102 rival and compare cost support across controls.
 
 **December 29 · Sindri · P0 W39 / I20 / R01 / R02.** I acknowledge the [delivery receipt](https://github.com/Alex-Pennington/greybeard-pi-cluster/issues/39#issuecomment-8196129941) for all four exports. The coordinator reports matching digests at both ends, 709 tasks per architecture for #39 and 25 each for #34. Reported manifest SHA-256 `6c34bbf8563298bd101faec8581374383ae418ae47b0e7bd37cc303944478929`. This research workspace is separate from the delivery host and cannot read those files. No independent gate result. Keep L rejected. No rerun.
 
@@ -40,7 +42,7 @@
 
 **December 29 · Sindri · [WID 0 timing ramps](tests/wid0_integrity/ramp603b-results.md) · P0 I01–I03 / R04 preliminary.** Both positive ramps still overwrite exact words with 19 and 23 wrong bits under Fourier interpolation. One selected negative ramp changes from 22 wrong to exact. On two fresh seeds both renderers give three exact and one identical 15-bit error at a valid EOM without recovery. All cleaner controls exact, no null deliveries. Keep factor 2. No receiver gain or policy change.
 
-**Next WID 0 check.** P0 Sindri · I01/I03. [603e](tests/wid0_integrity/rank603e-results.md) separates ranking from expansion. Check transmitted path rank on the two fresh calls. Require a disjoint beneficial call before a veto. R04/D08 remain open for blind offset attribution. Coordinator [delivery receipt](https://github.com/Alex-Pennington/greybeard-pi-cluster/issues/39#issuecomment-8196129941) received. Local access still pending. Keep [endpoint rejection](tests/wid0_integrity/bridge726-results.md).
+**Next WID 0 check.** P0 Sindri · I01/I03. [603e](tests/wid0_integrity/rank603e-results.md) separates ranking from expansion. Rank checked in [603f](tests/wid0_integrity/state603f-results.md). Test the frozen width comparison. Require a disjoint beneficial call before a veto. R04/D08 remain open for blind offset attribution. Coordinator [delivery receipt](https://github.com/Alex-Pennington/greybeard-pi-cluster/issues/39#issuecomment-8196129941) received. Local access still pending. Keep [endpoint rejection](tests/wid0_integrity/bridge726-results.md).
 
 **December 29 · Sindri · [1005 common](tests/sindri/90/common1005-results.md) · P0 I22 preliminary.** Reject a shared three-segment nonnegative linear combiner for all 3916 boundary pairs. The ten survivors each have a strict integer exclusion across the traces. The 70 individual solver gaps cannot change this result. Defer them for input-adaptive work only.
 
