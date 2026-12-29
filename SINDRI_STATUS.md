@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [962 sign](tests/sindri/85/sign962-results.md) · P0 I25 preliminary.** 9610102 disagrees on frames 4 and 10. Removing late probes leaves 1/9 and still fails. In 9610101 all five first-burst disagreements are late, exposing a possible clean following loss.
+**December 29 · Sindri · [963 count](tests/sindri/85/count963-results.md) · P0 I25 preliminary.** Reject sign truncation. It would suppress the existing 9610101 clean assisted peak under last_clean. Four fresh controls show no first flag changes. On 9630101 no following quality gate was reached.
 
-**Active · Sindri · P0 I25 · 963.** Score selected-block sign counts offline on 9610101 and controls plus fresh 9630101–104. Reject on any existing clean loss or suppression implied by last_clean, no receiver edits. Keep all 49 protected.
+**Active · Sindri · P0 I25 · 964.** On 9630101 locate the first pre-gate rejection and compare a fixed 960-sample lead crop to 9630102–104 controls. Require full parity and identical peak positions. Preserve all checks and 49 recoveries. Return to I22 shared wrong prefixes after this diagnosis.
+
+**December 29 · Sindri · [962 sign](tests/sindri/85/sign962-results.md) · P0 I25 preliminary.** 9610102 disagrees on frames 4 and 10. Removing late probes leaves 1/9 and still fails. In 9610101 all five first-burst disagreements are late, exposing a possible clean following loss.
 
 **December 29 · Sindri · [961 crop](tests/sindri/85/crop961-results.md) · P0 I25 preliminary.** 9600104 produces 512 clean exact bits in isolation. Fresh 9610102 still fails probe signs with exact bytes. All 24 paired peak offsets match. Corrected 9600101 trace fields. No gate changes.
 
