@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [855 swap](tests/sindri/90/swap855-results.md) · P0 I22 preliminary.** Changing only 34 opposed nonzero signs in the truth-localized event clears all 16 errors. Magnitude changes alone leave 12, including seven new positions. Diagnostic only. Test transfer without truth localization after the 300S boundary check.
+**December 29 · Sindri · [856 chunk](tests/sindri/90/chunk856-results.md) · P0 I22 preliminary.** Both timing shifts on one fresh unmarked payload yielded identical 38-bit wrong accepts on file and stream. Four dips exact, second payload rejected on both steps. Verify independently. The original replay corrected decided prefixes only.
 
-**Active · Sindri · P0 I22 · 856.** I22-O. Move +3780 ms by one 480-sample chunk in each direction on two fresh 269-byte unmarked payloads at sigma 900 and 9000 with matching dips. Test whether the wrong pass stays confined to bit 1799 and whether original replay preserves earlier records with no new errors or false end.
+**Active · Sindri · P0 I22 · 857.** I22-O first. Verify both 8560102 offsets at the native caller with clean and dip controls and two fresh sigma 9000 payloads at +3770 ms. Require PCM, byte and gate agreement and identify the first passing wrong byte. Compare across receiver revisions before attributing regression. Then 855 transfer.
+
+**December 29 · Sindri · [855 swap](tests/sindri/90/swap855-results.md) · P0 I22 preliminary.** Changing only 34 opposed nonzero signs in the truth-localized event clears all 16 errors. Magnitude changes alone leave 12, including seven new positions. Diagnostic only. Test transfer without truth localization after the 300S boundary check.
 
 **December 29 · Sindri · [854 reversal](tests/sindri/90/reversal854-results.md) · P0 I22 preliminary.** Bit 1799 preference reversed nine times on one high-noise step. Existing replay corrected 4/4 decided step prefixes without feed 12, prior edits, false markers or dip losses. All four streams stayed rejected. Challenge timing offsets separately.
 
