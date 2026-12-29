@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [964 early](tests/sindri/85/early964-results.md) · P0 I25 preliminary.** 9630101 fails six-probe presence at .219464 below .40 but decodes cleanly on the known crop. Preserve the veto. Compare nine probes with decoys under R18. I25 remains open.
+**December 29 · Sindri · [965 agree](tests/sindri/90/agree965-results.md) · P0 I22 preliminary.** Both 9450102 inputs agree on 11 early errors and then 13 full errors. Truth is missing from both best words. Four exact agreements unchanged. Keep veto.
 
-**Active · Sindri · P0 I22 · 965.** I22-P. On the five 957 bypass pairs compare both full prefixes with identical early emissions. Count omissions on 9450102 zero/positive before ranking, preserve four exact agreements and all integrity guards.
+**Active · Sindri · P0 I22 · 966.** I22-P. Count all strictly better and tied 1920-bit paths on both wrong and all exact 965 inputs. Test top 16 coverage including ties before any ranking, require no exact controls lost.
+
+**December 29 · Sindri · [964 early](tests/sindri/85/early964-results.md) · P0 I25 preliminary.** 9630101 fails six-probe presence at .219464 below .40 but decodes cleanly on the known crop. Preserve the veto. Compare nine probes with decoys under R18. I25 remains open.
 
 **December 29 · Sindri · [963 count](tests/sindri/85/count963-results.md) · P0 I25 preliminary.** Reject sign truncation. It would suppress the existing 9610101 clean assisted peak under last_clean. Four fresh controls show no first flag changes. On 9630101 no following quality gate was reached.
 
