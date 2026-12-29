@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [852 terms](tests/sindri/90/terms852-results.md) · P0 I22 preliminary.** The fixed rival wins before and after clipping. No common positive cap reverses the comparison. Uncapping block 7 leaves 13 wrong bits. Next isolate sign and magnitude contributions after I22-O.
+**December 29 · Sindri · [853 cross](tests/sindri/90/cross853-results.md) · P0 I22 preliminary.** Both crossed step pairs first fail at 1799 under sigma 900 and 1800 under 9000. Full history makes bit 1799 wrong in all four. Stock rejected all steps and accepted four exact dip controls.
 
-**Active · Sindri · P0 I22 · 853.** I22-O. Cross sigma 900 and 9000 within the same 8500101 and 8500102 step and dip draws. Bind the first wrong record to bit 1799 and compare constrained costs at commitment and full history. Require unchanged payload and timing inputs, exact controls, and separate prior changes from final acceptance.
+**Active · Sindri · P0 I22 · 854.** I22-O. Locate bit 1799 cost reversals through feed 11 on 853 traces. Test whether original replay yields an exact prefix by record 9 on all steps without future evidence, invented endings, new wrong bits, edits to earlier records or losses on dip controls. Then isolate 852 sign versus magnitude.
+
+**December 29 · Sindri · [852 terms](tests/sindri/90/terms852-results.md) · P0 I22 preliminary.** The fixed rival wins before and after clipping. No common positive cap reverses the comparison. Uncapping block 7 leaves 13 wrong bits. Next isolate sign and magnitude contributions after I22-O.
 
 **December 29 · Sindri · [851 visibility](tests/sindri/90/visibility851-results.md) · P0 I22 preliminary.** Bit 1799 reached the caller in passing record 9 on one replay and one fresh unmarked step, 690 ms of input before record 10 failed. All four messages rejected. Cross noise within a payload and constrain bit 1799 after 852.
 
