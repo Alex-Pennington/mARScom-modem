@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [778 wrong clean recovery](tests/sindri/85/fade778-results.md) · P0 I25 / I23 confirmed on 7277795.** Inside, 0/4 wrong with recovery off, 2/4 direct and 4/4 probes. All 43–51 wrong bits per payload survived at the intended EOM. Outside all arms accepted the same wrong bytes within each case. Two independent seeds, synthetic 12800US. Keep recovery off.
+**December 28 · Sindri · [779 smooth dips](tests/sindri/85/smooth779-results.md) · P0 I25 / I23.** On four inside dips each opt-in added two clean wrong EOMs (80 and 81 wrong bits, both full sync). Neither partial dip produced a delivery. Probes recovered 8/8 inside controls exactly. Raising the common SNR floor would lose exact messages. Keep recovery off. Synthetic, two new seeds.
 
-**Active · Sindri · P0 I25 / I23 · 779.** Test whether added wrong clean EOMs persist on smooth data dips before independent noise. Compare fresh inside and outside placements with intact and uniform low-amplitude controls. Require zero added wrongs or losses and all 49 protected recoveries.
+**Active · Sindri · P0 I25 / I23 · 780.** Test a local sign reversal after noise at fixed sample power against unchanged and whole-follower reversal controls. Use two fresh seeds, inside and outside, full and partial sync. Compare clean EOMs and bytes to stock. Require no added wrongs, first changes or losses and all 49 protected recoveries.
+
+**December 28 · Sindri · [778 wrong clean recovery](tests/sindri/85/fade778-results.md) · P0 I25 / I23 confirmed on 7277795.** Inside, 0/4 wrong with recovery off, 2/4 direct and 4/4 probes. All 43–51 wrong bits per payload survived at the intended EOM. Outside all arms accepted the same wrong bytes within each case. Two independent seeds, synthetic 12800US. Keep recovery off.
 
 **December 28 · Sindri · [777 short followers](tests/sindri/85/short777-results.md) · P0 I25 / R18 preliminary.** A clean middle blocked 2/2 strong inside thirds per opt-in. Muting it restored both. Six-probe scores of 0.163 and 0.326 failed on one and two frames, 0.490 passed on three. Outside 10/10 exact per arm. Missed additions only. No new wrongs or stock losses here.
 
