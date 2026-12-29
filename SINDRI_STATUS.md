@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [790 noise](tests/sindri/90/noise790-results.md) · P0 I22 preliminary.** Both accepted turns of 7900202 shared every file error with stream, eight on step and one on ramp. Both double-only and full replay cleared 105 stream errors across four turns, two rejected. Single-only left 12 errors with nine new on a reject. Four controls exact.
+**December 29 · Sindri · [791 margin](tests/sindri/90/margin791-results.md) · P0 I22 preliminary.** More traceback clears 7900202 ramp but stream step still prefers the wrong bit at 1850. Four wrong bits remain at both boundaries, three newly wrong with correct marker and passing stock flags. Controls exact. Reject standalone delay.
 
-**Active · Sindri · P0 I22 · 791.** Use the 790 observations to compare constrained trellis costs at bits 1835 and 1850 at native decision, 1980 and 2160 input bits. Test delayed traceback against both paths, rejected turns and intact/dip controls. Reject as sole repair on any persistent wrong preference or damaged control.
+**Active · Sindri · P0 I22 · 792.** On the eight 790 traces substitute file block 10 combined inputs into stream offline. Separate sign and magnitude contributions to the persistent step error, verify the unmodified inputs and both traceback horizons. Reject on prior edits, wrong passes, exact loss or new errors. File evidence is noncausal.
+
+**December 29 · Sindri · [790 noise](tests/sindri/90/noise790-results.md) · P0 I22 preliminary.** Both accepted turns of 7900202 shared every file error with stream, eight on step and one on ramp. Both double-only and full replay cleared 105 stream errors across four turns, two rejected. Single-only left 12 errors with nine new on a reject. Four controls exact.
 
 **December 29 · Sindri · [789 copies](tests/sindri/90/copies789-results.md) · P0 I22 preliminary.** Reject double coverage as a damage flag. All four exact edge turns also had opposed double hits. On 12 damaged turns changing double hits alone tied full replay at zero errors versus 516 stock. Single hits alone left 309 errors including 158 new. Diagnostic ablation only.
 
