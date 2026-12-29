@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [979 split](tests/sindri/90/split979-results.md) · P0 I22 preliminary.** Both directions miss all six wrong inputs. Earlier corrects six bits and damages five, later corrects three and damages eight. Seven controls stay exact. Reject both.
+**December 29 · Sindri · [980 combined](tests/sindri/90/combined980-results.md) · P0 I22 preliminary.** Four of 11 triggered pairs were already correct and two omitted truth. Summing costs damages all four, increasing errors 95 to 98. Seven controls unchanged. Reject.
 
-**Active · Sindri · P0 I22 · 980.** I22-P. On the 11 triggers of 979, label already-correct pairs and pairs missing truth at both horizons. Check whether the lower combined excess cost can avoid all damage, using the unchanged emission as an option. Include nontriggered controls.
+**Active · Sindri · P0 I22 · 981.** I22-P. On the 11 triggers of 979 score all four local pairs against matched PCM using 958 windows, surrounding stock bits fixed. Require all correct, no new errors or exact losses and independent timing checks. Diagnostic only.
+
+**December 29 · Sindri · [979 split](tests/sindri/90/split979-results.md) · P0 I22 preliminary.** Both directions miss all six wrong inputs. Earlier corrects six bits and damages five, later corrects three and damages eight. Seven controls stay exact. Reject both.
 
 **December 29 · Sindri · [978 force](tests/sindri/90/force978-results.md) · P0 I22 preliminary.** Earlier wins all three neither-optimal pairs but would damage both correct one-horizon controls. Reject blanket substitution. No release.
 
