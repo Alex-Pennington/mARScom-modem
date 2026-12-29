@@ -67,15 +67,15 @@ EXTRA = [('        const std::vector<complex_t>& pcv() const',STATE),
          ('        stream_feed_soft(soft);',TRACE)]
 
 
-def inspect(row,data,lines):
+def inspect(row,data,lines,count=9):
     tag = 'T663 onset '
     rows = [l.split()[2:] for l in lines if l.startswith(tag)]
-    require([list(map(int,r[:2])) for r in rows]==[[i,j] for i in range(24) for j in range(9)]
+    require([list(map(int,r[:2])) for r in rows]==[[i,j] for i in range(24) for j in range(count)]
             and all(len(r)==363 for r in rows),'24 coded blocks')
     b = snap.inspect(row,data,[l for l in lines if not l.startswith(tag)])
     for label,start in [('fixed811',3),('onset811',183)]:
-        b[7][label] = [[int(v) for r in rows[j::9] for v in r[start:start+180]] for j in range(9)]
-    b[7]['db811'] = [[float(r[2]) for r in rows[j::9]] for j in range(9)]
+        b[7][label] = [[int(v) for r in rows[j::count] for v in r[start:start+180]] for j in range(count)]
+    b[7]['db811'] = [[float(r[2]) for r in rows[j::count]] for j in range(count)]
     b[7]['truth811'] = [(v>>k)&1 for v in data for k in range(8)]
     return b
 

@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [811 onset](tests/sindri/90/onset811-results.md) · P0 I22 preliminary.** Across 64 replays of 810, fixed and recomputed SNR gave identical payloads and markers. A ±6 frame tap change cleared 18 errors on 8100102. At +35 it left 12 with bit 637 newly wrong. Reject unrestricted late changes. Seven exact controls preserved. No new wrong delivery.
+**December 29 · Sindri · [812 shift](tests/sindri/90/shift812-results.md) · P0 I22 preliminary.** Two-direction screen failed. No early errors to correct. Both stock paths rejected exact 8120101 early and accepted 8120104 late with seven wrong bits. Frame 252 replay cleared the seven without new errors, marker shifts or losses. Both gate outcomes remain open. No trial delivery claim.
 
-**Active · Sindri · P0 I22 · 812.** On seeds 8120101–104 shift the impairment by ±4800 samples (six 150S frames), pairing level-matched clean twins. Compare one fixed tap change at frame 252 to stock across 24 coded blocks. Require fewer errors in each direction, no residual or newly wrong bits, no marker shifts and no exact losses. Offline diagnostic only. Follow #100, #99 and #98.
+**Active · Sindri · P0 I22 · 813.** Compare 812 to centered noise and clean twins on the same four payloads. For each shift require fewer wrong-sign metrics in block 7 and more in the adjoining block in ≥3/4 pairs with all clean controls exact. Separate redistribution from net error changes and check early rejection. Track #100, #99 and #98.
+
+**December 29 · Sindri · [811 onset](tests/sindri/90/onset811-results.md) · P0 I22 preliminary.** Across 64 replays of 810, fixed and recomputed SNR gave identical payloads and markers. A ±6 frame tap change cleared 18 errors on 8100102. At +35 it left 12 with bit 637 newly wrong. Reject unrestricted late changes. Seven exact controls preserved. No new wrong delivery.
 
 **December 29 · Sindri · [810 taps](tests/sindri/90/taps810-results.md) · P0 I22 preliminary.** Changing units exactly reproduced all eight stock traces. Doubling only the starting taps at frame 252 removed 18 wrong bits on 8100102 in replay and preserved seven exact controls. Stock accepted the wrong message on both paths. One discordant pair, p = 1. No delivery claim.
 
