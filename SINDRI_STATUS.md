@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [1000 span](tests/sindri/90/span1000-results.md) · P0 I22 preliminary.** The shortest closed conflict inside 632–653 is 632–648 at zero and positive delay. A boundary must start in 633–648. The other four traces admit fits. Necessary condition only.
+**December 29 · Sindri · [1001 block](tests/sindri/90/block1001-results.md) · P0 I22 preliminary.** Three minimal conflicts recur on both failing timings. At least two changes are necessary. Only 400 of 3916 two-boundary placements survive these constraints. Negative delay and all three controls admit constant closed fits.
 
-**Active · Sindri · P0 I22 · 1001.** I22-P. Scan all of block 7 for minimal closed conflicts with exact integer checks, cross-check 632–653 by enumeration and retain controls. Derive a lower bound on boundaries from disjoint conflicts before testing more partitions.
+**Active · Sindri · P0 I22 · 1002.** I22-P. Check the 400 surviving pairs at zero and positive delay with shared re-encoded rival bounds. Require exact exclusions or independently verified positive 1920-bit gaps, rolling and matched control checks for fits. Keep unresolved cases explicit.
+
+**December 29 · Sindri · [1000 span](tests/sindri/90/span1000-results.md) · P0 I22 preliminary.** The shortest closed conflict inside 632–653 is 632–648 at zero and positive delay. A boundary must start in 633–648. The other four traces admit fits. Necessary condition only.
 
 **December 29 · Sindri · [999 thirds](tests/sindri/90/thirds999-results.md) · P0 I22 preliminary.** Reject fixed thirds. Two short wrong paths conflict in the first third alone at zero and positive delay. Negative delay fits terminal truth but leaves two rolling errors. The paired exact control survives.
 
