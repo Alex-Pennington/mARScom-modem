@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · P0 I03 / I01 · [604s](tests/wid0_integrity/sustained604s-results.md) preliminary.** Sustaining both coordinates removes all 18 and 20 subsequent errors and restores both markers, retaining 17 and 23 wrong bits. Neither partial swap transfers the donor set. **P0 I22-P · [1035](tests/sindri/90/rival1035-results.md).** Two distinct nine-error rivals. Against the first, clipped stock favors the wrong path by 234 while half favors the exact path by 488. Reject unanimous support.
+**December 29 · Sindri · P0 I03 / I01 · [604t](tests/wid0_integrity/robust604t-results.md) preliminary.** Mask 6 tracking gives four exact crosses. Time 6 with frequency 7 loses both markers with identical 36-bit damage. Reject unconditional protection. **P0 I22-P · [1036](tests/sindri/90/influence1036-results.md).** Repeat 2 or 3 alone reverses the fixed gap but a single site can undo either win. Neither repeat is necessary.
 
-**Active · Sindri · P0 I22 · 1036.** I03 [604t](tests/wid0_integrity/sustained604s-results.md#next-diagnostic-604t) first with exact tracking. Then [1036](tests/sindri/90/rival1035-results.md#next-diagnostic-1036) on repeat and coded-position dependence. I20 independent delay fit open.
+**Active · Sindri · P0 I22 · 1037.** I03 [604u](tests/wid0_integrity/robust604t-results.md#next-diagnostic-604u) first to split timing and carrier. Then [1037](tests/sindri/90/influence1036-results.md#next-diagnostic-1037) to decode repeat substitutions and paired controls. I20 independent delay fit open.
+
+**December 29 · Sindri · P0 I03 / I01 · [604s](tests/wid0_integrity/sustained604s-results.md) preliminary.** Sustaining both coordinates removes all 18 and 20 subsequent errors and restores both markers, retaining 17 and 23 wrong bits. Neither partial swap transfers the donor set. **P0 I22-P · [1035](tests/sindri/90/rival1035-results.md).** Two distinct nine-error rivals. Against the first, clipped stock favors the wrong path by 234 while half favors the exact path by 488. Reject unanimous support.
 
 **December 29 · Sindri · P0 I03 / I01 · [604r](tests/wid0_integrity/coords604r-results.md) preliminary.** Both word 9 swaps transferred the exact donor errors. Returning to native coordinates at word 10 coincided with 18 and 20 new buffered errors and two missing markers. **P0 I22-P · [1034](tests/sindri/90/held1034-results.md).** Omitted stock repeat favored half on 14 differing pairs, including two paths with nine errors. No integrity guarantee.
 
