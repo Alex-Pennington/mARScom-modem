@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · P0 I03 / I01 · [604y](tests/wid0_integrity/choices604y-results.md) preliminary.** No choice swap transferred correctness. Finger feedback alone left 17 wrong bits but changed 24 positions. **P0 I22-P · [1041](tests/sindri/90/whole1041-results.md).** Three of eight wrong stock outputs never changed after emission. Seven of eight at double delay. Reject whole-payload stability.
+**December 29 · Sindri · P0 I03 / I01 · [604z](tests/wid0_integrity/rotation604z-results.md) preliminary.** Rotating only word 9 correlations transfers correctness both ways, 0 to 19 errors and 17 to 0. Fixed tracking and first pass. Donor is unavailable in operation. **P0 I22-P · [1042](tests/sindri/90/consensus1042-results.md).** Full survivor consensus excludes seven of eight exact at 34 and admits three wrong at 68 even with tied prefixes included. Reject.
 
-**Active · Sindri · P0 I22 · 1042.** I03 [604z](tests/wid0_integrity/choices604y-results.md#next-diagnostic-604z) first to isolate coherent rotation. Then [1042](tests/sindri/90/whole1041-results.md#next-diagnostic-1042) on consensus including tied prefixes. I20 independent delay fit open.
+**Active · Sindri · P0 I22 · 1043.** I03 [604aa](tests/wid0_integrity/rotation604z-results.md#next-diagnostic-604aa) first to split the phase trend from fluctuation. Then [1043](tests/sindri/90/consensus1042-results.md#next-diagnostic-1043) on constrained path costs. I20 independent delay fit open.
+
+**December 29 · Sindri · P0 I03 / I01 · [604y](tests/wid0_integrity/choices604y-results.md) preliminary.** No choice swap transferred correctness. Finger feedback alone left 17 wrong bits but changed 24 positions. **P0 I22-P · [1041](tests/sindri/90/whole1041-results.md).** Three of eight wrong stock outputs never changed after emission. Seven of eight at double delay. Reject whole-payload stability.
 
 **December 29 · Sindri · P0 I03 / I01 · [604x](tests/wid0_integrity/persist604x-results.md) preliminary.** Word 8 carrier exchange repairs one direction. The reverse stops at 400 bits with 40 buffered errors. Reject reciprocal transfer. **P0 I22-P · [1040](tests/sindri/90/stable1040-results.md).** 35 of 68 wrong stock bits never move after normal emission, 76 of 84 at double delay. Reject bit stability as proof.
 
