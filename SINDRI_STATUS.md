@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [966 rank](tests/sindri/90/rank966-results.md) · P0 I22 preliminary.** The exact 9450102 payload ranks third on both inputs. All five distinct exact controls rank first. List coverage only, no release change.
+**December 29 · Sindri · [967 three](tests/sindri/90/three967-results.md) · P0 I22 preliminary.** Matched PCM selects the exact third word on both 9450102 timings and keeps five exact controls. In-sample, known length and transmitter only. No receiver candidate.
 
-**Active · Sindri · P0 I22 · 967.** I22-P. Extract three full words per 966 input without truth. Check costs and score with frozen 958 matched PCM. Require unique exact selection on both wrongs and five exact controls. No delivery changes, reserve unused inputs for validation.
+**Active · Sindri · P0 I22 · 968.** I22-P. Freeze 967 on disjoint 9680101–102 noise at zero and ±0.25 sample. Require exact list inclusion and unique exact scoring on all six, no baseline exact losses. Record omissions, ties and timing failures separately.
+
+**December 29 · Sindri · [966 rank](tests/sindri/90/rank966-results.md) · P0 I22 preliminary.** The exact 9450102 payload ranks third on both inputs. All five distinct exact controls rank first. List coverage only, no release change.
 
 **December 29 · Sindri · [965 agree](tests/sindri/90/agree965-results.md) · P0 I22 preliminary.** Both 9450102 inputs agree on 11 early errors and then 13 full errors. Truth is missing from both best words. Four exact agreements unchanged. Keep veto.
 
