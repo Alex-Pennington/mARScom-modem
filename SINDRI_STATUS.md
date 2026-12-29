@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [795 early](tests/sindri/90/early795-results.md) · P0 I22 preliminary.** At +3800 ms both accepted 239-byte steps passed with EOM and 31 and 56 wrong bits. Frozen replay returned before window 9. The isolated trial cleared both with identical marker and prior bytes. Eight controls exact. Outside #95.
+**December 29 · Sindri · [796 terminal](tests/sindri/90/terminal796-results.md) · P0 I22 preliminary.** Offline pass over frozen replay on fresh 239-byte signals, 4/8 to 6/8 accepted exact. Both gains from one seed, 20 errors cleared on those accepted turns. No losses or new wrongs. Both rejects retained including one native overrun. No live change.
 
-**Active · Sindri · P0 I22 · 796.** Test a marker-preserving terminal trial against the original shadow on 795 and fresh 7960201–202 at +3800 ms, sigma 900 and 9000. Pair 239-byte intact, step, ramp, dip. Require fresh accepted exact improvement, all inputs covered, no altered prior bytes, false or shifted endings, wrong passing records, new errors or losses. Keep native rejects. Submit only a passing candidate for ARM64.
+**Active · Sindri · P0 I22 · 797.** Submit sindri-300s-terminal-arm64 once with four replications and independent controls. Require complete coverage, fresh accepted improvement, zero changed prior releases, displaced markers, new errors, wrong passing payload records or losses. Track build, review and receipts separately from #95.
+
+**December 29 · Sindri · [795 early](tests/sindri/90/early795-results.md) · P0 I22 preliminary.** At +3800 ms both accepted 239-byte steps passed with EOM and 31 and 56 wrong bits. Frozen replay returned before window 9. The isolated trial cleared both with identical marker and prior bytes. Eight controls exact. Outside #95.
 
 **December 29 · Sindri · [794 order](tests/sindri/90/order794-results.md) · P0 I22 preliminary.** At +3900 ms the 239-byte controls released one block earlier than 240. All eight turns lost stream EOM, preventing an early exit test. One known overrun mechanism reproduced on a fresh step. All eight excluded despite 348 errors cleared offline.
 
