@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [874 strong](tests/wid0_integrity/strong874-results.md) · P0 I20 preliminary.** Controller table narrows four +8 dB wrong deliveries to 32 possible slots in 25 tasks. All assignments span 3–4 tasks and 2–4 lengths. Order unknown. Eleven tests passed. Authenticated exports still required for payload evidence.
+**December 29 · Sindri · [875 transfer](tests/wid0_integrity/transfer875-results.md) · P0 I20 preliminary.** The strong-control sign pattern held in only 3/6 weak strata and 3/6 platform swaps. Reject the warning. All 20,720 primary counts reconciled to the public roster. No individual or architecture attribution.
 
-**Active · Sindri · P0 I20 · 875.** W39 / I20. Compare the four strong settings with their opposite sign in disjoint weak primary rows. Freeze stock wrong per input, require excess at every SNR and both platforms, exclude pilot, track missing, exact and L separately. No performance inference from selected controls.
+**Active · Sindri · P0 I20 · 876.** W39 / I20. Prepare an offline private receipt reconciliation of all 240 public cells per platform plus strong wrong classifications. Remove pilot rows before cell comparison. Exercise altered and missing rows on invented data. Require exact counts and authenticated snapshots before interpreting any real result.
+
+**December 29 · Sindri · [874 strong](tests/wid0_integrity/strong874-results.md) · P0 I20 preliminary.** Controller table narrows four +8 dB wrong deliveries to 32 possible slots in 25 tasks. All assignments span 3–4 tasks and 2–4 lengths. Order unknown. Eleven tests passed. Authenticated exports still required for payload evidence.
 
 **December 29 · Sindri · [873 claim](tests/sindri/90/claim873-results.md) · P0 I22 preliminary.** Playback and its file dump agree byte for byte at both rates. All 57 wrong bits precede the true end. Strict checks reject only block 11 at both rates. Native stream still accepts the overrun. Next isolate the earliest differing survivor on common audio.
 
