@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [747 staged noise replay](tests/sindri/90/stages747-results.md) · P0 I23 preliminary.** In both known-center failures the eventual wrong bit first appeared when the fit processed pre-fade noise. Quantization preserved both error sets and post-fade noise removed one extra error. Controls exact. Conditional diagnostic only.
+**December 28 · Sindri · [748 conditional mean](tests/sindri/90/mean748-results.md) · P0 I23 preliminary.** Reject. True-time diagnostics went from 13 to 15 exact. Estimated timing held at 10/15, trading one gain for a clean wrong on 7370101 center RMS 1. Five clean wrongs remained. All stock inputs already wrong. No deployable gain.
 
-**Active · Sindri · P0 I23 · 748.** Test a conditional mean for the central seven samples with the six 743 noise models and a 65-sample window. Pair against 740 on the 15 cases in 745 at estimated and known timing. Require zero wrong payloads, new errors, displaced exacts and marker changes. If viable require disjoint fades and intact negatives. Protect all 49.
+**Active · Sindri · P0 I23 · 749.** Average the three 748 waveforms centered on 743 and its immediate neighbors, using noise-integrated likelihoods on one common 65-sample window. Pair against 748 estimated on the same 15 cases. Require no wrongs, displaced exacts, introduced errors or marker changes. If viable check disjoint fades and intact negatives before qualification. Protect all 49.
+
+**December 28 · Sindri · [747 staged noise replay](tests/sindri/90/stages747-results.md) · P0 I23 preliminary.** In both known-center failures the eventual wrong bit first appeared when the fit processed pre-fade noise. Quantization preserved both error sets and post-fade noise removed one extra error. Controls exact. Conditional diagnostic only.
 
 **December 28 · Sindri · [746 split replay](tests/sindri/90/split746-results.md) · P0 I23 preliminary.** On both true-time failures restoring just seven samples fixed the payload. Leaving only those samples impaired reproduced both wrong bits and one additional error. Both matched controls stayed exact. Synthetic attribution only, no deployable correction.
 
