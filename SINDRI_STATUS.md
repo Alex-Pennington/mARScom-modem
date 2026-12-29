@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [848 prefix](tests/sindri/90/prefix848-results.md) · P0 I22 preliminary.** Original replay restored all three local overruns by feed 11 without changing earlier records. The unmarked control stayed unmarked. One rejected ramp kept 35 wrong bits with a correct marker. #99 remains failed. Next I22-O challenge disturbed valid unmarked data for false endings.
+**December 29 · Sindri · [849 accepted](tests/sindri/90/accepted849-results.md) · P0 I22 preliminary.** All 16 accepted 150S errors persist at full history. The same 22 coded positions favor the wrong path by 429 units in stock. Trace per-repeat saturation after I22-O. [ARM #99](tests/sindri/90/report845.md) failed, [eight excess bytes reached the caller](tests/sindri/90/caller847-results.md). [Replay](tests/sindri/90/prefix848-results.md) only, no delivery credit.
 
-**Active · Sindri · P0 I22 · 849.** Apply 845 to the accepted 8370102 early scaled 150S error and 8370101 control. Bind to prior PCM and record gates. Compare first error margin and all payload positions through full history for both streams. Reject delay-only attribution if any error persists.
+**Active · Sindri · P0 I22 · 850.** I22-O. Generate disjoint intentionally unmarked 269-byte controls at +3780 ms on 300S with a phase step and matched intact and dip signals, one seed per sigma 900 and 9000. Check stock and original replay through feeds 11 and 12. Require no invented sequence end, new wrong bits, prior edits or lost valid prefixes. Keep #99 closed to resubmission.
+
+**December 29 · Sindri · [848 prefix](tests/sindri/90/prefix848-results.md) · P0 I22 preliminary.** Original replay restored all three local overruns by feed 11 without changing earlier records. The unmarked control stayed unmarked. One rejected ramp kept 35 wrong bits with a correct marker. #99 remains failed. Next I22-O challenge disturbed valid unmarked data for false endings.
 
 **December 29 · Sindri · [847 caller](tests/sindri/90/caller847-results.md) · P0 I22 preliminary.** A passing record exposed eight excess bytes at 8.600 s of input before finish. Clean 269-byte unmarked control matches timing, 270-byte length, success and absent marker. Keep I16 framing open. No blanket veto.
 
