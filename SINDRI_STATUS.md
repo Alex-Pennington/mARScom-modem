@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [899 distance](tests/sindri/90/distance899-results.md) · P0 I23 preliminary.** Native update 196 is off on seven wrong observations and on for nine exact, with one distance only 0.039% below cutoff. Two correlated payloads only. No tuning.
+**December 29 · Sindri · [900 cross](tests/sindri/90/cross900-results.md) · P0 I23 preliminary.** All 24 outputs exact with 21 flag pairs 11 and three 01. No 00 or 10 exposure at symbol 208, so the fixed-site challenge is inconclusive.
 
-**Active · Sindri · P0 I23 · 900.** I23-T. Challenge 00 and 10 update patterns at 186/196 with four disjoint seeds 9000101–104 and both crosses with 7700114, aligned sigma 855 and 810. Exclude nonclean. Reject either pattern on one exact collision and require file/stream agreement.
+**Active · Sindri · P0 I23 · 901.** I23-T. On seeds 9010101–104 at aligned sigma 855 and 810, compare flags 22 and 12 symbols before targets 22–208 in frame one with bit position 4 of 6. Reject either 00 or 10 as a general warning on any clean exact collision. Require matched paths and keep nonclean cases separate.
+
+**December 29 · Sindri · [899 distance](tests/sindri/90/distance899-results.md) · P0 I23 preliminary.** Native update 196 is off on seven wrong observations and on for nine exact, with one distance only 0.039% below cutoff. Two correlated payloads only. No tuning.
 
 **December 29 · Sindri · [898 pair](tests/sindri/90/pair898-results.md) · P0 I23 preliminary.** On the fixed 7700114 pair only exchanging updates 186 and 196 together reverses both signs versus swapping the other three. Reverse direction creates a clean wrong that survives comparison. All four control interventions exact. Forced states only. No release.
 
