@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [956 challenge](tests/sindri/90/challenge956-results.md) · P0 I22 preliminary.** Reject highest-gap selection. Two of nine new pairings omit truth entirely and choose words with 16 and eight errors. No exact input lost, no delivery claim.
+**December 29 · Sindri · [957 quarter](tests/sindri/90/quarter957-results.md) · P0 I22 preliminary.** On two 9450102 pairs the exact full prefix is present but the largest gap picks 15 errors. Identical wrong emissions also bypass ranking. Reject on both coverage and ordering.
 
-**Active · Sindri · P0 I22 · 957.** I22-P. Observe combined inputs for the 945 noisy triplets and ±0.25 Fourier arms of 944 noise only, using the 942 unshifted controls. Require exact previously recorded PCM and error-set parity before applying 956. Count list omissions, wrong choices, exact losses and shared errors separately. No new stock trial or repeated panel.
+**Active · Sindri · P0 I22 · 958.** I22-P. Score distinct full-prefix alternatives of the seven differing 957 pairs on each member’s PCM using frozen 939 timing and cost. Require a unique exact minimum on both sides and timing error ≤0.5 sample. Test unchanged wrong agreement separately. No selection for delivery.
+
+**December 29 · Sindri · [956 challenge](tests/sindri/90/challenge956-results.md) · P0 I22 preliminary.** Reject highest-gap selection. Two of nine new pairings omit truth entirely and choose words with 16 and eight errors. No exact input lost, no delivery claim.
 
 **December 29 · Sindri · [955 gap](tests/sindri/90/gap955-results.md) · P0 I22 preliminary.** Reject gap ordering. A 32-error word scores 142 versus 50 for exact. Top-gap full prefixes happen to be exact on six differing groups. This post hoc result needs a separate challenge.
 
