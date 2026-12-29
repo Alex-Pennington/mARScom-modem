@@ -15,7 +15,7 @@ from fresh1003 import iq_bytes, receive, render
 from quant1018 import PINS
 
 
-def build(root, d):
+def build(root, d, instrument=None):
     src = root/'third_party/m110-modem'
     for f, pin in PINS.items():
         assert sha256((src/f).read_bytes()).hexdigest() == pin
@@ -42,6 +42,8 @@ def build(root, d):
                 for (int j:index) std::fprintf(stderr," %d",j);
                 std::fprintf(stderr,"\n");
             }'''))
+    if instrument is not None:
+        instrument(h)
     exe = d/'observer'
     subprocess.run(['g++','-O2','-std=c++17','-D_USE_MATH_DEFINES','-I.','-Isrc',
                     '-pthread','-fno-fast-math','-ffp-contract=off','m110a_rx/main.cpp',
@@ -49,13 +51,13 @@ def build(root, d):
     return exe
 
 
-def test(root, d, cache):
+def test(root, d, cache, instrument=None, observe=None):
     assert sha256((root/'core.py').read_bytes()).hexdigest() == (
         '2354324ab8ecaeb9c663031332b39dc9a46ced3e185b98884c632ff48e6e4871')
     sys.path[:0] = [str(root), str(root/'third_party/m110-modem/test/harris')]
     import core
     import modem
-    exe = build(root, d)
+    exe = build(root, d, instrument)
     for key, truth, v, rows in records(cache):
         if not key.endswith('-noise'):
             continue
@@ -75,6 +77,8 @@ def test(root, d, cache):
         x = values.reshape(-1,4,2).transpose(0,2,1).reshape(-1,4)
         assert np.array_equal(np.clip(x,-127,127).astype(int),rows)
         signs = np.array([1-2*b for b in encode(truth)])
+        if observe is not None:
+            observe(seed, lines, raw, mapping, rows.size, signs, v)
         if seed == 10030101:
             control = x[:3840]*signs[:,None]
             continue
