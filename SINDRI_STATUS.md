@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**P0 I03 / I01 · [604o](tests/wid0_integrity/state604o-results.md).** On 4804433 the last 3799 samples of word 11 matched. Entry state differed and 20 refined signs changed versus zero initial signs. Both local audio and state remain possible causes. **December 29 · Sindri · P0 I22-P · [1031](tests/sindri/90/block1031-results.md) preliminary.** Half feedback inside block 7 alone repaired both noisy histories. Outside alone left stock error counts unchanged. No delivery test.
+**December 29 · Sindri · P0 I03 / I01 · [604p](tests/wid0_integrity/transfer604p-results.md) preliminary.** Transferring timing and carrier together exchanged marker outcomes both ways on 4804433. Neither alone reproduced the miss. All 17 payload errors persisted. **P0 I22-P · [1032](tests/sindri/90/locate1032-results.md).** Two receiver disagreement scores uniquely located block 7 on both noisy traces, with zero on intact controls. Specificity untested.
 
-**Active · Sindri · P0 I22 · 1032.** I03 first [exchange state families](tests/wid0_integrity/state604o-results.md#next-test-604p) at word 11. Then check [block location](tests/sindri/90/block1031-results.md#next-diagnostic-1032) from saved sums. I20 independent delay fit open.
+**Active · Sindri · P0 I22 · 1033.** I03 [transfer state at word 9](tests/wid0_integrity/transfer604p-results.md#next-diagnostic-604q) first. Then [check noisy control specificity](tests/sindri/90/locate1032-results.md#next-check-1033). I20 independent delay fit open.
+
+**P0 I03 / I01 · [604o](tests/wid0_integrity/state604o-results.md).** On 4804433 the last 3799 samples of word 11 matched. Entry state differed and 20 refined signs changed versus zero initial signs. Both local audio and state remain possible causes. **December 29 · Sindri · P0 I22-P · [1031](tests/sindri/90/block1031-results.md) preliminary.** Half feedback inside block 7 alone repaired both noisy histories. Outside alone left stock error counts unchanged. No delivery test.
 
 **P0 I03 / I01 · [604n](tests/wid0_integrity/marker604n-results.md).** Either suffix interval restored the marker independently on 4804433, enabling delivery with the identical 17 wrong payload bits. Reject final-interval-only attribution. One synthetic stock message. **December 29 · Sindri · P0 I22-P · [1030](tests/sindri/90/region1030-results.md) preliminary.** Changing the 18 rival positions alone gave zero rolling and terminal errors on 10030102 but left 23 each on 10030101. Reject a common local repair. Half feedback remains inconclusive on fresh pairs.
 
