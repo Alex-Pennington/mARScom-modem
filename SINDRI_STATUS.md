@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [884 gate](tests/sindri/90/gate884-results.md) · P0 I23 preliminary.** On 7700114 all four first blocks fell below 25 dB with error 1252 ranked 6–9. Both paths agreed, all comparisons withheld, 120-byte control exact. Keep the cutoff.
+**December 29 · Sindri · [885 cross](tests/sindri/90/cross885-results.md) · P0 I23 preliminary.** At sigma 855, 7700114 crosses 25 dB clean with bit 1252 still wrong in both paths and after comparison. At 810 the offline comparison corrects it. Nine crossed controls and two intact inputs exact. Reject SNR separation.
 
-**Active · Sindri · P0 I23 · 885.** I23-T. Cross payload and noise seeds 7700114 and 8850101 on aligned input at broad sigma 900, 855 and 810, using 884 for the existing cell. Test whether 1252 follows the noise and persists above the clean cutoff. Require path agreement, intact exact controls and zero clean wrongs. No rule change.
+**Active · Sindri · P0 I23 · 886.** I23-T. Check advance, delay and echo at sigma 855 and 810 on 7700114 and disjoint 8860101. Use pinned task with only broad sigma and seed changed. Compare error rank, clean flags and selection. Require paired path agreement, no clean wrong or exact loss. No release change.
+
+**December 29 · Sindri · [884 gate](tests/sindri/90/gate884-results.md) · P0 I23 preliminary.** On 7700114 all four first blocks fell below 25 dB with error 1252 ranked 6–9. Both paths agreed, all comparisons withheld, 120-byte control exact. Keep the cutoff.
 
 **December 29 · Sindri · [883 eligible](tests/sindri/90/eligible883-results.md) · P0 I23 preliminary.** On intact 8820101 the false preference at 581 requires rank 476. The frozen test kept bit 1109 correct at rank one. Both fits agreed in all four contrasts. No delivered error here. Retain prior vetoes.
 
