@@ -2,13 +2,15 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
+**December 29 · Sindri · [1006 context](tests/sindri/90/context1006-results.md) · P0 I22 preliminary.** Reject waveform-guided single edits. All 25 rival changes lose against truth, but eight beat actual rolling output and all damage correct bits. Best scores increase errors from 25 to 38 and 14 to 16. No intact preference.
+
+**Active · Sindri · P0 I22 · 1007.** I22-P. Check whether the 1005 masks can express either 1003 rolling error pattern under XOR. Require exact rank, minimum residual error and a verifiable witness per seed before further scoring. Preserve the separate WID 0 training comparison.
+
 **December 29 · Sindri · [WID 0 timing ramps](tests/wid0_integrity/ramp603b-results.md) · P0 I01–I03 / R04 preliminary.** Both positive ramps still overwrite exact words with 19 and 23 wrong bits under Fourier interpolation. One selected negative ramp changes from 22 wrong to exact. On two fresh seeds both renderers give three exact and one identical 15-bit error at a valid EOM without recovery. All cleaner controls exact, no null deliveries. Keep factor 2. No receiver gain or policy change.
 
 **Next WID 0 check.** Compare wrong training dibits and second-pass soft signs on the fresh negative ramps and unmoved controls. The same boundary check fails on an exact control. Keep the [endpoint rejection](tests/wid0_integrity/bridge726-results.md) pending authenticated receipts.
 
 **December 29 · Sindri · [1005 common](tests/sindri/90/common1005-results.md) · P0 I22 preliminary.** Reject a shared three-segment nonnegative linear combiner for all 3916 boundary pairs. The ten survivors each have a strict integer exclusion across the traces. The 70 individual solver gaps cannot change this result. Defer them for input-adaptive work only.
-
-**Active · Sindri · P0 I22 · 1006.** I22-P. On 1003 noise, deduplicate the 1005 rival masks by seed. Compare matched PCM costs of each toggle on truth and on native rolling output using stock-fitted timing. Grade fixes and damage against intact controls. Reject direct toggling if a preferred change adds errors.
 
 **December 29 · Sindri · [1004 transfer](tests/sindri/90/transfer1004-results.md) · P0 I22 preliminary.** 10030101 excludes the frozen boundaries independently of weights. 10030102 admits a constant closed fit but the chosen weights lose. Intact controls have no conflict. Only ten shared pairs survive.
 
