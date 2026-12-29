@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [986 fit](tests/sindri/90/fit986-results.md) · P0 I22 preliminary.** Jointly optimizing 12 neighbors gives 5/11 correct central pairs, six bits fixed and five damaged. All 44 conditional minima match exhaustive scoring. Reject.
+**December 29 · Sindri · [987 bounds](tests/sindri/90/bounds987-results.md) · P0 I22 preliminary.** Correct exterior states leave 4/11 wrong centers on 9680101. Each strict loss favors six flipped bits. The same oracle intervention can corrupt previously correct choices. No candidate.
 
-**Active · Sindri · P0 I22 · 987.** I22-P. Use reference boundary states just outside the 14 optimized bits as a diagnostic, first left, then right, then both. Compare all 11 cases against 986. For any remaining wrong center with correct boundaries, measure whether full reference cost is strictly worse.
+**Active · Sindri · P0 I22 · 988.** I22-P. Deduplicate the four 987 losses by XOR support. Compare each rival against the reference on all three 9680101 timings and exact 9680102 controls using native metrics and the 983 stock-aligned PCM score. Require agreement of direct re-encoding with 987. No delivery changes.
+
+**December 29 · Sindri · [986 fit](tests/sindri/90/fit986-results.md) · P0 I22 preliminary.** Jointly optimizing 12 neighbors gives 5/11 correct central pairs, six bits fixed and five damaged. All 44 conditional minima match exhaustive scoring. Reject.
 
 **December 29 · Sindri · [985 soft](tests/sindri/90/soft985-results.md) · P0 I22 preliminary.** With stock context native soft metrics agree with PCM 8/11 and truth 4/11. Six bits fixed and six damaged. Both-sided reference controls give 11/11, unavailable to a receiver. Reject substitution.
 
