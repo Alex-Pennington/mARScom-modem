@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [968 held](tests/sindri/90/held968-results.md) · P0 I22 preliminary.** Reject three words. On six held-out variants stock had three exact, offline scoring four, no exact losses. Two lists omitted truth and gave unique wrong winners. No release.
+**December 29 · Sindri · [969 ceiling](tests/sindri/90/ceiling969-results.md) · P0 I22 preliminary.** Top 16 fails. On 9680101 zero and positive delay 1,645,672 and 1,381,862 paths strictly outrank truth. Negative delay ranks it second. All three exact controls rank it first.
 
-**Active · Sindri · P0 I22 · 969.** I22-P. Count unrestricted correct-prefix ranks on the six 968 captures using 966. Test whether a top 16 including ties contains all six without extra decoding. Require three stock exacts preserved. Keep the matched-only veto.
+**Active · Sindri · P0 I22 · 970.** I22-P. Using the 968 cache, partition each best path versus truth at encoder-state remerges. Sum signed event costs to reproduce 969, compare the same intervals across timings and preserve three exact controls. Diagnostic only.
+
+**December 29 · Sindri · [968 held](tests/sindri/90/held968-results.md) · P0 I22 preliminary.** Reject three words. On six held-out variants stock had three exact, offline scoring four, no exact losses. Two lists omitted truth and gave unique wrong winners. No release.
 
 **December 29 · Sindri · [967 three](tests/sindri/90/three967-results.md) · P0 I22 preliminary.** Matched PCM selects the exact third word on both 9450102 timings and keeps five exact controls. In-sample, known length and transmitter only. No receiver candidate.
 
