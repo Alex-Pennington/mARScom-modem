@@ -2,13 +2,19 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
+**December 29 · Sindri · [924 fresh](tests/sindri/90/fresh924-results.md) · P0 I22 preliminary.** Fresh 9240101 accepts wrong decoder bits 653 and 656. All retained paths in independent replay are wrong at 656. The other noisy payload and both intact controls are exact. Reject unanimity as proof.
+
+**December 29 · Sindri · [925 near](tests/sindri/90/near925-results.md) · P0 I23 preliminary.** All four closer rivals lose against exact stock in both fits. Strong ties only.
+
+**Active · Sindri · P0 I22 · 926.** I22-P first. Verify all retained decisions and consensus directly in the native Viterbi history on all four 924 captures. Require bitwise replay and exact per-position agreement. Check the cost of the surviving wrong event.
+
+**Deferred · Sindri · P0 I23-T.** Resume on new evidence of an independent correct weak positive tie with the shared 48 mask at or below the observed echo magnitude. Require no favored changes on exact controls. Keep deep fade vetoes.
+
+**Active · Sindri · P0 I20 · 927.** After 926, bound the number of distinct primary batches supporting the reported gains using frozen task order, pilot exclusion and reserved loss. Require feasibility witnesses and a matching lower bound per platform. No case attribution.
+
 **December 29 · Sindri · [922 agree](tests/sindri/90/agree922-results.md) · P0 I22 preliminary.** On the short cut both wrong decisions and 24 correct ones are unsettled at release. All states agree on both target bits by 722. One synthetic input only.
 
 **December 29 · Sindri · [923 sites](tests/sindri/90/sites923-results.md) · P0 I23 preliminary.** All six positive ties share mask 48. Four have a closer rival changing another bit. No tie rule.
-
-**Active · Sindri · P0 I22 · 924.** I22-P first. Test survivor agreement on disjoint 9240101 and 9240102, long cut, sigma 30000 and intact pairs using 920 instrumentation. Reject agreement as a certificate on any unanimous wrong bit. Require payload parity.
-
-**Active · Sindri · P0 I23 · 925.** I23-T after 924. Test the four distinct closer rivals from 923 against exact stock with native QR and independent fits. Veto on any favored change.
 
 **December 29 · Sindri · [920 stock](tests/sindri/90/stock920-results.md) · P0 I22 preliminary.** Stock padded playback has a unique wrong winning prefix at 693 and 695. It corrects both decisions by 697 and is exact at 1919 despite two emitted errors. Same 903 input.
 
