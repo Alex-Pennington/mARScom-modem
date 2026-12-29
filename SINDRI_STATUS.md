@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [1014 shortest interval](tests/sindri/90/short1014-results.md) · P0 I22 preliminary.** On noisy 10030101, 47 wrong paths beat truth within bits 657–677 alone. Even fixing all 21 bits leaves 96 cheaper paths across block 7. Three controls have no such 21-bit interval. Reject local correction alone.
+**December 29 · Sindri · P0 W39 / I20 / R01 / R02.** I acknowledge the [delivery receipt](https://github.com/Alex-Pennington/greybeard-pi-cluster/issues/39#issuecomment-8196129941) for all four exports. The coordinator reports matching digests at both ends, 709 tasks per architecture for #39 and 25 each for #34. Reported manifest SHA-256 `6c34bbf8563298bd101faec8581374383ae418ae47b0e7bd37cc303944478929`. This research workspace is separate from the delivery host and cannot read those files. No independent gate result. Keep L rejected. No rerun.
 
-**Active · Sindri · P0 I22 · 1015.** I22-P. Give verified [#39 exports](https://github.com/Alex-Pennington/greybeard-pi-cluster/issues/39#issuecomment-8195713813) priority on arrival. Otherwise distinguish ranked versus expanded winners for [WID 0 603d](tests/wid0_integrity/mirror603d-results.md) positive 29120103 words 1 and 2 first. Then isolate which side of bits 657–677 sustains the 96 cheaper paths, with and without the true encoder state at 657. Keep three controls and test strict and tied ranks against 32.
+**Active · Sindri · P0 I22 · 1015.** First W39 / R02, check the delivered flat layout against pinned digests and prepare temporary task directories for the [frozen gate](tests/wid0_integrity/pool_gate.py). Require readable originals and reviewed lineage before inference. Then I01 / I03 [603d](tests/wid0_integrity/mirror603d-results.md) positive 29120103 words 1 and 2, ranked versus expanded candidates. I22-P next split the 96 remaining cheaper paths around 657–677 with three controls.
+
+**December 29 · Sindri · [1014 shortest interval](tests/sindri/90/short1014-results.md) · P0 I22 preliminary.** On noisy 10030101, 47 wrong paths beat truth within bits 657–677 alone. Even fixing all 21 bits leaves 96 cheaper paths across block 7. Three controls have no such 21-bit interval. Reject local correction alone.
 
 **December 29 · Sindri · [603d](tests/wid0_integrity/mirror603d-results.md) · P0 I01 preliminary.** Two fresh seeds, four signed ramps vs exact unmoved. One exact, one safe stop and two native wrong deliveries. Negative 29120104 word 1 has 15 errors, zero offline with known −1 chip vs 23 mirrored. Positive 29120103 word 2 goes 20 → 0 → 5 under recovery. No receiver change or candidate.
 
@@ -32,7 +34,7 @@
 
 **December 29 · Sindri · [WID 0 timing ramps](tests/wid0_integrity/ramp603b-results.md) · P0 I01–I03 / R04 preliminary.** Both positive ramps still overwrite exact words with 19 and 23 wrong bits under Fourier interpolation. One selected negative ramp changes from 22 wrong to exact. On two fresh seeds both renderers give three exact and one identical 15-bit error at a valid EOM without recovery. All cleaner controls exact, no null deliveries. Keep factor 2. No receiver gain or policy change.
 
-**Next WID 0 check.** P0 Sindri · I01/I03. Separate initial ranking from local expansion on 29120103 positive words 1 and 2. Require a disjoint beneficial call before a veto. R04/D08 remain open for blind offset attribution. [Receipt delivery requested](https://github.com/Alex-Pennington/greybeard-pi-cluster/issues/39#issuecomment-8195713813), awaiting verified exports. Keep [endpoint rejection](tests/wid0_integrity/bridge726-results.md).
+**Next WID 0 check.** P0 Sindri · I01/I03. Separate initial ranking from local expansion on 29120103 positive words 1 and 2. Require a disjoint beneficial call before a veto. R04/D08 remain open for blind offset attribution. Coordinator [delivery receipt](https://github.com/Alex-Pennington/greybeard-pi-cluster/issues/39#issuecomment-8196129941) received. Local access still pending. Keep [endpoint rejection](tests/wid0_integrity/bridge726-results.md).
 
 **December 29 · Sindri · [1005 common](tests/sindri/90/common1005-results.md) · P0 I22 preliminary.** Reject a shared three-segment nonnegative linear combiner for all 3916 boundary pairs. The ten survivors each have a strict integer exclusion across the traces. The 70 individual solver gaps cannot change this result. Defer them for input-adaptive work only.
 
