@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [752 template alignment](tests/sindri/90/align752-results.md) · P0 I23 preliminary.** Reject fixed alignment. On nine contested lists, advancing only the scoring template one sample cut exact winners from nine to two, with five clean wrong selections. A one-sample delay left eight exact. Synthetic ranking sensitivity only. No production change or qualifying candidate.
+**December 28 · Sindri · [753 flank alignment](tests/sindri/90/flank753-results.md) · P0 I23 preliminary.** Exact lag and payload in 45/45 comparisons across nine selected lists. Seven clean and two nonclean winners per offset. Integer template perturbations only. No delivery claim.
 
-**Active · Sindri · P0 I23 · 753.** On the nine contested 752 lists, estimate template lag over ±24 samples and positive level by least squares on both flanks 1202–2160 samples from the estimated fade center. Score only the inner window. Require exact lag and byte selection at all five imposed offsets, preserve each event’s own clean status and reject ties. If viable stress fractional delay and disjoint controls. Protect all 49.
+**Active · Sindri · P0 I23 · 754.** On fresh seeds 7540101–104 pair zero delay with ±0.45 sample receive delay at 0.8 level and RMS 4. Test full and low controls plus early, center and late fades. Separate candidate absence, ranking errors and nonclean winners. Require no wrong winners, missed flags, changed markers, promotions or control losses. Protect all 49.
+
+**December 28 · Sindri · [752 template alignment](tests/sindri/90/align752-results.md) · P0 I23 preliminary.** Reject fixed alignment. On nine contested lists, advancing only the scoring template one sample cut exact winners from nine to two, with five clean wrong selections. A one-sample delay left eight exact. Synthetic ranking sensitivity only. No production change or qualifying candidate.
 
 **December 28 · Sindri · [751 winner flags](tests/sindri/90/flags751-results.md) · P0 I23 preliminary.** Ideal alignment yielded exact clean bytes on 12/12 fresh fades vs 0/12 stock. Only four had competing bytes. All eight controls stayed exact. Both prior exact winners were nonclean and remain ineligible. No blind candidate demonstrated.
 
