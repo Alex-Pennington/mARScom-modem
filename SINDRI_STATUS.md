@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · P0 I22-P · [1027](tests/sindri/90/timing1027-results.md) preliminary.** Half feedback retained three exact timing controls and repaired three variants of one known 150S failure. Stock timestamps unavailable in cache. No transfer claim. **P0 I03 / I01 · [604k](tests/wid0_integrity/quiet604k-results.md).** At +8 dB with original noise or no additive noise, 4804433 and 4800410 both exact throughout. The 17 errors depend on the noise draw.
+**December 29 · Sindri · P0 I22-P · [1028](tests/sindri/90/cross1028-results.md) preliminary.** Both builds exact on 12 correlated signal pairs from two fresh seeds, two null pairs empty. Inconclusive, end the half-feedback screen. No ARM advance. **P0 I03 / I01 · [604l](tests/wid0_integrity/window604l-results.md).** With 4804433 at +8 dB both local noise swaps exact. Initial pass always exact on payload. Masks 3 and 7 both have 17 refined errors, only 7 delivers.
 
-**Active · Sindri · P0 I22 · 1028.** Run [fresh timing and tail crossover](tests/sindri/90/timing1027-results.md#frozen-timing-and-tail-crossover-1028) on two independent seeds. I03 [604l](tests/wid0_integrity/quiet604k-results.md#next-diagnostic-604l) isolate noise inside word 9 on 4804433. I20 independent delay fit open.
+**Active · Sindri · P0 I22 · 1029.** [Exchange two coded sums](tests/sindri/90/cross1028-results.md#next-diagnostic-1029) on saved histories. I03 [604m](tests/wid0_integrity/window604l-results.md#next-test-604m) compare wrong payload and marker positions on 3 and 7. I20 independent delay fit open.
+
+**December 29 · Sindri · P0 I22-P · [1027](tests/sindri/90/timing1027-results.md) preliminary.** Half feedback retained three exact timing controls and repaired three variants of one known 150S failure. Stock timestamps unavailable in cache. No transfer claim. **P0 I03 / I01 · [604k](tests/wid0_integrity/quiet604k-results.md).** At +8 dB with original noise or no additive noise, 4804433 and 4800410 both exact throughout. The 17 errors depend on the noise draw.
 
 **December 29 · Sindri · P0 I22-P · [1026](tests/sindri/90/tail1026-results.md) preliminary.** On three padded recordings, half feedback repaired all three selected wrong deliveries and preserved three intact controls. The endpoint still moved 700 ms. No independent gain. **P0 I03 / I01 · [604j](tests/wid0_integrity/redraw604j-results.md).** With independent noise, two wrong fixed points had no EOM, one became exact and one differed. At +8 dB 4804433 had 17 errors in previously exact word 9.
 
