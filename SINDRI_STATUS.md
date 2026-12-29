@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [889 symbol](tests/sindri/90/symbol889-results.md) · P0 I23 preliminary.** Earlier reversal changes the signed distance from −0.013419 to +0.002032 before scaling. Later reversal keeps the symbol but raises variance 10.2% and withholds clean. Both paths and original observer agree.
+**December 29 · Sindri · [890 state](tests/sindri/90/state890-results.md) · P0 I23 preliminary.** Only feedback weight swaps cross the 1252 boundary in both directions. Past decisions identical, controls stable. No candidate. Next I23-T isolate half-window updates.
 
-**Active · Sindri · P0 I23 · 890.** I23-T. Decompose earlier reversal at symbol 208 into unrotated input, phase, feedforward weights, feedback weights and decisions. Require reconstruction and matched paths on both 888 seeds. Identify which isolated swaps cross the decision boundary. No online changes.
+**Active · Sindri · P0 I22 · 891.** I22-L. Trace #100 quality fields from 8441166 through the streaming application. Compare final log and weakest delivered block on matched public fixtures. Check exact bytes, accepted blocks and thresholds. Do not infer operator display or rerun the application panel.
+
+**December 29 · Sindri · [889 symbol](tests/sindri/90/symbol889-results.md) · P0 I23 preliminary.** Earlier reversal changes the signed distance from −0.013419 to +0.002032 before scaling. Later reversal keeps the symbol but raises variance 10.2% and withholds clean. Both paths and original observer agree.
 
 **December 29 · Sindri · [888 reverse](tests/sindri/90/reverse888-results.md) · P0 I23 preliminary.** Earlier residual reversal changes signed evidence from −4.634 to +0.723 at fixed energy and identical center samples. Later reversal leaves it wrong but nonclean. Control exact throughout.
 

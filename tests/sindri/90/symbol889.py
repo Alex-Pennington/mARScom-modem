@@ -24,7 +24,7 @@ TRACE = r"""
 """
 
 
-def build(tmp, observe):
+def build(tmp, observe, instrument=None):
     assert sha256(observe.read_bytes()).hexdigest() == (
         '2d36c53e98120599fbdfd955ceddf449a05914f156afd41c2985e5d98142dc8f')
     with subprocess.Popen(['git', 'archive', PIN, 'third_party/m110b-appc'],
@@ -38,6 +38,8 @@ def build(tmp, observe):
     text = path.read_text()
     anchor = '      symbol_llrs(m.rate, fr.y[s], scr[s], fr.s2.empty() ? fr.sigma2 : double(fr.s2[size_t(s)]), o);'
     assert text.count(anchor) == 1
+    if instrument is not None:
+        text = instrument(text)
     path.write_text(text.replace(anchor, anchor+TRACE))
     units = 'appc_tx dsp fec turbo chanest paramchan tables wav channel observer'.split()
     exe = tmp/'trace'
