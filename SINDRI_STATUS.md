@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [1011 cutoff](tests/sindri/90/cutoff1011-results.md) · P0 I22 preliminary.** Each intact control needs five paths to include the entire third-cost tie. Neither noisy cutoff ties. Adding the tied paths cannot repair the missing noisy truth. No scoring or acceptance change.
+**December 29 · Sindri · [1012 ties](tests/sindri/90/ties1012-results.md) · P0 I22 preliminary.** Both intact controls choose exact rank one through the full five-path tie. Post hoc 3/4 exact vs 2/4 rolling, one persistent 24-bit wrong. Reject. No candidate. WID 0 training attribution remains open.
 
-**Active · Sindri · P0 I22 · 1012.** I22-P. Score just the two previously unresolved intact groups of five with unchanged 958 windows and residuals. Require all cutoff paths, unique exact winner and valid timing. Keep 967 rejection and the noisy omission separate.
+**Active · Sindri · P0 I22 · 1013.** I22-P. After checking WID 0 I01 training attribution for overlap, trace the 10030101 noisy rank omission via forced correct boundary states on block 7. Compare local rank to 131054–134285 and the other three cached controls. Separate exterior competition from paths entirely within block 7. No panel rerun.
+
+**December 29 · Sindri · [1011 cutoff](tests/sindri/90/cutoff1011-results.md) · P0 I22 preliminary.** Each intact control needs five paths to include the entire third-cost tie. Neither noisy cutoff ties. Adding the tied paths cannot repair the missing noisy truth. No scoring or acceptance change.
 
 **December 29 · Sindri · [1010 replay](tests/sindri/90/replay1010-results.md) · P0 I22 preliminary.** Keep 967 rejected. Of two noisy inputs one selects exact rank three, the other selects 24 wrong bits with truth absent. Both intact controls fail the frozen cutoff tie check. No fallback credited.
 
