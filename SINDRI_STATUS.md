@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [965 agree](tests/sindri/90/agree965-results.md) · P0 I22 preliminary.** Both 9450102 inputs agree on 11 early errors and then 13 full errors. Truth is missing from both best words. Four exact agreements unchanged. Keep veto.
+**December 29 · Sindri · [966 rank](tests/sindri/90/rank966-results.md) · P0 I22 preliminary.** The exact 9450102 payload ranks third on both inputs. All five distinct exact controls rank first. List coverage only, no release change.
 
-**Active · Sindri · P0 I22 · 966.** I22-P. Count all strictly better and tied 1920-bit paths on both wrong and all exact 965 inputs. Test top 16 coverage including ties before any ranking, require no exact controls lost.
+**Active · Sindri · P0 I22 · 967.** I22-P. Extract three full words per 966 input without truth. Check costs and score with frozen 958 matched PCM. Require unique exact selection on both wrongs and five exact controls. No delivery changes, reserve unused inputs for validation.
+
+**December 29 · Sindri · [965 agree](tests/sindri/90/agree965-results.md) · P0 I22 preliminary.** Both 9450102 inputs agree on 11 early errors and then 13 full errors. Truth is missing from both best words. Four exact agreements unchanged. Keep veto.
 
 **December 29 · Sindri · [964 early](tests/sindri/85/early964-results.md) · P0 I25 preliminary.** 9630101 fails six-probe presence at .219464 below .40 but decodes cleanly on the known crop. Preserve the veto. Compare nine probes with decoys under R18. I25 remains open.
 
