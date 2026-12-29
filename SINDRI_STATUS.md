@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [818 flag](tests/sindri/90/flag818-results.md) · P0 I22 preliminary.** The frozen gap flag found 2/4 wrong releases and flagged 0/12 exacts. A cutoff catching both misses also flags exact 8100104. Reject minimum gap alone. No delivery change.
+**December 29 · Sindri · [819 count](tests/sindri/90/count819-results.md) · P0 I22 preliminary.** None of 973 development rules survived all retained sets. At zero flags on 35 accepted exacts, the best single count rule catches 7/9 wrong releases. The rejected exact remains separate. Reject standalone count gates.
 
-**Active · Sindri · P0 I22 · 819.** Bound weak-decision count rules on the 818 records using all gap and count thresholds. Require all four wrong accepts separated from all exacts. Check dominance of sorted gaps. Treat any separation as exploratory and test on disjoint retained inputs. Track #100, #99 and #98.
+**Active · Sindri · P0 I22 · 820.** Compute the best possible union of weak-decision counts without flagging an exact. Require 9/9 coverage and test stability with whole payloads omitted. No receiver gate changes. Track #100, #99, #98.
+
+**December 29 · Sindri · [818 flag](tests/sindri/90/flag818-results.md) · P0 I22 preliminary.** The frozen gap flag found 2/4 wrong releases and flagged 0/12 exacts. A cutoff catching both misses also flags exact 8100104. Reject minimum gap alone. No delivery change.
 
 **December 29 · Sindri · [817 cost](tests/sindri/90/cost817-results.md) · P0 I22 preliminary.** On 8120104 the file-minus-stream choice gaps reversed +1 to −1, +1 to −1 and +2 to −2. The first two share 17 identical contributions. Reoptimizing the third deepens the reversal by one unit. Both paths still wrong.
 
