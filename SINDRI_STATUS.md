@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [888 reverse](tests/sindri/90/reverse888-results.md) · P0 I23 preliminary.** Earlier residual reversal changes signed evidence from −4.634 to +0.723 at fixed energy and identical center samples. Later reversal leaves it wrong but nonclean. Control exact throughout.
+**December 29 · Sindri · [889 symbol](tests/sindri/90/symbol889-results.md) · P0 I23 preliminary.** Earlier reversal changes the signed distance from −0.013419 to +0.002032 before scaling. Later reversal keeps the symbol but raises variance 10.2% and withholds clean. Both paths and original observer agree.
 
-**Active · Sindri · P0 I23 · 889.** I23-T. Trace the equalized symbol and probe variance for bit 1252 in 888. Require stock event, payload and soft parity. Test whether later reversal changes variance alone and earlier reversal moves the decision before scaling. Use a diagnostic build only.
+**Active · Sindri · P0 I23 · 890.** I23-T. Decompose earlier reversal at symbol 208 into unrotated input, phase, feedforward weights, feedback weights and decisions. Require reconstruction and matched paths on both 888 seeds. Identify which isolated swaps cross the decision boundary. No online changes.
+
+**December 29 · Sindri · [888 reverse](tests/sindri/90/reverse888-results.md) · P0 I23 preliminary.** Earlier residual reversal changes signed evidence from −4.634 to +0.723 at fixed energy and identical center samples. Later reversal leaves it wrong but nonclean. Control exact throughout.
 
 **December 29 · Sindri · [887 window](tests/sindri/90/window887-results.md) · P0 I23 preliminary.** On 7700114 just 10 ms of noise reproduces the clean wrong at 47.00 dB. Earlier removal also clears it with center unchanged. Later removal retains the error after comparison. Six controls exact.
 
