@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [1009 native](tests/sindri/90/native1009-results.md) · P0 I22 preliminary.** Native 10030101 noisy truth ranks 131054–134285, uncapped 53722–54968. 10030102 noisy truth ranks exactly third both ways. Both intact controls rank first. Reject top 32 for joint coverage.
+**December 29 · Sindri · [1010 replay](tests/sindri/90/replay1010-results.md) · P0 I22 preliminary.** Keep 967 rejected. Of two noisy inputs one selects exact rank three, the other selects 24 wrong bits with truth absent. Both intact controls fail the frozen cutoff tie check. No fallback credited.
 
-**Active · Sindri · P0 I22 · 1010.** I22-P. Apply unchanged 967 three-word PCM selection to all four cached 1003 inputs. Check PCM pins, cutoff ties, fitted timing and errors. Separate omission from misranking. Keep the earlier rejection if any wrong persists.
+**Active · Sindri · P0 I22 · 1011.** I22-P. Count the complete third-cost tie group on the four 1003 traces using exact suffix bounds. Check whether a tie-inclusive list of at most 32 could resolve either intact cutoff. Do not change scoring or acceptance.
+
+**December 29 · Sindri · [1009 native](tests/sindri/90/native1009-results.md) · P0 I22 preliminary.** Native 10030101 noisy truth ranks 131054–134285, uncapped 53722–54968. 10030102 noisy truth ranks exactly third both ways. Both intact controls rank first. Reject top 32 for joint coverage.
 
 **December 29 · Sindri · [1008 rank](tests/sindri/90/rank1008-results.md) · P0 I22 preliminary.** On 10030102 waveform scoring ranks truth first on both inputs when supplied all 32 terminal alternatives. The masks use answers. No rolling recovery or receiver gain.
 
