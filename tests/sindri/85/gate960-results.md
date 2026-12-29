@@ -13,7 +13,7 @@ On 9590102 probes recover 512 exact clean bits with no veto.
 
 | Seed | First pass A marker | First clean | Following peak | Busy end | Clean exact following |
 |---|---|---|---:|---:|---|
-| 9600101 | yes | no | 24218 | 2406 | all |
+| 9600101 | yes | no | 24282 | 24218 | all |
 | 9600102 | no | no | 24301 | 38070 | probes |
 | 9600103 | no | no | 24282 | 38013 | probes |
 | 9600104 | no | yes | 24282 | 37994 | none |

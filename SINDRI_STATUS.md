@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [960 gate](tests/sindri/85/gate960-results.md) · P0 I25 preliminary.** 9590103 had zero bit errors but failed soft BER alone. Four fresh inputs reproduced two probe-only clean recoveries. A clean first burst vetoed the 9600104 probe attempt. No new policy.
+**December 29 · Sindri · [961 crop](tests/sindri/85/crop961-results.md) · P0 I25 preliminary.** 9600104 produces 512 clean exact bits in isolation. Fresh 9610102 still fails probe signs with exact bytes. All 24 paired peak offsets match. Corrected 9600101 trace fields. No gate changes.
 
-**Active · Sindri · P0 I25 · 961.** Isolate the 9600104 following sync with a fixed 960-sample lead on the same PCM. Compare 9600101–103 and fresh 9610101–104 in full and cropped context. Require identical detection peaks, separate clean from exact and retain all gates and 49 protections.
+**Active · Sindri · P0 I25 · 962.** On 9610102 test whether the two probe errors occur beyond the selected block. Trace 9590104 as a within-block control and 9600104 as a clean predecessor. Compare all three arms, require emitted parity, preserve every veto and all 49.
+
+**December 29 · Sindri · [960 gate](tests/sindri/85/gate960-results.md) · P0 I25 preliminary.** 9590103 had zero bit errors but failed soft BER alone. Four fresh inputs reproduced two probe-only clean recoveries. A clean first burst vetoed the 9600104 probe attempt. No new policy.
 
 **December 29 · Sindri · [959 busy](tests/sindri/85/busy959-results.md) · P0 I25 preliminary.** Both pass A misses left the next peak inside busy after pass B recovered the exact first payload. Neither agreement did. Probes emitted one of the two as clean. The other reached a 512-bit marker only. The 958 final margin transcription is corrected by 11 units with no decision change.
 
