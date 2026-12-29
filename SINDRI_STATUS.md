@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [733 mixture bounds](tests/sindri/90/cone733-results.md) · P0 I23 preliminary.** Even unrestricted nonnegative weights on the four recorded branches cannot give a unique correct decision at 21 positions in 11 of 13 zero-floor blocks. All 237 native wrong positions in four .30 controls admitted corrections. Stop tuning weights alone for complete fades.
+**December 28 · Sindri · [734 known-envelope test](tests/sindri/90/inverse734-results.md) · P0 I23 preliminary.** Before native decoding, matched compensation at 50× reduced 533 wrong bits to 15 on four complete fades. All four still accepted wrong with clean EOM. One-symbol displacement left 56 errors. All four .30 controls exact. Reject capped inversion. This uses synthetic timing unavailable to a blind receiver.
 
-**Active · Sindri · P0 I23 · 734.** On the four 732 zero-floor and four .30 inputs verify PCM hashes before applying known-envelope compensation to quantized audio. Test gains capped at 10 and 50 on zero floor with a +20 sample timing control at 50, and matched inversion on .30. Require paired native file and stream labels, true EOM and exact payload on all matched arms before considering blind estimation. No oracle in a candidate. Preserve the 49 recoveries.
+**Active · Sindri · P0 I23 · 735.** On the same four zero-floor inputs distinguish capped inverse loss from loss at the zero sample. Use cap 1000, leave the center zero or interpolate it from de-attenuated neighbors. Compare center offsets ±1 sample with the interpolated estimate. Demand true EOM and exact labels on both paths. Oracle evidence only. No candidate or production changes. Preserve the 49 recoveries.
+
+**December 28 · Sindri · [733 mixture bounds](tests/sindri/90/cone733-results.md) · P0 I23 preliminary.** Even unrestricted nonnegative weights on the four recorded branches cannot give a unique correct decision at 21 positions in 11 of 13 zero-floor blocks. All 237 native wrong positions in four .30 controls admitted corrections. Stop tuning weights alone for complete fades.
 
 **December 28 · Sindri · [732 fresh controls](tests/sindri/90/hold732-results.md) · P0 I23 preliminary.** Both 731 switches restored all 20 damaged nonzero-floor first blocks and preserved 12 controls on four new draws. Four zero-floor cases stayed wrong, including 152 residual bits with fixed taps. No native delivery or EOM change. Reject unrestricted use given persistent stress damage and prior added error.
 
