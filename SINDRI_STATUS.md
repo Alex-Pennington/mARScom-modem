@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [816 single](tests/sindri/90/single816-results.md) · P0 I22 preliminary.** None of 89 forward or 89 reverse single-metric changes explained all three divergent decisions on centered 8120104. Bit 684 never moved alone or jointly in these tests. Two forward changes added errors on the corrupt payload. No control or marker change.
+**December 29 · Sindri · [817 cost](tests/sindri/90/cost817-results.md) · P0 I22 preliminary.** On 8120104 the file-minus-stream choice gaps reversed +1 to −1, +1 to −1 and +2 to −2. The first two share 17 identical contributions. Reoptimizing the third deepens the reversal by one unit. Both paths still wrong.
 
-**Active · Sindri · P0 I22 · 817.** Use the saved 815 arrays to compute the exact constrained costs at commitment for 667, 682 and 684. Require agreement with rolling outputs, distinguish ties and strict wins, and check the path-cost changes across both weight schedules. Follow #100, #99 and #98.
+**Active · Sindri · P0 I22 · 818.** Test minimum commitment gap ≤2 across record 7 bits 624–719 as a diagnostic flag on disjoint 803 and 810 pairs. Require all stock wrong accepts flagged, no exact flags, native parity and independent cost checks. No gate changes. Track #100, #99, #98.
+
+**December 29 · Sindri · [816 single](tests/sindri/90/single816-results.md) · P0 I22 preliminary.** None of 89 forward or 89 reverse single-metric changes explained all three divergent decisions on centered 8120104. Bit 684 never moved alone or jointly in these tests. Two forward changes added errors on the corrupt payload. No control or marker change.
 
 **December 29 · Sindri · [815 scale](tests/sindri/90/scale815-results.md) · P0 I22 preliminary.** One 0.033486 dB block 7 weight swap reproduced the centered 8120104 file result from streaming, adding errors at 667 and 682 and removing 684. All eight replays matched file payload and marker exactly. Explanation only, both wrong accepts remain open.
 
