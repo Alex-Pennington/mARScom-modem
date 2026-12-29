@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [952 winner](tests/sindri/90/winner952-results.md) · P0 I22 preliminary.** Updating winning paths reproduces the two delayed words with 38 and 14 copied values, and the exact words in reverse with 23 and nine. All changes inside block 7. No method to choose a source.
+**December 29 · Sindri · [953 transfer](tests/sindri/90/transfer953-results.md) · P0 I22 preliminary.** Reject smaller-set selection. One exact/wrong tie, one incomplete transfer and two preferences for still-wrong words. On 9240101 clock a transient exact intermediate follows two wrong inputs. On 9400102 clock the first exchange adds 32 errors.
 
-**Active · Sindri · P0 I22 · 953.** I22-P. Apply 952 unchanged to the remaining 942 noisy base-to-clock and base-to-joint pairs and 9240101 base-to-delay, both directions. Require native equality within 16 exchanges, block 7 only. Check if smaller reverse sets consistently signal the better word, counting identical outputs separately.
+**Active · Sindri · P0 I22 · 954.** I22-P. On 9240101 clock verify the 22-site first exchange by independent re-encoding, native replay and full-prefix rank. Count gains and losses if taking the first exchange in each direction across all nine 942 pairs. Separately continue only the 9400102 clock miss from round 16 to equality or exhaustion of changed sites, checking strict progress.
+
+**December 29 · Sindri · [952 winner](tests/sindri/90/winner952-results.md) · P0 I22 preliminary.** Updating winning paths reproduces the two delayed words with 38 and 14 copied values, and the exact words in reverse with 23 and nine. All changes inside block 7. No method to choose a source.
 
 **December 29 · Sindri · [951 mixed](tests/sindri/90/mixed951-results.md) · P0 I22 preliminary.** A new path wins 657 by 90, with eight earlier errors. Both added 693/694 errors win by 30. Both hybrid error sets persist through step 1919. No tie.
 
