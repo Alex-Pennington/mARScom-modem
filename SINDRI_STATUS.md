@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [870 twin](tests/sindri/90/twin870-results.md) · P0 I22 preliminary.** Marked twin with identical 990 returned bytes needed and passed row 45. Independent unmarked 150S gave 484/495 bytes verified after an extra row. Reject blanket row removal. Coverage fix remains open.
+**December 29 · Sindri · [871 end](tests/sindri/90/end871-results.md) · P0 I22 preliminary.** Fresh/0 step playback reported 239 bytes. Both accepted 270-byte native claims stayed unverified. Direct checks rejected block 11 on both and added row 13 from playback EOM. Truth and intact and dip controls passed all 12 windows.
 
-**Active · Sindri · P0 I22 · 871.** I22-O / I22-P. On the accepted fresh/0 300S overrun from 846 compare application verdicts for stream and file claims with direct re-encoding on identical step audio. Include full and dip controls. Require no incorrect verification, no control losses and explicit evidence at the true end. No new panel.
+**Active · Sindri · P0 I22 · 872.** I22-O / I22-P. Compare fresh/0 step playback bytes with truth. Replay its unnormalized 48 kHz audio dump through the native callers on step, full and dip. Include the rejected fresh/13 step as a separate control. Require correct end and payload on each path. No release change.
+
+**December 29 · Sindri · [870 twin](tests/sindri/90/twin870-results.md) · P0 I22 preliminary.** Marked twin with identical 990 returned bytes needed and passed row 45. Independent unmarked 150S gave 484/495 bytes verified after an extra row. Reject blanket row removal. Coverage fix remains open.
 
 **December 29 · Sindri · [869 boundary](tests/sindri/90/boundary869-results.md) · P0 I22 preliminary.** Clean 300S returned all 990 bytes, yet the checker evaluated 45 rows for 44 transmitted blocks. Only row 45 was unverifiable, leaving 968 bytes credited. Matched-duration 600S passed all 44 blocks and 1980 bytes. No false verification.
 
