@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [806 gain](tests/sindri/90/gain806-results.md) · P0 I22 preliminary.** On four 803 noisy signals the known-window DFE replay at double level cleared 42 block errors. Half level gave 156 errors. All clean controls exact. Adjacent inputs frozen, no delivery claim.
+**December 29 · Sindri · [807 stream](tests/sindri/90/stream807-results.md) · P0 I22 preliminary.** Whole-stream 2× DFE input improved fresh accepted exact 7/8 to 8/8, one noisy seed with 32 wrong bits cleared, paired sign p = 1. Discovery 5/8 to 8/8. No losses, wrong passes, new errors or fallback. Narrow stress, unqualified cost.
 
-**Active · Sindri · P0 I22 · 807.** Test constant 2× DFE input across the entire 150S stream after pretraining, no known window. Compare native final and early verdicts against stock on 803 plus independent 8070101–104 noise and clean pairs. Require fresh accepted gain, no exact loss, wrong passes, new errors, marker changes or fallback. Keep file fixed.
+**Active · Sindri · P0 I22 · 808.** Submit sindri-150s-gain-arm64 once. Freeze 807 stock and trial, independent seeds, matched clean and unstressed controls. Require complete receipts, fresh accepted gain and no losses, new errors, wrong passes, marker failures or fallback. Track review and cost independently.
+
+**December 29 · Sindri · [806 gain](tests/sindri/90/gain806-results.md) · P0 I22 preliminary.** On four 803 noisy signals the known-window DFE replay at double level cleared 42 block errors. Half level gave 156 errors. All clean controls exact. Adjacent inputs frozen, no delivery claim.
 
 **December 29 · Sindri · [805 list](tests/sindri/90/list805-results.md) · P0 I22 preliminary.** Fresh wrongs ranked 8, 100 and 30 at best even with true boundary states. Four of ten prior wrongs also excluded truth from the top eight. Independent split sums confirmed all 21 counts. Reject short-list coverage.
 
