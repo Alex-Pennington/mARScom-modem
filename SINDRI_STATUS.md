@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [999 thirds](tests/sindri/90/thirds999-results.md) · P0 I22 preliminary.** Reject fixed thirds. Two short wrong paths conflict in the first third alone at zero and positive delay. Negative delay fits terminal truth but leaves two rolling errors. The paired exact control survives.
+**December 29 · Sindri · [1000 span](tests/sindri/90/span1000-results.md) · P0 I22 preliminary.** The shortest closed conflict inside 632–653 is 632–648 at zero and positive delay. A boundary must start in 633–648. The other four traces admit fits. Necessary condition only.
 
-**Active · Sindri · P0 I22 · 1000.** I22-P. Find the shortest interval within bits 632–653 that defeats fixed nonnegative weights on closed rival paths, separately by timing. Verify exact bounds and shorter feasible intervals, include controls. Use any necessary split locations to bound alternatives.
+**Active · Sindri · P0 I22 · 1001.** I22-P. Scan all of block 7 for minimal closed conflicts with exact integer checks, cross-check 632–653 by enumeration and retain controls. Derive a lower bound on boundaries from disjoint conflicts before testing more partitions.
+
+**December 29 · Sindri · [999 thirds](tests/sindri/90/thirds999-results.md) · P0 I22 preliminary.** Reject fixed thirds. Two short wrong paths conflict in the first third alone at zero and positive delay. Negative delay fits terminal truth but leaves two rolling errors. The paired exact control survives.
 
 **December 29 · Sindri · [998 unique](tests/sindri/90/unique998-results.md) · P0 I22 preliminary.** Reject a single split anywhere in block 7 on 9680101 zero and positive delays. Unique truth excluded on 178/178 combinations, strict on 82 unconditionally and all 178 when both segments have positive weight. Terminal diagnosis only, two correlated recordings.
 
