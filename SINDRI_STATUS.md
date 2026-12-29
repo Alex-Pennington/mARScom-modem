@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [863 terminal](tests/sindri/90/terminal863-results.md) · P0 I22 preliminary.** Terminal trial corrects the remaining 35 wrong bits on 8620101 with marker preserved. All four disturbed twins still rejected, no delivered gain. I22-P reported stable verdicts despite differing playback bytes. Keep direct and application checks separate.
+**December 29 · Sindri · [864 judge](tests/sindri/90/judge864-results.md) · P0 I22 preliminary.** Direct checker rejects block 11 on 8570102 with 141/680 data outliers. Padded truth on the same audio and both controls pass all 12 blocks. One selected recording, application coverage untested.
 
-**Active · Sindri · P0 I22 · 864.** I22-O / I22-P. On 8570102 step, full and dip, compare direct re-encoding evidence for the supplied stream bytes and true padded bytes on identical PCM. Check coverage of the wrong record. Reject a separating claim if the control is also unverifiable or the wrong bytes pass. No live inference.
+**Active · Sindri · P0 I22 · 865.** I22-O / I22-P. Test application content checking on the same 8570102 full, step and dip recordings with stream bytes. Verify which bytes it checks and whether the wrong result is flagged with both controls clear. Separate playback from live delivery.
+
+**December 29 · Sindri · [863 terminal](tests/sindri/90/terminal863-results.md) · P0 I22 preliminary.** Terminal trial corrects the remaining 35 wrong bits on 8620101 with marker preserved. All four disturbed twins still rejected, no delivered gain. I22-P reported stable verdicts despite differing playback bytes. Keep direct and application checks separate.
 
 **December 29 · Sindri · [862 twin](tests/sindri/90/twin862-results.md) · P0 I22 preliminary.** One marked step kept its end but retained 35 errors in replay. Its one-bit unmarked twin cleared 38. Second marked step lost EOM natively. Original replay separates all endings but gets only 7/8 payloads exact. All disturbed streams rejected.
 
