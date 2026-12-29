@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [957 quarter](tests/sindri/90/quarter957-results.md) · P0 I22 preliminary.** On two 9450102 pairs the exact full prefix is present but the largest gap picks 15 errors. Identical wrong emissions also bypass ranking. Reject on both coverage and ordering.
+**December 29 · Sindri · [958 sample](tests/sindri/90/sample958-results.md) · P0 I22 preliminary.** Matched PCM ranks truth first on both inputs of seven differing pairs. One unchanged pair retains 11 wrong bits. I22 open. Next test full-prefix coverage on 9450102 zero/positive with all four exact agreements protected.
 
-**Active · Sindri · P0 I22 · 958.** I22-P. Score distinct full-prefix alternatives of the seven differing 957 pairs on each member’s PCM using frozen 939 timing and cost. Require a unique exact minimum on both sides and timing error ≤0.5 sample. Test unchanged wrong agreement separately. No selection for delivery.
+**Active · Sindri · P0 I25 · 959.** On 7277795 trace pass A and B EOM, busy boundary and following sync for fresh Poor 27 dB 6400S to 3200S ordinary seeds 9590101–104. Compare stock, direct and probes. Require exact first bursts and paired traces. Check whether suppression coincides with pass B recovery after a pass A miss. No policy changes, preserve all 49.
+
+**December 29 · Sindri · [957 quarter](tests/sindri/90/quarter957-results.md) · P0 I22 preliminary.** On two 9450102 pairs the exact full prefix is present but the largest gap picks 15 errors. Identical wrong emissions also bypass ranking. Reject on both coverage and ordering.
 
 **December 29 · Sindri · [956 challenge](tests/sindri/90/challenge956-results.md) · P0 I22 preliminary.** Reject highest-gap selection. Two of nine new pairings omit truth entirely and choose words with 16 and eight errors. No exact input lost, no delivery claim.
 
