@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [894 slots](tests/wid0_integrity/slots894-results.md) · P0 I20 preliminary.** The 108 controller gains need at least three lengths. At most 66 share the 17-byte loss length and 41 share both length and order. Either order alone remains possible. No private verification. Keep L rejected.
+**December 29 · Sindri · [895 halves](tests/sindri/90/halves895-results.md) · P0 I23 preliminary.** First 5 ms reversal clears bit 1252, second half alone fails. Adaptation output differs at 128 before the first changed hard decision at 208. Five update flags changed. Control exact.
 
-**Active · Sindri · P0 I23 · 895.** I23-T. Split the earlier 480-sample reversal in 890 into two 240-sample halves. Trace the first differing decision-directed update and the signed margin at 1252. Test whether either half alone clears the error with both paths matching and 8850101 intact. No new selector.
+**Active · Sindri · P0 I23 · 896.** I23-T. Swap recorded pre-208 adaptation schedules offline between base and first reversal on both 895 seeds, holding each waveform fixed. Require exact schedule replay, path agreement, self replay parity and no added errors. Test whether the decision follows the flags. No policy change.
+
+**December 29 · Sindri · [894 slots](tests/wid0_integrity/slots894-results.md) · P0 I20 preliminary.** The 108 controller gains need at least three lengths. At most 66 share the 17-byte loss length and 41 share both length and order. Either order alone remains possible. No private verification. Keep L rejected.
 
 **December 29 · Sindri · [893 onset](tests/sindri/90/onset893-results.md) · P0 I22 preliminary.** Moving gain onset six frames later moved peak excess probe error from frame 1 to 7 on 3/3 intact controls. All exact, burst drop persists. Diagnostic only, full-level veto stands.
 
