@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [724 preliminary I23](tests/sindri/90/hold724-results.md) · P0 open.** Reject. The .50 gain flag caught all eight residual wrong blocks but also flagged four exact recoveries. All 12 native exacts survived. The blend introduced an error at 7240104/.30 symbol 145 despite both raw decisions being correct. Ten of 53 residual symbols lay outside saturation.
+**December 28 · Sindri · [725 preliminary I23](tests/sindri/90/lower725-results.md) · P0 open.** Lowering the fit bound to .25 and retaining raw agreement near unity removed the introduced 145 error and reduced 724 residual bits from 72 to six. Three .30 blocks and nine zero-floor blocks still failed. Reject. Next separate fit error from slicing limits at 88–91 on fresh dip shapes, including independent shifts and paired controls.
 
-**Active · Sindri · P0 I23 · 725.** Use saved 719–724 state copies. Lower the gain bound to .25 without changing grid spacing, cost or blend. Separately retain the common raw label when both raw labels agree and both gains are at least .90. Isolate 145, check other residuals, lost recoveries and tails. Require no new errors, residual wrongs or valid losses. No veto. Preserve 49 recoveries. I16 awaits framing, I15 separate. Follow #95 without repeats.
+**Active · Sindri · P0 W39/I20 · 726.** Add a read-only diagnostic for the 144 shared WID 0 cases because payload_audit stops on disagreement. Bind both 709-task digests to the final #39 requests. Verify first differing fields, outcomes and wrong-payload differences on synthetic fixtures with negative controls. Require unchanged frozen gate, no inferred equivalence or publication of private rows. Real analysis stays blocked on authenticated exports and lineage.
+
+**December 28 · Sindri · [724 preliminary I23](tests/sindri/90/hold724-results.md) · P0 open.** Reject. The .50 gain flag caught all eight residual wrong blocks but also flagged four exact recoveries. All 12 native exacts survived. The blend introduced an error at 7240104/.30 symbol 145 despite both raw decisions being correct. Ten of 53 residual symbols lay outside saturation.
 
 **December 28 · Sindri · [723 preliminary I23](tests/sindri/90/hold723-results.md) · P0 open.** Disjoint two-thirds blend corrected all 14 wrong first blocks and preserved 14 exacts across controls and .55–.85. All four zero-floor cases stayed wrong with 255 residual bits. Either gain reaching .50 flagged all four and none of 28 others. No delivery test or veto. Reject unrestricted use.
 
