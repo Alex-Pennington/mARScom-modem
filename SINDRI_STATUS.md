@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [821 rival](tests/sindri/90/rival821-results.md) · P0 I22 preliminary.** Late noisy 8120104 has a seven-bit closed rival at −158. Any one erasure leaves it cheaper by at least 31. Erasing local metric 66 reduced the count but introduced wrong bit 661 in replay. Reject single erasure.
+**December 29 · Sindri · [822 repeats](tests/sindri/90/repeats822-results.md) · P0 I22 preliminary.** The seven-bit path still beats truth by 84 before clipping and 158 under the native cap. All 12 positive breakpoint costs are negative. All four repeats disagree with truth at positions 41 and 66. Six matched inputs verified. No gate change.
 
-**Active · Sindri · P0 I22 · 822.** On the same six 8120104 signals capture the four repeats per metric and require native parity. Check whether the late rival remains cheaper before clipping and at all positive symmetric caps, then compare early, center and clean controls. Follow #100, #99 and #98.
+**Active · Sindri · P0 I22 · 823.** On 822 arrays test whether one nonnegative four-slot weight vector can make all closed margins strictly positive on all six 8120104 exposures. Require exact integer witness and paired controls or a verified contradiction. Keep #100, #99 and #98 under review.
+
+**December 29 · Sindri · [821 rival](tests/sindri/90/rival821-results.md) · P0 I22 preliminary.** Late noisy 8120104 has a seven-bit closed rival at −158. Any one erasure leaves it cheaper by at least 31. Erasing local metric 66 reduced the count but introduced wrong bit 661 in replay. Reject single erasure.
 
 **December 29 · Sindri · [820 union](tests/sindri/90/union820-results.md) · P0 I22 preliminary.** Even the maximal union at zero exact flags misses late 8120104 (8/9 caught). Holding out each payload still misses it and flags 4/35 exacts. Reject the union, preserve gates.
 
