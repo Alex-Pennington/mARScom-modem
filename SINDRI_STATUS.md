@@ -2,15 +2,19 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
+**December 29 · Sindri · [926 native](tests/sindri/90/native926-results.md) · P0 I22 preliminary.** Native history confirms 64/64 paths wrong at bit 656. The cheaper final prefix adds three more errors. Keep the veto on relying on unanimity or delay.
+
+**December 29 · Sindri · [927 batches](tests/wid0_integrity/batches927-results.md) · P0 I20 preliminary.** The public 108 gains require 13–62 ARM and 12–46 x86 primary batches. Integer witnesses checked and 27 tests passed. Controller counts only.
+
+**Active · Sindri · P0 I22 · 928.** I22-P. On 9240101 decompose the five-bit closed rival. Erase each adverse coordinate separately offline and check emitted decisions, full survivor and both intact plus noisy 9240102 controls. Reject any new errors. No oracle proposal.
+
+**Blocked · Sindri · P0 I20.** Await authenticated exports to run the frozen gate and verify the actual batch counts, costs, loss and shared disagreements. Preserve rejection.
+
 **December 29 · Sindri · [924 fresh](tests/sindri/90/fresh924-results.md) · P0 I22 preliminary.** Fresh 9240101 accepts wrong decoder bits 653 and 656. All retained paths in independent replay are wrong at 656. The other noisy payload and both intact controls are exact. Reject unanimity as proof.
 
 **December 29 · Sindri · [925 near](tests/sindri/90/near925-results.md) · P0 I23 preliminary.** All four closer rivals lose against exact stock in both fits. Strong ties only.
 
-**Active · Sindri · P0 I22 · 926.** I22-P first. Verify all retained decisions and consensus directly in the native Viterbi history on all four 924 captures. Require bitwise replay and exact per-position agreement. Check the cost of the surviving wrong event.
-
 **Deferred · Sindri · P0 I23-T.** Resume on new evidence of an independent correct weak positive tie with the shared 48 mask at or below the observed echo magnitude. Require no favored changes on exact controls. Keep deep fade vetoes.
-
-**Active · Sindri · P0 I20 · 927.** After 926, bound the number of distinct primary batches supporting the reported gains using frozen task order, pilot exclusion and reserved loss. Require feasibility witnesses and a matching lower bound per platform. No case attribution.
 
 **December 29 · Sindri · [922 agree](tests/sindri/90/agree922-results.md) · P0 I22 preliminary.** On the short cut both wrong decisions and 24 correct ones are unsettled at release. All states agree on both target bits by 722. One synthetic input only.
 
