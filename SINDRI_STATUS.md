@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [763 bit trace](tests/sindri/90/trace763-results.md) · P0 I23 open · I23-T preliminary.** 7610104 full and low are clean wrong at bit 1768, beyond the first block. All four known positive corrections retain that bit. The zero correction is exact. Track separately from first-block errors 519–575 and 7190104 bit 1183.
+**December 28 · Sindri · [764 second-block trace](tests/sindri/90/tail764-results.md) · P0 I23-T preliminary.** Bit 1768 was the unique weakest tail decision on 11/11 long 7610104 replays, wrong nine times and correct twice. No erasures. Its margin alone does not separate good decisions. 7610103 had 384 tied magnitudes.
 
-**Active · Sindri · P0 I23-T · 764.** Trace second-block bit 232 (payload 1768) and symbol 38 on 7610104 versus 7610103, full, low, fitted and known replays. Verify all 384 second-block payload signs, event and path identity. Check margin, rank, erasure and complex decision before proposing any veto. Preserve all 49 and short controls.
+**Active · Sindri · P0 I23-T · 765.** Re-render the unique weakest second-block payload bit both ways. Compare waveform residuals with lag and level fitted on unaffected samples. Leave likelihood ties unchanged. Pair full and low controls on 761 and fresh 7650101–104, plus the exact 7610104 zero correction. Require no lost exacts, new errors or flag promotions. Diagnostic only. Protect all 49.
+
+**December 28 · Sindri · [763 bit trace](tests/sindri/90/trace763-results.md) · P0 I23 open · I23-T preliminary.** 7610104 full and low are clean wrong at bit 1768, beyond the first block. All four known positive corrections retain that bit. The zero correction is exact. Track separately from first-block errors 519–575 and 7190104 bit 1183.
 
 **December 28 · Sindri · [762 native profile replay](tests/sindri/90/native762-results.md) · P0 I23 preliminary.** Reject. 14/20 faded payloads restored with no exact losses, but six clean wrongs and 19 introduced errors remained. Stock 7610104 full and low each had a clean one-bit error. Four positive minima on that seed remained one bit wrong even given both parameters. Short controls exact.
 
