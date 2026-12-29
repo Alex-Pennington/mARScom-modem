@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [878 joint](tests/sindri/90/joint878-results.md) · P0 I23 preliminary.** Truth beats all seven alternatives on four related 7700121 inputs, with common 49-tap training and no change to decoder output. The error positions were supplied. No new policy or qualification.
+**December 29 · Sindri · [879 context](tests/sindri/90/context879-results.md) · P0 I23 preliminary.** Restoring surrounding truth reverses false bit 455 on 7720102. Wrong bit 581 remains preferred on 7740103 even with all 71 other errors removed. Both intact controls favor truth. No release change.
 
-**Active · Sindri · P0 I23 · 879.** I23-T. On 7720102 bit 455 and 7740103 bit 581 compare false flip support on stock versus truth context, with intact controls. Hold received samples fixed. Distinguish surrounding reconstruction errors from fading. Keep vetoes and reject any unsupported inference.
+**Active · Sindri · P0 I23 · 880.** I23-T. On 7740103 bit 581 compare noiseless and noisy dips with intact controls, with and without the exact fade on both templates. Check 7740102 bit 611 and 7740104 bit 727 separately. Require no false support with known envelope. No receiver-side oracle.
+
+**December 29 · Sindri · [878 joint](tests/sindri/90/joint878-results.md) · P0 I23 preliminary.** Truth beats all seven alternatives on four related 7700121 inputs, with common 49-tap training and no change to decoder output. The error positions were supplied. No new policy or qualification.
 
 **December 29 · Sindri · [877 rank](tests/sindri/90/rank877-results.md) · P0 I23 preliminary.** Local 7700121 reproduces the reported clean errors. Both lie in block zero. Bit 1276 ranks third aligned. The advance and echo errors rank second while delay is exact. One minimum per block is insufficient.
 
