@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [1001 block](tests/sindri/90/block1001-results.md) · P0 I22 preliminary.** Three minimal conflicts recur on both failing timings. At least two changes are necessary. Only 400 of 3916 two-boundary placements survive these constraints. Negative delay and all three controls admit constant closed fits.
+**December 29 · Sindri · [1002 pairs](tests/sindri/90/pairs1002-results.md) · P0 I22 preliminary.** 723 terminal fits, seven strict exclusions and 70 unresolved across 800 correlated placements. Five rolling fits all damage paired controls by 11–23 bits. Reject those fits. Keep 58 unverified bounds and 12 proposal gaps open.
 
-**Active · Sindri · P0 I22 · 1002.** I22-P. Check the 400 surviving pairs at zero and positive delay with shared re-encoded rival bounds. Require exact exclusions or independently verified positive 1920-bit gaps, rolling and matched control checks for fits. Keep unresolved cases explicit.
+**Active · Sindri · P0 I22 · 1003.** I22-P. Freeze the 1002 zero-delay terminal diagnostic at (634,692). On fresh 10030101 and 10030102, compare intact and sigma 30000 noisy 150S Playback at zero delay. Check native observer parity, rolling and terminal outputs, reject on any wrong. Never deliver this oracle diagnostic.
+
+**December 29 · Sindri · [1001 block](tests/sindri/90/block1001-results.md) · P0 I22 preliminary.** Three minimal conflicts recur on both failing timings. At least two changes are necessary. Only 400 of 3916 two-boundary placements survive these constraints. Negative delay and all three controls admit constant closed fits.
 
 **December 29 · Sindri · [1000 span](tests/sindri/90/span1000-results.md) · P0 I22 preliminary.** The shortest closed conflict inside 632–653 is 632–648 at zero and positive delay. A boundary must start in 633–648. The other four traces admit fits. Necessary condition only.
 
