@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [900 cross](tests/sindri/90/cross900-results.md) · P0 I23 preliminary.** All 24 outputs exact with 21 flag pairs 11 and three 01. No 00 or 10 exposure at symbol 208, so the fixed-site challenge is inconclusive.
+**December 29 · Sindri · [901 lags](tests/sindri/90/lags901-results.md) · P0 I23 preliminary.** Reject 10 as a general warning. All 37 targets with 10 have correct bit 4. No 00 observed. Fresh 9010104 produces a clean wrong at bit 1079, position 5, on both levels and both paths. Keep open.
 
-**Active · Sindri · P0 I23 · 901.** I23-T. On seeds 9010101–104 at aligned sigma 855 and 810, compare flags 22 and 12 symbols before targets 22–208 in frame one with bit position 4 of 6. Reject either 00 or 10 as a general warning on any clean exact collision. Require matched paths and keep nonclean cases separate.
+**Active · Sindri · P0 I23 · 902.** I23-T. Trace 9010104 bit 1079 rank, flags at 157 and 167, frozen choice and after-errors at both levels on aligned, advance, delay and echo. Compare 9020101 disjoint controls and both intact inputs. Require exact path agreement, no added wrongs and no nonclean changes.
+
+**December 29 · Sindri · [900 cross](tests/sindri/90/cross900-results.md) · P0 I23 preliminary.** All 24 outputs exact with 21 flag pairs 11 and three 01. No 00 or 10 exposure at symbol 208, so the fixed-site challenge is inconclusive.
 
 **December 29 · Sindri · [899 distance](tests/sindri/90/distance899-results.md) · P0 I23 preliminary.** Native update 196 is off on seven wrong observations and on for nine exact, with one distance only 0.039% below cutoff. Two correlated payloads only. No tuning.
 
