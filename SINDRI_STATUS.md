@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [826 hold](tests/sindri/90/hold826-results.md) · P0 I22 preliminary.** Trailing probe ranking passed 4/6 fresh noisy cells, prior 5/6. Both stock paths accepted five wrong bits on centered 8260102 and were exact on the other 11 inputs. Known I22 exposure, no candidate.
+**December 29 · Sindri · [827 split](tests/sindri/90/split827-results.md) · P0 I22 preliminary.** Centered 8260102 contains two closed wrong paths. Clipping flips A from +5 to −30, B stays −50. All 34 trailing-probe prefixes have A + 12B ≤ −21. Monotone attenuation cannot fix both. All 11 controls have positive native and raw minima.
 
-**Active · Sindri · P0 I22 · 827.** Separate the 8260102 errors into rejoining paths. Compare native and uncapped costs at all timings and test whether nonnegative weights decreasing with trailing probe error can favor truth against both without losing controls. Require strict positive margins.
+**Active · Sindri · P0 I22 · 828.** Test frame agreement excluding the scored bit on 824 and 826. For each other observation multiply its sign by the sign of its three siblings’ summed soft values, zero neutral. Require both AUCs above 1/2 over all positions at every noisy timing and exact pure controls. No release changes.
+
+**December 29 · Sindri · [826 hold](tests/sindri/90/hold826-results.md) · P0 I22 preliminary.** Trailing probe ranking passed 4/6 fresh noisy cells, prior 5/6. Both stock paths accepted five wrong bits on centered 8260102 and were exact on the other 11 inputs. Known I22 exposure, no candidate.
 
 **December 29 · Sindri · [825 rank](tests/sindri/90/rank825-results.md) · P0 I22 preliminary.** Trailing probe error cleared pooled and within-bit ranking on one selected payload at all three timings. Weak repeat magnitude failed within bit at late timing (25/60). No delivery change.
 
