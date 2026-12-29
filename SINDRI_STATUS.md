@@ -2,13 +2,17 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
+**December 29 · Sindri · [916 metric](tests/sindri/90/metric916-results.md) · P0 I22 preliminary.** The recovered payload pair cannot explain the switch. Even when the decoder emits the two errors, truth is cheaper by 918 units. Limiting only 30 shared coordinates also causes both errors.
+
+**December 29 · Sindri · [917 positive](tests/sindri/90/positive917-results.md) · P0 I23 preliminary.** All six positive local ties favor retention in both fits. None is as weak as the selected loss.
+
+**Active · Sindri · P0 I22 · 918.** I22-P first. Trace the competing survivors at the two 35-step decision times and later on the 914 inputs. Require agreement with pinned Viterbi and intact parity. Distinguish temporary and closed rivals.
+
+**Active · Sindri · P0 I23 · 919.** I23-T after 918. Enumerate the 64-QAM map for positions 0 and 1. Count nearest neighbors reversing both and test whether a shared nearest alternative explains equal soft magnitudes on exact labels. No selection changes.
+
 **December 29 · Sindri · [914 half](tests/sindri/90/half914-results.md) · P0 I22 preliminary.** Only the first half of block 7 reproduces 658 and 660. It changes 33 values versus 38 in the exact second half. Both intact halves exact.
 
 **December 29 · Sindri · [915 ties](tests/sindri/90/ties915-results.md) · P0 I23 preliminary.** All 28 unsaturated ties on two fresh exact payloads have correct local bits. Six are positive-positive. None reaches the global minimum.
-
-**Active · Sindri · P0 I22 · 916.** I22-P first. Compare encoded truth and the 903 rival on the retained 914 sums. Replay differing capped coordinates versus their complement through pinned Viterbi. Require parity with both 914 halves and exact intact controls.
-
-**Active · Sindri · P0 I23 · 917.** I23-T after 916. Test native joint QR on all six positive-positive ties from 915. Reject on any favored change or disagreement with independent fit. No threshold tuning.
 
 **December 29 · Sindri · [913 joint](tests/sindri/90/joint913-results.md) · P0 I23 preliminary.** Fixed 930/931 joint scoring favors retention on both exact ties and all three disjoint controls, and change on echo. Positions known after decode. No candidate. Next priority is I22-P 914, localize the accepted playback loss in block 7.
 
