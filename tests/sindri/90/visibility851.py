@@ -2,6 +2,7 @@
 from array import array
 from hashlib import sha256
 import json
+import math
 from pathlib import Path
 from random import Random
 import re
@@ -27,10 +28,15 @@ def observe(root,r):
             params = f.getparams()
             pcm = array('h',f.readframes(f.getnframes()))
         rng = Random(seed+9000000)
-        start = 24000+int((len(pcm)-72000)*.36)+SHIFT
+        start = 24000+int((len(pcm)-72000)*.36)+r["shift"]
         for j,x in enumerate(pcm):
             v = round(x+rng.gauss(0,r['sigma']))
-            pcm[j] = max(-32767,min(32767,v))*(-1 if j>=start and r['label']=='step' else 1)
+            v = max(-32767,min(32767,v))
+            if r['label']=='step' and j>=start:
+                v = -v
+            if r['label']=='dip' and start<=j<start+2400:
+                v = round(v*abs(math.cos(math.pi*(j-start)/2400)))
+            pcm[j] = v
         require(sha256(pcm.tobytes()).hexdigest()==r['pcm'],'PCM')
         with wave.open(str(work/'rx.wav'),'wb') as f:
             f.setparams(params)
@@ -55,9 +61,10 @@ def observe(root,r):
             if delta or j>=9:
                 events.append((j,int(sample),int(flag),len(delta),delta[:1]))
         errors = changes(bits(truth),bits(out[:269]))
-        if r['label']=='full':
+        if r['label'] in ('full','dip'):
             require(not errors and h['stream_ok']=='1','clean')
         print(seed,r['label'],events,'final',h['stream_ok'],len(errors),flush=True)
+        return rows
 
 
 if __name__=='__main__':
