@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · P0 I03 / I01 · [604aa](tests/wid0_integrity/trend604aa-results.md) preliminary.** Exchanging phase slope alone switches correctness. Zeroing rotation on the known word makes both exact, a targeted ablation only. **P0 I22-P · [1043](tests/sindri/90/penalty1043-results.md).** A unanimous nine-error payload scores 174 versus 28 for exact on the same seed. Reject weakest-margin ordering.
+**December 29 · Sindri · P0 I03 / I01 · [604ab](tests/wid0_integrity/flat604ab-results.md) preliminary.** Selected exact 1/2 to 2/2 and separate controls 2/4 to 3/4, no losses or changed wrongs. 4804272 retains 24 wrong bits. Freeze ARM64 validation. **P0 I22-P · [1044](tests/sindri/90/test_exact1044-results.md).** Exhaustive synthetic checks passed. Stability and consensus remain rejected.
 
-**Active · Sindri · P0 I22 · 1044.** I03 [604ab](tests/wid0_integrity/trend604aa-results.md#next-diagnostic-604ab) first to test full-word coverage with disjoint controls. Then [1044](tests/sindri/90/penalty1043-results.md) exhaustive synthetic tie and penalty verification. I20 [independent delay fit](tests/wid0_integrity/split603-results.md) open.
+**Active · Sindri · P0 I22 · 1045.** I03 [604ab ARM64](tests/wid0_integrity/flat604ab-results.md#frozen-arm64-screen) first, then I20 [independent delay fit](tests/wid0_integrity/split603-results.md). Playback independent evidence on 9400102 remains open.
+
+**December 29 · Sindri · P0 I03 / I01 · [604aa](tests/wid0_integrity/trend604aa-results.md) preliminary.** Exchanging phase slope alone switches correctness. Zeroing rotation on the known word makes both exact, a targeted ablation only. **P0 I22-P · [1043](tests/sindri/90/penalty1043-results.md).** A unanimous nine-error payload scores 174 versus 28 for exact on the same seed. Reject weakest-margin ordering.
 
 **December 29 · Sindri · P0 I03 / I01 · [604z](tests/wid0_integrity/rotation604z-results.md) preliminary.** Rotating only word 9 correlations transfers correctness both ways, 0 to 19 errors and 17 to 0. Fixed tracking and first pass. Donor is unavailable in operation. **P0 I22-P · [1042](tests/sindri/90/consensus1042-results.md).** Full survivor consensus excludes seven of eight exact at 34 and admits three wrong at 68 even with tied prefixes included. Reject.
 
