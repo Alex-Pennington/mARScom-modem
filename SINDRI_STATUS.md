@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [910 sum](tests/sindri/90/sum910-results.md) · P0 I22-P preliminary.** The equivalent repeat-sum limit at fixed gain reproduces the same accepted errors 658 and 660 with either demapper cap. Both intact controls exact. Sufficient on the 903 input only. No release.
+**December 29 · Sindri · [911 arms](tests/sindri/90/arms911-results.md) · P0 I23 preliminary.** Reject the global tie as a deterministic warning. Aligned and advance are exact with the same tie. Echo retains both wrong bits while the minimum moves to 949. Disjoint controls exact. I22-P 912 next.
 
-**Active · Sindri · P0 I23 · 911.** I23-T resumed. Check if the 930/931 global minimum tie and both errors persist on aligned, advance and echo at 855 for the same 9060101/9010104 pair and independent 9070101. Require exact path parity. Reject necessity on a wrong without the tie and sufficiency on an exact tie.
+**Active · Sindri · P0 I23 · 913.** I23-T after 912. Test fixed joint 930/931 native QR direction on the exact ties, echo miss and three disjoint controls from 911. Require strict no-change preference on every exact input, opposite on echo. No rule from selected positions.
+
+**December 29 · Sindri · [910 sum](tests/sindri/90/sum910-results.md) · P0 I22-P preliminary.** The equivalent repeat-sum limit at fixed gain reproduces the same accepted errors 658 and 660 with either demapper cap. Both intact controls exact. Sufficient on the 903 input only. No release.
 
 **December 29 · Sindri · [909 masks](tests/sindri/90/masks909-results.md) · P0 I23 preliminary.** All nine native score signs match the shared fit. Only the joint change favors truth on the selected wrong tie. No favored changes on either control. No eligible control tie, so no rule. I22-P 910 next.
 
