@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [838 content](tests/sindri/90/content838-results.md) · P0 I22 preliminary.** Power trigger fired on all four local replacements. Stock and gain rejected all at record 7. Trial gained one exact on shifted mixtures, but 79 new erroneous positions occurred in rejected controls. Reject power alone.
+**December 29 · Sindri · [839 split](tests/sindri/90/split839-results.md) · P0 I22 preliminary.** Even split rejected both records on 4/4 replacements per stream arm, eight exact controls, zero passing wrongs. [#99 end](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/99#issuecomment-8181831422) 1798538128739536684-57a7b071a7a6 at 95a3125 reported 29 exit-zero tasks, 0.2 compute hours. [#98](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/98#issuecomment-8181876035) also ended. Await detailed results, no benefit inferred. #100 queued.
 
-**Active · Sindri · P0 I22 · 839.** I22 · test split erasure. Two new seeds 8390101–102 with ±18-frame shifts, 36 frames of replacement, scaled mixture and clean twins. Require zero wrong accepts and passing wrong records on both arms, exact controls and unchanged harness file. Compare both adjacent block gates and first bad bytes.
+**Active · Sindri · P0 I22 · 840.** I22 · test ±12-frame shifts with 8400101–102. Require zero passing wrong records or wrong accepts when 12/24 frames are replaced, paired file parity and exact scaled and clean controls. Separate short-side failures from rejected messages. Follow the three Pi threads.
+
+**December 29 · Sindri · [838 content](tests/sindri/90/content838-results.md) · P0 I22 preliminary.** Power trigger fired on all four local replacements. Stock and gain rejected all at record 7. Trial gained one exact on shifted mixtures, but 79 new erroneous positions occurred in rejected controls. Reject power alone.
 
 **December 29 · Sindri · [837 low](tests/sindri/90/low837-results.md) · P0 I22 preliminary.** Low-power onset passed 4/4 scaled and 6/6 negative controls. Harness file accepted 16 wrong bits on early 8370102. I22-P open for separately reported live wrong deliveries and playback padding sensitivity. [#100](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/100#issuecomment-8181748655) c52ef8c queued under 1798538446714006856-a6bd820c20a3. Keep unrestricted gain off.
 
