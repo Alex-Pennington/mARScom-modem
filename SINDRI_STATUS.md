@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [845 margin](tests/sindri/90/margin845-results.md) · P0 I22 preliminary.** No 844 target error resolved with deeper history. [ARM #99 failed](tests/sindri/90/report845.md). Controller reports six stock 270-byte accepts without EOM on 239 bytes despite 20 offline corrections and zero losses. New P0 I22-O remains open. No matching issue or authenticated exports.
+**December 29 · Sindri · [846 overrun](tests/sindri/90/overrun846-results.md) · P0 I22 preliminary.** Local x86_64 fresh/0 step reproduced 270 accepted bytes for 239 on file and stream, 58 wrong prefix bits each. Record 10 created eight excess bytes before EOF. Three disturbed controls rejected, four intact and dip controls exact. #99 stays failed.
 
-**Active · Sindri · P0 I22 · 846.** I22-O first. Trace 300S fresh/0 and fresh/13 locally at +3780 ms with all controls. Test whether every record passes without a valid end. Require independent gate and byte checks, no acceptance credit. Then apply 845 to the accepted 8370102 early scaled case.
+**Active · Sindri · P0 I22 · 847.** I22-O. Check caller visibility before finish on stock 7277795. Contrast fresh/0 step with fresh/13 step, a disjoint valid 270-byte marker-free message and a marked control. Require native byte identity, marker status and actual release timing. Keep 8370102 margin follow-up open.
+
+**December 29 · Sindri · [845 margin](tests/sindri/90/margin845-results.md) · P0 I22 preliminary.** No 844 target error resolved with deeper history. [ARM #99 failed](tests/sindri/90/report845.md). Controller reports six stock 270-byte accepts without EOM on 239 bytes despite 20 offline corrections and zero losses. New P0 I22-O remains open. No matching issue or authenticated exports.
 
 **December 29 · Sindri · [844 edge](tests/sindri/90/edge844-results.md) · P0 I22 preliminary.** Replacement hit bit 637 in 3/4 streams. Record 7 blocked every erroneous byte, with both final messages rejected in all paths. All four signal-bearing controls exact. Coincidence alone cannot identify early commitment.
 
