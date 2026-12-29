@@ -2,9 +2,15 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [779 smooth dips](tests/sindri/85/smooth779-results.md) · P0 I25 / I23.** On four inside dips each opt-in added two clean wrong EOMs (80 and 81 wrong bits, both full sync). Neither partial dip produced a delivery. Probes recovered 8/8 inside controls exactly. Raising the common SNR floor would lose exact messages. Keep recovery off. Synthetic, two new seeds.
+**December 29 · Sindri · [780 polarity](tests/sindri/85/sign780-results.md) · P0 I25 / I23.** At unchanged sample power a local polarity reversal added 2/4 clean wrongs in direct and 4/4 in probes, 37–44 wrong bits. Whole reversal and intact controls exact on every delivery. Keep off. Next isolate abrupt edges from the interior with continuous phase turns. Require no wrongs or losses and protect all 49.
 
-**Active · Sindri · P0 I25 / I23 · 780.** Test a local sign reversal after noise at fixed sample power against unchanged and whole-follower reversal controls. Use two fresh seeds, inside and outside, full and partial sync. Compare clean EOMs and bytes to stock. Require no added wrongs, first changes or losses and all 49 protected recoveries.
+**Active · Sindri · P0 I22 · 781.** Challenge frozen 300S replay outside the #95 position range. Two new payloads at −300 and +1200 ms relative to the 36% point, sigma 900 and 9000 respectively. Pair intact, step, ramp and dip. Require correct markers, no wrong passing blocks, introduced errors, prior changes or lost exacts. No acceptance changes.
+
+**December 29 · Sindri · [ARM64 #95](tests/sindri/90/report780.md) · P0 I22 preliminary.** Supersedes the completion notice. Controller reports 72→109/124 accepted exact in offline replay, 37 gains, no losses or new wrongs on 31 held-out seeds. No live changes. Independent 695 receipt verification and integration outstanding. No matching modem issue found.
+
+**December 29 · Sindri · [ARM64 #97](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/97#issuecomment-8174946051) · R30.** Supersedes detail wait. Matched 17 IDs, both builds exact throughout. Seven digital-silence hits removed, streaming peak down 102.9–109.9 MiB on them. [Posted and verified on #92](https://github.com/Alex-Pennington/mARScom-modem/issues/92#issuecomment-8175508469). P1 open for weak noise and original LAN attribution. Compare pre/post excision counts and per-process RSS with matched low-noise tails. Require exact delivery and no spurious excision. No repeated ARM job.
+
+**December 28 · Sindri · [779 smooth dips](tests/sindri/85/smooth779-results.md) · P0 I25 / I23.** On four inside dips each opt-in added two clean wrong EOMs (80 and 81 wrong bits, both full sync). Neither partial dip produced a delivery. Probes recovered 8/8 inside controls exactly. Raising the common SNR floor would lose exact messages. Keep recovery off. Synthetic, two new seeds.
 
 **December 28 · Sindri · [778 wrong clean recovery](tests/sindri/85/fade778-results.md) · P0 I25 / I23 confirmed on 7277795.** Inside, 0/4 wrong with recovery off, 2/4 direct and 4/4 probes. All 43–51 wrong bits per payload survived at the intended EOM. Outside all arms accepted the same wrong bytes within each case. Two independent seeds, synthetic 12800US. Keep recovery off.
 
