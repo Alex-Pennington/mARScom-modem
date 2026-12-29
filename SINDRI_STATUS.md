@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [933 full](tests/sindri/90/full933-results.md) · P0 I22 preliminary.** Full-record gain fitting preserves all four truth minima without damage boundaries. The alternatives and alignment are still known. No receiver change.
+**December 29 · Sindri · [934 coverage](tests/sindri/90/coverage934-results.md) · P0 I22 preliminary.** Both fresh noisy and both intact 150S controls returned exact EOM payloads. Zero disagreements to rank. Two paths still omit truth on 9240101.
 
-**Active · Sindri · P0 I22 · 934.** I22-P. Test emitted and final path coverage on two disjoint long 150S playback pairs, seeds 9340101 and 9340102, 924 recipe. Require native and replay agreement. Count accepted wrongs shared by both paths, exact controls and disagreements. Score distinct paths on full PCM only if they differ. A missing truth vetoes two-path recovery.
+**Active · Sindri · P0 I22 · 935.** I22-P. On saved 929 and 934 inputs enumerate the eight lowest-cost 1920-bit prefixes across final states. Check against re-encoding and the 929 best cost. Require truth in every list including ties at the boundary, flag ambiguity and report ranks. Diagnostic only.
+
+**December 29 · Sindri · [933 full](tests/sindri/90/full933-results.md) · P0 I22 preliminary.** Full-record gain fitting preserves all four truth minima without damage boundaries. The alternatives and alignment are still known. No receiver change.
 
 **December 29 · Sindri · [932 wave](tests/sindri/90/wave932-results.md) · P0 I22 preliminary.** Truth beats all six wrong templates on two selected noisy inputs and both intact controls with known damage boundaries. Oracle comparison only.
 
