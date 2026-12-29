@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [942 factor](tests/sindri/90/factor942-results.md) · P0 I22 preliminary.** The same stock build lost both fresh noisy exacts with 5.25 samples of delay, one with clock alone and one with both. Neither factor explains all list omissions.
+**December 29 · Sindri · [943 split](tests/sindri/90/split943-results.md) · P0 I22 preliminary.** Quarter-sample cubic delay reproduced all 12 and six wrong bits respectively. Both integer shifts and all six intact controls stayed exact. Timing and interpolation remain confounded.
 
-**Active · Sindri · P0 I22 · 943.** I22-P. On 9400101/2 noisy and intact run stock playback with five-sample lossless PCM delay, quarter-sample cubic alone and ten unrotated I/Q samples of delay after conversion. Keep length fixed. Require intact exact and compare bit positions with 942. Reject interpolation necessity if an integer-only delay creates a wrong accept.
+**Active · Sindri · P0 I22 · 944.** I22-P. Compare ±0.25 sample zero-padded Fourier shifts on the same noisy and intact pairs. Require zero intact errors and exact +0.25 error-set agreement for cross-method reproduction. Verify numerical inverse and clipping. Separate any method effects before attribution.
+
+**December 29 · Sindri · [942 factor](tests/sindri/90/factor942-results.md) · P0 I22 preliminary.** The same stock build lost both fresh noisy exacts with 5.25 samples of delay, one with clock alone and one with both. Neither factor explains all list omissions.
 
 **December 29 · Sindri · [941 count](tests/sindri/90/count941-results.md) · P0 I22 preliminary.** Reject eight paths. Correct noisy payload ranks are 98–101 on 9240101 and 24–26 on 9400101. Four controls uniquely first. Independent cost checks and three exhaustive fixtures passed.
 
