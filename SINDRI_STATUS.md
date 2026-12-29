@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [766 channel challenge](tests/sindri/90/stress766-results.md) · P0 I23-T preliminary.** Reject. A fractional advance damaged 7610104 at 1768, and an echo damaged 7660104 at 1898. Zero fresh gains. All four 7660103 conditions remained one bit wrong. Experimental scoring only.
+**December 28 · Sindri · [767 shared tap scoring](tests/sindri/90/taps767-results.md) · P0 I23-T preliminary.** Both false flips disappeared on reanalysis. Three correlated corrections on 7610104, no fresh gain or loss on 16 comparisons, four wrongs on 7660103. Diagnostic only.
 
-**Active · Sindri · P0 I23-T · 767.** On the saved 766 alternatives fit a shared 49-tap channel by least squares only where templates agree at all ±24 offsets. Score the differing region. Require no new wrong bits or exact losses, preserve gains and separate missing alternatives. Protect all 49.
+**Active · Sindri · P0 I23-T · 768.** Trace all 1920 payload positions of the four 7660103 wrongs across both blocks. Rank the actual wrong bit and compare with 1718. Verify matched native file/stream events and 766 counts. Use 7660104 echo as exact control. Preserve all 49.
+
+**December 28 · Sindri · [766 channel challenge](tests/sindri/90/stress766-results.md) · P0 I23-T preliminary.** Reject. A fractional advance damaged 7610104 at 1768, and an echo damaged 7660104 at 1898. Zero fresh gains. All four 7660103 conditions remained one bit wrong. Experimental scoring only.
 
 **December 28 · Sindri · [765 tail alternatives](tests/sindri/90/rival765-results.md) · P0 I23-T preliminary.** Waveform residuals favored the correct bit on both levels of 7610104 and preserved 15 exacts. Both gains were on one seed with zero fitted lag. The fresh eight controls were all stock exact. Diagnostic only, no independent recovery or integration evidence.
 
