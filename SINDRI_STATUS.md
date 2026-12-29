@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [788 edge](tests/sindri/90/edge788-results.md) · P0 I22 preliminary.** At +4320 ms both steps and ramps fell below width 90. All eight new inputs passed exactly on both paths. Even forcing the shortest optimum changed zero decisions at 1946 bits. Step costs overlap damaged +4000 ms turns. Keep the minimum.
+**December 29 · Sindri · [789 copies](tests/sindri/90/copies789-results.md) · P0 I22 preliminary.** Reject double coverage as a damage flag. All four exact edge turns also had opposed double hits. On 12 damaged turns changing double hits alone tied full replay at zero errors versus 516 stock. Single hits alone left 309 errors including 158 new. Diagnostic ablation only.
 
-**Active · Sindri · P0 I22 · 789.** Use existing 786–788 traces to test whether both copies of a coded bit inside the window 9 optimum distinguish damaged turns from exact controls. Compare against known payload and EOM signs, separate ties and quantify zero or opposed combined evidence. Reject any perfect-separation claim on a counterexample.
+**Active · Sindri · P0 I22 · 790.** Challenge 789 at sigma 9000 and +3900 ms on two fresh seeds with paired steps, ramps, intact and dip. Check sign counts and ablations against frozen replay, stock flags and release order. Require no wrong passing records, prior changes, exact losses or new errors. Keep shape exclusions.
+
+**December 29 · Sindri · [788 edge](tests/sindri/90/edge788-results.md) · P0 I22 preliminary.** At +4320 ms both steps and ramps fell below width 90. All eight new inputs passed exactly on both paths. Even forcing the shortest optimum changed zero decisions at 1946 bits. Step costs overlap damaged +4000 ms turns. Keep the minimum.
 
 **December 29 · Sindri · [787 width](tests/sindri/90/width787-results.md) · P0 I22 preliminary.** At +4000 ms all four turns had unique optima of 127–159 positions. Replay removed 127 payload errors and restored four markers only on overlength rejects. Four controls exact. No acceptance gain.
 
