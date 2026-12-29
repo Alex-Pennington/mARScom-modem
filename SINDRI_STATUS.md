@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [850 unmarked](tests/sindri/90/unmarked850-results.md) · P0 I22 preliminary.** Both unmarked steps rejected at record 10. Record 9 passed with bit 1799 wrong on 8500101. No false end or new replay error. All four controls exact. I22-P playback report implicates full-window probe weighting, pending disjoint confirmation.
+**December 29 · Sindri · [851 visibility](tests/sindri/90/visibility851-results.md) · P0 I22 preliminary.** Bit 1799 reached the caller in passing record 9 on one replay and one fresh unmarked step, 690 ms of input before record 10 failed. All four messages rejected. Cross noise within a payload and constrain bit 1799 after 852.
 
-**Active · Sindri · P0 I22 · 851.** I22-O. Compare caller release on both steps and two disjoint matched controls using unmodified RX. Check bit 1799, samples, flags and first wrong record against final refusal. Require exact byte identity and distinguish any wrong pass from final delivery. Then trace 849 saturation.
+**Active · Sindri · P0 I22 · 852.** I22-L. Reconstruct the 849 event through all four 150S repeats per coded position. Compare sums before and after saturation for both gain arms and the exact control. Require native byte and metric identity, reject saturation alone if the wrong event wins before clipping.
+
+**December 29 · Sindri · [850 unmarked](tests/sindri/90/unmarked850-results.md) · P0 I22 preliminary.** Both unmarked steps rejected at record 10. Record 9 passed with bit 1799 wrong on 8500101. No false end or new replay error. All four controls exact. I22-P playback report implicates full-window probe weighting, pending disjoint confirmation.
 
 **December 29 · Sindri · [849 accepted](tests/sindri/90/accepted849-results.md) · P0 I22 preliminary.** All 16 accepted 150S errors persist at full history. The same 22 coded positions favor the wrong path by 429 units in stock. Trace per-repeat saturation after I22-O. [ARM #99](tests/sindri/90/report845.md) failed, [eight excess bytes reached the caller](tests/sindri/90/caller847-results.md). [Replay](tests/sindri/90/prefix848-results.md) only, no delivery credit.
 
