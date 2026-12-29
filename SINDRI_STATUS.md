@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [989 signs](tests/sindri/90/signs989-results.md) · P0 I22 preliminary.** Equal sign weights turn three wrong preferences into ties and leave two wrong. All control margins stay positive. Reject. One zero on A needs pre-combination evidence.
+**December 29 · Sindri · [990 repeat](tests/sindri/90/repeat990-results.md) · P0 I22 preliminary.** Unclipped sums reverse two wrong A preferences but leave B wrong on all target inputs. A zero is repetition cancellation. All 28,080 original weights and six payloads reproduced. Pairwise only.
 
-**Active · Sindri · P0 I22 · 990.** I22-P. Trace deinterleaved repetitions before the 150S sum on six pinned 968 inputs. Require PCM pins, all 4680 combined weights and native decisions per input identical. Compare unclipped and clipped A/B gaps, identify cancellation versus missing evidence. Scratch only.
+**Active · Sindri · P0 I22 · 991.** I22-P. Use 990 traces to replay all uncapped sums versus stock with unrestricted paths. Check native baseline, independent best costs, rolling and full payload errors and paired exact losses on six inputs. Reject on any wrong output.
+
+**December 29 · Sindri · [989 signs](tests/sindri/90/signs989-results.md) · P0 I22 preliminary.** Equal sign weights turn three wrong preferences into ties and leave two wrong. All control margins stay positive. Reject. One zero on A needs pre-combination evidence.
 
 **December 29 · Sindri · [988 support](tests/sindri/90/support988-results.md) · P0 I22 preliminary.** Four losses reduce to two six-bit rivals. Native costs prefer the rival on 5/6 target comparisons. Matched PCM prefers truth on 12/12 only when the entire correct word is available. Preserve veto.
 
