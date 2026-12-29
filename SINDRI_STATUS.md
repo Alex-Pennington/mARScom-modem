@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [932 wave](tests/sindri/90/wave932-results.md) · P0 I22 preliminary.** Truth beats all six wrong templates on two selected noisy inputs and both intact controls with known damage boundaries. Oracle comparison only.
+**December 29 · Sindri · [933 full](tests/sindri/90/full933-results.md) · P0 I22 preliminary.** Full-record gain fitting preserves all four truth minima without damage boundaries. The alternatives and alignment are still known. No receiver change.
 
-**Active · Sindri · P0 I22 · 933.** I22-P. Remove the damage window. Fit one scalar over the full recording for each 932 template. Require truth to win uniquely on both noisy and both intact inputs. If that fails, test fixed 600 ms tiles anchored at sample zero with separate gains. No receiver change.
+**Active · Sindri · P0 I22 · 934.** I22-P. Test emitted and final path coverage on two disjoint long 150S playback pairs, seeds 9340101 and 9340102, 924 recipe. Require native and replay agreement. Count accepted wrongs shared by both paths, exact controls and disagreements. Score distinct paths on full PCM only if they differ. A missing truth vetoes two-path recovery.
+
+**December 29 · Sindri · [932 wave](tests/sindri/90/wave932-results.md) · P0 I22 preliminary.** Truth beats all six wrong templates on two selected noisy inputs and both intact controls with known damage boundaries. Oracle comparison only.
 
 **December 29 · Sindri · [931 sign](tests/sindri/90/sign931-results.md) · P0 I22 preliminary.** Reject both contribution signs. The same +212 erasure adds three wrong bits on 9240101 and restores exact bytes on short 8080114. Terminal cost wins on both despite one wrong terminal payload.
 
