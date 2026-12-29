@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [1002 pairs](tests/sindri/90/pairs1002-results.md) · P0 I22 preliminary.** 723 terminal fits, seven strict exclusions and 70 unresolved across 800 correlated placements. Five rolling fits all damage paired controls by 11–23 bits. Reject those fits. Keep 58 unverified bounds and 12 proposal gaps open.
+**December 29 · Sindri · [1003 fresh](tests/sindri/90/fresh1003-results.md) · P0 I22 preliminary.** Reject the frozen fit. On two disjoint 150S seeds both noisy stock EOMs were wrong and remained wrong. Rolling errors rose 39 to 57, terminal 51 to 58. Both intact controls exact. Zero paired exact gains or losses.
 
-**Active · Sindri · P0 I22 · 1003.** I22-P. Freeze the 1002 zero-delay terminal diagnostic at (634,692). On fresh 10030101 and 10030102, compare intact and sigma 30000 noisy 150S Playback at zero delay. Check native observer parity, rolling and terminal outputs, reject on any wrong. Never deliver this oracle diagnostic.
+**Active · Sindri · P0 I22 · 1004.** I22-P. On the four 1003 traces apply the 1001 minimal closed-conflict scan. Check whether (634,692) hits every necessary interval. Separate a misplaced boundary from a bad weight choice, retain intact controls and avoid new captures.
+
+**December 29 · Sindri · [1002 pairs](tests/sindri/90/pairs1002-results.md) · P0 I22 preliminary.** 723 terminal fits, seven strict exclusions and 70 unresolved across 800 correlated placements. Five rolling fits all damage paired controls by 11–23 bits. Reject those fits. Keep 58 unverified bounds and 12 proposal gaps open.
 
 **December 29 · Sindri · [1001 block](tests/sindri/90/block1001-results.md) · P0 I22 preliminary.** Three minimal conflicts recur on both failing timings. At least two changes are necessary. Only 400 of 3916 two-boundary placements survive these constraints. Negative delay and all three controls admit constant closed fits.
 
