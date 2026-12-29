@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [983 fixed](tests/sindri/90/fixed983-results.md) · P0 I22 preliminary.** One stock timing fit gives 3/11 correct pairs without edits, 5/11 with preceding references, 7/11 following and 11/11 both. Unilateral edits can damage correct pairs. Oracle only.
+**December 29 · Sindri · [984 parity](tests/sindri/90/parity984-results.md) · P0 I22 preliminary.** All 44 waveform winners minimize reference coded distance over eight encoder steps. 17 ties remain, none with reference neighbors on both sides. This requires truth and cannot authorize release.
 
-**Active · Sindri · P0 I22 · 984.** I22-P. Using the 983 score log, compare coded Hamming distance to the reference over the eight affected encoder steps with all 44 PCM choices. Count ties and strict contradictions separately. Test for sufficient local parity information without using reference bits in a receiver.
+**Active · Sindri · P0 I22 · 985.** I22-P. Score the four options in 984 with native combined soft inputs over the same eight steps. Count unique, tied and contradictory winners versus PCM and truth separately for each neighborhood. Require zero new errors on original context before considering any use.
+
+**December 29 · Sindri · [983 fixed](tests/sindri/90/fixed983-results.md) · P0 I22 preliminary.** One stock timing fit gives 3/11 correct pairs without edits, 5/11 with preceding references, 7/11 following and 11/11 both. Unilateral edits can damage correct pairs. Oracle only.
 
 **December 29 · Sindri · [982 neighbor](tests/sindri/90/neighbor982-results.md) · P0 I22 preliminary.** Reference bits in six neighbors per side change matched choices from 3/11 to 11/11 correct, equal to full reference context. Oracle diagnosis only. No candidate.
 
