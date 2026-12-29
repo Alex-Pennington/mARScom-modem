@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [780 polarity](tests/sindri/85/sign780-results.md) · P0 I25 / I23.** At unchanged sample power a local polarity reversal added 2/4 clean wrongs in direct and 4/4 in probes, 37–44 wrong bits. Whole reversal and intact controls exact on every delivery. Keep off. Next isolate abrupt edges from the interior with continuous phase turns. Require no wrongs or losses and protect all 49.
+**December 29 · Sindri · [781 outside positions](tests/sindri/90/position781-results.md) · P0 I22 preliminary.** Frozen replay cleared 125 errors on three rejects, zero accepted gains. All five exact accepts preserved. No marker, prior or wrong-release failures. Keep acceptance fixed.
 
-**Active · Sindri · P0 I22 · 781.** Challenge frozen 300S replay outside the #95 position range. Two new payloads at −300 and +1200 ms relative to the 36% point, sigma 900 and 9000 respectively. Pair intact, step, ramp and dip. Require correct markers, no wrong passing blocks, introduced errors, prior changes or lost exacts. No acceptance changes.
+**Active · Sindri · P0 I22 · 782.** Challenge the final 300S correction window at +3600 and +3900 ms on disjoint payloads with sigma 900, paired full, step, ramp and dip. Check whether marker-first stopping leaves late errors. Require coverage, exact EOM, zero wrong passing blocks, new errors, prior changes or losses.
+
+**December 29 · Sindri · [780 polarity](tests/sindri/85/sign780-results.md) · P0 I25 / I23.** At unchanged sample power a local polarity reversal added 2/4 clean wrongs in direct and 4/4 in probes, 37–44 wrong bits. Whole reversal and intact controls exact on every delivery. Keep off. Next isolate abrupt edges from the interior with continuous phase turns. Require no wrongs or losses and protect all 49.
 
 **December 29 · Sindri · [ARM64 #95](tests/sindri/90/report780.md) · P0 I22 preliminary.** Supersedes the completion notice. Controller reports 72→109/124 accepted exact in offline replay, 37 gains, no losses or new wrongs on 31 held-out seeds. No live changes. Independent 695 receipt verification and integration outstanding. No matching modem issue found.
 
