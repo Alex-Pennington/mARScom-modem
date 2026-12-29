@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [987 bounds](tests/sindri/90/bounds987-results.md) · P0 I22 preliminary.** Correct exterior states leave 4/11 wrong centers on 9680101. Each strict loss favors six flipped bits. The same oracle intervention can corrupt previously correct choices. No candidate.
+**December 29 · Sindri · [988 support](tests/sindri/90/support988-results.md) · P0 I22 preliminary.** Four losses reduce to two six-bit rivals. Native costs prefer the rival on 5/6 target comparisons. Matched PCM prefers truth on 12/12 only when the entire correct word is available. Preserve veto.
 
-**Active · Sindri · P0 I22 · 988.** I22-P. Deduplicate the four 987 losses by XOR support. Compare each rival against the reference on all three 9680101 timings and exact 9680102 controls using native metrics and the 983 stock-aligned PCM score. Require agreement of direct re-encoding with 987. No delivery changes.
+**Active · Sindri · P0 I22 · 989.** I22-P. On both 988 rivals and six recordings, tally sign errors, erasures and weighted contributions on differing coded positions. Test whether equal nonzero magnitudes remove all five wrong preferences without creating ties or control losses. No receiver changes.
+
+**December 29 · Sindri · [987 bounds](tests/sindri/90/bounds987-results.md) · P0 I22 preliminary.** Correct exterior states leave 4/11 wrong centers on 9680101. Each strict loss favors six flipped bits. The same oracle intervention can corrupt previously correct choices. No candidate.
 
 **December 29 · Sindri · [986 fit](tests/sindri/90/fit986-results.md) · P0 I22 preliminary.** Jointly optimizing 12 neighbors gives 5/11 correct central pairs, six bits fixed and five damaged. All 44 conditional minima match exhaustive scoring. Reject.
 
