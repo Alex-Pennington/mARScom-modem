@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · P0 I03 / I01 · [604t](tests/wid0_integrity/robust604t-results.md) preliminary.** Mask 6 tracking gives four exact crosses. Time 6 with frequency 7 loses both markers with identical 36-bit damage. Reject unconditional protection. **P0 I22-P · [1036](tests/sindri/90/influence1036-results.md).** Repeat 2 or 3 alone reverses the fixed gap but a single site can undo either win. Neither repeat is necessary.
+**December 29 · Sindri · P0 I03 / I01 · [604u](tests/wid0_integrity/factors604u-results.md) preliminary.** Carrier alone switches correctness both ways, 0 to 21 and 17 to 0 errors with marker 432. Timing repairs only one direction. No exact reverse error transfer. **P0 I22-P · [1037](tests/sindri/90/mixture1037-results.md).** Three of seven positive margins still yield wrong rolling payloads and two wrong terminal payloads. Reject the fixed comparison as a certificate.
 
-**Active · Sindri · P0 I22 · 1037.** I03 [604u](tests/wid0_integrity/robust604t-results.md#next-diagnostic-604u) first to split timing and carrier. Then [1037](tests/sindri/90/influence1036-results.md#next-diagnostic-1037) to decode repeat substitutions and paired controls. I20 independent delay fit open.
+**Active · Sindri · P0 I22 · 1038.** I03 [604v](tests/wid0_integrity/factors604u-results.md#next-diagnostic-604v) first to isolate residual frequency from gain. Then [1038](tests/sindri/90/mixture1037-results.md#next-diagnostic-1038) to score actual competing paths. I20 independent delay fit open.
+
+**December 29 · Sindri · P0 I03 / I01 · [604t](tests/wid0_integrity/robust604t-results.md) preliminary.** Mask 6 tracking gives four exact crosses. Time 6 with frequency 7 loses both markers with identical 36-bit damage. Reject unconditional protection. **P0 I22-P · [1036](tests/sindri/90/influence1036-results.md).** Repeat 2 or 3 alone reverses the fixed gap but a single site can undo either win. Neither repeat is necessary.
 
 **December 29 · Sindri · P0 I03 / I01 · [604s](tests/wid0_integrity/sustained604s-results.md) preliminary.** Sustaining both coordinates removes all 18 and 20 subsequent errors and restores both markers, retaining 17 and 23 wrong bits. Neither partial swap transfers the donor set. **P0 I22-P · [1035](tests/sindri/90/rival1035-results.md).** Two distinct nine-error rivals. Against the first, clipped stock favors the wrong path by 234 while half favors the exact path by 488. Reject unanimous support.
 
