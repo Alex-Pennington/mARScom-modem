@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [954 first](tests/sindri/90/first954-results.md) · P0 I22 preliminary.** The 22-site exchange gives unique exact rank one with gap 258. Forward gains one and loses four. Reverse gains three with only two unchanged exact starts. The 16-round miss needs round 17. Reject unconditional exchange.
+**December 29 · Sindri · [955 gap](tests/sindri/90/gap955-results.md) · P0 I22 preliminary.** Reject gap ordering. A 32-error word scores 142 versus 50 for exact. Top-gap full prefixes happen to be exact on six differing groups. This post hoc result needs a separate challenge.
 
-**Active · Sindri · P0 I22 · 955.** I22-P. On the 954 pairs test the full-prefix best-to-second cost gap. Require a larger gap to select exact over wrong for every mixed-quality pair of starting and first-exchange words. Check emitted versus winning bytes and rank the transient recovery. No fitted cutoff.
+**Active · Sindri · P0 I22 · 956.** I22-P. Test largest-gap full-prefix selection on all nine previously unused delay/clock/joint pairings within the same three seeds. Use four arms only on disagreement. Preserve identical emissions unchanged. Require all top ties to agree, no exact losses against either input, no wrong choices and report unavailable truth separately.
+
+**December 29 · Sindri · [954 first](tests/sindri/90/first954-results.md) · P0 I22 preliminary.** The 22-site exchange gives unique exact rank one with gap 258. Forward gains one and loses four. Reverse gains three with only two unchanged exact starts. The 16-round miss needs round 17. Reject unconditional exchange.
 
 **December 29 · Sindri · [953 transfer](tests/sindri/90/transfer953-results.md) · P0 I22 preliminary.** Reject smaller-set selection. One exact/wrong tie, one incomplete transfer and two preferences for still-wrong words. On 9240101 clock a transient exact intermediate follows two wrong inputs. On 9400102 clock the first exchange adds 32 errors.
 
