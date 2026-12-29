@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [984 parity](tests/sindri/90/parity984-results.md) · P0 I22 preliminary.** All 44 waveform winners minimize reference coded distance over eight encoder steps. 17 ties remain, none with reference neighbors on both sides. This requires truth and cannot authorize release.
+**December 29 · Sindri · [985 soft](tests/sindri/90/soft985-results.md) · P0 I22 preliminary.** With stock context native soft metrics agree with PCM 8/11 and truth 4/11. Six bits fixed and six damaged. Both-sided reference controls give 11/11, unavailable to a receiver. Reject substitution.
 
-**Active · Sindri · P0 I22 · 985.** I22-P. Score the four options in 984 with native combined soft inputs over the same eight steps. Count unique, tied and contradictory winners versus PCM and truth separately for each neighborhood. Require zero new errors on original context before considering any use.
+**Active · Sindri · P0 I22 · 986.** I22-P. Fit the six bits on each side jointly with each of the four central choices under the soft cost on all 11 triggers. Fix outside stock bits, include the state rejoin, check exhaustive minima versus trellis and count damage on the center pair. No policy edits.
+
+**December 29 · Sindri · [984 parity](tests/sindri/90/parity984-results.md) · P0 I22 preliminary.** All 44 waveform winners minimize reference coded distance over eight encoder steps. 17 ties remain, none with reference neighbors on both sides. This requires truth and cannot authorize release.
 
 **December 29 · Sindri · [983 fixed](tests/sindri/90/fixed983-results.md) · P0 I22 preliminary.** One stock timing fit gives 3/11 correct pairs without edits, 5/11 with preceding references, 7/11 following and 11/11 both. Unilateral edits can damage correct pairs. Oracle only.
 
