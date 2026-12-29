@@ -29,12 +29,15 @@ def render(root,work,seed):
     return data,samples,start,stop
 
 
-def receive(root,work,name,data):
+def receive(root,work,name,data,*,soft_sink=None):
     for key in ('whole','stream'):
         (work/('out.'+key+'.bin')).unlink(missing_ok=True)
     p = subprocess.run([root/name,'--chunk','480','--expect','in','--dump','out','rx.wav'],
                        cwd=work,capture_output=True,text=True,timeout=60)
     require(p.returncode in (0,1) and 'fallback=1' not in p.stdout,'native')
+    if soft_sink is not None:
+        soft_sink.extend([int(x) for x in l.split()[1:]]
+                         for l in p.stderr.splitlines() if l.startswith('SOFT '))
     heads = [l for l in p.stdout.splitlines() if l.startswith(('cat_hash=','file='))]
     h = dict(re.findall(r'(\w+)=(\S+)',' '.join(heads)))
     early, = re.findall(r'^early=(\d+)',p.stdout,re.M)
