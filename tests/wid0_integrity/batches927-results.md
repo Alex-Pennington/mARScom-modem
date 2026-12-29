@@ -28,7 +28,7 @@ Other outcomes can occupy the remaining free slots.
 
 ## Reproduction
 
-Use the unedited public comment as in [894](slots894-results.md#reproduction-and-limits),
+Use the unedited public comment as in [894](slots894-results.md#reproduction),
 Python 3.12, NumPy 2.3.5 and SciPy 1.17.0.
 
 ```sh

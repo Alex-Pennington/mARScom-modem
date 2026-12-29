@@ -2,11 +2,13 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
+**December 29 · Sindri · [928 erase](tests/sindri/90/erase928-results.md) · P0 I22 preliminary.** Erasing one of 33, 55 or 57 individually removes both errors on 9240101. The other four erasures fail. All 21 exact controls retained. Truth-selected replay only.
+
+**Active · Sindri · P0 I22 · 929.** I22-P. Re-encode emitted and full payload survivors without truth on the 924 and 914/920 captures. Test whether their differences identify any of the three causal coordinates. Score coverage separately from correction. No output changes.
+
 **December 29 · Sindri · [926 native](tests/sindri/90/native926-results.md) · P0 I22 preliminary.** Native history confirms 64/64 paths wrong at bit 656. The cheaper final prefix adds three more errors. Keep the veto on relying on unanimity or delay.
 
 **December 29 · Sindri · [927 batches](tests/wid0_integrity/batches927-results.md) · P0 I20 preliminary.** The public 108 gains require 13–62 ARM and 12–46 x86 primary batches. Integer witnesses checked and 27 tests passed. Controller counts only.
-
-**Active · Sindri · P0 I22 · 928.** I22-P. On 9240101 decompose the five-bit closed rival. Erase each adverse coordinate separately offline and check emitted decisions, full survivor and both intact plus noisy 9240102 controls. Reject any new errors. No oracle proposal.
 
 **Blocked · Sindri · P0 I20.** Await authenticated exports to run the frozen gate and verify the actual batch counts, costs, loss and shared disagreements. Preserve rejection.
 
