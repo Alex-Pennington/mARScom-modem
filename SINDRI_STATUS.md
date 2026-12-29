@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [853 cross](tests/sindri/90/cross853-results.md) · P0 I22 preliminary.** Both crossed step pairs first fail at 1799 under sigma 900 and 1800 under 9000. Full history makes bit 1799 wrong in all four. Stock rejected all steps and accepted four exact dip controls.
+**December 29 · Sindri · [854 reversal](tests/sindri/90/reversal854-results.md) · P0 I22 preliminary.** Bit 1799 preference reversed nine times on one high-noise step. Existing replay corrected 4/4 decided step prefixes without feed 12, prior edits, false markers or dip losses. All four streams stayed rejected. Challenge timing offsets separately.
 
-**Active · Sindri · P0 I22 · 854.** I22-O. Locate bit 1799 cost reversals through feed 11 on 853 traces. Test whether original replay yields an exact prefix by record 9 on all steps without future evidence, invented endings, new wrong bits, edits to earlier records or losses on dip controls. Then isolate 852 sign versus magnitude.
+**Active · Sindri · P0 I22 · 855.** I22-L. Decompose 852 by holding each of the stock and doubled-gain sign patterns fixed while swapping magnitudes on the 22 terms and all of block 7. Track zeros separately, check both native arms and exact control. Test sign necessity and sufficiency without changing release.
+
+**December 29 · Sindri · [853 cross](tests/sindri/90/cross853-results.md) · P0 I22 preliminary.** Both crossed step pairs first fail at 1799 under sigma 900 and 1800 under 9000. Full history makes bit 1799 wrong in all four. Stock rejected all steps and accepted four exact dip controls.
 
 **December 29 · Sindri · [852 terms](tests/sindri/90/terms852-results.md) · P0 I22 preliminary.** The fixed rival wins before and after clipping. No common positive cap reverses the comparison. Uncapping block 7 leaves 13 wrong bits. Next isolate sign and magnitude contributions after I22-O.
 
