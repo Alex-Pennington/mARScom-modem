@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [866 station](tests/sindri/90/station866-results.md) · P0 I22 preliminary.** The 8 kHz conversion alone changed 0/6 application decisions. No wrong verification. All four exact control claims remained unverified at 264/270 bytes. Same three recordings, no live inference.
+**December 29 · Sindri · [867 span](tests/sindri/90/span867-results.md) · P0 I22 preliminary.** Synthetic 12/44-block 150S and 300S reports undercredit all four exact spans. Ten aligned controls correct, 14/14 bad last blocks rejected. At 44 blocks the playback formula requests 45. I22-Q open pending audio evidence.
 
-**Active · Sindri · P0 I22 · 867.** I22-Q. Test fractional short-block coverage on synthetic no-EOM reports for 150S and 300S against byte-aligned controls. Compare exact bit spans, application counts and playback sizing at boundaries. Require no overcredit or false clearance. Keep I22-O and I22-P open.
+**Active · Sindri · P0 I22 · 868.** I22-O / I22-P. On 8560102 at +3770 ms compare the identical 38-error stream and file claims against direct and application checks with clean and dip controls. Require block-level evidence of rejection, zero wrong verification and no control misclassification. Then I22-Q clean 44-block playback sizing.
+
+**December 29 · Sindri · [866 station](tests/sindri/90/station866-results.md) · P0 I22 preliminary.** The 8 kHz conversion alone changed 0/6 application decisions. No wrong verification. All four exact control claims remained unverified at 264/270 bytes. Same three recordings, no live inference.
 
 **December 29 · Sindri · [865 application](tests/sindri/90/application865-results.md) · P0 I22 preliminary.** 8570102 full-cut playback matched the file fingerprint and flagged block 11. Stream claim had different bytes and stayed unverified. Both exact controls credited 264/270 bytes. I22-Q open for fractional block accounting.
 
