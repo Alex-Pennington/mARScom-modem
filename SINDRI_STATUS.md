@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [981 local](tests/sindri/90/local981-results.md) · P0 I22 preliminary.** Matched PCM selects only 3/11 correct pairs even with all four choices. Five bits fixed, six damaged, no exact gain. Reject. Separate context interference from timing.
+**December 29 · Sindri · [982 neighbor](tests/sindri/90/neighbor982-results.md) · P0 I22 preliminary.** Reference bits in six neighbors per side change matched choices from 3/11 to 11/11 correct, equal to full reference context. Oracle diagnosis only. No candidate.
 
-**Active · Sindri · P0 I22 · 982.** I22-P. On 981 compare correcting six neighboring bits per side versus all surrounding bits, preserving each emitted pair as the XOR origin. Test whether local context suffices to match full reference context. Oracle diagnosis only, never release.
+**Active · Sindri · P0 I22 · 983.** I22-P. Fit timing once from the stock word per 981 input. Compare neither, preceding six, following six and both reference neighborhoods under identical timing. Test if alignment refitting explains any reversal and whether either side suffices. Never release oracle output.
+
+**December 29 · Sindri · [981 local](tests/sindri/90/local981-results.md) · P0 I22 preliminary.** Matched PCM selects only 3/11 correct pairs even with all four choices. Five bits fixed, six damaged, no exact gain. Reject. Separate context interference from timing.
 
 **December 29 · Sindri · [980 combined](tests/sindri/90/combined980-results.md) · P0 I22 preliminary.** Four of 11 triggered pairs were already correct and two omitted truth. Summing costs damages all four, increasing errors 95 to 98. Seven controls unchanged. Reject.
 
