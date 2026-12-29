@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [742 waveform likelihood](tests/sindri/90/likelihood742-results.md) · P0 I23 preliminary.** Reject. The longer window improved prior timing by two net on 36 fades but fell from 32 to 28 exact on 36 disjoint fades, with zero gains and four losses. No false flags in 48 fresh controls. Timing only.
+**December 28 · Sindri · [743 noise mixture](tests/sindri/90/mixture743-results.md) · P0 I23 preliminary.** Reject. All 36 fresh timings were exact, but eight errors remained on 72 prior fades, including four losses vs 737. Even one sample matters. No false flags on 48 fresh controls. No payload or ARM claim.
 
-**Active · Sindri · P0 I23 · 743.** Test whether the fixed noise assumption explains displaced timing. Average likelihoods with equal priors over pre-fade RMS 0/900 and post-fade 0/1/4 plus quantization variance, without labels. Compare all 742 timing pairs and new seeds 7430101–104. Require zero misses, losses and false flags before native validation. Protect all 49.
+**Active · Sindri · P0 I23 · 744.** Use saved 743 scores to test every threshold on the likelihood gap for switching from 737. Can any threshold retain all exact timing choices from both rules? Separate shared misses, lost exacts and coverage. Freeze a 99:1 winner-to-runner-up comparison for disjoint 7440101–104. Require zero timing errors and false flags before native validation. Protect all 49.
+
+**December 28 · Sindri · [742 waveform likelihood](tests/sindri/90/likelihood742-results.md) · P0 I23 preliminary.** Reject. The longer window improved prior timing by two net on 36 fades but fell from 32 to 28 exact on 36 disjoint fades, with zero gains and four losses. No false flags in 48 fresh controls. Timing only.
 
 **December 28 · Sindri · [741 timing residual](tests/sindri/90/timing741-results.md) · P0 I23 preliminary.** Reject. Four timing gains and four losses across 36 correlated fades, plus a lost prior center. At RMS 4 the absolute sample error sum dropped from 12 to 3 but three misses remained. No delivery inference.
 
