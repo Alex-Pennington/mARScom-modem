@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [772 false flip](tests/sindri/90/paired772-results.md) · P0 I23-T open.** Reject unrestricted use. Both selectors change correct bit 455 on 7720102 dip, 142→143 wrong bits, confirmed by QR and NumPy. No new wrong deliveries or exact losses. Both improve 9→11/16 exact on four disjoint seeds. No incremental block gain. #98 excludes dips and remains frozen. 7720104 echo still has one wrong bit.
+**December 28 · Sindri · [773 power check](tests/sindri/90/power773-results.md) · P0 I23-T preliminary.** Disjoint controls flagged 4/4 simulated dips and 0/16 other inputs at the frozen quarter-power threshold. Dip scales noise too. No decoder test or release change. Bit 455 regression and 7720104 echo remain open.
 
-**Active · Sindri · P0 I23-T · 773.** Check whether 10 ms power below one quarter of median active power distinguishes the 772 dips from all intact, fractional and echo controls. Use fixed 120-sample stride and disjoint controls. Require all dips detected and zero false flags. Diagnostic only. Preserve all 49.
+**Active · Sindri · P0 I23-T · 774.** Apply the same 480-sample power statistic at stride 120 on disjoint 7740101–104 with the 50 ms dip before additive noise. Pair intact with zero, 0.25 and 0.50 amplitude floors at offset 18316. Count misses by floor and paired wrong bits under frozen 769. Any unflagged harmful change defeats the screen. Preserve all 49 and follow #98 in place.
+
+**December 28 · Sindri · [772 false flip](tests/sindri/90/paired772-results.md) · P0 I23-T open.** Reject unrestricted use. Both selectors change correct bit 455 on 7720102 dip, 142→143 wrong bits, confirmed by QR and NumPy. No new wrong deliveries or exact losses. Both improve 9→11/16 exact on four disjoint seeds. No incremental block gain. #98 excludes dips and remains frozen. 7720104 echo still has one wrong bit.
 
 **December 28 · Sindri · [771 block minima](tests/sindri/90/blocks771-results.md) · P0 I23-T preliminary.** Both 7690101 residuals favored flipping 1760. Exactly one block favored the correct change on 11 selected wrongs, neither on one exact. [PR #98 received and waiting](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/98#issuecomment-8173333534) for automatic review capacity from December 29 at 12:32 UTC, no queue ID.
 
