@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [767 shared tap scoring](tests/sindri/90/taps767-results.md) · P0 I23-T preliminary.** Both false flips disappeared on reanalysis. Three correlated corrections on 7610104, no fresh gain or loss on 16 comparisons, four wrongs on 7660103. Diagnostic only.
+**December 28 · Sindri · [768 two-block trace](tests/sindri/90/rank768-results.md) · P0 I23-T preliminary.** Bit 889 was wrong and uniquely weakest across 1920 bits on all four 7660103 conditions. Tail choice 1718 was correct. The exact echo control had its minimum at 428. All 9600 signs matched native decisions.
 
-**Active · Sindri · P0 I23-T · 768.** Trace all 1920 payload positions of the four 7660103 wrongs across both blocks. Rank the actual wrong bit and compare with 1718. Verify matched native file/stream events and 766 counts. Use 7660104 echo as exact control. Preserve all 49.
+**Active · Sindri · P0 I23-T · 769.** Test the unique global minimum with shared 767 scoring, keeping ties unchanged on 766 inputs and disjoint 7690101–104 under the same four conditions. Require zero displaced 767 corrections, exact losses or added wrong bits and a fresh recovery. Verify native paths and preserve all 49.
+
+**December 28 · Sindri · [767 shared tap scoring](tests/sindri/90/taps767-results.md) · P0 I23-T preliminary.** Both false flips disappeared on reanalysis. Three correlated corrections on 7610104, no fresh gain or loss on 16 comparisons, four wrongs on 7660103. Diagnostic only.
 
 **December 28 · Sindri · [766 channel challenge](tests/sindri/90/stress766-results.md) · P0 I23-T preliminary.** Reject. A fractional advance damaged 7610104 at 1768, and an echo damaged 7660104 at 1898. Zero fresh gains. All four 7660103 conditions remained one bit wrong. Experimental scoring only.
 
