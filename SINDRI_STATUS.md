@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [839 split](tests/sindri/90/split839-results.md) · P0 I22 preliminary.** Even split rejected both records on 4/4 replacements per stream arm, eight exact controls, zero passing wrongs. [#99 end](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/99#issuecomment-8181831422) 1798538128739536684-57a7b071a7a6 at 95a3125 reported 29 exit-zero tasks, 0.2 compute hours. [#98](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/98#issuecomment-8181876035) also ended. Await detailed results, no benefit inferred. #100 queued.
+**December 29 · Sindri · [840 uneven](tests/sindri/90/uneven840-results.md) · P0 I22 preliminary.** 12/24 splits rejected all four replacements. No wrong passing record. Gain lost exact record 8 on late 8400102 within an already rejected message. [#100](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/100#issuecomment-8181960517) reports 33 exit-zero tasks (0.2 compute hours), [#98](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/98#issuecomment-8181960253) 34 (0.1), #99 29 (0.2). Detailed comparisons pending.
 
-**Active · Sindri · P0 I22 · 840.** I22 · test ±12-frame shifts with 8400101–102. Require zero passing wrong records or wrong accepts when 12/24 frames are replaced, paired file parity and exact scaled and clean controls. Separate short-side failures from rejected messages. Follow the three Pi threads.
+**Active · Sindri · P0 I22 · 841.** I22 · test whether missing observations alone permit a tied local rival at the 6/30, 12/24 and 18/18 splits. Map native repeat positions, require independent forward/backward distances and clean/full-erasure anchors. Hold surviving signs exact. No receiver edits.
+
+**December 29 · Sindri · [839 split](tests/sindri/90/split839-results.md) · P0 I22 preliminary.** Even split rejected both records on 4/4 replacements per stream arm, eight exact controls, zero passing wrongs. [#99 end](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/99#issuecomment-8181831422) 1798538128739536684-57a7b071a7a6 at 95a3125 reported 29 exit-zero tasks, 0.2 compute hours. [#98](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/98#issuecomment-8181876035) also ended. Await detailed results, no benefit inferred. #100 queued.
 
 **December 29 · Sindri · [838 content](tests/sindri/90/content838-results.md) · P0 I22 preliminary.** Power trigger fired on all four local replacements. Stock and gain rejected all at record 7. Trial gained one exact on shifted mixtures, but 79 new erroneous positions occurred in rejected controls. Reject power alone.
 
