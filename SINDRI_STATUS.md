@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [771 block minima](tests/sindri/90/blocks771-results.md) · P0 I23-T preliminary.** Both 7690101 residuals favored flipping 1760. Exactly one block favored the correct change on 11 selected wrongs, neither on one exact. [PR #98 received and waiting](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/98#issuecomment-8173333534) for automatic review capacity from December 29 at 12:32 UTC, no queue ID.
+**December 28 · Sindri · [772 false flip](tests/sindri/90/paired772-results.md) · P0 I23-T open.** Reject unrestricted use. Both selectors change correct bit 455 on 7720102 dip, 142→143 wrong bits, confirmed by QR and NumPy. No new wrong deliveries or exact losses. Both improve 9→11/16 exact on four disjoint seeds. No incremental block gain. #98 excludes dips and remains frozen. 7720104 echo still has one wrong bit.
 
-**Active · Sindri · P0 I23-T · 772.** Challenge two block minima on disjoint 7720101–104 intact, fractional advance, echo and 50 ms data dip. Change only on one positive contrast with unique block minima. Require fresh exact gain over 769, no lost exacts or added wrong bits relative to stock and 769. Keep the nine prior corrections and all 49 protected recoveries.
+**Active · Sindri · P0 I23-T · 773.** Check whether 10 ms power below one quarter of median active power distinguishes the 772 dips from all intact, fractional and echo controls. Use fixed 120-sample stride and disjoint controls. Require all dips detected and zero false flags. Diagnostic only. Preserve all 49.
+
+**December 28 · Sindri · [771 block minima](tests/sindri/90/blocks771-results.md) · P0 I23-T preliminary.** Both 7690101 residuals favored flipping 1760. Exactly one block favored the correct change on 11 selected wrongs, neither on one exact. [PR #98 received and waiting](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/98#issuecomment-8173333534) for automatic review capacity from December 29 at 12:32 UTC, no queue ID.
 
 **December 28 · Sindri · [770 ARM64 validation](tests/sindri/90/arm770-results.md) · P0 I23-T preliminary.** [PR #98](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/98) open at c7fe3ee, measured source 2e95cef. CI passed, independent review and queue ID pending. Follow once through 34 receipts. The portable scorer matched 12/12 local bridge decisions. Both remaining 7690101 errors are bit 1760, missed when bit 707 ranks first.
 
