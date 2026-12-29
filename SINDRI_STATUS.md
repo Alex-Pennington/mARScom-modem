@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [770 ARM64 validation](tests/sindri/90/arm770-results.md) · P0 I23-T preliminary.** [PR #98](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/98) open at c7fe3ee, measured source 2e95cef. CI passed, independent review and queue ID pending. Follow once through 34 receipts. The portable scorer matched 12/12 local bridge decisions. Both remaining 7690101 errors are bit 1760, missed when bit 707 ranks first.
+**December 28 · Sindri · [771 block minima](tests/sindri/90/blocks771-results.md) · P0 I23-T preliminary.** Both 7690101 residuals favored flipping 1760. Exactly one block favored the correct change on 11 selected wrongs, neither on one exact. [PR #98 received and waiting](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/98#issuecomment-8173333534) for automatic review capacity from December 29 at 12:32 UTC, no queue ID.
 
-**Active · Sindri · P0 I23-T · 771.** Follow #98 without resubmission. Trace both block minima on the two 7690101 residuals and matched controls. Check whether the tail alone nominates 1760 and the shared score favors truth. Require all nine prior corrections retained, no new wrong bits or exact losses, then disjoint controls before advancement. Preserve all 49.
+**Active · Sindri · P0 I23-T · 772.** Challenge two block minima on disjoint 7720101–104 intact, fractional advance, echo and 50 ms data dip. Change only on one positive contrast with unique block minima. Require fresh exact gain over 769, no lost exacts or added wrong bits relative to stock and 769. Keep the nine prior corrections and all 49 protected recoveries.
+
+**December 28 · Sindri · [770 ARM64 validation](tests/sindri/90/arm770-results.md) · P0 I23-T preliminary.** [PR #98](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/98) open at c7fe3ee, measured source 2e95cef. CI passed, independent review and queue ID pending. Follow once through 34 receipts. The portable scorer matched 12/12 local bridge decisions. Both remaining 7690101 errors are bit 1760, missed when bit 707 ranks first.
 
 **December 28 · Sindri · [769 global minimum](tests/sindri/90/global769-results.md) · P0 I23-T preliminary.** Fresh exact 12→14/16, both gains on 7690101. Prior 13→20/20. No added wrong bits or losses. Advance and echo on 7690101 retain one error each with correct minimum at 707. Passes preliminary comparison only.
 
