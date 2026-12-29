@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [953 transfer](tests/sindri/90/transfer953-results.md) · P0 I22 preliminary.** Reject smaller-set selection. One exact/wrong tie, one incomplete transfer and two preferences for still-wrong words. On 9240101 clock a transient exact intermediate follows two wrong inputs. On 9400102 clock the first exchange adds 32 errors.
+**December 29 · Sindri · [954 first](tests/sindri/90/first954-results.md) · P0 I22 preliminary.** The 22-site exchange gives unique exact rank one with gap 258. Forward gains one and loses four. Reverse gains three with only two unchanged exact starts. The 16-round miss needs round 17. Reject unconditional exchange.
 
-**Active · Sindri · P0 I22 · 954.** I22-P. On 9240101 clock verify the 22-site first exchange by independent re-encoding, native replay and full-prefix rank. Count gains and losses if taking the first exchange in each direction across all nine 942 pairs. Separately continue only the 9400102 clock miss from round 16 to equality or exhaustion of changed sites, checking strict progress.
+**Active · Sindri · P0 I22 · 955.** I22-P. On the 954 pairs test the full-prefix best-to-second cost gap. Require a larger gap to select exact over wrong for every mixed-quality pair of starting and first-exchange words. Check emitted versus winning bytes and rank the transient recovery. No fitted cutoff.
+
+**December 29 · Sindri · [953 transfer](tests/sindri/90/transfer953-results.md) · P0 I22 preliminary.** Reject smaller-set selection. One exact/wrong tie, one incomplete transfer and two preferences for still-wrong words. On 9240101 clock a transient exact intermediate follows two wrong inputs. On 9400102 clock the first exchange adds 32 errors.
 
 **December 29 · Sindri · [952 winner](tests/sindri/90/winner952-results.md) · P0 I22 preliminary.** Updating winning paths reproduces the two delayed words with 38 and 14 copied values, and the exact words in reverse with 23 and nine. All changes inside block 7. No method to choose a source.
 
