@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [995 scale](tests/sindri/90/scale995-results.md) · P0 I22 preliminary.** Unequal half totals still exclude truth twice. Negative delay admits an answer-fitted joint solution with zero errors on both recordings, while target-only fitting damages the control. No held-out gain.
+**December 29 · Sindri · [996 move](tests/sindri/90/move996-results.md) · P0 I22 preliminary.** Midpoint rivals alone exclude 31/89 splits at zero delay and 34/89 at positive delay. Thirty shared exclusions. Keep 113 combinations unresolved. No gain claim.
 
-**Active · Sindri · P0 I22 · 996.** I22-P. Reuse the 995 rivals across all 89 interior block-7 splits on zero and positive delays. Require exact integer exclusions. Mark any uncovered split unresolved unless independently checked. No receiver tuning.
+**Active · Sindri · P0 I22 · 997.** I22-P. Add unrestricted rivals at uncovered block-7 splits only, sharing their re-encoded costs across pending splits per timing. Require strict integer bounds or independently positive full-path gaps. Separate numerical uncertainty and any rolling/control failures.
+
+**December 29 · Sindri · [995 scale](tests/sindri/90/scale995-results.md) · P0 I22 preliminary.** Unequal half totals still exclude truth twice. Negative delay admits an answer-fitted joint solution with zero errors on both recordings, while target-only fitting damages the control. No held-out gain.
 
 **December 29 · Sindri · [994 halves](tests/sindri/90/halves994-results.md) · P0 I22 preliminary.** Reject equal-total half-block weights. Integer bounds exclude two timings. One negative-delay oracle fit gives zero terminal but five rolling errors and damages its exact control (19 rolling errors). Diagnostic only.
 
