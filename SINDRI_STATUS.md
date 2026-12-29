@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [912 block](tests/sindri/90/block912-results.md) · P0 I22-P preliminary.** At fixed estimate, limiting 71 sums in block 7 reproduces the accepted loss. Limiting 4220 outside leaves bytes exact. Both intact arms exact. Selected synthetic input only.
+**December 29 · Sindri · [913 joint](tests/sindri/90/joint913-results.md) · P0 I23 preliminary.** Fixed 930/931 joint scoring favors retention on both exact ties and all three disjoint controls, and change on echo. Positions known after decode. No candidate. Next priority is I22-P 914, localize the accepted playback loss in block 7.
 
-**Active · Sindri · P0 I23 · 913.** I23-T resumed. Test fixed joint 930/931 native QR direction on the exact ties, echo miss and three disjoint controls from 911. Require strict no-change preference on every exact input, opposite on echo. No rule from selected positions.
+**Active · Sindri · P0 I23 · 915.** I23-T after 914. Count nonsaturated equal magnitudes at positions 0 and 1 per symbol on fresh aligned 9150101 and 9150102 at 855. Stratify by sign, correctness and global minimum. Require native parity, no tuning or selection.
+
+**December 29 · Sindri · [912 block](tests/sindri/90/block912-results.md) · P0 I22-P preliminary.** At fixed estimate, limiting 71 sums in block 7 reproduces the accepted loss. Limiting 4220 outside leaves bytes exact. Both intact arms exact. Selected synthetic input only.
 
 **December 29 · Sindri · [911 arms](tests/sindri/90/arms911-results.md) · P0 I23 preliminary.** Reject the global tie as a deterministic warning. Aligned and advance are exact with the same tie. Echo retains both wrong bits while the minimum moves to 949. Disjoint controls exact. I22-P 912 next.
 
