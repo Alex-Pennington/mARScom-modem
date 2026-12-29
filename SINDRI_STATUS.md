@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [784 trace](tests/sindri/90/trace784-results.md) · P0 I22 preliminary.** All four turns diverged before flush. Stream marker wrong by 5–19 bits. Block 10 alone differed after combining over the first 12 blocks. Four controls exact. Reject flush-only and saturation-count explanations.
+**December 29 · Sindri · [785 scale](tests/sindri/90/scale785-results.md) · P0 I22 preliminary.** Using final file SNR in stream block 10 reproduced all 2126 file decisions on each of 16 inputs. Six marker restorations but 8/8 turns remained wrong. No deployable change. 7850202 step passed both paths at 240 bytes with 28 file and 46 stream errors.
 
-**Active · Sindri · P0 I22 · 785.** Isolate probe SNR in stream block 10 on both 783 seeds and two fresh seeds with intact, step, ramp and dip. Remap with file SNR for diagnosis only. Check soft identity, marker, bytes and wrongs. No future input in a deployable rule, no wrong passes or exact losses.
+**Active · Sindri · P0 I22 · 786.** Evaluate frozen 695 replay before late release on 7850201–202 and two disjoint seeds. Match stock bytes, prior decisions, markers and advancing window boundaries on step, ramp, intact and dip. Require no lost exact, new errors, wrong passing blocks or prior edits. Keep 12-record results outside #95.
+
+**December 29 · Sindri · [784 trace](tests/sindri/90/trace784-results.md) · P0 I22 preliminary.** All four turns diverged before flush. Stream marker wrong by 5–19 bits. Block 10 alone differed after combining over the first 12 blocks. Four controls exact. Reject flush-only and saturation-count explanations.
 
 **December 29 · Sindri · [783 stock 300S](tests/sindri/90/length783-results.md) · P0 I22 / I16 confirmed.** 7277795 reproduced 7820102. One of two fresh late steps passed on both paths, file 240 bytes with EOM and 17 wrong bits, stream 270 without EOM and 50 wrong prefix bits. Six intact/dip controls exact. No attribution to a new revision. Preserve #95 exclusions.
 
