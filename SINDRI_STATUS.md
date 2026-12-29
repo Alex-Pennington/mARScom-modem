@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · P0 I22-P · [1028](tests/sindri/90/cross1028-results.md) preliminary.** Both builds exact on 12 correlated signal pairs from two fresh seeds, two null pairs empty. Inconclusive, end the half-feedback screen. No ARM advance. **P0 I03 / I01 · [604l](tests/wid0_integrity/window604l-results.md).** With 4804433 at +8 dB both local noise swaps exact. Initial pass always exact on payload. Masks 3 and 7 both have 17 refined errors, only 7 delivers.
+**December 29 · Sindri · P0 I22-P · [1029](tests/sindri/90/sites1029-results.md) preliminary.** Changing only 1416–1417 left 11 rolling and 26 terminal errors on 10030102. Both noisy traces exact when changing everything except those two sites. **P0 I03 / I01 · [604m](tests/wid0_integrity/suffix604m-results.md).** A suffix change on 4804433 restored 19 marker bits and enabled wrong delivery at 432 with exactly the same 17 payload errors. First pass exact on both.
 
-**Active · Sindri · P0 I22 · 1029.** [Exchange two coded sums](tests/sindri/90/cross1028-results.md#next-diagnostic-1029) on saved histories. I03 [604m](tests/wid0_integrity/window604l-results.md#next-test-604m) compare wrong payload and marker positions on 3 and 7. I20 independent delay fit open.
+**Active · Sindri · P0 I22 · 1030.** Test the [larger coded interval](tests/sindri/90/sites1029-results.md#next-diagnostic-1030) on saved traces. I03 [604n](tests/wid0_integrity/suffix604m-results.md#next-check-604n) split the suffix at 65151. I20 independent delay fit open.
+
+**December 29 · Sindri · P0 I22-P · [1028](tests/sindri/90/cross1028-results.md) preliminary.** Both builds exact on 12 correlated signal pairs from two fresh seeds, two null pairs empty. Inconclusive, end the half-feedback screen. No ARM advance. **P0 I03 / I01 · [604l](tests/wid0_integrity/window604l-results.md).** With 4804433 at +8 dB both local noise swaps exact. Initial pass always exact on payload. Masks 3 and 7 both have 17 refined errors, only 7 delivers.
 
 **December 29 · Sindri · P0 I22-P · [1027](tests/sindri/90/timing1027-results.md) preliminary.** Half feedback retained three exact timing controls and repaired three variants of one known 150S failure. Stock timestamps unavailable in cache. No transfer claim. **P0 I03 / I01 · [604k](tests/wid0_integrity/quiet604k-results.md).** At +8 dB with original noise or no additive noise, 4804433 and 4800410 both exact throughout. The 17 errors depend on the noise draw.
 
