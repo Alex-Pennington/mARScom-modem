@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [893 onset](tests/sindri/90/onset893-results.md) · P0 I22 preliminary.** Moving gain onset six frames later moved peak excess probe error from frame 1 to 7 on 3/3 intact controls. All exact, burst drop persists. Diagnostic only, full-level veto stands.
+**December 29 · Sindri · [894 slots](tests/wid0_integrity/slots894-results.md) · P0 I20 preliminary.** The 108 controller gains need at least three lengths. At most 66 share the 17-byte loss length and 41 share both length and order. Either order alone remains possible. No private verification. Keep L rejected.
 
-**Active · Sindri · P0 I20 · 894.** W39/I20. Use the pinned public table and primary roster to bound how many of the 108 L gains can share a single payload length, execution order or both with loss 4806902. Reserve the loss slot and exclude pilot, bridge and smoke. Require 20,720 inputs and exact synthetic allocation checks. No individual attribution or tuning.
+**Active · Sindri · P0 I23 · 895.** I23-T. Split the earlier 480-sample reversal in 890 into two 240-sample halves. Trace the first differing decision-directed update and the signed margin at 1252. Test whether either half alone clears the error with both paths matching and 8850101 intact. No new selector.
+
+**December 29 · Sindri · [893 onset](tests/sindri/90/onset893-results.md) · P0 I22 preliminary.** Moving gain onset six frames later moved peak excess probe error from frame 1 to 7 on 3/3 intact controls. All exact, burst drop persists. Diagnostic only, full-level veto stands.
 
 **December 29 · Sindri · [892 probes](tests/sindri/90/probes892-results.md) · P0 I22 preliminary.** On intact 8030101 and fresh 8920101, frame one accounts for 85.98% and 85.95% of excess probe error. The first 34 scored probes reconstruct burst quality. Both paths exact, veto unchanged.
 
