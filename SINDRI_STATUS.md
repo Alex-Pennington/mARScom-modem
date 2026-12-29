@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [905 estimate](tests/sindri/90/estimate905-results.md) · P0 I22-P preliminary.** Swapping only the final probe estimate between 7.382826 and 8.560935 dB reverses the 903 accepted errors both ways with identical message fields. Intact exact. Causal diagnostic on one case, no fixed estimate recommended.
+**December 29 · Sindri · [906 cross](tests/sindri/90/cross906-results.md) · P0 I23 preliminary.** All nine fixed-position rivals cost more. Fresh payload 9060101 with 9010104 disturbance returns clean with wrong 930 and 931. Frozen comparison abstains. Two other new pairs stay exact. Different error site, no policy change.
 
-**Active · Sindri · P0 I23 · 906.** I23-T resumed. Cross 9010104 with fresh 9060101 payload and disturbance independently at delay 855. Test the same four explanations on the three new pairs. Reject transfer on any wrong minimum. Keep all existing vetoes.
+**Active · Sindri · P0 I23 · 907.** I23-T. Locate the global tie behind the 906 abstention. Compare the four 930/931 explanations on that delayed pair, intact 9060101 and disjoint 9070101 at delay 855. Require path agreement and unique truth minimum. Keep all vetoes.
+
+**December 29 · Sindri · [905 estimate](tests/sindri/90/estimate905-results.md) · P0 I22-P preliminary.** Swapping only the final probe estimate between 7.382826 and 8.560935 dB reverses the 903 accepted errors both ways with identical message fields. Intact exact. Causal diagnostic on one case, no fixed estimate recommended.
 
 **December 29 · Sindri · [904 grid](tests/sindri/90/grid904-results.md) · P0 I23 preliminary.** Truth uniquely minimizes all four common-fit comparisons. Delayed stock costs 29,518,711 more than truth. The frozen alternative costs 73,059,712 more. Known positions only. Next priority is I22-P 905 on the accepted playback loss.
 
