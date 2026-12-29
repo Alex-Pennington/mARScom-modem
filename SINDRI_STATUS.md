@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [928 erase](tests/sindri/90/erase928-results.md) · P0 I22 preliminary.** Erasing one of 33, 55 or 57 individually removes both errors on 9240101. The other four erasures fail. All 21 exact controls retained. Truth-selected replay only.
+**December 29 · Sindri · [929 support](tests/sindri/90/support929-results.md) · P0 I22 preliminary.** Comparing emitted and terminal code paths without truth exposes 33 but misses 55 and 57 on 9240101. Both paths share both emitted errors. No safe repair identified.
 
-**Active · Sindri · P0 I22 · 929.** I22-P. Re-encode emitted and full payload survivors without truth on the 924 and 914/920 captures. Test whether their differences identify any of the three causal coordinates. Score coverage separately from correction. No output changes.
+**Active · Sindri · P0 I22 · 930.** I22-P. Measure untested single erasures in the two 929 sets. Reuse overlapping 928 results. Count exact outputs and new wrong bits versus emitted payloads. Reject unrestricted intervention on any added error. No admission changes.
+
+**December 29 · Sindri · [928 erase](tests/sindri/90/erase928-results.md) · P0 I22 preliminary.** Erasing one of 33, 55 or 57 individually removes both errors on 9240101. The other four erasures fail. All 21 exact controls retained. Truth-selected replay only.
 
 **December 29 · Sindri · [926 native](tests/sindri/90/native926-results.md) · P0 I22 preliminary.** Native history confirms 64/64 paths wrong at bit 656. The cheaper final prefix adds three more errors. Keep the veto on relying on unanimity or delay.
 
