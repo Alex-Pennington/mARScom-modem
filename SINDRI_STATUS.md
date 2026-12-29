@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · P0 I22-P · [1025](tests/sindri/90/half1025-results.md) preliminary.** Half feedback repaired two selected 150S Playback payloads. All 12 fresh signal pairs exact in both builds, four null pairs empty. Zero independent gains, inconclusive. Hold ARM.
+**December 29 · Sindri · P0 I22-P · [1026](tests/sindri/90/tail1026-results.md) preliminary.** On three padded recordings, half feedback repaired all three selected wrong deliveries and preserved three intact controls. The endpoint still moved 700 ms. No independent gain. **P0 I03 / I01 · [604j](tests/wid0_integrity/redraw604j-results.md).** With independent noise, two wrong fixed points had no EOM, one became exact and one differed. At +8 dB 4804433 had 17 errors in previously exact word 9.
 
-**Active · Sindri · P0 I22 · 1026.** Test the [three-second tail](tests/sindri/90/half1025-results.md#next-diagnostic-1026) on six selected Playback signals. I03 run [604j](tests/sindri/90/half1025-results.md#wid-0-check-604j) with independent additive noise on eight fixed channels. I20 independent delay fit open.
+**Active · Sindri · P0 I22 · 1027.** Check [timing counterexamples](tests/sindri/90/tail1026-results.md#next-falsification-1027) using cached baselines. I03 isolate additive noise on 4804433 against 4800410 in [604k](tests/wid0_integrity/redraw604j-results.md#next-check-604k). I20 independent delay fit open.
+
+**December 29 · Sindri · P0 I22-P · [1025](tests/sindri/90/half1025-results.md) preliminary.** Half feedback repaired two selected 150S Playback payloads. All 12 fresh signal pairs exact in both builds, four null pairs empty. Zero independent gains, inconclusive. Hold ARM.
 
 **December 29 · Sindri · P0 I22-P · [1024](tests/sindri/90/weight1024-results.md) preliminary.** Half feedback on fixed histories reduced rolling / terminal errors from 39 / 51 to zero on two noisy 150S inputs. Two intact controls stayed exact. Delivery untested. **December 29 · Sindri · P0 I03 / I01 · [604i](tests/wid0_integrity/cycles604i-results.md) preliminary.** Four incorrect stable words among 65. One extra pass changed three wrong payloads. Reject both rules.
 
