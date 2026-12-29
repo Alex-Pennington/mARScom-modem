@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [775 paired suppression](tests/sindri/85/trio775-results.md) · P0 I25 confirmed on 7277795.** Stock clean exact 12/12 thirds versus 8/12 for each buffered opt-in. An unclean direct retry filled slot two or extended the busy interval past a valid weak sync. Four paired losses per opt-in, zero new wrong clean deliveries. The first report was identical. Keep default off.
+**December 28 · Sindri · [776 busy-end isolation](tests/sindri/85/state776-results.md) · P0 I25.** Holding the old busy end after unclean retries restored 2/2 weak thirds in each opt-in. All four third deliveries at limit two were still lost per opt-in, including two displaced by clean exact middles. Reject as a standalone remedy. Require preservation by message identity.
 
-**Active · Sindri · P0 I25 · 776.** Isolate report capacity from interval extension on disjoint triples. Compare native state with diagnostic rollback of the busy end alone, then test a valid clean middle at limit two. Require retention of the stock third and first report, track competing exact recoveries separately and preserve all 49.
+**Active · Sindri · P0 I25 with R18 · 777.** Test two valid short bursts in the original busy interval. Compare muted middle, strong and partial syncs, and outside placement under off, direct and probes. Isolate last-clean skipping from the six-probe requirement. Distinguish missed additions from paired losses and preserve all 49.
+
+**December 28 · Sindri · [775 paired suppression](tests/sindri/85/trio775-results.md) · P0 I25 confirmed on 7277795.** Stock clean exact 12/12 thirds versus 8/12 for each buffered opt-in. An unclean direct retry filled slot two or extended the busy interval past a valid weak sync. Four paired losses per opt-in, zero new wrong clean deliveries. The first report was identical. Keep default off.
 
 **December 28 · Sindri · [774 pre-noise fades](tests/sindri/90/noise774-results.md) · P0 I23-T preliminary.** Reject the quarter-power safeguard. It missed all four half-amplitude dips including the harmful change at bit 581 on 7740103. All 12 dips ended clean but wrong. Three added bits and three removed, no exact changes. Next distinguish many-bit errors from isolated ones with independent evidence. #98 remains frozen.
 
