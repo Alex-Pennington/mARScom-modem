@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [812 shift](tests/sindri/90/shift812-results.md) · P0 I22 preliminary.** Two-direction screen failed. No early errors to correct. Both stock paths rejected exact 8120101 early and accepted 8120104 late with seven wrong bits. Frame 252 replay cleared the seven without new errors, marker shifts or losses. Both gate outcomes remain open. No trial delivery claim.
+**December 29 · Sindri · [813 center](tests/sindri/90/center813-results.md) · P0 I22 preliminary.** Across four paired seeds, centered versus early versus late bursts gave 90/67/75 wrong signs, all in block 7. No adjacent transfer (0/4 each shift). Both paths accepted two wrong centered messages. On 8120104 file had 11 wrong bits versus 10 streaming. All 12 clean twins exact.
 
-**Active · Sindri · P0 I22 · 813.** Compare 812 to centered noise and clean twins on the same four payloads. For each shift require fewer wrong-sign metrics in block 7 and more in the adjoining block in ≥3/4 pairs with all clean controls exact. Separate redistribution from net error changes and check early rejection. Track #100, #99 and #98.
+**Active · Sindri · P0 I22 · 814.** On 812/813 captures test whether neighboring blocks lose combined confidence despite correct signs. Require reduced absolute metric sum and smaller minimum rival cost in ≥3/4 pairs each way. Check whether coherent traceback can account for 8120104 file versus stream error counts. Keep Pi #100, #99, #98 pending.
+
+**December 29 · Sindri · [812 shift](tests/sindri/90/shift812-results.md) · P0 I22 preliminary.** Two-direction screen failed. No early errors to correct. Both stock paths rejected exact 8120101 early and accepted 8120104 late with seven wrong bits. Frame 252 replay cleared the seven without new errors, marker shifts or losses. Both gate outcomes remain open. No trial delivery claim.
 
 **December 29 · Sindri · [811 onset](tests/sindri/90/onset811-results.md) · P0 I22 preliminary.** Across 64 replays of 810, fixed and recomputed SNR gave identical payloads and markers. A ±6 frame tap change cleared 18 errors on 8100102. At +35 it left 12 with bit 637 newly wrong. Reject unrestricted late changes. Seven exact controls preserved. No new wrong delivery.
 
