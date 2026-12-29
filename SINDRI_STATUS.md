@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [977 scan](tests/sindri/90/scan977-results.md) · P0 I22 preliminary.** Both decision horizons uniquely prefer 88 of 98 wrong adjacent pairs across four disjoint seeds. Three incorrect pairs minimize neither cost. Three entire wrong inputs show no disagreement. Keep veto.
+**December 29 · Sindri · [978 force](tests/sindri/90/force978-results.md) · P0 I22 preliminary.** Earlier wins all three neither-optimal pairs but would damage both correct one-horizon controls. Reject blanket substitution. No release.
 
-**Active · Sindri · P0 I22 · 978.** I22-P. On the three neither-optimal 957 pairs, force all four costs at both steps and compare truth to each unique winner. Include the two correct one-horizon pairs as controls. Reject substitution on any wrong or control loss.
+**Active · Sindri · P0 I22 · 979.** I22-P. Freeze the neither-optimal trigger requiring unique pairs at both times. Compare earlier and later choices separately on disjoint 934 controls, 9240101 clock and delay variants including joint, and all six 968 inputs. Count new errors, exact losses and missed wrongs before any receiver work.
+
+**December 29 · Sindri · [977 scan](tests/sindri/90/scan977-results.md) · P0 I22 preliminary.** Both decision horizons uniquely prefer 88 of 98 wrong adjacent pairs across four disjoint seeds. Three incorrect pairs minimize neither cost. Three entire wrong inputs show no disagreement. Keep veto.
 
 **December 29 · Sindri · [976 joint](tests/sindri/90/joint976-results.md) · P0 I22 preliminary.** Both horizons uniquely favor seven wrong 681–682 pairs. Requiring both would reject all five correct target pairs. All 14 controls exact. Reject this integrity test.
 
