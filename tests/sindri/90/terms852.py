@@ -13,7 +13,7 @@ def cap(x,c=127):
     return min(c,max(-c,x))
 
 
-def analyze(root,path):
+def analyze(root,path,record=None):
     old = [r for r in read(path) if r['arm']=='scaled' and r['shift']==-6]
     flips, = [set(r['stock']['errors']) for r in old if r['seed']==8370102]
     expected = iter((1282,1862,-429,1576))
@@ -45,6 +45,8 @@ def analyze(root,path):
               'all four wrong',sum(max(row)<0 for row in signed),
               'saturated +/-',sum(x>127 for x in sums),sum(x< -127 for x in sums),
               'breakpoints',min(costs),max(costs),'uncapped errors',len(err),'same rival',err==flips)
+        if record is not None:
+            record(name,truth,support,values,sum(soft_sink[:22],[]))
         return result
 
     saved = prior.receive

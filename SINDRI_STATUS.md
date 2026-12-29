@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [854 reversal](tests/sindri/90/reversal854-results.md) · P0 I22 preliminary.** Bit 1799 preference reversed nine times on one high-noise step. Existing replay corrected 4/4 decided step prefixes without feed 12, prior edits, false markers or dip losses. All four streams stayed rejected. Challenge timing offsets separately.
+**December 29 · Sindri · [855 swap](tests/sindri/90/swap855-results.md) · P0 I22 preliminary.** Changing only 34 opposed nonzero signs in the truth-localized event clears all 16 errors. Magnitude changes alone leave 12, including seven new positions. Diagnostic only. Test transfer without truth localization after the 300S boundary check.
 
-**Active · Sindri · P0 I22 · 855.** I22-L. Decompose 852 by holding each of the stock and doubled-gain sign patterns fixed while swapping magnitudes on the 22 terms and all of block 7. Track zeros separately, check both native arms and exact control. Test sign necessity and sufficiency without changing release.
+**Active · Sindri · P0 I22 · 856.** I22-O. Move +3780 ms by one 480-sample chunk in each direction on two fresh 269-byte unmarked payloads at sigma 900 and 9000 with matching dips. Test whether the wrong pass stays confined to bit 1799 and whether original replay preserves earlier records with no new errors or false end.
+
+**December 29 · Sindri · [854 reversal](tests/sindri/90/reversal854-results.md) · P0 I22 preliminary.** Bit 1799 preference reversed nine times on one high-noise step. Existing replay corrected 4/4 decided step prefixes without feed 12, prior edits, false markers or dip losses. All four streams stayed rejected. Challenge timing offsets separately.
 
 **December 29 · Sindri · [853 cross](tests/sindri/90/cross853-results.md) · P0 I22 preliminary.** Both crossed step pairs first fail at 1799 under sigma 900 and 1800 under 9000. Full history makes bit 1799 wrong in all four. Stock rejected all steps and accepted four exact dip controls.
 
