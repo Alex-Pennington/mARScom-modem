@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [998 unique](tests/sindri/90/unique998-results.md) · P0 I22 preliminary.** Reject a single split anywhere in block 7 on 9680101 zero and positive delays. Unique truth excluded on 178/178 combinations, strict on 82 unconditionally and all 178 when both segments have positive weight. Terminal diagnosis only, two correlated recordings.
+**December 29 · Sindri · [999 thirds](tests/sindri/90/thirds999-results.md) · P0 I22 preliminary.** Reject fixed thirds. Two short wrong paths conflict in the first third alone at zero and positive delay. Negative delay fits terminal truth but leaves two rolling errors. The paired exact control survives.
 
-**Active · Sindri · P0 I22 · 999.** I22-P. Use the 990 traces to test fixed thirds at 660 and 690 with nonnegative weights, unchanged exterior and total 12. Require exact certificates or positive all-path gaps. Cross-grade any fit on matched controls and rolling outputs before any disjoint test. Keep wrong EOM open.
+**Active · Sindri · P0 I22 · 1000.** I22-P. Find the shortest interval within bits 632–653 that defeats fixed nonnegative weights on closed rival paths, separately by timing. Verify exact bounds and shorter feasible intervals, include controls. Use any necessary split locations to bound alternatives.
+
+**December 29 · Sindri · [998 unique](tests/sindri/90/unique998-results.md) · P0 I22 preliminary.** Reject a single split anywhere in block 7 on 9680101 zero and positive delays. Unique truth excluded on 178/178 combinations, strict on 82 unconditionally and all 178 when both segments have positive weight. Terminal diagnosis only, two correlated recordings.
 
 **December 29 · Sindri · [997 extend](tests/sindri/90/extend997-results.md) · P0 I22 preliminary.** Adding 42 rivals raises strict exclusions from 65 to 82 of 178. No positive fit. Keep 96 unresolved until exact nonpositive bounds distinguish ties from genuine gaps.
 
