@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [746 split replay](tests/sindri/90/split746-results.md) · P0 I23 preliminary.** On both true-time failures restoring just seven samples fixed the payload. Leaving only those samples impaired reproduced both wrong bits and one additional error. Both matched controls stayed exact. Synthetic attribution only, no deployable correction.
+**December 28 · Sindri · [747 staged noise replay](tests/sindri/90/stages747-results.md) · P0 I23 preliminary.** In both known-center failures the eventual wrong bit first appeared when the fit processed pre-fade noise. Quantization preserved both error sets and post-fade noise removed one extra error. Controls exact. Conditional diagnostic only.
 
-**Active · Sindri · P0 I23 · 747.** Hold the outer correction fixed on 746. Reintroduce only central fit errors in sequence from the clean waveform, pre-fade noise, quantization and post-fade noise. Track the first appearance and retention of each wrong bit with both controls. Require unchanged markers, exact reference and replicated failures. Attribution only. Preserve all 49.
+**Active · Sindri · P0 I23 · 748.** Test a conditional mean for the central seven samples with the six 743 noise models and a 65-sample window. Pair against 740 on the 15 cases in 745 at estimated and known timing. Require zero wrong payloads, new errors, displaced exacts and marker changes. If viable require disjoint fades and intact negatives. Protect all 49.
+
+**December 28 · Sindri · [746 split replay](tests/sindri/90/split746-results.md) · P0 I23 preliminary.** On both true-time failures restoring just seven samples fixed the payload. Leaving only those samples impaired reproduced both wrong bits and one additional error. Both matched controls stayed exact. Synthetic attribution only, no deployable correction.
 
 **December 28 · Sindri · [745 neighboring payloads](tests/sindri/90/neighbors745-results.md) · P0 I23 preliminary.** Reject. Three neighboring times and bit voting each left unresolved errors. On eight shared timing misses, the center estimate and vote each gave 3/8 exact. All three positions shared a wrong bit on 7420102 early at RMS 4. True timing also failed on 7420104 late at RMS 4. File/stream agreed.
 
