@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [950 mask](tests/sindri/90/mask950-results.md) · P0 I22 preliminary.** At 657 both fixed margins favor wrong after a 35-site exchange but native replay gets 657 right. At 697 the ten shared sites add two errors. Reject fixed-path prediction.
+**December 29 · Sindri · [951 mixed](tests/sindri/90/mixed951-results.md) · P0 I22 preliminary.** A new path wins 657 by 90, with eight earlier errors. Both added 693/694 errors win by 30. Both hybrid error sets persist through step 1919. No tie.
 
-**Active · Sindri · P0 I22 · 951.** I22-P. Re-optimize both bit values on the 950 forward unions and audit 657, 697 and extra 693/694. Check margins by re-encoding, native parity and excess versus both fixed pairs. Determine whether a new correct rival or a tie explains 657, and whether 693/694 persist after traceback.
+**Active · Sindri · P0 I22 · 952.** I22-P. Copy only coded differences between the source and mixed winners at the earliest emitted disagreement, iterating to payload equality or 16 exchanges. Test 942 base versus delay both ways. Require native parity, strict progress in sites, no values outside block 7 and full source reproduction. No truth in site selection.
+
+**December 29 · Sindri · [950 mask](tests/sindri/90/mask950-results.md) · P0 I22 preliminary.** At 657 both fixed margins favor wrong after a 35-site exchange but native replay gets 657 right. At 697 the ten shared sites add two errors. Reject fixed-path prediction.
 
 **December 29 · Sindri · [949 cross](tests/sindri/90/cross949-results.md) · P0 I22 preliminary.** Bit 697 reverses on identical paths (+50 to −24). At 657 both paths change and the fixed base pair misses the final wrong decision. Native replay matched all four payloads.
 
