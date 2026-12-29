@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [823 slots](tests/sindri/90/slots823-results.md) · P0 I22 preliminary.** A late and an early 8120104 rival give strictly negative combined vector (−578, −51, −134, −46). No common nonzero nonnegative uncapped repeat weights protect both timings. Separate truth-selected fits exist. One synthetic payload, no receiver change.
+**December 29 · Sindri · [824 probe](tests/sindri/90/probe824-results.md) · P0 I22 preliminary.** Prior probe ranking failed at late timing (563/1144 pooled, 26/60 within bit). All 4,320 native mappings and six records matched. Separately, #85 review and source check logged under I25, R18–20 and R32. The proposed busy clamp loses probe recoveries. Keep off.
 
-**Active · Sindri · P0 I22 · 824.** On the six 822 inputs map each repeat to its originating frame. Test whether prior probe residuals rank wrong repeats above correct ones at the 12 late rival positions. Require native parity and ranking above chance in early, center and late noise with no clean damage. Keep the timing and acceptance gaps open. Follow #100, #99 and #98.
+**Active · Sindri · P0 I22 · 825.** Compare trailing probe error and negative absolute repeat value on the 824 support. Require pooled and within-bit AUC above 1/2 at all noisy timings with pure parity before disjoint checks. Follow #100, #99 and #98.
+
+**December 29 · Sindri · [823 slots](tests/sindri/90/slots823-results.md) · P0 I22 preliminary.** A late and an early 8120104 rival give strictly negative combined vector (−578, −51, −134, −46). No common nonzero nonnegative uncapped repeat weights protect both timings. Separate truth-selected fits exist. One synthetic payload, no receiver change.
 
 **December 29 · Sindri · [822 repeats](tests/sindri/90/repeats822-results.md) · P0 I22 preliminary.** The seven-bit path still beats truth by 84 before clipping and 158 under the native cap. All 12 positive breakpoint costs are negative. All four repeats disagree with truth at positions 41 and 66. Six matched inputs verified. No gate change.
 
