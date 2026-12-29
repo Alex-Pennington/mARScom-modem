@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [865 application](tests/sindri/90/application865-results.md) · P0 I22 preliminary.** 8570102 full-cut playback matched the file fingerprint and flagged block 11. Stream claim had different bytes and stayed unverified. Both exact controls credited 264/270 bytes. I22-Q open for fractional block accounting.
+**December 29 · Sindri · [866 station](tests/sindri/90/station866-results.md) · P0 I22 preliminary.** The 8 kHz conversion alone changed 0/6 application decisions. No wrong verification. All four exact control claims remained unverified at 264/270 bytes. Same three recordings, no live inference.
 
-**Active · Sindri · P0 I22 · 866.** I22-P / I22-Q. Compare the 8 kHz station conversion on the same three 8570102 intervals against 865. Check byte match, verdict and verified extent separately. Require zero wrong verification and exact control coverage. No station run.
+**Active · Sindri · P0 I22 · 867.** I22-Q. Test fractional short-block coverage on synthetic no-EOM reports for 150S and 300S against byte-aligned controls. Compare exact bit spans, application counts and playback sizing at boundaries. Require no overcredit or false clearance. Keep I22-O and I22-P open.
+
+**December 29 · Sindri · [865 application](tests/sindri/90/application865-results.md) · P0 I22 preliminary.** 8570102 full-cut playback matched the file fingerprint and flagged block 11. Stream claim had different bytes and stayed unverified. Both exact controls credited 264/270 bytes. I22-Q open for fractional block accounting.
 
 **December 29 · Sindri · [864 judge](tests/sindri/90/judge864-results.md) · P0 I22 preliminary.** Direct checker rejects block 11 on 8570102 with 141/680 data outliers. Padded truth on the same audio and both controls pass all 12 blocks. One selected recording, application coverage untested.
 

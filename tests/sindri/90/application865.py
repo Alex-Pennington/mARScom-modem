@@ -10,7 +10,7 @@ import judge864
 from unmarked850 import require
 
 
-def run(root, caller, checker, path):
+def run(root, caller, checker, path, convert=None):
     sys.path.insert(0, str(checker/'tools'))
     import content_check as cc
     records = iter(r for r in map(json.loads, path.read_text().splitlines())
@@ -27,6 +27,8 @@ def run(root, caller, checker, path):
         require(claim.hex() == r['paths']['stream'], 'stream')
         rate, x = wavfile.read(work/'rx.wav')
         require(rate == 48000 and hashlib.sha256(x.tobytes()).hexdigest() == r['pcm'], 'input')
+        if convert is not None:
+            rate, x = convert(rate, x)
         rec = {'mode': '300S', 'offset_hz': 0.0, 'start_s': None}
         cache = {}
         for key in ('stream', 'whole'):
