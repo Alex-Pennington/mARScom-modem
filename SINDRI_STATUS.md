@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [798 shape](tests/sindri/90/shape798-results.md) · P0 I22 preliminary.** On 6760102, three re-encoded rivals rule out every shared odd nondecreasing per-repeat map with uncapped addition. At least one rival wins if f(106) is positive, otherwise all three tie. Sign alone leaves 0/3 positive exact control margins, signed square 1/3. No delivery change.
+**December 29 · Sindri · [799 slots](tests/sindri/90/slots799-results.md) · P0 I22 preliminary.** Separate monotone curves fit 6760102 in isolation but lost positive margins on all three controls and failed on the other nine wrongs. Fifteen re-encoded rivals on four wrong releases rule out a common set of four curves with uncapped addition. Diagnostic only.
 
-**Active · Sindri · P0 I22 · 799.** Allow four separate odd nondecreasing maps, one per repeat position. Check 6760102 first, then transfer any integer fit unchanged to the other nine wrong releases and all three controls. Require positive minimum margins throughout for a common fit. Diagnose only, no deployment.
+**Active · Sindri · P0 I22 · 800.** Test magnitude rank instead of repeat position on 685. Average across ties, examine fixed nonnegative rank weights with and without the strongest value. Seek strict margins on all 13 or re-encode a contradiction. Then check whether disagreement between repeat signs localizes the competing path without truth. Keep #99 and #98 review gates separate.
+
+**December 29 · Sindri · [798 shape](tests/sindri/90/shape798-results.md) · P0 I22 preliminary.** On 6760102, three re-encoded rivals rule out every shared odd nondecreasing per-repeat map with uncapped addition. At least one rival wins if f(106) is positive, otherwise all three tie. Sign alone leaves 0/3 positive exact control margins, signed square 1/3. No delivery change.
 
 **December 29 · Sindri · [797 arm](tests/sindri/90/arm797-results.md) · P0 I22 preliminary.** [ARM64 #99](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/99) submitted at 95a3125 from 519c575. [Hosted checks](https://github.com/Alex-Pennington/greybeard-pi-cluster/actions/runs/52475429337) passed two sampled tasks, 44 MiB and 8 s maximum. [Review waits for capacity](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/99#issuecomment-8178569627) at 12:32 UTC. No Pi receipt yet. Track 29 tasks and fresh gains without losses, prior edits, wrong passes, marker changes or new errors. No resubmission.
 
