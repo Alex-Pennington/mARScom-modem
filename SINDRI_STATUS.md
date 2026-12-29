@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [833 frames](tests/sindri/90/frames833-results.md) · P0 I22 preliminary.** Trial worsened 32–33 of 34 frame estimates per full clip. Even optimal paired substitutions need 12–18 stock scores to clear the floor. Reject two-frame attribution.
+**December 29 · Sindri · [834 step](tests/sindri/90/step834-results.md) · P0 I22 preliminary.** Known-window quarter step recovered 4/4 full clips but lost 3/4 scaled exacts versus 807. Two wrong accepts (7 and 11 bits), one rejection. Reject, diagnostic only.
 
-**Active · Sindri · P0 I22 · 834.** Isolate adaptation in a diagnostic copy. Quarter only feedforward LMS step over known frames 252–287 under 807 gain. Compare full and 0.16 clips against unchanged trial for all four 831 seeds. Require all four losses reversed with no new error or scaled loss. Oracle timing only.
+**Active · Sindri · P0 I22 · 835.** Check one half-step in the same known window, seeds 8300101–102 and 8310101–102 plus disjoint 8350101–102. Require accepted exact at both levels, zero losses versus stock and gain, no wrong passes or gate changes. Separate fresh pairs. No tuning.
+
+**December 29 · Sindri · [833 frames](tests/sindri/90/frames833-results.md) · P0 I22 preliminary.** Trial worsened 32–33 of 34 frame estimates per full clip. Even optimal paired substitutions need 12–18 stock scores to clear the floor. Reject two-frame attribution.
 
 **December 29 · Sindri · [832 restore](tests/sindri/90/restore832-results.md) · P0 I22 preliminary.** Holding clipping fixed, accepted exact trial counts were 4/4 half, 1/4 at 0.75 and 0/4 restored. Stock 12/12, every byte correct, seven trial block-7 rejections. Keep the 0.5 dB floor.
 
