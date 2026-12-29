@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [829 timing](tests/sindri/90/timing829-results.md) · P0 I22 preliminary.** Existing #100 gain improved accepted exact 16/20 to 20/20 on selected local timing pairs. Three wrong accepts corrected, one exact rejection recovered. File unchanged including three wrong accepts. Four dependent payload groups, no Pi inference.
+**December 29 · Sindri · [830 level](tests/sindri/90/level830-results.md) · P0 I22 preliminary.** Preliminary regression on the 807 stream trial. Full-level clips fell 2/2 to 0/2 accepted exact despite correct bytes. Two lower-level gains hid both losses at 8/10. No new wrong accepts. Keep off. #100 does not cover these clips.
 
-**Active · Sindri · P0 I22 · 830.** Challenge unchanged 807 gain on seeds 8300101–102, centered intact, pure, clip, scaled and noise arms of 676. Require no loss, new bit errors, wrong accepted trial or wrong passing block, fallback or marker failures. Check same-input file parity and report each level separately.
+**Active · Sindri · P0 I22 · 831.** Rebuild the #100 receiver locally from pinned source. Independently generate 8300101–102 clips and scaled pairs plus disjoint 8310101–102. Verify PCM, gate locations, bytes, markers and completion. Reject unrestricted gain on any loss. Preserve the pending ARM comparison.
+
+**December 29 · Sindri · [829 timing](tests/sindri/90/timing829-results.md) · P0 I22 preliminary.** Existing #100 gain improved accepted exact 16/20 to 20/20 on selected local timing pairs. Three wrong accepts corrected, one exact rejection recovered. File unchanged including three wrong accepts. Four dependent payload groups, no Pi inference.
 
 **December 29 · Sindri · [828 peer](tests/sindri/90/peer828-results.md) · P0 I22 preliminary.** Agreement of other bits passed 7/9 noisy cells but failed both centered 826 cases. All 3,240 target exclusions checked. No switch or release change.
 
