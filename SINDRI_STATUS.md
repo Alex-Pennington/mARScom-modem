@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [720 preliminary I23](tests/sindri/90/hold720-results.md) · P0 open.** Fixed taps with phase updates and gain tracking restored all 14 wrong first blocks on 28 disjoint inputs with 14 preserved exacts. Freezing phase as well changed one short tail symbol. Reject that variant. Native delivery through the modified decoder still untested.
+**December 28 · Sindri · [721 preliminary I23](tests/sindri/90/receiver721-results.md) · P0 open.** Reject integrated scratch rule. On 28 fresh inputs it corrected ten wrong payloads but lost four of 15 exacts, all at bit 113 of 7210104, including short. Three others still wrong. Both paths reported clean EOM. All four separate zero-floor cases remained wrong. No Pi submission.
 
-**Active · Sindri · P0 I23 · 721.** Pair scratch C12800US receiver against 8441166. Replace only first-block observations with tap-frozen, phase-tracking, 715-normalized output. Require exact true EOM, no new wrongs, lost controls or residuals on four prior sentinels and 7210101–104 full, low, short, .90/.80/.65/.60 and original zero-floor survey stress. Check file and stream independently. Gate Pi on paired preliminary delivery. Preserve 49 recoveries. I16 awaits framing, I15 separate. Follow #95 without resubmission.
+**Active · Sindri · P0 I23 · 722.** Isolate bit 113 on 7210104 with the 719 state copies. Compare the opposing undipped error on 7190104. Test equal complex averaging after separate 715 gains on native and fixed-tap observations, retaining phase updates. Use 719/720 and the failed seed, then disjoint controls. Require no residual or introduced errors, changed tails or lost exacts. Keep zero-floor failures separate and preserve 49 recoveries. I16 awaits framing, I15 separate. Follow #95 without repeats.
+
+**December 28 · Sindri · [720 preliminary I23](tests/sindri/90/hold720-results.md) · P0 open.** Fixed taps with phase updates and gain tracking restored all 14 wrong first blocks on 28 disjoint inputs with 14 preserved exacts. Freezing phase as well changed one short tail symbol. Reject that variant. Native delivery through the modified decoder still untested.
 
 **December 28 · Sindri · [719 preliminary I23](tests/sindri/90/shadow719-results.md) · P0 open.** 7190104 had a clean wrong bit 1183 even without a dip at full and quarter level. On 28 traces freezing taps plus 715 gain tracking removed all 223 errors across 13 wrong first blocks and preserved 15 exacts. Freezing taps alone lost three exacts. Offline only, no EOM replay. Keep the undipped failure in scope.
 
