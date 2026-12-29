@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [787 width](tests/sindri/90/width787-results.md) · P0 I22 preliminary.** At +4000 ms all four turns had unique optima of 127–159 positions. Replay removed 127 payload errors and restored four markers only on overlength rejects. Four controls exact. No acceptance gain.
+**December 29 · Sindri · [788 edge](tests/sindri/90/edge788-results.md) · P0 I22 preliminary.** At +4320 ms both steps and ramps fell below width 90. All eight new inputs passed exactly on both paths. Even forcing the shortest optimum changed zero decisions at 1946 bits. Step costs overlap damaged +4000 ms turns. Keep the minimum.
 
-**Active · Sindri · P0 I22 · 788.** Place a turn within 90 positions of the window edge at +4320 ms on two fresh seeds. Compare stock, frozen replay and unconstrained optimum against intact and dip. Require no prior edits, wrong passes, lost exact or new errors. Score length and marker separately.
+**Active · Sindri · P0 I22 · 789.** Use existing 786–788 traces to test whether both copies of a coded bit inside the window 9 optimum distinguish damaged turns from exact controls. Compare against known payload and EOM signs, separate ties and quantify zero or opposed combined evidence. Reject any perfect-separation claim on a counterexample.
+
+**December 29 · Sindri · [787 width](tests/sindri/90/width787-results.md) · P0 I22 preliminary.** At +4000 ms all four turns had unique optima of 127–159 positions. Replay removed 127 payload errors and restored four markers only on overlength rejects. Four controls exact. No acceptance gain.
 
 **December 29 · Sindri · [786 late](tests/sindri/90/late786-results.md) · P0 I22 preliminary.** At +3900 ms the frozen window 9 replay corrected 46 and 50 errors on two accepted 240-byte streams, one fresh. First change at or after bit 1804 across all eight turns, past the 1800-bit release. Eight controls exact. Six overlength rejects excluded. Offline only.
 
