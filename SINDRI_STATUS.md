@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [824 probe](tests/sindri/90/probe824-results.md) · P0 I22 preliminary.** Prior probe ranking failed at late timing (563/1144 pooled, 26/60 within bit). All 4,320 native mappings and six records matched. Separately, #85 review and source check logged under I25, R18–20 and R32. The proposed busy clamp loses probe recoveries. Keep off.
+**December 29 · Sindri · [825 rank](tests/sindri/90/rank825-results.md) · P0 I22 preliminary.** Trailing probe error cleared pooled and within-bit ranking on one selected payload at all three timings. Weak repeat magnitude failed within bit at late timing (25/60). No delivery change.
 
-**Active · Sindri · P0 I22 · 825.** Compare trailing probe error and negative absolute repeat value on the 824 support. Require pooled and within-bit AUC above 1/2 at all noisy timings with pure parity before disjoint checks. Follow #100, #99 and #98.
+**Active · Sindri · P0 I22 · 826.** Test trailing probe ranking over all 180 metrics of 8260101–102 at three timings against prior probes. Require both AUCs above 1/2 in each of six noisy cells, native parity and exact pure twins. Separate file and stream.
+
+**December 29 · Sindri · [824 probe](tests/sindri/90/probe824-results.md) · P0 I22 preliminary.** Prior probe ranking failed at late timing (563/1144 pooled, 26/60 within bit). All 4,320 native mappings and six records matched. Separately, #85 review and source check logged under I25, R18–20 and R32. The proposed busy clamp loses probe recoveries. Keep off.
 
 **December 29 · Sindri · [823 slots](tests/sindri/90/slots823-results.md) · P0 I22 preliminary.** A late and an early 8120104 rival give strictly negative combined vector (−578, −51, −134, −46). No common nonzero nonnegative uncapped repeat weights protect both timings. Separate truth-selected fits exist. One synthetic payload, no receiver change.
 
