@@ -2,13 +2,17 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
+**December 29 · Sindri · [922 agree](tests/sindri/90/agree922-results.md) · P0 I22 preliminary.** On the short cut both wrong decisions and 24 correct ones are unsettled at release. All states agree on both target bits by 722. One synthetic input only.
+
+**December 29 · Sindri · [923 sites](tests/sindri/90/sites923-results.md) · P0 I23 preliminary.** All six positive ties share mask 48. Four have a closer rival changing another bit. No tie rule.
+
+**Active · Sindri · P0 I22 · 924.** I22-P first. Test survivor agreement on disjoint 9240101 and 9240102, long cut, sigma 30000 and intact pairs using 920 instrumentation. Reject agreement as a certificate on any unanimous wrong bit. Require payload parity.
+
+**Active · Sindri · P0 I23 · 925.** I23-T after 924. Test the four distinct closer rivals from 923 against exact stock with native QR and independent fits. Veto on any favored change.
+
 **December 29 · Sindri · [920 stock](tests/sindri/90/stock920-results.md) · P0 I22 preliminary.** Stock padded playback has a unique wrong winning prefix at 693 and 695. It corrects both decisions by 697 and is exact at 1919 despite two emitted errors. Same 903 input.
 
 **December 29 · Sindri · [921 observed](tests/sindri/90/observed921-results.md) · P0 I23 preliminary.** In all four challenged conditions 52 and 4 compete for both leading bits at symbol 155. Disjoint control has separate rivals. The two equal metrics share evidence.
-
-**Active · Sindri · P0 I22 · 922.** I22-P first. On both retained cuts of 8080114 and intact controls count all-survivor agreement at every commitment and steps to agreement. Check against emitted payloads. Distinguish unstable correct decisions from actual errors.
-
-**Active · Sindri · P0 I23 · 923.** I23-T after 922. Check the six exact ties from 917 for shared competitors, extra flipped positions and mask 48. Require observed label and native parity before interpreting.
 
 **December 29 · Sindri · [918 prefix](tests/sindri/90/prefix918-results.md) · P0 I22 preliminary.** At steps 693 and 695 the winning prefix contains both wrong bits under the first-half limit. By 697 it has corrected both. All eight rolling outputs match native.
 
