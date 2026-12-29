@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [985 soft](tests/sindri/90/soft985-results.md) · P0 I22 preliminary.** With stock context native soft metrics agree with PCM 8/11 and truth 4/11. Six bits fixed and six damaged. Both-sided reference controls give 11/11, unavailable to a receiver. Reject substitution.
+**December 29 · Sindri · [986 fit](tests/sindri/90/fit986-results.md) · P0 I22 preliminary.** Jointly optimizing 12 neighbors gives 5/11 correct central pairs, six bits fixed and five damaged. All 44 conditional minima match exhaustive scoring. Reject.
 
-**Active · Sindri · P0 I22 · 986.** I22-P. Fit the six bits on each side jointly with each of the four central choices under the soft cost on all 11 triggers. Fix outside stock bits, include the state rejoin, check exhaustive minima versus trellis and count damage on the center pair. No policy edits.
+**Active · Sindri · P0 I22 · 987.** I22-P. Use reference boundary states just outside the 14 optimized bits as a diagnostic, first left, then right, then both. Compare all 11 cases against 986. For any remaining wrong center with correct boundaries, measure whether full reference cost is strictly worse.
+
+**December 29 · Sindri · [985 soft](tests/sindri/90/soft985-results.md) · P0 I22 preliminary.** With stock context native soft metrics agree with PCM 8/11 and truth 4/11. Six bits fixed and six damaged. Both-sided reference controls give 11/11, unavailable to a receiver. Reject substitution.
 
 **December 29 · Sindri · [984 parity](tests/sindri/90/parity984-results.md) · P0 I22 preliminary.** All 44 waveform winners minimize reference coded distance over eight encoder steps. 17 ties remain, none with reference neighbors on both sides. This requires truth and cannot authorize release.
 
