@@ -15,7 +15,7 @@ def compare(data, truth, passed, marker):
     return (int(passed), int(marker), len(data), errors, data == truth)
 
 
-def caller(rx, y, truth):
+def caller(rx, y, truth, outputs=None):
     with TemporaryDirectory() as tmp:
         p = Path(tmp)
         (p/'input').write_bytes(truth)
@@ -29,15 +29,17 @@ def caller(rx, y, truth):
         paths = {}
         for key in ('stream', 'whole'):
             data = (p/f'out.{key}.bin').read_bytes()
+            if outputs is not None:
+                outputs[key] = data
             paths[key] = compare(data, truth, h[key+'_ok'], h['seq_'+key[0]])
         return paths
 
 
-def playback(checker, x):
+def playback(checker, x, sr=48000):
     import reencode_check as rc
     with TemporaryDirectory() as tmp:
         try:
-            out, y = rc.decode(str(checker/'m110a_rx'), x.astype(float)/32768., 48000,
+            out, y = rc.decode(str(checker/'m110a_rx'), x.astype(float)/32768., sr,
                                0., tmp, dump=True, require_success=True)
         except subprocess.CalledProcessError as exc:
             # Keep failed playback distinct. Its audio can still be inspected.

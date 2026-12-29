@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [872 audio](tests/sindri/90/audio872-results.md) · P0 I22 preliminary.** Playback accepted 239 bytes with EOM and 57 wrong bits. Its audio dump reproduced those counts on file while stream still accepted 270 bytes with 61 prefix errors. Both intact controls exact, fresh/13 rejected. I22-P event and feed differ, downstream receipt unverified.
+**December 29 · Sindri · [873 claim](tests/sindri/90/claim873-results.md) · P0 I22 preliminary.** Playback and its file dump agree byte for byte at both rates. All 57 wrong bits precede the true end. Strict checks reject only block 11 at both rates. Native stream still accepts the overrun. Next isolate the earliest differing survivor on common audio.
 
-**Active · Sindri · P0 I22 · 873.** I22-O / I22-P. Compare the actual fresh/0 playback claim to the native file dump byte for byte. Check its own strict content verdict and localize the errors against the known end. Use 871 controls, keep playback failure separate and test the identical 8 kHz conversion on the step. Require no wrong verification.
+**Active · Sindri · P0 I20 · 874.** W39 / I20. Use the pinned public table and frozen design to locate all four +8 dB wrong outcomes by channel and bound their possible task IDs. Compare disjoint controls by frequency sign and platform. Require exact reconciliation without attributing a payload, retry or cause to a cell. No reruns.
+
+**December 29 · Sindri · [872 audio](tests/sindri/90/audio872-results.md) · P0 I22 preliminary.** Playback accepted 239 bytes with EOM and 57 wrong bits. Its audio dump reproduced those counts on file while stream still accepted 270 bytes with 61 prefix errors. Both intact controls exact, fresh/13 rejected. I22-P event and feed differ, downstream receipt unverified.
 
 **December 29 · Sindri · [871 end](tests/sindri/90/end871-results.md) · P0 I22 preliminary.** Fresh/0 step playback reported 239 bytes. Both accepted 270-byte native claims stayed unverified. Direct checks rejected block 11 on both and added row 13 from playback EOM. Truth and intact and dip controls passed all 12 windows.
 
