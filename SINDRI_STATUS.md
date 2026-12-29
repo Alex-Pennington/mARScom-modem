@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [976 joint](tests/sindri/90/joint976-results.md) · P0 I22 preliminary.** Both horizons uniquely favor seven wrong 681–682 pairs. Requiring both would reject all five correct target pairs. All 14 controls exact. Reject this integrity test.
+**December 29 · Sindri · [977 scan](tests/sindri/90/scan977-results.md) · P0 I22 preliminary.** Both decision horizons uniquely prefer 88 of 98 wrong adjacent pairs across four disjoint seeds. Three incorrect pairs minimize neither cost. Three entire wrong inputs show no disagreement. Keep veto.
 
-**Active · Sindri · P0 I22 · 977.** I22-P. On the 12 prior 957 inputs, disjoint from 968, scan every adjacent pair across the 1920-bit prefix at both rolling horizons. Include all tied optima, verify native output, count wrongs preferred twice and correct pairs rejected. No release changes.
+**Active · Sindri · P0 I22 · 978.** I22-P. On the three neither-optimal 957 pairs, force all four costs at both steps and compare truth to each unique winner. Include the two correct one-horizon pairs as controls. Reject substitution on any wrong or control loss.
+
+**December 29 · Sindri · [976 joint](tests/sindri/90/joint976-results.md) · P0 I22 preliminary.** Both horizons uniquely favor seven wrong 681–682 pairs. Requiring both would reject all five correct target pairs. All 14 controls exact. Reject this integrity test.
 
 **December 29 · Sindri · [975 conditional](tests/sindri/90/conditional975-results.md) · P0 I22 preliminary.** All 56 conditional comparisons match native decisions without ties. The wrong bit at 681 wins by 22 at extensions 5–6. At 8–9 bit 682 is wrong by a strict margin of 8. Keep veto.
 
