@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [760 joint profile](tests/sindri/90/profile760-results.md) · P0 I23 preliminary.** Reject. Detected 20/20 fades but also 8/8 intact controls. All false flags hit the .40 upper limit. The 7580102 .03 timing miss fell from 103 to five samples. No decoder change tested.
+**December 28 · Sindri · [761 flat comparison](tests/sindri/90/flat761-results.md) · P0 I23 preliminary.** Comparing against constant variance eliminated all eight retained false flags. Fresh detection 20/20 with 0/12 false flags. Estimated timing still missed by up to 29 samples. Localization only.
 
-**Active · Sindri · P0 I23 · 761.** Require the 760 fit to beat constant variance on the same samples. Check 28 retained observations and fresh 7610101–104 full, low and short controls plus center minima 0, .015, .045, .12 and .27 at unit level and RMS 4. Require zero false and missed flags before native replay. Preserve all 49.
+**Active · Sindri · P0 I23 · 762.** Pair stock with the 761 trigger and estimated inverse on all 32 fresh 761 waveforms, using 740 at estimated zero. Check full, low and short controls, paired wrong bits, markers and clean flags. On failures test supplied timing and minimum separately. Require zero new errors, wrongs, marker changes or displaced recoveries. Preserve all 49.
+
+**December 28 · Sindri · [760 joint profile](tests/sindri/90/profile760-results.md) · P0 I23 preliminary.** Reject. Detected 20/20 fades but also 8/8 intact controls. All false flags hit the .40 upper limit. The 7580102 .03 timing miss fell from 103 to five samples. No decoder change tested.
 
 **December 28 · Sindri · [759 depth and timing](tests/sindri/90/depth759-results.md) · P0 I23 preliminary.** All 16 positive minima were exact with both parameters supplied. Of nine flagged dips, actual minimum at estimated timing restored five. The zero-floor model at true timing restored none. Seven dips were missed by detection. No blind gain.
 
