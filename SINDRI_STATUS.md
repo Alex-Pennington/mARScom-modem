@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [1008 rank](tests/sindri/90/rank1008-results.md) · P0 I22 preliminary.** On 10030102 waveform scoring ranks truth first on both inputs when supplied all 32 terminal alternatives. The masks use answers. No rolling recovery or receiver gain.
+**December 29 · Sindri · [1009 native](tests/sindri/90/native1009-results.md) · P0 I22 preliminary.** Native 10030101 noisy truth ranks 131054–134285, uncapped 53722–54968. 10030102 noisy truth ranks exactly third both ways. Both intact controls rank first. Reject top 32 for joint coverage.
 
-**Active · Sindri · P0 I22 · 1009.** I22-P. Compute exact native full-path truth ranks on the four cached 1003 inputs with ties, recheck against independent best costs. Test whether any native top-32 list can cover both noisy truths without answer-derived masks.
+**Active · Sindri · P0 I22 · 1010.** I22-P. Apply unchanged 967 three-word PCM selection to all four cached 1003 inputs. Check PCM pins, cutoff ties, fitted timing and errors. Separate omission from misranking. Keep the earlier rejection if any wrong persists.
+
+**December 29 · Sindri · [1008 rank](tests/sindri/90/rank1008-results.md) · P0 I22 preliminary.** On 10030102 waveform scoring ranks truth first on both inputs when supplied all 32 terminal alternatives. The masks use answers. No rolling recovery or receiver gain.
 
 **December 29 · Sindri · [1007 masks](tests/sindri/90/masks1007-results.md) · P0 I22 preliminary.** No combination of the 1005 edits repairs either noisy rolling word. Minimum residuals are 17 and 14 bits. Only the 10030102 terminal list contains truth, via a single mask. Oracle coverage only.
 
