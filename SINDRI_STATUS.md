@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [723 preliminary I23](tests/sindri/90/hold723-results.md) · P0 open.** Disjoint two-thirds blend corrected all 14 wrong first blocks and preserved 14 exacts across controls and .55–.85. All four zero-floor cases stayed wrong with 255 residual bits. Either gain reaching .50 flagged all four and none of 28 others. No delivery test or veto. Reject unrestricted use.
+**December 28 · Sindri · [724 preliminary I23](tests/sindri/90/hold724-results.md) · P0 open.** Reject. The .50 gain flag caught all eight residual wrong blocks but also flagged four exact recoveries. All 12 native exacts survived. The blend introduced an error at 7240104/.30 symbol 145 despite both raw decisions being correct. Ten of 53 residual symbols lay outside saturation.
 
-**Active · Sindri · P0 I23 · 724.** Challenge 723 unchanged on 7240101–104 intact, low, short and intermediate .50/.45/.40/.30 dips. Do not refit. Count unflagged residuals, correctable cases flagged, valid losses, new errors and tail changes. Localize first unflagged errors against gain minima. Require no missed wrongs or valid losses, preserve 49 recoveries and test actual delivery before Pi. I16 awaits independent framing, I15 separate. Follow #95 without repeats.
+**Active · Sindri · P0 I23 · 725.** Use saved 719–724 state copies. Lower the gain bound to .25 without changing grid spacing, cost or blend. Separately retain the common raw label when both raw labels agree and both gains are at least .90. Isolate 145, check other residuals, lost recoveries and tails. Require no new errors, residual wrongs or valid losses. No veto. Preserve 49 recoveries. I16 awaits framing, I15 separate. Follow #95 without repeats.
+
+**December 28 · Sindri · [723 preliminary I23](tests/sindri/90/hold723-results.md) · P0 open.** Disjoint two-thirds blend corrected all 14 wrong first blocks and preserved 14 exacts across controls and .55–.85. All four zero-floor cases stayed wrong with 255 residual bits. Either gain reaching .50 flagged all four and none of 28 others. No delivery test or veto. Reject unrestricted use.
 
 **December 28 · Sindri · [722 preliminary I23](tests/sindri/90/blend722-results.md) · P0 open.** The fixed taps already changed bit 113 before gain correction. Equal blending protected all four lost controls but missed one fresh .60 bit. A retrospective two-thirds weight fits 91 nonzero-floor and control blocks. At zero floor, 151 symbol positions across five blocks cannot be repaired by any such blend. Reject as a general fix.
 
