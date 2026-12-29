@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [937 shift](tests/sindri/90/shift937-results.md) · P0 I22 preliminary.** At ±8 samples all 24 comparisons tie, including intact controls. At ±1 and ±4 all 48 favor truth. Reject fixed alignment.
+**December 29 · Sindri · [938 clock](tests/sindri/90/clock938-results.md) · P0 I22 preliminary.** A preamble estimate resolved all 24 pure delays. With ±10 ppm, 12/24 intact rankings favored wrong bytes despite correct initial lags. Two source payloads. Reject a constant lag.
 
-**Active · Sindri · P0 I22 · 938.** I22-P. Confirm both correlations at ±8. Estimate one lag over ±16 using only the common first 200 ms after lead, then test ±8 sample delays alone and with ±10 ppm sample clock error on the 936 lists. Require unique correct rankings on every cut. No decoder changes.
+**Active · Sindri · P0 I22 · 939.** I22-P. Estimate delay and clock slope from the first and last common energetic 100 ms template windows. Search ±32 samples, refine peaks quadratically. Test the 72 fixed 938 cases plus (+5.25 samples, −17.5 ppm) and (−3.75, +17.5) on all cuts. Veto any tie, wrong winner or timing error above half a sample at either endpoint.
+
+**December 29 · Sindri · [937 shift](tests/sindri/90/shift937-results.md) · P0 I22 preliminary.** At ±8 samples all 24 comparisons tie, including intact controls. At ±1 and ±4 all 48 favor truth. Reject fixed alignment.
 
 **December 29 · Sindri · [936 rank](tests/sindri/90/rank936-results.md) · P0 I22 preliminary.** Matched 48 kHz samples favor the correct prefix on 12 cuts from five seeds. Only noisy 9240101 needs the second prefix. Both failures informed development and fresh controls had no errors. No receiver gain established.
 
