@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [735 center sensitivity](tests/sindri/90/center735-results.md) · P0 I23 preliminary.** Known inversion with the center left zero gave 3/4 exact, interpolation gave 4/4. Moving by −1 or +1 sample left two or three clean wrong payloads respectively. True timing is unavailable in practice. No blind receiver gain or submission.
+**December 28 · Sindri · [736 blind timing](tests/sindri/90/locate736-results.md) · P0 I23 preliminary.** Energy found 2/12 exact centers. Curvature improved that to 10/12 with no flags on 16 controls, but two late noisy fades missed by +4 and −1 samples. Reject. No decoded payload claim.
 
-**Active · Sindri · P0 I23 · 736.** Test blind localization only on four new 7360101–104 C12800US draws. Scan 48 kHz PCM for a 32-sample energy dip below .0025 of both active flanks, then minimize local curvature after hypothetical inversion. Compare coarse and refined sample error on zero floors at original and ±400 sample positions. Require exact centers with no flags on full, quarter, short and .30 controls. No delivery rule. Keep all protections.
+**Active · Sindri · P0 I23 · 737.** Check whether discarding the hypothesized center biases curvature. Add its squared value normalized by the first nonzero envelope squared. Diagnose 736 misses and test disjoint 7370101–104 at 0, 1 and 4 counts RMS noise after attenuation. Pair original and ±400 samples with full, low, short and .30 controls. Require exact centers and no false flags across conditions. Timing only. Preserve all protections.
+
+**December 28 · Sindri · [735 center sensitivity](tests/sindri/90/center735-results.md) · P0 I23 preliminary.** Known inversion with the center left zero gave 3/4 exact, interpolation gave 4/4. Moving by −1 or +1 sample left two or three clean wrong payloads respectively. True timing is unavailable in practice. No blind receiver gain or submission.
 
 **December 28 · Sindri · [734 known-envelope test](tests/sindri/90/inverse734-results.md) · P0 I23 preliminary.** Before native decoding, matched compensation at 50× reduced 533 wrong bits to 15 on four complete fades. All four still accepted wrong with clean EOM. One-symbol displacement left 56 errors. All four .30 controls exact. Reject capped inversion. This uses synthetic timing unavailable to a blind receiver.
 
