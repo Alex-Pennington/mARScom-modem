@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [748 conditional mean](tests/sindri/90/mean748-results.md) · P0 I23 preliminary.** Reject. True-time diagnostics went from 13 to 15 exact. Estimated timing held at 10/15, trading one gain for a clean wrong on 7370101 center RMS 1. Five clean wrongs remained. All stock inputs already wrong. No deployable gain.
+**December 28 · Sindri · [749 waveform average](tests/sindri/90/average749-results.md) · P0 I23 preliminary.** Reject. Averaging neighboring corrections moved 10/15 to 12/15 exact with two gains and no losses. Three clean wrong EOMs remained, each with a bit correct in stock. Selected diagnostic only.
 
-**Active · Sindri · P0 I23 · 749.** Average the three 748 waveforms centered on 743 and its immediate neighbors, using noise-integrated likelihoods on one common 65-sample window. Pair against 748 estimated on the same 15 cases. Require no wrongs, displaced exacts, introduced errors or marker changes. If viable check disjoint fades and intact negatives before qualification. Protect all 49.
+**Active · Sindri · P0 I23 · 750.** For the three 749 failures, two gains and three late controls, regenerate the three 748 decoded hypotheses with the native transmitter. With simulator alignment and level fixed, rank each payload by minimum weighted residual over three candidate centers. Use observed PCM only for ranking. Require unique exact winners, no control losses or changed markers. Diagnostic upper bound only. Preserve all 49.
+
+**December 28 · Sindri · [748 conditional mean](tests/sindri/90/mean748-results.md) · P0 I23 preliminary.** Reject. True-time diagnostics went from 13 to 15 exact. Estimated timing held at 10/15, trading one gain for a clean wrong on 7370101 center RMS 1. Five clean wrongs remained. All stock inputs already wrong. No deployable gain.
 
 **December 28 · Sindri · [747 staged noise replay](tests/sindri/90/stages747-results.md) · P0 I23 preliminary.** In both known-center failures the eventual wrong bit first appeared when the fit processed pre-fade noise. Quantization preserved both error sets and post-fade noise removed one extra error. Controls exact. Conditional diagnostic only.
 
