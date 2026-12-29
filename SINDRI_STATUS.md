@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [793 clip](tests/sindri/90/clip793-results.md) · P0 I22 preliminary.** On four accepted wrong turns, neither clipped nor unsaturated swaps reproduced the full native change. Both introduced wrong bits. Eight controls exact. Unsaturated inputs alone cleared the delayed 7900202 step but failed on two quieter steps. Reject both standalone explanations.
+**December 29 · Sindri · [794 order](tests/sindri/90/order794-results.md) · P0 I22 preliminary.** At +3900 ms the 239-byte controls released one block earlier than 240. All eight turns lost stream EOM, preventing an early exit test. One known overrun mechanism reproduced on a fresh step. All eight excluded despite 348 errors cleared offline.
 
-**Active · Sindri · P0 I22 · 794.** Test frozen window 9 marker ordering with paired 239 and 240 byte prefixes at +3900 ms, sigma 900, seeds 7940201–202. Use step, ramp, intact and dip. Check first marker horizon, native flags, errors, prior releases and missed actions. No new wrongs, exact loss, wrong passes or prior changes. Outside #95.
+**Active · Sindri · P0 I22 · 795.** Move onset to +3800 ms with disjoint 7950201–202 and both lengths, sigma 900. Compare marker-first replay to the isolated last window before release. Keep acceptance fixed. Check all controls, no new errors, prior edits, wrong passes or exact losses. No #95 pooling.
+
+**December 29 · Sindri · [793 clip](tests/sindri/90/clip793-results.md) · P0 I22 preliminary.** On four accepted wrong turns, neither clipped nor unsaturated swaps reproduced the full native change. Both introduced wrong bits. Eight controls exact. Unsaturated inputs alone cleared the delayed 7900202 step but failed on two quieter steps. Reject both standalone explanations.
 
 **December 29 · Sindri · [792 swap](tests/sindri/90/swap792-results.md) · P0 I22 preliminary.** On all eight 790 inputs, like-sign block 10 magnitude swaps alone reproduced file payload and EOM decisions at all three settings. On step 7900202 the delayed bit 1850 margin moved from −18 to +14. Native traceback still passed eight wrong step bits and one wrong ramp bit. Noncausal, rejected.
 
