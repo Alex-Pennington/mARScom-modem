@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [901 lags](tests/sindri/90/lags901-results.md) · P0 I23 preliminary.** Reject 10 as a general warning. All 37 targets with 10 have correct bit 4. No 00 observed. Fresh 9010104 produces a clean wrong at bit 1079, position 5, on both levels and both paths. Keep open.
+**December 29 · Sindri · [902 rank](tests/sindri/90/rank902-results.md) · P0 I23 preliminary.** All six wrongs have both updates enabled. Frozen comparison clears five. Delayed 855 tests correct 1157 and leaves rank-two 1079 wrong. No new errors on 12 exact inputs. I22-P playback loss takes priority for 903.
 
-**Active · Sindri · P0 I23 · 902.** I23-T. Trace 9010104 bit 1079 rank, flags at 157 and 167, frozen choice and after-errors at both levels on aligned, advance, delay and echo. Compare 9020101 disjoint controls and both intact inputs. Require exact path agreement, no added wrongs and no nonclean changes.
+**Active · Sindri · P0 I23 · 904.** I23-T queued behind I22-P 903. Test the four known 1079/1157 waveforms on delayed 855 with 9020101 and both intact controls. Require unique truth minimum on a common fit, no changes to selection.
+
+**December 29 · Sindri · [901 lags](tests/sindri/90/lags901-results.md) · P0 I23 preliminary.** Reject 10 as a general warning. All 37 targets with 10 have correct bit 4. No 00 observed. Fresh 9010104 produces a clean wrong at bit 1079, position 5, on both levels and both paths. Keep open.
 
 **December 29 · Sindri · [900 cross](tests/sindri/90/cross900-results.md) · P0 I23 preliminary.** All 24 outputs exact with 21 flag pairs 11 and three 01. No 00 or 10 exposure at symbol 208, so the fixed-site challenge is inconclusive.
 
