@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [743 noise mixture](tests/sindri/90/mixture743-results.md) · P0 I23 preliminary.** Reject. All 36 fresh timings were exact, but eight errors remained on 72 prior fades, including four losses vs 737. Even one sample matters. No false flags on 48 fresh controls. No payload or ARM claim.
+**December 28 · Sindri · [744 timing switch](tests/sindri/90/gap744-results.md) · P0 I23 preliminary.** Reject. The best gap threshold kept 103 of 106 reachable prior centers. The frozen 99:1 switch reached 27/36 fresh. Both estimators missed four prior and four fresh centers. All mixture misses were within one sample. No decoded gain.
 
-**Active · Sindri · P0 I23 · 744.** Use saved 743 scores to test every threshold on the likelihood gap for switching from 737. Can any threshold retain all exact timing choices from both rules? Separate shared misses, lost exacts and coverage. Freeze a 99:1 winner-to-runner-up comparison for disjoint 7440101–104. Require zero timing errors and false flags before native validation. Protect all 49.
+**Active · Sindri · P0 I23 · 745.** Diagnose the eight shared misses, four displaced exact centers and 7440101 late at all three levels. Replay 740 at the 743 location and both one-sample neighbors. Compare payload agreement, shared errors, clean wrong EOMs and whether any arm restores truth. Require zero shared corruption, displaced recoveries and wrong releases. Oracle scoring only. Protect all 49.
+
+**December 28 · Sindri · [743 noise mixture](tests/sindri/90/mixture743-results.md) · P0 I23 preliminary.** Reject. All 36 fresh timings were exact, but eight errors remained on 72 prior fades, including four losses vs 737. Even one sample matters. No false flags on 48 fresh controls. No payload or ARM claim.
 
 **December 28 · Sindri · [742 waveform likelihood](tests/sindri/90/likelihood742-results.md) · P0 I23 preliminary.** Reject. The longer window improved prior timing by two net on 36 fades but fell from 32 to 28 exact on 36 disjoint fades, with zero gains and four losses. No false flags in 48 fresh controls. Timing only.
 
