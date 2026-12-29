@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [800 rank](tests/sindri/90/rank800-results.md) · P0 I22 preliminary.** Two rivals exclude any fixed nonnegative magnitude-rank weights on 6760102. Dropping the strongest lost positive margins on all three controls. Sign disagreement marked 196/216 rival positions but also 1165/1584 outside and 392/540 total on controls. Reject as a standalone locator.
+**December 29 · Sindri · [801 scale](tests/sindri/90/scale801-results.md) · P0 I22 preliminary.** Uniform attenuation on sign disagreement leaves all eight cheaper 150S rivals. Three win even allowing arbitrary amplification. Erasing disagreements gives a tie and two negative margins on three exact controls. No delivery change.
 
-**Active · Sindri · P0 I22 · 801.** On retained 685, test scaling only sign-disagreeing sums by a common factor in [0,1] before the native ±127 cap. Keep agreeing positions fixed. Intersect necessary intervals from re-encoded rivals at all cap breakpoints. Require strict local margins on all 13 or exhibit a counterexample. Keep the sparse crossing separate. Check #99 and #98 reviews first.
+**Active · Sindri · P0 I22 · 802.** Check #99 and #98 review and request lineage first. For 6770102 and 6760103, explain wrong 150S releases despite positive closed margins. Compare emitted versus true state at entry and exit and score paths continuing into the 56 lookahead bits at fixed native scale. Require exact metric reconstruction, separate missing truth, and check 6830102, 6840102 and 6840104 controls. No repeated panel.
+
+**December 29 · Sindri · [800 rank](tests/sindri/90/rank800-results.md) · P0 I22 preliminary.** Two rivals exclude any fixed nonnegative magnitude-rank weights on 6760102. Dropping the strongest lost positive margins on all three controls. Sign disagreement marked 196/216 rival positions but also 1165/1584 outside and 392/540 total on controls. Reject as a standalone locator.
 
 **December 29 · Sindri · [799 slots](tests/sindri/90/slots799-results.md) · P0 I22 preliminary.** Separate monotone curves fit 6760102 in isolation but lost positive margins on all three controls and failed on the other nine wrongs. Fifteen re-encoded rivals on four wrong releases rule out a common set of four curves with uncapped addition. Diagnostic only.
 
