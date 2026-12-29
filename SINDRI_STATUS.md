@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [947 classes](tests/sindri/90/classes947-results.md) · P0 I22 preliminary.** Magnitude swaps with every original sign preserved create seven and ten wrong bits. Neither signs nor magnitudes alone reproduce both original losses. No receiver change.
+**December 29 · Sindri · [948 release](tests/sindri/90/release948-results.md) · P0 I22 preliminary.** In magnitude-only replay bit 643 stays wrong by two cost units. Bit 645 reverses from −72 to +72 after release. Both original pairs favor correct values there. Keep the delay veto.
 
-**Active · Sindri · P0 I22 · 948.** I22-P. Trace magnitude-only bits 643 and 645 at native lag 34 on 9400101/2. Compare best paths constrained to each bit value at release and after the prefix. Re-encode and sum signed cost differences by changed coordinate class. Require exact score reconstruction, compare both original controls and distinguish temporary from persistent errors.
+**Active · Sindri · P0 I22 · 949.** I22-P. Return to actual 942 first errors 657 and 697. At lag 34 and step 1919 cross-score the base and delayed bit-constrained rivals on each other’s combined values. Separate a ranking reversal of fixed paths from a change of optimal rival. Require direct re-encoding and native parity.
+
+**December 29 · Sindri · [947 classes](tests/sindri/90/classes947-results.md) · P0 I22 preliminary.** Magnitude swaps with every original sign preserved create seven and ten wrong bits. Neither signs nor magnitudes alone reproduce both original losses. No receiver change.
 
 **December 29 · Sindri · [946 swap](tests/sindri/90/swap946-results.md) · P0 I22 preliminary.** Block 7 alone transfers and reverses both losses. Only 9400102 follows the second half alone. On 9400101 a half swap creates four new errors. Reject a common half-block cause.
 
