@@ -7,8 +7,8 @@ from feedback1023 import parse
 from fresh1003 import unpack
 
 
-def metrics(cache,folder,key):
-    with (cache/key).open('rb') as f:
+def metrics(cache,folder,key,suffix=''):
+    with (cache/(key+suffix)).open('rb') as f:
         f.seek(240)
         stock = np.frombuffer(f.read(4680),dtype=np.int8).astype(np.int64)
         rows = unpack(f.read(),stock)
