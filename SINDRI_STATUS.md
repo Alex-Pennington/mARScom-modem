@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [764 second-block trace](tests/sindri/90/tail764-results.md) · P0 I23-T preliminary.** Bit 1768 was the unique weakest tail decision on 11/11 long 7610104 replays, wrong nine times and correct twice. No erasures. Its margin alone does not separate good decisions. 7610103 had 384 tied magnitudes.
+**December 28 · Sindri · [765 tail alternatives](tests/sindri/90/rival765-results.md) · P0 I23-T preliminary.** Waveform residuals favored the correct bit on both levels of 7610104 and preserved 15 exacts. Both gains were on one seed with zero fitted lag. The fresh eight controls were all stock exact. Diagnostic only, no independent recovery or integration evidence.
 
-**Active · Sindri · P0 I23-T · 765.** Re-render the unique weakest second-block payload bit both ways. Compare waveform residuals with lag and level fitted on unaffected samples. Leave likelihood ties unchanged. Pair full and low controls on 761 and fresh 7650101–104, plus the exact 7610104 zero correction. Require no lost exacts, new errors or flag promotions. Diagnostic only. Protect all 49.
+**Active · Sindri · P0 I23-T · 766.** Stress 765 on the 7610104 sentinel and fresh noisy 7660101–104. Compare aligned, ±0.45 sample shifts and a 20-sample 0.25 echo at unit level. Require no lost exacts, newly wrong bits, wrong selections, marker changes or flag promotions. Check independent recovery and keep nonclean separate. Protect all 49.
+
+**December 28 · Sindri · [764 second-block trace](tests/sindri/90/tail764-results.md) · P0 I23-T preliminary.** Bit 1768 was the unique weakest tail decision on 11/11 long 7610104 replays, wrong nine times and correct twice. No erasures. Its margin alone does not separate good decisions. 7610103 had 384 tied magnitudes.
 
 **December 28 · Sindri · [763 bit trace](tests/sindri/90/trace763-results.md) · P0 I23 open · I23-T preliminary.** 7610104 full and low are clean wrong at bit 1768, beyond the first block. All four known positive corrections retain that bit. The zero correction is exact. Track separately from first-block errors 519–575 and 7190104 bit 1183.
 
