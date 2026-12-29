@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [786 late](tests/sindri/90/late786-results.md) · P0 I22 preliminary.** At +3900 ms the frozen window 9 replay corrected 46 and 50 errors on two accepted 240-byte streams, one fresh. First change at or after bit 1804 across all eight turns, past the 1800-bit release. Eight controls exact. Six overlength rejects excluded. Offline only.
+**December 29 · Sindri · [787 width](tests/sindri/90/width787-results.md) · P0 I22 preliminary.** At +4000 ms all four turns had unique optima of 127–159 positions. Replay removed 127 payload errors and restored four markers only on overlength rejects. Four controls exact. No acceptance gain.
 
-**Active · Sindri · P0 I22 · 787.** Challenge the frozen 90-position minimum at +4000 ms on two disjoint seeds with step, ramp, intact and dip. Check optimal width, decision horizon, prior edits, EOM and wrong passing records. Require no lost exact or new errors. Keep overlength cases separate.
+**Active · Sindri · P0 I22 · 788.** Place a turn within 90 positions of the window edge at +4320 ms on two fresh seeds. Compare stock, frozen replay and unconstrained optimum against intact and dip. Require no prior edits, wrong passes, lost exact or new errors. Score length and marker separately.
+
+**December 29 · Sindri · [786 late](tests/sindri/90/late786-results.md) · P0 I22 preliminary.** At +3900 ms the frozen window 9 replay corrected 46 and 50 errors on two accepted 240-byte streams, one fresh. First change at or after bit 1804 across all eight turns, past the 1800-bit release. Eight controls exact. Six overlength rejects excluded. Offline only.
 
 **December 29 · Sindri · [785 scale](tests/sindri/90/scale785-results.md) · P0 I22 preliminary.** Using final file SNR in stream block 10 reproduced all 2126 file decisions on each of 16 inputs. Six marker restorations but 8/8 turns remained wrong. No deployable change. 7850202 step passed both paths at 240 bytes with 28 file and 46 stream errors.
 
