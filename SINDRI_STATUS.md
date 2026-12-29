@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [740 received-domain fit](tests/sindri/90/fit740-results.md) · P0 I23 preliminary.** Reject. Estimated timing restored 4/7 selected misses vs 3/7 in 738 but lost 7360104 late, introducing a clean wrong bit even vs stock. Three selected misses remained clean wrong. All 12 known-center diagnostics were byte-exact. Timing remains unresolved.
+**December 28 · Sindri · [741 timing residual](tests/sindri/90/timing741-results.md) · P0 I23 preliminary.** Reject. Four timing gains and four losses across 36 correlated fades, plus a lost prior center. At RMS 4 the absolute sample error sum dropped from 12 to 3 but three misses remained. No delivery inference.
 
-**Active · Sindri · P0 I23 · 741.** Refine 737 timing by minimizing squared residuals of a fade-modulated cubic over the same 17 observations for all offsets ±6 from the estimate. Compare all 86 timing records including the prior pair and negative controls. Require zero misses, false flags and displaced exact centers before native validation. Preserve all 49.
+**Active · Sindri · P0 I23 · 742.** Compare 737 against a 65-sample Gaussian likelihood at ±6 using a 2400-baud raised cosine on 1800 Hz with fixed signal/pre/post RMS 8000/900/4 counts. Test the 737 pairs and disjoint 7420101–104 under the same arms. Require zero timing misses, displaced centers and false flags before native validation. Protect all 49.
+
+**December 28 · Sindri · [740 received-domain fit](tests/sindri/90/fit740-results.md) · P0 I23 preliminary.** Reject. Estimated timing restored 4/7 selected misses vs 3/7 in 738 but lost 7360104 late, introducing a clean wrong bit even vs stock. Three selected misses remained clean wrong. All 12 known-center diagnostics were byte-exact. Timing remains unresolved.
 
 **December 28 · Sindri · [739 three-sample cubic](tests/sindri/90/cubic739-results.md) · P0 I23 preliminary.** Reject. On seven selected timing misses the true-center diagnostic reached 7/7 exact, but estimated timing fell from 3/7 to 2/7 versus 738. One previously exact repair became a clean wrong EOM. All stock inputs were already wrong. No release change.
 
