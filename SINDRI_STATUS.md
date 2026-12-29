@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [796 terminal](tests/sindri/90/terminal796-results.md) · P0 I22 preliminary.** Offline pass over frozen replay on fresh 239-byte signals, 4/8 to 6/8 accepted exact. Both gains from one seed, 20 errors cleared on those accepted turns. No losses or new wrongs. Both rejects retained including one native overrun. No live change.
+**December 29 · Sindri · [797 arm](tests/sindri/90/arm797-results.md) · P0 I22 preliminary.** [ARM64 #99](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/99) submitted at 95a3125 from 519c575. [Hosted checks](https://github.com/Alex-Pennington/greybeard-pi-cluster/actions/runs/52475429337) passed two sampled tasks, 44 MiB and 8 s maximum. [Review waits for capacity](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/99#issuecomment-8178569627) at 12:32 UTC. No Pi receipt yet. Track 29 tasks and fresh gains without losses, prior edits, wrong passes, marker changes or new errors. No resubmission.
 
-**Active · Sindri · P0 I22 · 797.** Submit sindri-300s-terminal-arm64 once with four replications and independent controls. Require complete coverage, fresh accepted improvement, zero changed prior releases, displaced markers, new errors, wrong passing payload records or losses. Track build, review and receipts separately from #95.
+**Active · Sindri · P0 I22 · 798.** Return to 150S block 7 on the retained 685 observations. Test a common odd monotone per-repeat transform before summation against the ten noisy wrongs and three exact controls. Seek strictly positive minimum closed-path margins on all 13 or a re-encoded counterexample. Keep the cross-boundary event separate.
+
+**December 29 · Sindri · [796 terminal](tests/sindri/90/terminal796-results.md) · P0 I22 preliminary.** Offline pass over frozen replay on fresh 239-byte signals, 4/8 to 6/8 accepted exact. Both gains from one seed, 20 errors cleared on those accepted turns. No losses or new wrongs. Both rejects retained including one native overrun. No live change.
 
 **December 29 · Sindri · [795 early](tests/sindri/90/early795-results.md) · P0 I22 preliminary.** At +3800 ms both accepted 239-byte steps passed with EOM and 31 and 56 wrong bits. Frozen replay returned before window 9. The isolated trial cleared both with identical marker and prior bytes. Eight controls exact. Outside #95.
 
