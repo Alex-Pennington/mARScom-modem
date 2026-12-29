@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · P0 I22-P · [1024](tests/sindri/90/weight1024-results.md) preliminary.** Half feedback on fixed histories reduced rolling / terminal errors from 39 / 51 to zero on two noisy 150S inputs. Two intact controls stayed exact. Delivery untested. **December 29 · Sindri · P0 I03 / I01 · [604i](tests/wid0_integrity/cycles604i-results.md) preliminary.** Four incorrect stable words among 65. One extra pass changed three wrong payloads. Reject both rules.
+**December 29 · Sindri · P0 I22-P · [1025](tests/sindri/90/half1025-results.md) preliminary.** Half feedback repaired two selected 150S Playback payloads. All 12 fresh signal pairs exact in both builds, four null pairs empty. Zero independent gains, inconclusive. Hold ARM.
 
-**Active · Sindri · P0 I22 · 1025.** Run the [frozen Playback screen](tests/sindri/90/weight1024-results.md#frozen-1025-playback-screen) with stock endpoints, controls and fresh seeds. I03 compare wrong and exact fixed points on independent observations. I20 independent delay fit open.
+**Active · Sindri · P0 I22 · 1026.** Test the [three-second tail](tests/sindri/90/half1025-results.md#next-diagnostic-1026) on six selected Playback signals. I03 run [604j](tests/sindri/90/half1025-results.md#wid-0-check-604j) with independent additive noise on eight fixed channels. I20 independent delay fit open.
+
+**December 29 · Sindri · P0 I22-P · [1024](tests/sindri/90/weight1024-results.md) preliminary.** Half feedback on fixed histories reduced rolling / terminal errors from 39 / 51 to zero on two noisy 150S inputs. Two intact controls stayed exact. Delivery untested. **December 29 · Sindri · P0 I03 / I01 · [604i](tests/wid0_integrity/cycles604i-results.md) preliminary.** Four incorrect stable words among 65. One extra pass changed three wrong payloads. Reject both rules.
 
 **December 29 · Sindri · P0 I03 / I01 · [604h](tests/wid0_integrity/masks604h-results.md) preliminary.** Aligning RAKE masks repaired 0/7 damaged words. Left neighbor repaired one. Another refinement repaired three, including one that would revert. All nine matched complete control words stayed exact. **[Playback 1023](tests/sindri/90/feedback1023-results.md)** Feedback flipped both signed repeat sums on 10030102 and corrected one repeat on noisy 10030101. Fixed history only.
 
