@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [831 verify](tests/sindri/90/verify831-results.md) · P0 I22 preliminary.** I22-L open · reject unrestricted 150S gain. Rebuilt #100 binaries lost 4/4 full clips (two reproduced, two disjoint). Bytes exact, only block 7 failed. Scaled clips gained 3/4. No new wrong accepts. Keep gates and separate ARM evidence.
+**December 29 · Sindri · [832 restore](tests/sindri/90/restore832-results.md) · P0 I22 preliminary.** Holding clipping fixed, accepted exact trial counts were 4/4 half, 1/4 at 0.75 and 0/4 restored. Stock 12/12, every byte correct, seven trial block-7 rejections. Keep the 0.5 dB floor.
 
-**Active · Sindri · P0 I22 · 832.** I22-L · hold the four clip shapes fixed. Check 0.50 and 0.75 levels and restore 0.16 quantized samples to full level. Require restored losses with exact bytes at block 7 and recovery under attenuation without any new wrongs. No threshold or receiver edits.
+**Active · Sindri · P0 I22 · 833.** Recompute both quality branches for the four original full clips. Test whether replacing at most two trial frame scores with matched stock scores can explain each veto. Bound all choices and test the first two separately. Diagnostic only, no gate edits.
+
+**December 29 · Sindri · [831 verify](tests/sindri/90/verify831-results.md) · P0 I22 preliminary.** I22-L open · reject unrestricted 150S gain. Rebuilt #100 binaries lost 4/4 full clips (two reproduced, two disjoint). Bytes exact, only block 7 failed. Scaled clips gained 3/4. No new wrong accepts. Keep gates and separate ARM evidence.
 
 **December 29 · Sindri · [830 level](tests/sindri/90/level830-results.md) · P0 I22 preliminary.** Preliminary regression on the 807 stream trial. Full-level clips fell 2/2 to 0/2 accepted exact despite correct bytes. Two lower-level gains hid both losses at 8/10. No new wrong accepts. Keep off. #100 does not cover these clips.
 
