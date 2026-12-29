@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [929 support](tests/sindri/90/support929-results.md) · P0 I22 preliminary.** Comparing emitted and terminal code paths without truth exposes 33 but misses 55 and 57 on 9240101. Both paths share both emitted errors. No safe repair identified.
+**December 29 · Sindri · [930 erase](tests/sindri/90/erase930-results.md) · P0 I22 preliminary.** Reject unrestricted erasure. Four of 22 path differences introduce new bits, including one change from two to 13 errors. Three yield exact bytes. No admission change.
 
-**Active · Sindri · P0 I22 · 930.** I22-P. Measure untested single erasures in the two 929 sets. Reuse overlapping 928 results. Count exact outputs and new wrong bits versus emitted payloads. Reject unrestricted intervention on any added error. No admission changes.
+**Active · Sindri · P0 I22 · 931.** I22-P. Classify the 930 outcomes by the sign of terminal cost minus emitted cost at each erased coordinate. Reject a sign class on any new wrong or no exact alternative. No threshold fitting or new decoder runs.
+
+**December 29 · Sindri · [929 support](tests/sindri/90/support929-results.md) · P0 I22 preliminary.** Comparing emitted and terminal code paths without truth exposes 33 but misses 55 and 57 on 9240101. Both paths share both emitted errors. No safe repair identified.
 
 **December 29 · Sindri · [928 erase](tests/sindri/90/erase928-results.md) · P0 I22 preliminary.** Erasing one of 33, 55 or 57 individually removes both errors on 9240101. The other four erasures fail. All 21 exact controls retained. Truth-selected replay only.
 
