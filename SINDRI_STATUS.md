@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [857 pins](tests/sindri/90/pins857-results.md) · P0 I22 preliminary.** File and stream accept 38 wrong bits in one replay and 66/67 respectively in one of two fresh steps. Caller record 10 passed at 8.600 s. All seven controls exact. Identical outcomes across revisions. Test the 857 replay and flushed tail after I22-L.
+**December 29 · Sindri · [858 transfer](tests/sindri/90/transfer858-results.md) · P0 I22 preliminary.** Whole-block sign substitution cleared 6 and 9 errors at stock magnitude on two prior scaled cases. Known block only. Gain still rejects both full clips. No gate or receiver qualification. Check adjacent records next.
 
-**Active · Sindri · P0 I22 · 858.** I22-L. Challenge 855 sign attribution on two 835 scaled wrongs and their full clips. Transfer strictly opposed signs across all of block 7 with original magnitudes. Require exact 1920-bit decodes, no new wrong bits and both native anchors. Gate regressions remain disqualifying.
+**Active · Sindri · P0 I22 · 859.** I22-O. Bind 857 native bytes through flush to the observed soft decisions and rescore the original replay including the last 26 payload bits. Require exact unmarked payloads, no false EOM or prior changes and identical controls. Report online comparison separately from an offline flush.
+
+**December 29 · Sindri · [857 pins](tests/sindri/90/pins857-results.md) · P0 I22 preliminary.** File and stream accept 38 wrong bits in one replay and 66/67 respectively in one of two fresh steps. Caller record 10 passed at 8.600 s. All seven controls exact. Identical outcomes across revisions. Test the 857 replay and flushed tail after I22-L.
 
 **December 29 · Sindri · [856 chunk](tests/sindri/90/chunk856-results.md) · P0 I22 preliminary.** Both timing shifts on one fresh unmarked payload yielded identical 38-bit wrong accepts on file and stream. Four dips exact, second payload rejected on both steps. Verify independently. The original replay corrected decided prefixes only.
 
