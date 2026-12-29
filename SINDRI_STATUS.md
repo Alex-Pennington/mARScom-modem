@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [885 cross](tests/sindri/90/cross885-results.md) · P0 I23 preliminary.** At sigma 855, 7700114 crosses 25 dB clean with bit 1252 still wrong in both paths and after comparison. At 810 the offline comparison corrects it. Nine crossed controls and two intact inputs exact. Reject SNR separation.
+**December 29 · Sindri · [886 paths](tests/sindri/90/paths886-results.md) · P0 I23 preliminary.** At sigma 855 the same clean wrong survives both shifts and echo as well as aligned. At 810 delay is exact but echo stays wrong. Seven disjoint controls exact. Reject agreement as confirmation.
 
-**Active · Sindri · P0 I23 · 886.** I23-T. Check advance, delay and echo at sigma 855 and 810 on 7700114 and disjoint 8860101. Use pinned task with only broad sigma and seed changed. Compare error rank, clean flags and selection. Require paired path agreement, no clean wrong or exact loss. No release change.
+**Active · Sindri · P0 I23 · 887.** I23-T. Localize the aligned 855 error on 7700114 and control 8850101. Remove or retain only 480 samples of noise centered at the largest TX difference for bit 1252 versus windows 960 samples before and after. Require center removal alone to clear the error and center noise alone to recreate it, with no control errors. Truth-assisted diagnosis only.
+
+**December 29 · Sindri · [885 cross](tests/sindri/90/cross885-results.md) · P0 I23 preliminary.** At sigma 855, 7700114 crosses 25 dB clean with bit 1252 still wrong in both paths and after comparison. At 810 the offline comparison corrects it. Nine crossed controls and two intact inputs exact. Reject SNR separation.
 
 **December 29 · Sindri · [884 gate](tests/sindri/90/gate884-results.md) · P0 I23 preliminary.** On 7700114 all four first blocks fell below 25 dB with error 1252 ranked 6–9. Both paths agreed, all comparisons withheld, 120-byte control exact. Keep the cutoff.
 
