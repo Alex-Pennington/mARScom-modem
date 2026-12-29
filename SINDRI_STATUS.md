@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [837 low](tests/sindri/90/low837-results.md) · P0 I22 preliminary.** Low-power onset passed 4/4 scaled and 6/6 negative controls. Harness file accepted 16 wrong bits on early 8370102. I22-P open for separately reported live wrong deliveries and playback padding sensitivity. [#100](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/100#issuecomment-8181748655) c52ef8c queued under 1798538446714006856-a6bd820c20a3. Keep unrestricted gain off.
+**December 29 · Sindri · [838 content](tests/sindri/90/content838-results.md) · P0 I22 preliminary.** Power trigger fired on all four local replacements. Stock and gain rejected all at record 7. Trial gained one exact on shifted mixtures, but 79 new erroneous positions occurred in rejected controls. Reject power alone.
 
-**Active · Sindri · P0 I22 · 838.** Pair stock on the four shifted 837 scaled inputs. Compare against same-RMS clean and noise-only replacement at each onset. Test whether low power alone distinguishes useful content, requiring timely scaled hits and no replacement hits. Measure wrong releases, losses and file parity, no switching.
+**Active · Sindri · P0 I22 · 839.** I22 · test split erasure. Two new seeds 8390101–102 with ±18-frame shifts, 36 frames of replacement, scaled mixture and clean twins. Require zero wrong accepts and passing wrong records on both arms, exact controls and unchanged harness file. Compare both adjacent block gates and first bad bytes.
+
+**December 29 · Sindri · [837 low](tests/sindri/90/low837-results.md) · P0 I22 preliminary.** Low-power onset passed 4/4 scaled and 6/6 negative controls. Harness file accepted 16 wrong bits on early 8370102. I22-P open for separately reported live wrong deliveries and playback padding sensitivity. [#100](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/100#issuecomment-8181748655) c52ef8c queued under 1798538446714006856-a6bd820c20a3. Keep unrestricted gain off.
 
 **December 29 · Sindri · [836 power](tests/sindri/90/power836-results.md) · P0 I22 preliminary.** I22-L open. Reject unrestricted 150S gain after [six paired full-level losses](tests/sindri/90/half835-results.md). A twofold input power rise caught 0/6, fired late on all scaled twins. [#100](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/100#issuecomment-8181662456) c52ef8c approved and merged at eec298d. No queue receipt seen yet. Its frozen controls omit full clips. No production change.
 
