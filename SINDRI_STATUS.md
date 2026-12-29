@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [749 waveform average](tests/sindri/90/average749-results.md) · P0 I23 preliminary.** Reject. Averaging neighboring corrections moved 10/15 to 12/15 exact with two gains and no losses. Three clean wrong EOMs remained, each with a bit correct in stock. Selected diagnostic only.
+**December 28 · Sindri · [750 aligned ranking](tests/sindri/90/rank750-results.md) · P0 I23 preliminary.** Under exact simulator alignment all five contested payloads ranked correctly. Three more controls had one distinct payload each. On 7440104 late at RMS 1 and 4 both alternatives to the clean wrong were nonclean. Do not upgrade those flags. No validated delivery gain.
 
-**Active · Sindri · P0 I23 · 750.** For the three 749 failures, two gains and three late controls, regenerate the three 748 decoded hypotheses with the native transmitter. With simulator alignment and level fixed, rank each payload by minimum weighted residual over three candidate centers. Use observed PCM only for ranking. Require unique exact winners, no control losses or changed markers. Diagnostic upper bound only. Preserve all 49.
+**Active · Sindri · P0 I23 · 751.** Preserve the winning payload’s clean flag. Check the two 7440104 late cases plus fresh seeds 7510101–104 at RMS 4, early/center/late fades and intact full and low controls. Score missing truth, wrong winners and nonclean winners separately. Require zero wrongs, nonclean promotions, missed flags or control losses. Alignment still supplied. Preserve all 49.
+
+**December 28 · Sindri · [749 waveform average](tests/sindri/90/average749-results.md) · P0 I23 preliminary.** Reject. Averaging neighboring corrections moved 10/15 to 12/15 exact with two gains and no losses. Three clean wrong EOMs remained, each with a bit correct in stock. Selected diagnostic only.
 
 **December 28 · Sindri · [748 conditional mean](tests/sindri/90/mean748-results.md) · P0 I23 preliminary.** Reject. True-time diagnostics went from 13 to 15 exact. Estimated timing held at 10/15, trading one gain for a clean wrong on 7370101 center RMS 1. Five clean wrongs remained. All stock inputs already wrong. No deployable gain.
 
