@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [890 state](tests/sindri/90/state890-results.md) · P0 I23 preliminary.** Only feedback weight swaps cross the 1252 boundary in both directions. Past decisions identical, controls stable. No candidate. Next I23-T isolate half-window updates.
+**December 29 · Sindri · [891 quality](tests/sindri/90/quality891-results.md) · P0 I22 preliminary.** On #100 rep/0 burst quality falls 16.28 dB while the noisy minimum delivered block rises 0.23 dB. The stream log and TCP verdict use different fields. No display claim. Keep full-level veto.
 
-**Active · Sindri · P0 I22 · 891.** I22-L. Trace #100 quality fields from 8441166 through the streaming application. Compare final log and weakest delivered block on matched public fixtures. Check exact bytes, accepted blocks and thresholds. Do not infer operator display or rerun the application panel.
+**Active · Sindri · P0 I22 · 892.** I22-L. Partition the first 1440 symbols of DFE probe error on intact 8030101 and fresh 8920101. Test whether the first frame accounts for most excess error. Require score reconstruction, clean exact payloads, original gates and no fallback. No application panel.
+
+**December 29 · Sindri · [890 state](tests/sindri/90/state890-results.md) · P0 I23 preliminary.** Only feedback weight swaps cross the 1252 boundary in both directions. Past decisions identical, controls stable. No candidate. Next I23-T isolate half-window updates.
 
 **December 29 · Sindri · [889 symbol](tests/sindri/90/symbol889-results.md) · P0 I23 preliminary.** Earlier reversal changes the signed distance from −0.013419 to +0.002032 before scaling. Later reversal keeps the symbol but raises variance 10.2% and withholds clean. Both paths and original observer agree.
 
