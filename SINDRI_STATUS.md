@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [996 move](tests/sindri/90/move996-results.md) · P0 I22 preliminary.** Midpoint rivals alone exclude 31/89 splits at zero delay and 34/89 at positive delay. Thirty shared exclusions. Keep 113 combinations unresolved. No gain claim.
+**December 29 · Sindri · [997 extend](tests/sindri/90/extend997-results.md) · P0 I22 preliminary.** Adding 42 rivals raises strict exclusions from 65 to 82 of 178. No positive fit. Keep 96 unresolved until exact nonpositive bounds distinguish ties from genuine gaps.
 
-**Active · Sindri · P0 I22 · 997.** I22-P. Add unrestricted rivals at uncovered block-7 splits only, sharing their re-encoded costs across pending splits per timing. Require strict integer bounds or independently positive full-path gaps. Separate numerical uncertainty and any rolling/control failures.
+**Active · Sindri · P0 I22 · 998.** I22-P. Test the remaining 96 split cases for nonpositive integer certificates against the expanded 997 pools. Separate uniqueness exclusion from strict loss. Do not infer payload errors from ties.
+
+**December 29 · Sindri · [996 move](tests/sindri/90/move996-results.md) · P0 I22 preliminary.** Midpoint rivals alone exclude 31/89 splits at zero delay and 34/89 at positive delay. Thirty shared exclusions. Keep 113 combinations unresolved. No gain claim.
 
 **December 29 · Sindri · [995 scale](tests/sindri/90/scale995-results.md) · P0 I22 preliminary.** Unequal half totals still exclude truth twice. Negative delay admits an answer-fitted joint solution with zero errors on both recordings, while target-only fitting damages the control. No held-out gain.
 
