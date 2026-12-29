@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [891 quality](tests/sindri/90/quality891-results.md) · P0 I22 preliminary.** On #100 rep/0 burst quality falls 16.28 dB while the noisy minimum delivered block rises 0.23 dB. The stream log and TCP verdict use different fields. No display claim. Keep full-level veto.
+**December 29 · Sindri · [892 probes](tests/sindri/90/probes892-results.md) · P0 I22 preliminary.** On intact 8030101 and fresh 8920101, frame one accounts for 85.98% and 85.95% of excess probe error. The first 34 scored probes reconstruct burst quality. Both paths exact, veto unchanged.
 
-**Active · Sindri · P0 I22 · 892.** I22-L. Partition the first 1440 symbols of DFE probe error on intact 8030101 and fresh 8920101. Test whether the first frame accounts for most excess error. Require score reconstruction, clean exact payloads, original gates and no fallback. No application panel.
+**Active · Sindri · P0 I22 · 893.** I22-L. Move gain onset to symbol 240 in a diagnostic build. Test whether peak excess moves to frame 7 within one frame for both 892 seeds and disjoint 8930101. Require exact intact controls, unchanged gates and no fallback. No promotion.
+
+**December 29 · Sindri · [891 quality](tests/sindri/90/quality891-results.md) · P0 I22 preliminary.** On #100 rep/0 burst quality falls 16.28 dB while the noisy minimum delivered block rises 0.23 dB. The stream log and TCP verdict use different fields. No display claim. Keep full-level veto.
 
 **December 29 · Sindri · [890 state](tests/sindri/90/state890-results.md) · P0 I23 preliminary.** Only feedback weight swaps cross the 1252 boundary in both directions. Past decisions identical, controls stable. No candidate. Next I23-T isolate half-window updates.
 
