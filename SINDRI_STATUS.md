@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [734 known-envelope test](tests/sindri/90/inverse734-results.md) · P0 I23 preliminary.** Before native decoding, matched compensation at 50× reduced 533 wrong bits to 15 on four complete fades. All four still accepted wrong with clean EOM. One-symbol displacement left 56 errors. All four .30 controls exact. Reject capped inversion. This uses synthetic timing unavailable to a blind receiver.
+**December 28 · Sindri · [735 center sensitivity](tests/sindri/90/center735-results.md) · P0 I23 preliminary.** Known inversion with the center left zero gave 3/4 exact, interpolation gave 4/4. Moving by −1 or +1 sample left two or three clean wrong payloads respectively. True timing is unavailable in practice. No blind receiver gain or submission.
 
-**Active · Sindri · P0 I23 · 735.** On the same four zero-floor inputs distinguish capped inverse loss from loss at the zero sample. Use cap 1000, leave the center zero or interpolate it from de-attenuated neighbors. Compare center offsets ±1 sample with the interpolated estimate. Demand true EOM and exact labels on both paths. Oracle evidence only. No candidate or production changes. Preserve the 49 recoveries.
+**Active · Sindri · P0 I23 · 736.** Test blind localization only on four new 7360101–104 C12800US draws. Scan 48 kHz PCM for a 32-sample energy dip below .0025 of both active flanks, then minimize local curvature after hypothetical inversion. Compare coarse and refined sample error on zero floors at original and ±400 sample positions. Require exact centers with no flags on full, quarter, short and .30 controls. No delivery rule. Keep all protections.
+
+**December 28 · Sindri · [734 known-envelope test](tests/sindri/90/inverse734-results.md) · P0 I23 preliminary.** Before native decoding, matched compensation at 50× reduced 533 wrong bits to 15 on four complete fades. All four still accepted wrong with clean EOM. One-symbol displacement left 56 errors. All four .30 controls exact. Reject capped inversion. This uses synthetic timing unavailable to a blind receiver.
 
 **December 28 · Sindri · [733 mixture bounds](tests/sindri/90/cone733-results.md) · P0 I23 preliminary.** Even unrestricted nonnegative weights on the four recorded branches cannot give a unique correct decision at 21 positions in 11 of 13 zero-floor blocks. All 237 native wrong positions in four .30 controls admitted corrections. Stop tuning weights alone for complete fades.
 
