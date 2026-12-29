@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [828 peer](tests/sindri/90/peer828-results.md) · P0 I22 preliminary.** Agreement of other bits passed 7/9 noisy cells but failed both centered 826 cases. All 3,240 target exclusions checked. No switch or release change.
+**December 29 · Sindri · [829 timing](tests/sindri/90/timing829-results.md) · P0 I22 preliminary.** Existing #100 gain improved accepted exact 16/20 to 20/20 on selected local timing pairs. Three wrong accepts corrected, one exact rejection recovered. File unchanged including three wrong accepts. Four dependent payload groups, no Pi inference.
 
-**Active · Sindri · P0 I22 · 829.** Test existing 807 stream gain on the 18 timing observations plus early 8120101 rejected exact and pure twin. Match PCM, retained stock decisions and file bytes. Require correction of all wrong accepts, no new errors, wrong passing records, fallback or exact loss. Preserve marker and control checks. Separate #100.
+**Active · Sindri · P0 I22 · 830.** Challenge unchanged 807 gain on seeds 8300101–102, centered intact, pure, clip, scaled and noise arms of 676. Require no loss, new bit errors, wrong accepted trial or wrong passing block, fallback or marker failures. Check same-input file parity and report each level separately.
+
+**December 29 · Sindri · [828 peer](tests/sindri/90/peer828-results.md) · P0 I22 preliminary.** Agreement of other bits passed 7/9 noisy cells but failed both centered 826 cases. All 3,240 target exclusions checked. No switch or release change.
 
 **December 29 · Sindri · [827 split](tests/sindri/90/split827-results.md) · P0 I22 preliminary.** Centered 8260102 contains two closed wrong paths. Clipping flips A from +5 to −30, B stays −50. All 34 trailing-probe prefixes have A + 12B ≤ −21. Monotone attenuation cannot fix both. All 11 controls have positive native and raw minima.
 
