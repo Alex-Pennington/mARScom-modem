@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [754 fractional receive timing](tests/sindri/90/fraction754-results.md) · P0 I23 preliminary.** Reject. Both arms scored 7/12 exact, six clean. Among 24 fades, truth was absent on seven, ranked below another on two and tied on one. All ten unresolved occurred on seeds with nonclean wrong intact controls. No control changes or nonclean promotions.
+**December 28 · Sindri · [755 template support](tests/sindri/90/window755-results.md) · P0 I23 preliminary.** All three missed decisions with truth available had identical inner templates. In two, differing calibration samples changed the fitted level. One pair differed only beyond both windows. Supplying fractional delay left 14/24 exact. Seven lists still lacked truth.
 
-**Active · Sindri · P0 I23 · 755.** On the 24 saved 754 lists test whether competing templates differ only outside the fitted window. Pair the integer rule with exact fractional template alignment for attribution only. Preserve flags and count missing truth separately. Require zero new errors, ties or displaced exacts. Protect all 49.
+**Active · Sindri · P0 I23 · 756.** Estimate a shared lag and level on candidate-invariant flank samples over ±24 lags. Compare inner and full waveform scores on 754. Require all 17 available truths, no lost exacts, no ties or new clean wrong winners. Keep the seven missing-truth cases and nonclean status separate. Protect all 49.
+
+**December 28 · Sindri · [754 fractional receive timing](tests/sindri/90/fraction754-results.md) · P0 I23 preliminary.** Reject. Both arms scored 7/12 exact, six clean. Among 24 fades, truth was absent on seven, ranked below another on two and tied on one. All ten unresolved occurred on seeds with nonclean wrong intact controls. No control changes or nonclean promotions.
 
 **December 28 · Sindri · [753 flank alignment](tests/sindri/90/flank753-results.md) · P0 I23 preliminary.** Exact lag and payload in 45/45 comparisons across nine selected lists. Seven clean and two nonclean winners per offset. Integer template perturbations only. No delivery claim.
 
