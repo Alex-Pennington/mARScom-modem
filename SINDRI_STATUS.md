@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [975 conditional](tests/sindri/90/conditional975-results.md) · P0 I22 preliminary.** All 56 conditional comparisons match native decisions without ties. The wrong bit at 681 wins by 22 at extensions 5–6. At 8–9 bit 682 is wrong by a strict margin of 8. Keep veto.
+**December 29 · Sindri · [976 joint](tests/sindri/90/joint976-results.md) · P0 I22 preliminary.** Both horizons uniquely favor seven wrong 681–682 pairs. Requiring both would reject all five correct target pairs. All 14 controls exact. Reject this integrity test.
 
-**Active · Sindri · P0 I22 · 976.** I22-P. Constrain both 681 and 682 on every 974 input. Score all four pairs at steps 715 and 716 and check whether the emitted pair minimizes either joint cost. Preserve exact controls and compare against 975 marginal costs.
+**Active · Sindri · P0 I22 · 977.** I22-P. On the 12 prior 957 inputs, disjoint from 968, scan every adjacent pair across the 1920-bit prefix at both rolling horizons. Include all tied optima, verify native output, count wrongs preferred twice and correct pairs rejected. No release changes.
+
+**December 29 · Sindri · [975 conditional](tests/sindri/90/conditional975-results.md) · P0 I22 preliminary.** All 56 conditional comparisons match native decisions without ties. The wrong bit at 681 wins by 22 at extensions 5–6. At 8–9 bit 682 is wrong by a strict margin of 8. Keep veto.
 
 **December 29 · Sindri · [974 extend](tests/sindri/90/extend974-results.md) · P0 I22 preliminary.** Extension 5 adds a seventh differing bit and 8 reverses an earlier match. Only 13 restores the original 29-error output. All 14 controls exact. Keep veto.
 
