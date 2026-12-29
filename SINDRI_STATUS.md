@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [887 window](tests/sindri/90/window887-results.md) · P0 I23 preliminary.** On 7700114 just 10 ms of noise reproduces the clean wrong at 47.00 dB. Earlier removal also clears it with center unchanged. Later removal retains the error after comparison. Six controls exact.
+**December 29 · Sindri · [888 reverse](tests/sindri/90/reverse888-results.md) · P0 I23 preliminary.** Earlier residual reversal changes signed evidence from −4.634 to +0.723 at fixed energy and identical center samples. Later reversal leaves it wrong but nonclean. Control exact throughout.
 
-**Active · Sindri · P0 I23 · 888.** I23-T. Reverse the earlier disturbance at fixed energy versus center and later reversals on both 887 seeds. Check signed soft evidence at 1252 and synchronization fields. Require unchanged center samples for off-target tests, no control errors and matched paths. No receiver changes.
+**Active · Sindri · P0 I23 · 889.** I23-T. Trace the equalized symbol and probe variance for bit 1252 in 888. Require stock event, payload and soft parity. Test whether later reversal changes variance alone and earlier reversal moves the decision before scaling. Use a diagnostic build only.
+
+**December 29 · Sindri · [887 window](tests/sindri/90/window887-results.md) · P0 I23 preliminary.** On 7700114 just 10 ms of noise reproduces the clean wrong at 47.00 dB. Earlier removal also clears it with center unchanged. Later removal retains the error after comparison. Six controls exact.
 
 **December 29 · Sindri · [886 paths](tests/sindri/90/paths886-results.md) · P0 I23 preliminary.** At sigma 855 the same clean wrong survives both shifts and echo as well as aligned. At 810 delay is exact but echo stays wrong. Seven disjoint controls exact. Reject agreement as confirmation.
 

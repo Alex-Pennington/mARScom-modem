@@ -16,8 +16,8 @@ at 49.47 dB. No erasures or probe sign errors anywhere.
 | Delay | 24.75 | 25.53 | 1177 | 6 |
 | Echo | 24.72 | 25.54 | 1254 | 9 |
 
-The [uncoded check](https://github.com/Alex-Pennington/mARScom-modem/blob/8441166b4dd64f29d19ceba52734959649945981/third_party/m110b-appc/src/appc_rx.cpp#L1895-L1906)
-requires [25 dB](https://github.com/Alex-Pennington/mARScom-modem/blob/8441166b4dd64f29d19ceba52734959649945981/third_party/m110b-appc/src/appc_rx.h#L49)
+The [uncoded check](https://github.com/Alex-Pennington/mARScom-modem/blob/8441166b4dd64f29d19ceba52734959649945981/third_party/m110b-appc/src/appc_rx.cpp#L2624-L2636)
+requires [25 dB](https://github.com/Alex-Pennington/mARScom-modem/blob/8441166b4dd64f29d19ceba52734959649945981/third_party/m110b-appc/src/appc_rx.h#L90)
 in every block. Relaxing that cutoff alone could only expose a correct
 bit to the frozen comparison. **Keep the cutoff.** These are four
 correlated conditions sharing payload and noise draws. No independent
