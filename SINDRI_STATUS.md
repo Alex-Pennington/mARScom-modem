@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [908 cap](tests/sindri/90/cap908-results.md) · P0 I22-P preliminary.** At fixed estimate the lower demapper cap changes 16,562 noisy and 17,336 intact soft values. Both payloads remain exact. First cap alone fails to reproduce the 903 loss.
+**December 29 · Sindri · [909 masks](tests/sindri/90/masks909-results.md) · P0 I23 preliminary.** All nine native score signs match the shared fit. Only the joint change favors truth on the selected wrong tie. No favored changes on either control. No eligible control tie, so no rule. I22-P 910 next.
 
-**Active · Sindri · P0 I23 · 909.** I23-T resumed. Check the three native pairwise fits from stock on 907 with independent masks, the intact input and disjoint control. Require sign agreement against the common fit and no favored flip on either control. Diagnostic only.
+**Active · Sindri · P0 I23 · 911.** I23-T after 910. Check if the 930/931 global minimum tie and both errors persist on aligned, advance and echo at 855 for the same 9060101/9010104 pair and independent 9070101. Require exact path parity. Reject necessity on a wrong without the tie and sufficiency on an exact tie.
+
+**December 29 · Sindri · [908 cap](tests/sindri/90/cap908-results.md) · P0 I22-P preliminary.** At fixed estimate the lower demapper cap changes 16,562 noisy and 17,336 intact soft values. Both payloads remain exact. First cap alone fails to reproduce the 903 loss.
 
 **December 29 · Sindri · [907 tie](tests/sindri/90/tie907-results.md) · P0 I23 preliminary.** The only global minima are wrong bits 930 and 931. On the shared fit both single moves from stock worsen the score. Only changing both reaches truth. Controls exact but without a weak pair tie. I22-P 908 takes priority.
 
