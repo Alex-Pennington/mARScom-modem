@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [931 sign](tests/sindri/90/sign931-results.md) · P0 I22 preliminary.** Reject both contribution signs. The same +212 erasure adds three wrong bits on 9240101 and restores exact bytes on short 8080114. Terminal cost wins on both despite one wrong terminal payload.
+**December 29 · Sindri · [932 wave](tests/sindri/90/wave932-results.md) · P0 I22 preliminary.** Truth beats all six wrong templates on two selected noisy inputs and both intact controls with known damage boundaries. Oracle comparison only.
 
-**Active · Sindri · P0 I22 · 932.** I22-P. On the two 930 noise inputs and corresponding intact controls compare distinct known payload alternatives using the pinned transmitter and a separate least-squares scalar per template over samples 254400–283199. Require a unique truth minimum in every group. Oracle diagnostic only.
+**Active · Sindri · P0 I22 · 933.** I22-P. Remove the damage window. Fit one scalar over the full recording for each 932 template. Require truth to win uniquely on both noisy and both intact inputs. If that fails, test fixed 600 ms tiles anchored at sample zero with separate gains. No receiver change.
+
+**December 29 · Sindri · [931 sign](tests/sindri/90/sign931-results.md) · P0 I22 preliminary.** Reject both contribution signs. The same +212 erasure adds three wrong bits on 9240101 and restores exact bytes on short 8080114. Terminal cost wins on both despite one wrong terminal payload.
 
 **December 29 · Sindri · [930 erase](tests/sindri/90/erase930-results.md) · P0 I22 preliminary.** Reject unrestricted erasure. Four of 22 path differences introduce new bits, including one change from two to 13 errors. Three yield exact bytes. No admission change.
 
