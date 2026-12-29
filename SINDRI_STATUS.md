@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · P0 I03 / I01 · [604g](tests/wid0_integrity/coverage604g-results.md) preliminary.** Eight normalized archive pairs matched. Both passes missed 55 common bits across all six wrong deliveries. Best whole-word choice still leaves 112 of 144 errors. Two exact controls preserved. Reject switching between passes alone.
+**December 29 · Sindri · P0 I03 / I01 · [604h](tests/wid0_integrity/masks604h-results.md) preliminary.** Aligning RAKE masks repaired 0/7 damaged words. Left neighbor repaired one. Another refinement repaired three, including one that would revert. All nine matched complete control words stayed exact. **[Playback 1023](tests/sindri/90/feedback1023-results.md)** Feedback flipped both signed repeat sums on 10030102 and corrected one repeat on noisy 10030101. Fixed history only.
 
-**Active · Sindri · P0 I22 · 1023.** I03 / I01 run [604h](tests/wid0_integrity/coverage604g-results.md#next-check-604h) on seven damaged words and matched controls to separate RAKE selection from training. I22-P trace 1416–1417 across equalization. I20 independent delay fit open.
+**Active · Sindri · P0 I22 · 1024.** Test both feedback weights on the four complete 1003 inputs. I03 / I01 run 604i on saved WID 0 observations, testing convergence and new wrong bytes with stock endpoints. I20 independent delay evidence outstanding.
+
+**December 29 · Sindri · P0 I03 / I01 · [604g](tests/wid0_integrity/coverage604g-results.md) preliminary.** Eight normalized archive pairs matched. Both passes missed 55 common bits across all six wrong deliveries. Best whole-word choice still leaves 112 of 144 errors. Two exact controls preserved. Reject switching between passes alone.
 
 **December 29 · Sindri · P0 I03 / I01 · [604e–f](tests/wid0_integrity/disjoint604e-results.md) preliminary.** All 12 disjoint archive replays matched. Six exact and six wrong unchanged. Inconclusive for benefit. Reject relaxing the common fraction cutoff. Both maxima at 15/22 still deliver wrong bytes after substitution. No candidate. [ARM64 #101](tests/wid0_integrity/adjacent603h-results.md) remains preliminary, 29→32/48 exact and 11 wrong. [604c](tests/wid0_integrity/reason604c-results.md) excludes marker-only repair. Keep stock defaults.
 

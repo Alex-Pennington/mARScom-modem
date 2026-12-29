@@ -61,7 +61,7 @@ def analyze(key,lines,truth,v,rows):
         assert (y>0).all() and (np.r_[before,after].real>0).all()
 
 
-def main(root,d,cache):
+def main(root,d,cache,trace=trace,analyze=analyze):
     assert sha256((root/'core.py').read_bytes()).hexdigest()==(
         '2354324ab8ecaeb9c663031332b39dc9a46ced3e185b98884c632ff48e6e4871')
     sys.path[:0]=[str(root),str(root/'third_party/m110-modem/test/harris')]
