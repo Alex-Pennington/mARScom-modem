@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [930 erase](tests/sindri/90/erase930-results.md) · P0 I22 preliminary.** Reject unrestricted erasure. Four of 22 path differences introduce new bits, including one change from two to 13 errors. Three yield exact bytes. No admission change.
+**December 29 · Sindri · [931 sign](tests/sindri/90/sign931-results.md) · P0 I22 preliminary.** Reject both contribution signs. The same +212 erasure adds three wrong bits on 9240101 and restores exact bytes on short 8080114. Terminal cost wins on both despite one wrong terminal payload.
 
-**Active · Sindri · P0 I22 · 931.** I22-P. Classify the 930 outcomes by the sign of terminal cost minus emitted cost at each erased coordinate. Reject a sign class on any new wrong or no exact alternative. No threshold fitting or new decoder runs.
+**Active · Sindri · P0 I22 · 932.** I22-P. On the two 930 noise inputs and corresponding intact controls compare distinct known payload alternatives using the pinned transmitter and a separate least-squares scalar per template over samples 254400–283199. Require a unique truth minimum in every group. Oracle diagnostic only.
+
+**December 29 · Sindri · [930 erase](tests/sindri/90/erase930-results.md) · P0 I22 preliminary.** Reject unrestricted erasure. Four of 22 path differences introduce new bits, including one change from two to 13 errors. Three yield exact bytes. No admission change.
 
 **December 29 · Sindri · [929 support](tests/sindri/90/support929-results.md) · P0 I22 preliminary.** Comparing emitted and terminal code paths without truth exposes 33 but misses 55 and 57 on 9240101. Both paths share both emitted errors. No safe repair identified.
 
