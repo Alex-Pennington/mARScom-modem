@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [841 erasure](tests/sindri/90/erasure841-results.md) · P0 I22 preliminary.** First local ties at 29 erased head frames or 28 tail frames. Losing 24 leaves distance five in both directions under ideal surviving signs. [#100 end](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/100#issuecomment-8182004340) matches the queued revision, no failed tasks reported. No Pi verdict yet.
+**December 29 · Sindri · [842 horizon](tests/sindri/90/horizon842-results.md) · P0 I22 preliminary.** All five planned shifts agree on ambiguous positions at closure and commitment. Among other splits, 27/9 leaves only bit 7 tied at decision and none one step later with ideal surviving signs. No release inference.
 
-**Active · Sindri · P0 I22 · 842.** Compare all ±6, ±12 and ±18 shifts with a continuous 180-bit trellis and the native 35-step commitment horizon. Require closure and rolling agreement on tie existence or identify exact differing bit positions. Cross-check zero-cost paths by independent encoding.
+**Active · Sindri · P0 I22 · 843.** Feed indistinguishable 27/9 prefixes to native Viterbi at depths 35, 36 and full history on disjoint paired truths. Require independent depth-35 agreement, clean controls and exact localization before attributing any error to early commitment.
+
+**December 29 · Sindri · [841 erasure](tests/sindri/90/erasure841-results.md) · P0 I22 preliminary.** First local ties at 29 erased head frames or 28 tail frames. Losing 24 leaves distance five in both directions under ideal surviving signs. [#100 end](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/100#issuecomment-8182004340) matches the queued revision, no failed tasks reported. No Pi verdict yet.
 
 **December 29 · Sindri · [840 uneven](tests/sindri/90/uneven840-results.md) · P0 I22 preliminary.** 12/24 splits rejected all four replacements. No wrong passing record. Gain lost exact record 8 on late 8400102 within an already rejected message. [#100](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/100#issuecomment-8181960517) reports 33 exit-zero tasks (0.2 compute hours), [#98](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/98#issuecomment-8181960253) 34 (0.1), #99 29 (0.2). Detailed comparisons pending.
 
