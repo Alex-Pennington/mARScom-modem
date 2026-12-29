@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [768 two-block trace](tests/sindri/90/rank768-results.md) · P0 I23-T preliminary.** Bit 889 was wrong and uniquely weakest across 1920 bits on all four 7660103 conditions. Tail choice 1718 was correct. The exact echo control had its minimum at 428. All 9600 signs matched native decisions.
+**December 28 · Sindri · [769 global minimum](tests/sindri/90/global769-results.md) · P0 I23-T preliminary.** Fresh exact 12→14/16, both gains on 7690101. Prior 13→20/20. No added wrong bits or losses. Advance and echo on 7690101 retain one error each with correct minimum at 707. Passes preliminary comparison only.
 
-**Active · Sindri · P0 I23-T · 769.** Test the unique global minimum with shared 767 scoring, keeping ties unchanged on 766 inputs and disjoint 7690101–104 under the same four conditions. Require zero displaced 767 corrections, exact losses or added wrong bits and a fresh recovery. Verify native paths and preserve all 49.
+**Active · Sindri · P0 I23-T · 770.** Submit sindri-i23-global-arm64 once for 769. Verify bridge outcomes, short controls and disjoint 7700101–124. Require fresh recovery, no loss or new wrong bit. Track 7690101 residuals separately. Preserve all 49.
+
+**December 28 · Sindri · [768 two-block trace](tests/sindri/90/rank768-results.md) · P0 I23-T preliminary.** Bit 889 was wrong and uniquely weakest across 1920 bits on all four 7660103 conditions. Tail choice 1718 was correct. The exact echo control had its minimum at 428. All 9600 signs matched native decisions.
 
 **December 28 · Sindri · [767 shared tap scoring](tests/sindri/90/taps767-results.md) · P0 I23-T preliminary.** Both false flips disappeared on reanalysis. Three correlated corrections on 7610104, no fresh gain or loss on 16 comparisons, four wrongs on 7660103. Diagnostic only.
 
