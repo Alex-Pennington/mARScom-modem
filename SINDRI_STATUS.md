@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [776 busy-end isolation](tests/sindri/85/state776-results.md) · P0 I25.** Holding the old busy end after unclean retries restored 2/2 weak thirds in each opt-in. All four third deliveries at limit two were still lost per opt-in, including two displaced by clean exact middles. Reject as a standalone remedy. Require preservation by message identity.
+**December 28 · Sindri · [777 short followers](tests/sindri/85/short777-results.md) · P0 I25 / R18 preliminary.** A clean middle blocked 2/2 strong inside thirds per opt-in. Muting it restored both. Six-probe scores of 0.163 and 0.326 failed on one and two frames, 0.490 passed on three. Outside 10/10 exact per arm. Missed additions only. No new wrongs or stock losses here.
 
-**Active · Sindri · P0 I25 with R18 · 777.** Test two valid short bursts in the original busy interval. Compare muted middle, strong and partial syncs, and outside placement under off, direct and probes. Isolate last-clean skipping from the six-probe requirement. Distinguish missed additions from paired losses and preserve all 49.
+**Active · Sindri · P0 I25 with I23 · 778.** Test whether inside recovery adds wrong clean EOMs on short 12800US data fades. Pair intact and faded with outside controls, strong and partial sync and fresh seeds. Require no added wrong deliveries, no stock losses and preservation of all 49.
+
+**December 28 · Sindri · [776 busy-end isolation](tests/sindri/85/state776-results.md) · P0 I25.** Holding the old busy end after unclean retries restored 2/2 weak thirds in each opt-in. All four third deliveries at limit two were still lost per opt-in, including two displaced by clean exact middles. Reject as a standalone remedy. Require preservation by message identity.
 
 **December 28 · Sindri · [775 paired suppression](tests/sindri/85/trio775-results.md) · P0 I25 confirmed on 7277795.** Stock clean exact 12/12 thirds versus 8/12 for each buffered opt-in. An unclean direct retry filled slot two or extended the busy interval past a valid weak sync. Four paired losses per opt-in, zero new wrong clean deliveries. The first report was identical. Keep default off.
 
