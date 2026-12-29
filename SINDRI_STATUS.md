@@ -2,13 +2,17 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
+**December 29 · Sindri · [920 stock](tests/sindri/90/stock920-results.md) · P0 I22 preliminary.** Stock padded playback has a unique wrong winning prefix at 693 and 695. It corrects both decisions by 697 and is exact at 1919 despite two emitted errors. Same 903 input.
+
+**December 29 · Sindri · [921 observed](tests/sindri/90/observed921-results.md) · P0 I23 preliminary.** In all four challenged conditions 52 and 4 compete for both leading bits at symbol 155. Disjoint control has separate rivals. The two equal metrics share evidence.
+
+**Active · Sindri · P0 I22 · 922.** I22-P first. On both retained cuts of 8080114 and intact controls count all-survivor agreement at every commitment and steps to agreement. Check against emitted payloads. Distinguish unstable correct decisions from actual errors.
+
+**Active · Sindri · P0 I23 · 923.** I23-T after 922. Check the six exact ties from 917 for shared competitors, extra flipped positions and mask 48. Require observed label and native parity before interpreting.
+
 **December 29 · Sindri · [918 prefix](tests/sindri/90/prefix918-results.md) · P0 I22 preliminary.** At steps 693 and 695 the winning prefix contains both wrong bits under the first-half limit. By 697 it has corrected both. All eight rolling outputs match native.
 
 **December 29 · Sindri · [919 map](tests/sindri/90/map919-results.md) · P0 I23 preliminary.** Four ideal labels share a nearest point reversing both leading bits. No claim on received samples.
-
-**Active · Sindri · P0 I22 · 920.** I22-P first. Trace actual final decoder inputs on the padded 903 noise and intact cuts with no forced estimate or clipping. Require stock parity, verify 693/695/697 and full-prefix results.
-
-**Active · Sindri · P0 I23 · 921.** I23-T after 920. Test all four arms of 9060101 with draw 9010104 and matched 9070101 at 855. Check actual symbol 155 nearest rivals, soft parity and whether 48 is the shared mask.
 
 **December 29 · Sindri · [916 metric](tests/sindri/90/metric916-results.md) · P0 I22 preliminary.** The recovered payload pair cannot explain the switch. Even when the decoder emits the two errors, truth is cheaper by 918 units. Limiting only 30 shared coordinates also causes both errors.
 
