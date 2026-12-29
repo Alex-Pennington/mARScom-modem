@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [948 release](tests/sindri/90/release948-results.md) · P0 I22 preliminary.** In magnitude-only replay bit 643 stays wrong by two cost units. Bit 645 reverses from −72 to +72 after release. Both original pairs favor correct values there. Keep the delay veto.
+**December 29 · Sindri · [949 cross](tests/sindri/90/cross949-results.md) · P0 I22 preliminary.** Bit 697 reverses on identical paths (+50 to −24). At 657 both paths change and the fixed base pair misses the final wrong decision. Native replay matched all four payloads.
 
-**Active · Sindri · P0 I22 · 949.** I22-P. Return to actual 942 first errors 657 and 697. At lag 34 and step 1919 cross-score the base and delayed bit-constrained rivals on each other’s combined values. Separate a ranking reversal of fixed paths from a change of optimal rival. Require direct re-encoding and native parity.
+**Active · Sindri · P0 I22 · 950.** I22-P. Exchange only the coded positions where the two release paths disagree for each 949 input. Test both masks and their union in both directions. Require target reversal, exact original error sets and exact reverse restoration. Check fixed margins against unconstrained native replay.
+
+**December 29 · Sindri · [948 release](tests/sindri/90/release948-results.md) · P0 I22 preliminary.** In magnitude-only replay bit 643 stays wrong by two cost units. Bit 645 reverses from −72 to +72 after release. Both original pairs favor correct values there. Keep the delay veto.
 
 **December 29 · Sindri · [947 classes](tests/sindri/90/classes947-results.md) · P0 I22 preliminary.** Magnitude swaps with every original sign preserved create seven and ten wrong bits. Neither signs nor magnitudes alone reproduce both original losses. No receiver change.
 
