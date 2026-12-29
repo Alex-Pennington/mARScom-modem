@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [1004 transfer](tests/sindri/90/transfer1004-results.md) · P0 I22 preliminary.** 10030101 excludes the frozen boundaries independently of weights. 10030102 admits a constant closed fit but the chosen weights lose. Intact controls have no conflict. Only ten shared pairs survive.
+**December 29 · Sindri · [1005 common](tests/sindri/90/common1005-results.md) · P0 I22 preliminary.** Reject a shared three-segment nonnegative linear combiner for all 3916 boundary pairs. The ten survivors each have a strict integer exclusion across the traces. The 70 individual solver gaps cannot change this result. Defer them for input-adaptive work only.
 
-**Active · Sindri · P0 I22 · 1005.** I22-P. Test one common nonnegative weight vector per surviving pair (639–648,673) on six 990 and four 1003 traces. Require exact joint exclusions or verified full and rolling transfer. Keep any one-recording numerical gaps distinct.
+**Active · Sindri · P0 I22 · 1006.** I22-P. On 1003 noise, deduplicate the 1005 rival masks by seed. Compare matched PCM costs of each toggle on truth and on native rolling output using stock-fitted timing. Grade fixes and damage against intact controls. Reject direct toggling if a preferred change adds errors.
+
+**December 29 · Sindri · [1004 transfer](tests/sindri/90/transfer1004-results.md) · P0 I22 preliminary.** 10030101 excludes the frozen boundaries independently of weights. 10030102 admits a constant closed fit but the chosen weights lose. Intact controls have no conflict. Only ten shared pairs survive.
 
 **December 29 · Sindri · [1003 fresh](tests/sindri/90/fresh1003-results.md) · P0 I22 preliminary.** Reject the frozen fit. On two disjoint 150S seeds both noisy stock EOMs were wrong and remained wrong. Rolling errors rose 39 to 57, terminal 51 to 58. Both intact controls exact. Zero paired exact gains or losses.
 
