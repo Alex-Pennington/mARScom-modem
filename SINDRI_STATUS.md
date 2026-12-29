@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [719 preliminary I23](tests/sindri/90/shadow719-results.md) · P0 open.** 7190104 had a clean wrong bit 1183 even without a dip at full and quarter level. On 28 traces freezing taps plus 715 gain tracking removed all 223 errors across 13 wrong first blocks and preserved 15 exacts. Freezing taps alone lost three exacts. Offline only, no EOM replay. Keep the undipped failure in scope.
+**December 28 · Sindri · [720 preliminary I23](tests/sindri/90/hold720-results.md) · P0 open.** Fixed taps with phase updates and gain tracking restored all 14 wrong first blocks on 28 disjoint inputs with 14 preserved exacts. Freezing phase as well changed one short tail symbol. Reject that variant. Native delivery through the modified decoder still untested.
 
-**Active · Sindri · P0 I23 · 720.** Challenge fixed taps with phase tracking plus 715 gain, and fixed taps and phase plus 715 as a separate comparison, on disjoint 7200101–104 full, low, short, .90/.80/.70/.60. Check against direct payload truth even on undipped errors. Reject any remaining wrong, new error, changed ending or valid loss. Require actual paired receiver delivery before Pi qualification and preserve all 49 recoveries. I16 awaits framing, I15 separate. Follow #95 without resubmission.
+**Active · Sindri · P0 I23 · 721.** Pair scratch C12800US receiver against 8441166. Replace only first-block observations with tap-frozen, phase-tracking, 715-normalized output. Require exact true EOM, no new wrongs, lost controls or residuals on four prior sentinels and 7210101–104 full, low, short, .90/.80/.65/.60 and original zero-floor survey stress. Check file and stream independently. Gate Pi on paired preliminary delivery. Preserve 49 recoveries. I16 awaits framing, I15 separate. Follow #95 without resubmission.
+
+**December 28 · Sindri · [719 preliminary I23](tests/sindri/90/shadow719-results.md) · P0 open.** 7190104 had a clean wrong bit 1183 even without a dip at full and quarter level. On 28 traces freezing taps plus 715 gain tracking removed all 223 errors across 13 wrong first blocks and preserved 15 exacts. Freezing taps alone lost three exacts. Offline only, no EOM replay. Keep the undipped failure in scope.
 
 **December 28 · Sindri · [718 preliminary I23](tests/sindri/90/vote718-results.md) · P0 open.** Reject phase voting. Five of eleven failures admit exact minimum-cost gain paths at another angle, but six do not at any tested angle, including 87–88 and 126. Voting changed no decisions on 84 blocks. Move upstream to decision-directed adaptation.
 
