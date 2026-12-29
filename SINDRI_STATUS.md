@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [938 clock](tests/sindri/90/clock938-results.md) · P0 I22 preliminary.** A preamble estimate resolved all 24 pure delays. With ±10 ppm, 12/24 intact rankings favored wrong bytes despite correct initial lags. Two source payloads. Reject a constant lag.
+**December 29 · Sindri · [939 slope](tests/sindri/90/slope939-results.md) · P0 I22 preliminary.** Two timing anchors restored 12 intact rankings without losses on 72 paired checks. All 24 extra fractional checks favored truth. Matched interpolation and fixed decoder lists only.
 
-**Active · Sindri · P0 I22 · 939.** I22-P. Estimate delay and clock slope from the first and last common energetic 100 ms template windows. Search ±32 samples, refine peaks quadratically. Test the 72 fixed 938 cases plus (+5.25 samples, −17.5 ppm) and (−3.75, +17.5) on all cuts. Veto any tie, wrong winner or timing error above half a sample at either endpoint.
+**Active · Sindri · P0 I22 · 940.** I22-P. Before native 150S playback apply cubic interpolation (+5.25 samples, −17.5 ppm) to 9240101 and fresh 9400101/2, each intact and noisy per 924. Compare stock with observation. Require success, EOM, 240 bytes, replay parity, truth in the first two prefixes, unique correct score and ≤0.5 sample endpoint error on every input. Separate omissions from ranking errors.
+
+**December 29 · Sindri · [938 clock](tests/sindri/90/clock938-results.md) · P0 I22 preliminary.** A preamble estimate resolved all 24 pure delays. With ±10 ppm, 12/24 intact rankings favored wrong bytes despite correct initial lags. Two source payloads. Reject a constant lag.
 
 **December 29 · Sindri · [937 shift](tests/sindri/90/shift937-results.md) · P0 I22 preliminary.** At ±8 samples all 24 comparisons tie, including intact controls. At ±1 and ±4 all 48 favor truth. Reject fixed alignment.
 
