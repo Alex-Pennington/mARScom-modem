@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [1010 replay](tests/sindri/90/replay1010-results.md) · P0 I22 preliminary.** Keep 967 rejected. Of two noisy inputs one selects exact rank three, the other selects 24 wrong bits with truth absent. Both intact controls fail the frozen cutoff tie check. No fallback credited.
+**December 29 · Sindri · [1011 cutoff](tests/sindri/90/cutoff1011-results.md) · P0 I22 preliminary.** Each intact control needs five paths to include the entire third-cost tie. Neither noisy cutoff ties. Adding the tied paths cannot repair the missing noisy truth. No scoring or acceptance change.
 
-**Active · Sindri · P0 I22 · 1011.** I22-P. Count the complete third-cost tie group on the four 1003 traces using exact suffix bounds. Check whether a tie-inclusive list of at most 32 could resolve either intact cutoff. Do not change scoring or acceptance.
+**Active · Sindri · P0 I22 · 1012.** I22-P. Score just the two previously unresolved intact groups of five with unchanged 958 windows and residuals. Require all cutoff paths, unique exact winner and valid timing. Keep 967 rejection and the noisy omission separate.
+
+**December 29 · Sindri · [1010 replay](tests/sindri/90/replay1010-results.md) · P0 I22 preliminary.** Keep 967 rejected. Of two noisy inputs one selects exact rank three, the other selects 24 wrong bits with truth absent. Both intact controls fail the frozen cutoff tie check. No fallback credited.
 
 **December 29 · Sindri · [1009 native](tests/sindri/90/native1009-results.md) · P0 I22 preliminary.** Native 10030101 noisy truth ranks 131054–134285, uncapped 53722–54968. 10030102 noisy truth ranks exactly third both ways. Both intact controls rank first. Reject top 32 for joint coverage.
 
