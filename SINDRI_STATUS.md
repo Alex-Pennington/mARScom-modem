@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [842 horizon](tests/sindri/90/horizon842-results.md) · P0 I22 preliminary.** All five planned shifts agree on ambiguous positions at closure and commitment. Among other splits, 27/9 leaves only bit 7 tied at decision and none one step later with ideal surviving signs. No release inference.
+**December 29 · Sindri · [843 twins](tests/sindri/90/twins843-results.md) · P0 I22 preliminary.** Four constructed pairs each force one bit-7 error at native depth 35. Depth 36, full history and clean controls are exact. Decoder diagnostic only.
 
-**Active · Sindri · P0 I22 · 843.** Feed indistinguishable 27/9 prefixes to native Viterbi at depths 35, 36 and full history on disjoint paired truths. Require independent depth-35 agreement, clean controls and exact localization before attributing any error to early commitment.
+**Active · Sindri · P0 I22 · 844.** Test +9 frames on two fresh 150S payloads using equal-energy replacement, pure and scaled audio. Check bit 637, record 7 and final acceptance in both streams and file. Require exact controls and separate any other errors from the ideal tie.
+
+**December 29 · Sindri · [842 horizon](tests/sindri/90/horizon842-results.md) · P0 I22 preliminary.** All five planned shifts agree on ambiguous positions at closure and commitment. Among other splits, 27/9 leaves only bit 7 tied at decision and none one step later with ideal surviving signs. No release inference.
 
 **December 29 · Sindri · [841 erasure](tests/sindri/90/erasure841-results.md) · P0 I22 preliminary.** First local ties at 29 erased head frames or 28 tail frames. Losing 24 leaves distance five in both directions under ideal surviving signs. [#100 end](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/100#issuecomment-8182004340) matches the queued revision, no failed tasks reported. No Pi verdict yet.
 
