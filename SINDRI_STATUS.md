@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [936 rank](tests/sindri/90/rank936-results.md) · P0 I22 preliminary.** Matched 48 kHz samples favor the correct prefix on 12 cuts from five seeds. Only noisy 9240101 needs the second prefix. Both failures informed development and fresh controls had no errors. No receiver gain established.
+**December 29 · Sindri · [937 shift](tests/sindri/90/shift937-results.md) · P0 I22 preliminary.** At ±8 samples all 24 comparisons tie, including intact controls. At ±1 and ±4 all 48 favor truth. Reject fixed alignment.
 
-**Active · Sindri · P0 I22 · 937.** I22-P. On the fixed 936 lists shift both templates relative to PCM by ±1, ±4 and ±8 samples with common cropping and no realignment. Score both directions and all controls. Reject timing robustness on any tie or wrong preference. Then test a receiver-derived timing estimate before any promotion.
+**Active · Sindri · P0 I22 · 938.** I22-P. Confirm both correlations at ±8. Estimate one lag over ±16 using only the common first 200 ms after lead, then test ±8 sample delays alone and with ±10 ppm sample clock error on the 936 lists. Require unique correct rankings on every cut. No decoder changes.
+
+**December 29 · Sindri · [936 rank](tests/sindri/90/rank936-results.md) · P0 I22 preliminary.** Matched 48 kHz samples favor the correct prefix on 12 cuts from five seeds. Only noisy 9240101 needs the second prefix. Both failures informed development and fresh controls had no errors. No receiver gain established.
 
 **December 29 · Sindri · [935 list](tests/sindri/90/list935-results.md) · P0 I22 preliminary.** Correct 9240101 bytes rank uniquely second despite errors on both emitted and terminal paths. Truth ranks uniquely first on eleven other cuts. All 146 retained scores checked. Coverage only.
 
