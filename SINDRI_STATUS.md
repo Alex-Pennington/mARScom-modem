@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [755 template support](tests/sindri/90/window755-results.md) · P0 I23 preliminary.** All three missed decisions with truth available had identical inner templates. In two, differing calibration samples changed the fitted level. One pair differed only beyond both windows. Supplying fractional delay left 14/24 exact. Seven lists still lacked truth.
+**December 28 · Sindri · [756 shared calibration](tests/sindri/90/common756-results.md) · P0 I23 preliminary.** Full scoring selected all 17 available truths vs 14 before. All three gains were nonclean. Seven wrong winners remained on lists lacking truth. Twelve clean exacts unchanged. No release candidate.
 
-**Active · Sindri · P0 I23 · 756.** Estimate a shared lag and level on candidate-invariant flank samples over ±24 lags. Compare inner and full waveform scores on 754. Require all 17 available truths, no lost exacts, no ties or new clean wrong winners. Keep the seven missing-truth cases and nonclean status separate. Protect all 49.
+**Active · Sindri · P0 I23 · 757.** Compare error positions shared by all three decodes on the seven 754 missing-truth fades with their matched full controls. Include 7540102 center at both delays, late zero and 7540101 center fractional. Require exact 754 reconstruction and matched markers. Distinguish pre-existing errors from new common errors. Preserve flags and all 49.
+
+**December 28 · Sindri · [755 template support](tests/sindri/90/window755-results.md) · P0 I23 preliminary.** All three missed decisions with truth available had identical inner templates. In two, differing calibration samples changed the fitted level. One pair differed only beyond both windows. Supplying fractional delay left 14/24 exact. Seven lists still lacked truth.
 
 **December 28 · Sindri · [754 fractional receive timing](tests/sindri/90/fraction754-results.md) · P0 I23 preliminary.** Reject. Both arms scored 7/12 exact, six clean. Among 24 fades, truth was absent on seven, ranked below another on two and tied on one. All ten unresolved occurred on seeds with nonclean wrong intact controls. No control changes or nonclean promotions.
 
