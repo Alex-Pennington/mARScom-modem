@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [972 groups](tests/sindri/90/groups972-results.md) · P0 I22 preliminary.** Reject all eight subsets in both directions. The target never decodes exactly. All 16 control arms remain exact. Restoring the full interval still leaves 31 versus 29 early errors.
+**December 29 · Sindri · [973 context](tests/sindri/90/context973-results.md) · P0 I22 preliminary.** Six rolling bits differ despite identical best full words. Restoring steps 706–718 alone reproduces all original decisions on 9680101, still 29 errors. All six 9680102 controls exact. No candidate.
 
-**Active · Sindri · P0 I22 · 973.** I22-P. Compare reverse mask 7 with original zero on 9680101. Restore pre-632 and post-705 context separately, require bitwise native parity, localize any residual disagreement and check full words plus exact 9680102 controls.
+**Active · Sindri · P0 I22 · 974.** I22-P. Use cached 968 soft inputs to extend reverse mask 7 by 0–13 right steps. Trace the six decision bits at each prefix, require native parity and unchanged exact controls. Test monotonicity and identify the first sufficient extension without assuming permanence.
+
+**December 29 · Sindri · [972 groups](tests/sindri/90/groups972-results.md) · P0 I22 preliminary.** Reject all eight subsets in both directions. The target never decodes exactly. All 16 control arms remain exact. Restoring the full interval still leaves 31 versus 29 early errors.
 
 **December 29 · Sindri · [971 polar](tests/sindri/90/polar971-results.md) · P0 I22 preliminary.** The −3262 cost change splits into −1622 from sign flips, −1604 from magnitude changes and −36 at zero. Sign flips instead favor the short wrong rival. Both imposed rivals lose on the control.
 
