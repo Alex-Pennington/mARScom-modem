@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [801 scale](tests/sindri/90/scale801-results.md) · P0 I22 preliminary.** Uniform attenuation on sign disagreement leaves all eight cheaper 150S rivals. Three win even allowing arbitrary amplification. Erasing disagreements gives a tie and two negative margins on three exact controls. No delivery change.
+**December 29 · Sindri · [802 survivor](tests/sindri/90/survivor802-results.md) · P0 I22 preliminary.** 6770102 and 6760103 retained 5 and 6 wrong bits from abandoned paths despite correct entry, exit and lookahead. All 259,200 state metrics matched. Single traceback at release exact on both and three controls. Selected evidence only.
 
-**Active · Sindri · P0 I22 · 802.** Check #99 and #98 review and request lineage first. For 6770102 and 6760103, explain wrong 150S releases despite positive closed margins. Compare emitted versus true state at entry and exit and score paths continuing into the 56 lookahead bits at fixed native scale. Require exact metric reconstruction, separate missing truth, and check 6830102, 6840102 and 6840104 controls. No repeated panel.
+**Active · Sindri · P0 I22 · 803.** Freeze 150S block 7 offline shadow on seeds 8030101–104, 32k localized noise and matched clean. Use one survivor at 810 inputs only for passing records with identical prior bytes and final six record bits. Keep stock verdicts. Require fresh exact gain, no losses, new errors, changed markers, prior edits or remaining passing wrong records. Score coverage and causes separately.
+
+**December 29 · Sindri · [801 scale](tests/sindri/90/scale801-results.md) · P0 I22 preliminary.** Uniform attenuation on sign disagreement leaves all eight cheaper 150S rivals. Three win even allowing arbitrary amplification. Erasing disagreements gives a tie and two negative margins on three exact controls. No delivery change.
 
 **December 29 · Sindri · [800 rank](tests/sindri/90/rank800-results.md) · P0 I22 preliminary.** Two rivals exclude any fixed nonnegative magnitude-rank weights on 6760102. Dropping the strongest lost positive margins on all three controls. Sign disagreement marked 196/216 rival positions but also 1165/1584 outside and 392/540 total on controls. Reject as a standalone locator.
 
