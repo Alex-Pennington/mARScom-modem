@@ -2,9 +2,15 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [913 joint](tests/sindri/90/joint913-results.md) · P0 I23 preliminary.** Fixed 930/931 joint scoring favors retention on both exact ties and all three disjoint controls, and change on echo. Positions known after decode. No candidate. Next priority is I22-P 914, localize the accepted playback loss in block 7.
+**December 29 · Sindri · [914 half](tests/sindri/90/half914-results.md) · P0 I22 preliminary.** Only the first half of block 7 reproduces 658 and 660. It changes 33 values versus 38 in the exact second half. Both intact halves exact.
 
-**Active · Sindri · P0 I23 · 915.** I23-T after 914. Count nonsaturated equal magnitudes at positions 0 and 1 per symbol on fresh aligned 9150101 and 9150102 at 855. Stratify by sign, correctness and global minimum. Require native parity, no tuning or selection.
+**December 29 · Sindri · [915 ties](tests/sindri/90/ties915-results.md) · P0 I23 preliminary.** All 28 unsaturated ties on two fresh exact payloads have correct local bits. Six are positive-positive. None reaches the global minimum.
+
+**Active · Sindri · P0 I22 · 916.** I22-P first. Compare encoded truth and the 903 rival on the retained 914 sums. Replay differing capped coordinates versus their complement through pinned Viterbi. Require parity with both 914 halves and exact intact controls.
+
+**Active · Sindri · P0 I23 · 917.** I23-T after 916. Test native joint QR on all six positive-positive ties from 915. Reject on any favored change or disagreement with independent fit. No threshold tuning.
+
+**December 29 · Sindri · [913 joint](tests/sindri/90/joint913-results.md) · P0 I23 preliminary.** Fixed 930/931 joint scoring favors retention on both exact ties and all three disjoint controls, and change on echo. Positions known after decode. No candidate. Next priority is I22-P 914, localize the accepted playback loss in block 7.
 
 **December 29 · Sindri · [912 block](tests/sindri/90/block912-results.md) · P0 I22-P preliminary.** At fixed estimate, limiting 71 sums in block 7 reproduces the accepted loss. Limiting 4220 outside leaves bytes exact. Both intact arms exact. Selected synthetic input only.
 
