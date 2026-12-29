@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [756 shared calibration](tests/sindri/90/common756-results.md) · P0 I23 preliminary.** Full scoring selected all 17 available truths vs 14 before. All three gains were nonclean. Seven wrong winners remained on lists lacking truth. Twelve clean exacts unchanged. No release candidate.
+**December 28 · Sindri · [757 shared error positions](tests/sindri/90/shared757-results.md) · P0 I23 preliminary.** Six of seven missing-truth lists retained ten common bit errors, all present on intact controls. All alternatives on those seven were nonclean. 7540104 center −0.45 lacked truth without a common error. Keep noisy intact failures and list coverage open.
 
-**Active · Sindri · P0 I23 · 757.** Compare error positions shared by all three decodes on the seven 754 missing-truth fades with their matched full controls. Include 7540102 center at both delays, late zero and 7540101 center fractional. Require exact 754 reconstruction and matched markers. Distinguish pre-existing errors from new common errors. Preserve flags and all 49.
+**Active · Sindri · P0 I23 · 758.** Stress zero-floor model mismatch on fresh 7580101–104 at unit level and RMS 4. Pair center floors 0, .01, .03, .06, .30 with intact full and low controls. Compare stock against 756 with unchanged flags. Require no new wrong bits, wrong selections, displaced exacts, marker changes or nonclean promotions. Preserve all 49.
+
+**December 28 · Sindri · [756 shared calibration](tests/sindri/90/common756-results.md) · P0 I23 preliminary.** Full scoring selected all 17 available truths vs 14 before. All three gains were nonclean. Seven wrong winners remained on lists lacking truth. Twelve clean exacts unchanged. No release candidate.
 
 **December 28 · Sindri · [755 template support](tests/sindri/90/window755-results.md) · P0 I23 preliminary.** All three missed decisions with truth available had identical inner templates. In two, differing calibration samples changed the fitted level. One pair differed only beyond both windows. Supplying fractional delay left 14/24 exact. Seven lists still lacked truth.
 
