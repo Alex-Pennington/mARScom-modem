@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [862 twin](tests/sindri/90/twin862-results.md) · P0 I22 preliminary.** One marked step kept its end but retained 35 errors in replay. Its one-bit unmarked twin cleared 38. Second marked step lost EOM natively. Original replay separates all endings but gets only 7/8 payloads exact. All disturbed streams rejected.
+**December 29 · Sindri · [863 terminal](tests/sindri/90/terminal863-results.md) · P0 I22 preliminary.** Terminal trial corrects the remaining 35 wrong bits on 8620101 with marker preserved. All four disturbed twins still rejected, no delivered gain. I22-P reported stable verdicts despite differing playback bytes. Keep direct and application checks separate.
 
-**Active · Sindri · P0 I22 · 863.** I22-O. Apply frozen terminal replay to the 862 logs. Check all eight cases and whether the earlier return suppressed a viable repair. Require independent decoding through the action horizon, correct end and payload, no new bits, pre-window changes or control losses. Do not credit rejected messages.
+**Active · Sindri · P0 I22 · 864.** I22-O / I22-P. On 8570102 step, full and dip, compare direct re-encoding evidence for the supplied stream bytes and true padded bytes on identical PCM. Check coverage of the wrong record. Reject a separating claim if the control is also unverifiable or the wrong bytes pass. No live inference.
+
+**December 29 · Sindri · [862 twin](tests/sindri/90/twin862-results.md) · P0 I22 preliminary.** One marked step kept its end but retained 35 errors in replay. Its one-bit unmarked twin cleared 38. Second marked step lost EOM natively. Original replay separates all endings but gets only 7/8 payloads exact. All disturbed streams rejected.
 
 **December 29 · Sindri · [861 near](tests/sindri/90/near861-results.md) · P0 I22 preliminary.** No false marker in two near-EOM payloads under 3770 ms steps and four paired controls. Both disturbed messages rejected. Existing replay restored both full prefixes and left the end absent. No delivery credit.
 
