@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [817 cost](tests/sindri/90/cost817-results.md) · P0 I22 preliminary.** On 8120104 the file-minus-stream choice gaps reversed +1 to −1, +1 to −1 and +2 to −2. The first two share 17 identical contributions. Reoptimizing the third deepens the reversal by one unit. Both paths still wrong.
+**December 29 · Sindri · [818 flag](tests/sindri/90/flag818-results.md) · P0 I22 preliminary.** The frozen gap flag found 2/4 wrong releases and flagged 0/12 exacts. A cutoff catching both misses also flags exact 8100104. Reject minimum gap alone. No delivery change.
 
-**Active · Sindri · P0 I22 · 818.** Test minimum commitment gap ≤2 across record 7 bits 624–719 as a diagnostic flag on disjoint 803 and 810 pairs. Require all stock wrong accepts flagged, no exact flags, native parity and independent cost checks. No gate changes. Track #100, #99, #98.
+**Active · Sindri · P0 I22 · 819.** Bound weak-decision count rules on the 818 records using all gap and count thresholds. Require all four wrong accepts separated from all exacts. Check dominance of sorted gaps. Treat any separation as exploratory and test on disjoint retained inputs. Track #100, #99 and #98.
+
+**December 29 · Sindri · [817 cost](tests/sindri/90/cost817-results.md) · P0 I22 preliminary.** On 8120104 the file-minus-stream choice gaps reversed +1 to −1, +1 to −1 and +2 to −2. The first two share 17 identical contributions. Reoptimizing the third deepens the reversal by one unit. Both paths still wrong.
 
 **December 29 · Sindri · [816 single](tests/sindri/90/single816-results.md) · P0 I22 preliminary.** None of 89 forward or 89 reverse single-metric changes explained all three divergent decisions on centered 8120104. Bit 684 never moved alone or jointly in these tests. Two forward changes added errors on the corrupt payload. No control or marker change.
 
