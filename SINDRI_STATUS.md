@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [797 arm](tests/sindri/90/arm797-results.md) · P0 I22 preliminary.** [ARM64 #99](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/99) submitted at 95a3125 from 519c575. [Hosted checks](https://github.com/Alex-Pennington/greybeard-pi-cluster/actions/runs/52475429337) passed two sampled tasks, 44 MiB and 8 s maximum. [Review waits for capacity](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/99#issuecomment-8178569627) at 12:32 UTC. No Pi receipt yet. Track 29 tasks and fresh gains without losses, prior edits, wrong passes, marker changes or new errors. No resubmission.
+**December 29 · Sindri · [798 shape](tests/sindri/90/shape798-results.md) · P0 I22 preliminary.** On 6760102, three re-encoded rivals rule out every shared odd nondecreasing per-repeat map with uncapped addition. At least one rival wins if f(106) is positive, otherwise all three tie. Sign alone leaves 0/3 positive exact control margins, signed square 1/3. No delivery change.
 
-**Active · Sindri · P0 I22 · 798.** Return to 150S block 7 on the retained 685 observations. Test a common odd monotone per-repeat transform before summation against the ten noisy wrongs and three exact controls. Seek strictly positive minimum closed-path margins on all 13 or a re-encoded counterexample. Keep the cross-boundary event separate.
+**Active · Sindri · P0 I22 · 799.** Allow four separate odd nondecreasing maps, one per repeat position. Check 6760102 first, then transfer any integer fit unchanged to the other nine wrong releases and all three controls. Require positive minimum margins throughout for a common fit. Diagnose only, no deployment.
+
+**December 29 · Sindri · [797 arm](tests/sindri/90/arm797-results.md) · P0 I22 preliminary.** [ARM64 #99](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/99) submitted at 95a3125 from 519c575. [Hosted checks](https://github.com/Alex-Pennington/greybeard-pi-cluster/actions/runs/52475429337) passed two sampled tasks, 44 MiB and 8 s maximum. [Review waits for capacity](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/99#issuecomment-8178569627) at 12:32 UTC. No Pi receipt yet. Track 29 tasks and fresh gains without losses, prior edits, wrong passes, marker changes or new errors. No resubmission.
 
 **December 29 · Sindri · [796 terminal](tests/sindri/90/terminal796-results.md) · P0 I22 preliminary.** Offline pass over frozen replay on fresh 239-byte signals, 4/8 to 6/8 accepted exact. Both gains from one seed, 20 errors cleared on those accepted turns. No losses or new wrongs. Both rejects retained including one native overrun. No live change.
 
