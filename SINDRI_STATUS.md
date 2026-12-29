@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [934 coverage](tests/sindri/90/coverage934-results.md) · P0 I22 preliminary.** Both fresh noisy and both intact 150S controls returned exact EOM payloads. Zero disagreements to rank. Two paths still omit truth on 9240101.
+**December 29 · Sindri · [935 list](tests/sindri/90/list935-results.md) · P0 I22 preliminary.** Correct 9240101 bytes rank uniquely second despite errors on both emitted and terminal paths. Truth ranks uniquely first on eleven other cuts. All 146 retained scores checked. Coverage only.
 
-**Active · Sindri · P0 I22 · 935.** I22-P. On saved 929 and 934 inputs enumerate the eight lowest-cost 1920-bit prefixes across final states. Check against re-encoding and the 929 best cost. Require truth in every list including ties at the boundary, flag ambiguity and report ranks. Diagnostic only.
+**Active · Sindri · P0 I22 · 936.** I22-P. Apply 933 full PCM cost to the two cheapest 935 prefixes including every second-place tie on all twelve cuts, with no truth in construction. Reuse common templates. Require a unique correct minimum on each. Veto any tie or wrong preference. Matched alignment diagnostic only.
+
+**December 29 · Sindri · [934 coverage](tests/sindri/90/coverage934-results.md) · P0 I22 preliminary.** Both fresh noisy and both intact 150S controls returned exact EOM payloads. Zero disagreements to rank. Two paths still omit truth on 9240101.
 
 **December 29 · Sindri · [933 full](tests/sindri/90/full933-results.md) · P0 I22 preliminary.** Full-record gain fitting preserves all four truth minima without damage boundaries. The alternatives and alignment are still known. No receiver change.
 
