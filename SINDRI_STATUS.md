@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [946 swap](tests/sindri/90/swap946-results.md) · P0 I22 preliminary.** Block 7 alone transfers and reverses both losses. Only 9400102 follows the second half alone. On 9400101 a half swap creates four new errors. Reject a common half-block cause.
+**December 29 · Sindri · [947 classes](tests/sindri/90/classes947-results.md) · P0 I22 preliminary.** Magnitude swaps with every original sign preserved create seven and ten wrong bits. Neither signs nor magnitudes alone reproduce both original losses. No receiver change.
 
-**Active · Sindri · P0 I22 · 947.** I22-P. Partition changed 942 block 7 coordinates into opposite signs, same-sign magnitude shifts and zero crossings. Exchange all nontrivial proper subsets of these classes in both directions. Require complete original errors forward and exact restoration backward for a shared explanation.
+**Active · Sindri · P0 I22 · 948.** I22-P. Trace magnitude-only bits 643 and 645 at native lag 34 on 9400101/2. Compare best paths constrained to each bit value at release and after the prefix. Re-encode and sum signed cost differences by changed coordinate class. Require exact score reconstruction, compare both original controls and distinguish temporary from persistent errors.
+
+**December 29 · Sindri · [946 swap](tests/sindri/90/swap946-results.md) · P0 I22 preliminary.** Block 7 alone transfers and reverses both losses. Only 9400102 follows the second half alone. On 9400101 a half swap creates four new errors. Reject a common half-block cause.
 
 **December 29 · Sindri · [945 hold](tests/sindri/90/hold945-results.md) · P0 I22 preliminary.** Zero gains or losses per direction on two disjoint noisy pairs. On 9450102 identical 11-bit errors survive +0.25 sample. Five positions remain wrong at all timings. Reject agreement as proof.
 
