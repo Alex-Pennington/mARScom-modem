@@ -2,13 +2,17 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
+**December 29 · Sindri · [918 prefix](tests/sindri/90/prefix918-results.md) · P0 I22 preliminary.** At steps 693 and 695 the winning prefix contains both wrong bits under the first-half limit. By 697 it has corrected both. All eight rolling outputs match native.
+
+**December 29 · Sindri · [919 map](tests/sindri/90/map919-results.md) · P0 I23 preliminary.** Four ideal labels share a nearest point reversing both leading bits. No claim on received samples.
+
+**Active · Sindri · P0 I22 · 920.** I22-P first. Trace actual final decoder inputs on the padded 903 noise and intact cuts with no forced estimate or clipping. Require stock parity, verify 693/695/697 and full-prefix results.
+
+**Active · Sindri · P0 I23 · 921.** I23-T after 920. Test all four arms of 9060101 with draw 9010104 and matched 9070101 at 855. Check actual symbol 155 nearest rivals, soft parity and whether 48 is the shared mask.
+
 **December 29 · Sindri · [916 metric](tests/sindri/90/metric916-results.md) · P0 I22 preliminary.** The recovered payload pair cannot explain the switch. Even when the decoder emits the two errors, truth is cheaper by 918 units. Limiting only 30 shared coordinates also causes both errors.
 
 **December 29 · Sindri · [917 positive](tests/sindri/90/positive917-results.md) · P0 I23 preliminary.** All six positive local ties favor retention in both fits. None is as weak as the selected loss.
-
-**Active · Sindri · P0 I22 · 918.** I22-P first. Trace the competing survivors at the two 35-step decision times and later on the 914 inputs. Require agreement with pinned Viterbi and intact parity. Distinguish temporary and closed rivals.
-
-**Active · Sindri · P0 I23 · 919.** I23-T after 918. Enumerate the 64-QAM map for positions 0 and 1. Count nearest neighbors reversing both and test whether a shared nearest alternative explains equal soft magnitudes on exact labels. No selection changes.
 
 **December 29 · Sindri · [914 half](tests/sindri/90/half914-results.md) · P0 I22 preliminary.** Only the first half of block 7 reproduces 658 and 660. It changes 33 values versus 38 in the exact second half. Both intact halves exact.
 
