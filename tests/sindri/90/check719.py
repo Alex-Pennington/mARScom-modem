@@ -3,26 +3,28 @@ from pathlib import Path
 import sys
 import numpy as np
 import json
-from refit712 import fit
 from shadow719 import CASES, LABELS
 from path715 import nearest, points, tally, trace
 
 
-def checked(q, path):
+def checked(q, path, *, nonclean=()):
     rows = [json.loads(s) for s in path.read_text().splitlines()]
     assert len(rows) == len({r['pcm'] for r in rows})
     keys = ((seed, label) for _, seed in CASES for label in LABELS)
     for r, key in zip(rows, keys, strict=True):
         assert (r['seed'], r['label']) == key
         e = r['whole']
-        assert e == r['stream'] and e['ok'] and e['clean'] and e['eom']
+        assert e == r['stream'] and e['ok'] and e['eom']
+        assert e['clean'] == (key not in nonclean)
         assert e['detected'] == '12800US' and not e['compared'] and not e['sign_errors']
         assert not any(e['erased']) and e['bits'] == (960 if key[1]=='short' else 1920)
         assert e['errors'] == e['first'] and e['exact'] == (e['errors'] == 0)
         n = min(e['bits']//6, 256)
-        u, v, a, b, _ = np.asarray(e['samples']).T
+        u, v, a, b, sep = np.asarray(e['samples']).T
         y = a+u+1j*(b+v)
-        native = fit(q, e['samples'])[0]
+        native = nearest(q, y)
+        assert abs(q[native]-(a+1j*b)).max() < 1e-9
+        assert np.allclose(np.partition(abs(q[native, None]-q)**2, 1)[:, 1], sep)
         # Exact intact decision or direct transmitter XOR mask for a damaged control.
         if key[1] == 'full':
             ref = native.copy()

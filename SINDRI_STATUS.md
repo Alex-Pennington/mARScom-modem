@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [721 preliminary I23](tests/sindri/90/receiver721-results.md) · P0 open.** Reject integrated scratch rule. On 28 fresh inputs it corrected ten wrong payloads but lost four of 15 exacts, all at bit 113 of 7210104, including short. Three others still wrong. Both paths reported clean EOM. All four separate zero-floor cases remained wrong. No Pi submission.
+**December 28 · Sindri · [722 preliminary I23](tests/sindri/90/blend722-results.md) · P0 open.** The fixed taps already changed bit 113 before gain correction. Equal blending protected all four lost controls but missed one fresh .60 bit. A retrospective two-thirds weight fits 91 nonzero-floor and control blocks. At zero floor, 151 symbol positions across five blocks cannot be repaired by any such blend. Reject as a general fix.
 
-**Active · Sindri · P0 I23 · 722.** Isolate bit 113 on 7210104 with the 719 state copies. Compare the opposing undipped error on 7190104. Test equal complex averaging after separate 715 gains on native and fixed-tap observations, retaining phase updates. Use 719/720 and the failed seed, then disjoint controls. Require no residual or introduced errors, changed tails or lost exacts. Keep zero-floor failures separate and preserve 49 recoveries. I16 awaits framing, I15 separate. Follow #95 without repeats.
+**Active · Sindri · P0 I23 · 723.** Freeze two-thirds fixed-tap weight after independent 715 gains. Check disjoint 7230101–104 intact, short, low, .85/.70/.60/.55 and zero floor. Compare error locations, lost exacts and tails. Test whether either gain touching .50 flags every unrecoverable zero floor without flagging any native exact. Diagnostic only, no veto. Require zero wrongs and valid losses, preserve 49 recoveries. I16 awaits framing, I15 separate. Follow #95 without repeats.
+
+**December 28 · Sindri · [721 preliminary I23](tests/sindri/90/receiver721-results.md) · P0 open.** Reject integrated scratch rule. On 28 fresh inputs it corrected ten wrong payloads but lost four of 15 exacts, all at bit 113 of 7210104, including short. Three others still wrong. Both paths reported clean EOM. All four separate zero-floor cases remained wrong. No Pi submission.
 
 **December 28 · Sindri · [720 preliminary I23](tests/sindri/90/hold720-results.md) · P0 open.** Fixed taps with phase updates and gain tracking restored all 14 wrong first blocks on 28 disjoint inputs with 14 preserved exacts. Freezing phase as well changed one short tail symbol. Reject that variant. Native delivery through the modified decoder still untested.
 
