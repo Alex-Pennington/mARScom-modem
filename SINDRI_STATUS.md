@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [803 fresh](tests/sindri/90/fresh803-results.md) · P0 I22 preliminary.** On four fresh matched pairs, exact stayed 5/8. Three wrong passes remained, with 14→13, 22→21 and 6→6 errors. The 8030103 shadow introduced nine new bit errors. No marker changes or prior edits. Offline failure, no submission.
+**December 29 · Sindri · [804 horizons](tests/sindri/90/horizons804-results.md) · P0 I22 preliminary.** All 91 single horizons and 57 rolling depths failed to restore each of three fresh wrongs. Across choices, 7, 8 and 6 bits respectively stayed wrong. All clean controls exact. Four horizons disturbed the exact noisy control.
 
-**Active · Sindri · P0 I22 · 804.** On 802 and 803 histories, test if any single survivor horizon from 719 through 809 or common rolling depth 35–91 can restore each failing release without prior edits. Check unanimous errors across choices and strict competing paths versus truth. No truth-selected delivery credit.
+**Active · Sindri · P0 I22 · 805.** Count complete rejoining paths cheaper than or tied with truth in 630–719 on 685 and 803 under native metrics, allowing multiple excursions. Check by independent bounded enumeration. Does an eight-path list cover every truth under correct boundaries? No oracle delivery credit.
+
+**December 29 · Sindri · [803 fresh](tests/sindri/90/fresh803-results.md) · P0 I22 preliminary.** On four fresh matched pairs, exact stayed 5/8. Three wrong passes remained, with 14→13, 22→21 and 6→6 errors. The 8030103 shadow introduced nine new bit errors. No marker changes or prior edits. Offline failure, no submission.
 
 **December 29 · Sindri · [802 survivor](tests/sindri/90/survivor802-results.md) · P0 I22 preliminary.** 6770102 and 6760103 retained 5 and 6 wrong bits from abandoned paths despite correct entry, exit and lookahead. All 259,200 state metrics matched. Single traceback at release exact on both and three controls. Selected evidence only.
 
