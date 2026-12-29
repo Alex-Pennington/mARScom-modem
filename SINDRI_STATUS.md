@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [868 shared](tests/sindri/90/shared868-results.md) · P0 I22 preliminary.** 8560102 at +3770 ms had identical wrong native bytes. Direct and application checks flagged block 11 with 149/680 data outliers in the direct check. Neither exact control was labeled wrong, but both lack six bytes of credit. Native agreement insufficient.
+**December 29 · Sindri · [869 boundary](tests/sindri/90/boundary869-results.md) · P0 I22 preliminary.** Clean 300S returned all 990 bytes, yet the checker evaluated 45 rows for 44 transmitted blocks. Only row 45 was unverifiable, leaving 968 bytes credited. Matched-duration 600S passed all 44 blocks and 1980 bytes. No false verification.
 
-**Active · Sindri · P0 I22 · 869.** I22-Q. Generate clean unmarked 300S with 989 intended bytes plus one padding byte at 44 blocks. Verify actual returned length first. Compare playback rows and application credit to exact bit spans and a byte-aligned 600S control. Require no invented row or unearned verification. Keep I22-O shared native accepts open.
+**Active · Sindri · P0 I22 · 870.** I22-Q. Compare a genuine marked 990-byte twin with the same returned bytes against 869, then a disjoint unmarked 150S 44-block control. Require the real end to retain support and no credit beyond the measured data. Keep I22-O open.
+
+**December 29 · Sindri · [868 shared](tests/sindri/90/shared868-results.md) · P0 I22 preliminary.** 8560102 at +3770 ms had identical wrong native bytes. Direct and application checks flagged block 11 with 149/680 data outliers in the direct check. Neither exact control was labeled wrong, but both lack six bytes of credit. Native agreement insufficient.
 
 **December 29 · Sindri · [867 span](tests/sindri/90/span867-results.md) · P0 I22 preliminary.** Synthetic 12/44-block 150S and 300S reports undercredit all four exact spans. Ten aligned controls correct, 14/14 bad last blocks rejected. At 44 blocks the playback formula requests 45. I22-Q open pending audio evidence.
 
