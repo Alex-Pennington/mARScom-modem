@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [961 crop](tests/sindri/85/crop961-results.md) · P0 I25 preliminary.** 9600104 produces 512 clean exact bits in isolation. Fresh 9610102 still fails probe signs with exact bytes. All 24 paired peak offsets match. Corrected 9600101 trace fields. No gate changes.
+**December 29 · Sindri · [962 sign](tests/sindri/85/sign962-results.md) · P0 I25 preliminary.** 9610102 disagrees on frames 4 and 10. Removing late probes leaves 1/9 and still fails. In 9610101 all five first-burst disagreements are late, exposing a possible clean following loss.
 
-**Active · Sindri · P0 I25 · 962.** On 9610102 test whether the two probe errors occur beyond the selected block. Trace 9590104 as a within-block control and 9600104 as a clean predecessor. Compare all three arms, require emitted parity, preserve every veto and all 49.
+**Active · Sindri · P0 I25 · 963.** Score selected-block sign counts offline on 9610101 and controls plus fresh 9630101–104. Reject on any existing clean loss or suppression implied by last_clean, no receiver edits. Keep all 49 protected.
+
+**December 29 · Sindri · [961 crop](tests/sindri/85/crop961-results.md) · P0 I25 preliminary.** 9600104 produces 512 clean exact bits in isolation. Fresh 9610102 still fails probe signs with exact bytes. All 24 paired peak offsets match. Corrected 9600101 trace fields. No gate changes.
 
 **December 29 · Sindri · [960 gate](tests/sindri/85/gate960-results.md) · P0 I25 preliminary.** 9590103 had zero bit errors but failed soft BER alone. Four fresh inputs reproduced two probe-only clean recoveries. A clean first burst vetoed the 9600104 probe attempt. No new policy.
 
