@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [851 visibility](tests/sindri/90/visibility851-results.md) · P0 I22 preliminary.** Bit 1799 reached the caller in passing record 9 on one replay and one fresh unmarked step, 690 ms of input before record 10 failed. All four messages rejected. Cross noise within a payload and constrain bit 1799 after 852.
+**December 29 · Sindri · [852 terms](tests/sindri/90/terms852-results.md) · P0 I22 preliminary.** The fixed rival wins before and after clipping. No common positive cap reverses the comparison. Uncapping block 7 leaves 13 wrong bits. Next isolate sign and magnitude contributions after I22-O.
 
-**Active · Sindri · P0 I22 · 852.** I22-L. Reconstruct the 849 event through all four 150S repeats per coded position. Compare sums before and after saturation for both gain arms and the exact control. Require native byte and metric identity, reject saturation alone if the wrong event wins before clipping.
+**Active · Sindri · P0 I22 · 853.** I22-O. Cross sigma 900 and 9000 within the same 8500101 and 8500102 step and dip draws. Bind the first wrong record to bit 1799 and compare constrained costs at commitment and full history. Require unchanged payload and timing inputs, exact controls, and separate prior changes from final acceptance.
+
+**December 29 · Sindri · [851 visibility](tests/sindri/90/visibility851-results.md) · P0 I22 preliminary.** Bit 1799 reached the caller in passing record 9 on one replay and one fresh unmarked step, 690 ms of input before record 10 failed. All four messages rejected. Cross noise within a payload and constrain bit 1799 after 852.
 
 **December 29 · Sindri · [850 unmarked](tests/sindri/90/unmarked850-results.md) · P0 I22 preliminary.** Both unmarked steps rejected at record 10. Record 9 passed with bit 1799 wrong on 8500101. No false end or new replay error. All four controls exact. I22-P playback report implicates full-window probe weighting, pending disjoint confirmation.
 
