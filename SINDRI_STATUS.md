@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [751 winner flags](tests/sindri/90/flags751-results.md) · P0 I23 preliminary.** Ideal alignment yielded exact clean bytes on 12/12 fresh fades vs 0/12 stock. Only four had competing bytes. All eight controls stayed exact. Both prior exact winners were nonclean and remain ineligible. No blind candidate demonstrated.
+**December 28 · Sindri · [752 template alignment](tests/sindri/90/align752-results.md) · P0 I23 preliminary.** Reject fixed alignment. On nine contested lists, advancing only the scoring template one sample cut exact winners from nine to two, with five clean wrong selections. A one-sample delay left eight exact. Synthetic ranking sensitivity only. No production change or qualifying candidate.
 
-**Active · Sindri · P0 I23 · 752.** Challenge the supplied transmitter alignment on all nine contested 750/751 inputs by shifting only the scoring template ±1 and ±20 samples. Pin zero shift and decoded alternatives, require exact selection at every offset, no nonclean promotions or changed markers. Any wrong selection rejects the fixed-alignment approach. Protect all 49.
+**Active · Sindri · P0 I23 · 753.** On the nine contested 752 lists, estimate template lag over ±24 samples and positive level by least squares on both flanks 1202–2160 samples from the estimated fade center. Score only the inner window. Require exact lag and byte selection at all five imposed offsets, preserve each event’s own clean status and reject ties. If viable stress fractional delay and disjoint controls. Protect all 49.
+
+**December 28 · Sindri · [751 winner flags](tests/sindri/90/flags751-results.md) · P0 I23 preliminary.** Ideal alignment yielded exact clean bytes on 12/12 fresh fades vs 0/12 stock. Only four had competing bytes. All eight controls stayed exact. Both prior exact winners were nonclean and remain ineligible. No blind candidate demonstrated.
 
 **December 28 · Sindri · [750 aligned ranking](tests/sindri/90/rank750-results.md) · P0 I23 preliminary.** Under exact simulator alignment all five contested payloads ranked correctly. Three more controls had one distinct payload each. On 7440104 late at RMS 1 and 4 both alternatives to the clean wrong were nonclean. Do not upgrade those flags. No validated delivery gain.
 
