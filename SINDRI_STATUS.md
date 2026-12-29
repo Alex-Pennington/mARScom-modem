@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [941 count](tests/sindri/90/count941-results.md) · P0 I22 preliminary.** Reject eight paths. Correct noisy payload ranks are 98–101 on 9240101 and 24–26 on 9400101. Four controls uniquely first. Independent cost checks and three exhaustive fixtures passed.
+**December 29 · Sindri · [942 factor](tests/sindri/90/factor942-results.md) · P0 I22 preliminary.** The same stock build lost both fresh noisy exacts with 5.25 samples of delay, one with clock alone and one with both. Neither factor explains all list omissions.
 
-**Active · Sindri · P0 I22 · 942.** I22-P. Separate delay (+5.25 samples) and clock (−17.5 ppm) in 940 on the three noisy seeds. Reuse joint captures and unshifted 9240101. Add unshifted 9400101/2. Check stock and replay parity, exact losses and ranks. Attribute to one factor only if it reproduces the joint omissions alone and its complement preserves baseline coverage.
+**Active · Sindri · P0 I22 · 943.** I22-P. On 9400101/2 noisy and intact run stock playback with five-sample lossless PCM delay, quarter-sample cubic alone and ten unrotated I/Q samples of delay after conversion. Keep length fixed. Require intact exact and compare bit positions with 942. Reject interpolation necessity if an integer-only delay creates a wrong accept.
+
+**December 29 · Sindri · [941 count](tests/sindri/90/count941-results.md) · P0 I22 preliminary.** Reject eight paths. Correct noisy payload ranks are 98–101 on 9240101 and 24–26 on 9400101. Four controls uniquely first. Independent cost checks and three exhaustive fixtures passed.
 
 **December 29 · Sindri · [940 native](tests/sindri/90/native940-results.md) · P0 I22 preliminary.** Reject two-prefix recovery. Stock accepted 13 wrong bits on shifted 9240101 and eight on fresh 9400101. Both lists omit truth despite <0.042 sample timing error. Four exact controls.
 
