@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [864 judge](tests/sindri/90/judge864-results.md) · P0 I22 preliminary.** Direct checker rejects block 11 on 8570102 with 141/680 data outliers. Padded truth on the same audio and both controls pass all 12 blocks. One selected recording, application coverage untested.
+**December 29 · Sindri · [865 application](tests/sindri/90/application865-results.md) · P0 I22 preliminary.** 8570102 full-cut playback matched the file fingerprint and flagged block 11. Stream claim had different bytes and stayed unverified. Both exact controls credited 264/270 bytes. I22-Q open for fractional block accounting.
 
-**Active · Sindri · P0 I22 · 865.** I22-O / I22-P. Test application content checking on the same 8570102 full, step and dip recordings with stream bytes. Verify which bytes it checks and whether the wrong result is flagged with both controls clear. Separate playback from live delivery.
+**Active · Sindri · P0 I22 · 866.** I22-P / I22-Q. Compare the 8 kHz station conversion on the same three 8570102 intervals against 865. Check byte match, verdict and verified extent separately. Require zero wrong verification and exact control coverage. No station run.
+
+**December 29 · Sindri · [864 judge](tests/sindri/90/judge864-results.md) · P0 I22 preliminary.** Direct checker rejects block 11 on 8570102 with 141/680 data outliers. Padded truth on the same audio and both controls pass all 12 blocks. One selected recording, application coverage untested.
 
 **December 29 · Sindri · [863 terminal](tests/sindri/90/terminal863-results.md) · P0 I22 preliminary.** Terminal trial corrects the remaining 35 wrong bits on 8620101 with marker preserved. All four disturbed twins still rejected, no delivered gain. I22-P reported stable verdicts despite differing playback bytes. Keep direct and application checks separate.
 
