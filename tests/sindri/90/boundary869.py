@@ -14,13 +14,14 @@ def require(condition, reason):
         raise ValueError(reason)
 
 
-def measure(tx, checker, mode, seed, blocks, marked=False, size=None):
+def measure(tx, checker, mode, seed, blocks, marked=False, data=None):
     import content_check as cc
     import reencode_check as rc
     bits = int(mode[:-1])*6//10
     span, rem = divmod(blocks*bits, 8)
-    require(mode.endswith('S') and rem == 0, 'whole-byte span')
-    data = Random(seed).randbytes(span-1 if size is None else size)
+    require(mode.endswith('S') and (rem == 0 or (marked and data is not None)), 'whole-byte span')
+    if data is None:
+        data = Random(seed).randbytes(span-1)
     with TemporaryDirectory() as tmp:
         work = Path(tmp)
         (work/'input').write_bytes(data)

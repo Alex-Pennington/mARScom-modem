@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [869 boundary](tests/sindri/90/boundary869-results.md) · P0 I22 preliminary.** Clean 300S returned all 990 bytes, yet the checker evaluated 45 rows for 44 transmitted blocks. Only row 45 was unverifiable, leaving 968 bytes credited. Matched-duration 600S passed all 44 blocks and 1980 bytes. No false verification.
+**December 29 · Sindri · [870 twin](tests/sindri/90/twin870-results.md) · P0 I22 preliminary.** Marked twin with identical 990 returned bytes needed and passed row 45. Independent unmarked 150S gave 484/495 bytes verified after an extra row. Reject blanket row removal. Coverage fix remains open.
 
-**Active · Sindri · P0 I22 · 870.** I22-Q. Compare a genuine marked 990-byte twin with the same returned bytes against 869, then a disjoint unmarked 150S 44-block control. Require the real end to retain support and no credit beyond the measured data. Keep I22-O open.
+**Active · Sindri · P0 I22 · 871.** I22-O / I22-P. On the accepted fresh/0 300S overrun from 846 compare application verdicts for stream and file claims with direct re-encoding on identical step audio. Include full and dip controls. Require no incorrect verification, no control losses and explicit evidence at the true end. No new panel.
+
+**December 29 · Sindri · [869 boundary](tests/sindri/90/boundary869-results.md) · P0 I22 preliminary.** Clean 300S returned all 990 bytes, yet the checker evaluated 45 rows for 44 transmitted blocks. Only row 45 was unverifiable, leaving 968 bytes credited. Matched-duration 600S passed all 44 blocks and 1980 bytes. No false verification.
 
 **December 29 · Sindri · [868 shared](tests/sindri/90/shared868-results.md) · P0 I22 preliminary.** 8560102 at +3770 ms had identical wrong native bytes. Direct and application checks flagged block 11 with 149/680 data outliers in the direct check. Neither exact control was labeled wrong, but both lack six bytes of credit. Native agreement insufficient.
 
