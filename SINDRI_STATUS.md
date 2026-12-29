@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [731 deep dips](tests/sindri/90/switch731-results.md) · P0 I23 preliminary.** With both gains below .50, switching to the fixed branch restored 88/88 damaged first blocks and kept 87/87 native exacts on reused nonzero-floor cases. All nine zero-floor cases stayed wrong, with a new wrong symbol at 7230104/84. Reject unrestricted use. No receiver or EOM claim.
+**December 28 · Sindri · [732 fresh controls](tests/sindri/90/hold732-results.md) · P0 I23 preliminary.** Both 731 switches restored all 20 damaged nonzero-floor first blocks and preserved 12 controls on four new draws. Four zero-floor cases stayed wrong, including 152 residual bits with fixed taps. No native delivery or EOM change. Reject unrestricted use given persistent stress damage and prior added error.
 
-**Active · Sindri · P0 I23 · 732.** Freeze 731 on fresh C12800US 7320101–104, alternating clean and noise. Pair full, low and short controls with centered .40/.35/.30, .30 shifted ±400 samples and centered zero stress. Check native file/stream parity, first-block errors and short tails. Require all nonzero cases restored and no damage or losses anywhere. Keep stress separate. No veto or integration. Preserve all 49 recoveries.
+**Active · Sindri · P0 I23 · 733.** On all 13 saved zero-floor inputs bound 731 fixed-switch residuals with arbitrary per-symbol nonnegative weights on adaptive and frozen taps. Then include both phase-frozen copies. Check nearest-label witnesses and explicit rivals where possible. Use paired .30 controls from 732. One infeasible symbol rules out the family for that block. Truth for diagnosis only. Keep 49 protected and require zero wrongs and valid losses.
+
+**December 28 · Sindri · [731 deep dips](tests/sindri/90/switch731-results.md) · P0 I23 preliminary.** With both gains below .50, switching to the fixed branch restored 88/88 damaged first blocks and kept 87/87 native exacts on reused nonzero-floor cases. All nine zero-floor cases stayed wrong, with a new wrong symbol at 7230104/84. Reject unrestricted use. No receiver or EOM claim.
 
 **December 28 · Sindri · [730 fixed taps](tests/sindri/90/fixed730-results.md) · P0 I23 preliminary.** Reject. Fixed taps alone repaired symbol 88 but lost four of 87 native exacts at symbol 18 on 7210104. Relaxing agreement repaired 133 on 7200104/.70 but broke eight other blend recoveries. No delivery test. Keep the nine zero-floor failures separate.
 
