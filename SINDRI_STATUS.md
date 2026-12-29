@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [799 slots](tests/sindri/90/slots799-results.md) · P0 I22 preliminary.** Separate monotone curves fit 6760102 in isolation but lost positive margins on all three controls and failed on the other nine wrongs. Fifteen re-encoded rivals on four wrong releases rule out a common set of four curves with uncapped addition. Diagnostic only.
+**December 29 · Sindri · [800 rank](tests/sindri/90/rank800-results.md) · P0 I22 preliminary.** Two rivals exclude any fixed nonnegative magnitude-rank weights on 6760102. Dropping the strongest lost positive margins on all three controls. Sign disagreement marked 196/216 rival positions but also 1165/1584 outside and 392/540 total on controls. Reject as a standalone locator.
 
-**Active · Sindri · P0 I22 · 800.** Test magnitude rank instead of repeat position on 685. Average across ties, examine fixed nonnegative rank weights with and without the strongest value. Seek strict margins on all 13 or re-encode a contradiction. Then check whether disagreement between repeat signs localizes the competing path without truth. Keep #99 and #98 review gates separate.
+**Active · Sindri · P0 I22 · 801.** On retained 685, test scaling only sign-disagreeing sums by a common factor in [0,1] before the native ±127 cap. Keep agreeing positions fixed. Intersect necessary intervals from re-encoded rivals at all cap breakpoints. Require strict local margins on all 13 or exhibit a counterexample. Keep the sparse crossing separate. Check #99 and #98 reviews first.
+
+**December 29 · Sindri · [799 slots](tests/sindri/90/slots799-results.md) · P0 I22 preliminary.** Separate monotone curves fit 6760102 in isolation but lost positive margins on all three controls and failed on the other nine wrongs. Fifteen re-encoded rivals on four wrong releases rule out a common set of four curves with uncapped addition. Diagnostic only.
 
 **December 29 · Sindri · [798 shape](tests/sindri/90/shape798-results.md) · P0 I22 preliminary.** On 6760102, three re-encoded rivals rule out every shared odd nondecreasing per-repeat map with uncapped addition. At least one rival wins if f(106) is positive, otherwise all three tie. Sign alone leaves 0/3 positive exact control margins, signed square 1/3. No delivery change.
 
