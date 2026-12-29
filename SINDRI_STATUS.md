@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [832 restore](tests/sindri/90/restore832-results.md) · P0 I22 preliminary.** Holding clipping fixed, accepted exact trial counts were 4/4 half, 1/4 at 0.75 and 0/4 restored. Stock 12/12, every byte correct, seven trial block-7 rejections. Keep the 0.5 dB floor.
+**December 29 · Sindri · [833 frames](tests/sindri/90/frames833-results.md) · P0 I22 preliminary.** Trial worsened 32–33 of 34 frame estimates per full clip. Even optimal paired substitutions need 12–18 stock scores to clear the floor. Reject two-frame attribution.
 
-**Active · Sindri · P0 I22 · 833.** Recompute both quality branches for the four original full clips. Test whether replacing at most two trial frame scores with matched stock scores can explain each veto. Bound all choices and test the first two separately. Diagnostic only, no gate edits.
+**Active · Sindri · P0 I22 · 834.** Isolate adaptation in a diagnostic copy. Quarter only feedforward LMS step over known frames 252–287 under 807 gain. Compare full and 0.16 clips against unchanged trial for all four 831 seeds. Require all four losses reversed with no new error or scaled loss. Oracle timing only.
+
+**December 29 · Sindri · [832 restore](tests/sindri/90/restore832-results.md) · P0 I22 preliminary.** Holding clipping fixed, accepted exact trial counts were 4/4 half, 1/4 at 0.75 and 0/4 restored. Stock 12/12, every byte correct, seven trial block-7 rejections. Keep the 0.5 dB floor.
 
 **December 29 · Sindri · [831 verify](tests/sindri/90/verify831-results.md) · P0 I22 preliminary.** I22-L open · reject unrestricted 150S gain. Rebuilt #100 binaries lost 4/4 full clips (two reproduced, two disjoint). Bytes exact, only block 7 failed. Scaled clips gained 3/4. No new wrong accepts. Keep gates and separate ARM evidence.
 
