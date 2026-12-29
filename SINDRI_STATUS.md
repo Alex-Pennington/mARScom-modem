@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [834 step](tests/sindri/90/step834-results.md) · P0 I22 preliminary.** Known-window quarter step recovered 4/4 full clips but lost 3/4 scaled exacts versus 807. Two wrong accepts (7 and 11 bits), one rejection. Reject, diagnostic only.
+**December 29 · Sindri · [835 half](tests/sindri/90/half835-results.md) · P0 I22 preliminary.** I22-L · submitted stream gain lost 6/6 full-level clips versus stock, including two more disjoint losses. All bytes correct. Half-step diagnostic lost 2/6. Both delivered all six scaled twins. Keep off. [#99](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/99#issuecomment-8181621566) 95a3125 merged at f19938e and queued as 1798538128739536684-57a7b071a7a6. [#98](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/98#issuecomment-8181621822) queued as 1798538136567097991-11cdb8755b15. [#100](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/100#issuecomment-8181607153) c52ef8c reviewing. No fleet result inferred.
 
-**Active · Sindri · P0 I22 · 835.** Check one half-step in the same known window, seeds 8300101–102 and 8310101–102 plus disjoint 8350101–102. Require accepted exact at both levels, zero losses versus stock and gain, no wrong passes or gate changes. Separate fresh pairs. No tuning.
+**Active · Sindri · P0 I22 · 836.** I22-L · observe pre-DFE input power relative to the preceding 36 frames on the six 835 pairs and intact controls. Test whether a 2× power rise within two frames distinguishes all full clips without any low or intact trigger. Require trace parity, no switching. Check #100 review and #99/#98 receipts first.
+
+**December 29 · Sindri · [834 step](tests/sindri/90/step834-results.md) · P0 I22 preliminary.** Known-window quarter step recovered 4/4 full clips but lost 3/4 scaled exacts versus 807. Two wrong accepts (7 and 11 bits), one rejection. Reject, diagnostic only.
 
 **December 29 · Sindri · [833 frames](tests/sindri/90/frames833-results.md) · P0 I22 preliminary.** Trial worsened 32–33 of 34 frame estimates per full clip. Even optimal paired substitutions need 12–18 stock scores to clear the floor. Reject two-frame attribution.
 
