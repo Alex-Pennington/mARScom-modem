@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [777 short followers](tests/sindri/85/short777-results.md) · P0 I25 / R18 preliminary.** A clean middle blocked 2/2 strong inside thirds per opt-in. Muting it restored both. Six-probe scores of 0.163 and 0.326 failed on one and two frames, 0.490 passed on three. Outside 10/10 exact per arm. Missed additions only. No new wrongs or stock losses here.
+**December 28 · Sindri · [778 wrong clean recovery](tests/sindri/85/fade778-results.md) · P0 I25 / I23 confirmed on 7277795.** Inside, 0/4 wrong with recovery off, 2/4 direct and 4/4 probes. All 43–51 wrong bits per payload survived at the intended EOM. Outside all arms accepted the same wrong bytes within each case. Two independent seeds, synthetic 12800US. Keep recovery off.
 
-**Active · Sindri · P0 I25 with I23 · 778.** Test whether inside recovery adds wrong clean EOMs on short 12800US data fades. Pair intact and faded with outside controls, strong and partial sync and fresh seeds. Require no added wrong deliveries, no stock losses and preservation of all 49.
+**Active · Sindri · P0 I25 / I23 · 779.** Test whether added wrong clean EOMs persist on smooth data dips before independent noise. Compare fresh inside and outside placements with intact and uniform low-amplitude controls. Require zero added wrongs or losses and all 49 protected recoveries.
+
+**December 28 · Sindri · [777 short followers](tests/sindri/85/short777-results.md) · P0 I25 / R18 preliminary.** A clean middle blocked 2/2 strong inside thirds per opt-in. Muting it restored both. Six-probe scores of 0.163 and 0.326 failed on one and two frames, 0.490 passed on three. Outside 10/10 exact per arm. Missed additions only. No new wrongs or stock losses here.
 
 **December 28 · Sindri · [776 busy-end isolation](tests/sindri/85/state776-results.md) · P0 I25.** Holding the old busy end after unclean retries restored 2/2 weak thirds in each opt-in. All four third deliveries at limit two were still lost per opt-in, including two displaced by clean exact middles. Reject as a standalone remedy. Require preservation by message identity.
 
