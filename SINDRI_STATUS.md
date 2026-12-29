@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [738 paired native replay](tests/sindri/90/replay738-results.md) · P0 I23 preliminary.** Reject. Among seven selected timing misses, estimated-center inversion gave 3/7 exact and four clean wrong EOMs. Known-center inversion gave 6/7 exact and one clean wrong. The estimated arm introduced three errors at previously correct bits. File/stream pairs agreed. No general rate or deployable gain.
+**December 28 · Sindri · [739 three-sample cubic](tests/sindri/90/cubic739-results.md) · P0 I23 preliminary.** Reject. On seven selected timing misses the true-center diagnostic reached 7/7 exact, but estimated timing fell from 3/7 to 2/7 versus 738. One previously exact repair became a clean wrong EOM. All stock inputs were already wrong. No release change.
 
-**Active · Sindri · P0 I23 · 739.** On the 738 pairs test whether replacing the three samples nearest the estimated fade center by a cubic through offsets −3, −2, +2 and +3 reduces noise amplification. Keep the single-sample repair and true-center arm as controls. Inspect 7370101 late at RMS 4 and both centered misses. Require zero wrong releases, introduced errors, altered markers or displaced recoveries. If viable test disjoint fades and false flags before any candidate. Protect all 49.
+**Active · Sindri · P0 I23 · 740.** Keep timing fixed on the 738 pairs. Fit a cubic multiplied by the assumed fade to 17 received samples and replace the middle seven after inversion. Compare estimated and true-center arms with 738. Require zero wrong payloads, introduced errors, marker changes and displaced recoveries. If viable check disjoint fades and false flags. Protect all 49.
+
+**December 28 · Sindri · [738 paired native replay](tests/sindri/90/replay738-results.md) · P0 I23 preliminary.** Reject. Among seven selected timing misses, estimated-center inversion gave 3/7 exact and four clean wrong EOMs. Known-center inversion gave 6/7 exact and one clean wrong. The estimated arm introduced three errors at previously correct bits. File/stream pairs agreed. No general rate or deployable gain.
 
 **December 28 · Sindri · [737 center evidence](tests/sindri/90/noise737-results.md) · P0 I23 preliminary.** Reject the locator. With added noise at 0/1/4 counts RMS, exact timing was 11/12, 11/12 and 7/12 on fresh draws. No flags in 16 controls per level. On 7370101 two adjacent samples were zero. A recorded zero cannot identify the true center. No delivery claim.
 
