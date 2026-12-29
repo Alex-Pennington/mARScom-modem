@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [825 rank](tests/sindri/90/rank825-results.md) · P0 I22 preliminary.** Trailing probe error cleared pooled and within-bit ranking on one selected payload at all three timings. Weak repeat magnitude failed within bit at late timing (25/60). No delivery change.
+**December 29 · Sindri · [826 hold](tests/sindri/90/hold826-results.md) · P0 I22 preliminary.** Trailing probe ranking passed 4/6 fresh noisy cells, prior 5/6. Both stock paths accepted five wrong bits on centered 8260102 and were exact on the other 11 inputs. Known I22 exposure, no candidate.
 
-**Active · Sindri · P0 I22 · 826.** Test trailing probe ranking over all 180 metrics of 8260101–102 at three timings against prior probes. Require both AUCs above 1/2 in each of six noisy cells, native parity and exact pure twins. Separate file and stream.
+**Active · Sindri · P0 I22 · 827.** Separate the 8260102 errors into rejoining paths. Compare native and uncapped costs at all timings and test whether nonnegative weights decreasing with trailing probe error can favor truth against both without losing controls. Require strict positive margins.
+
+**December 29 · Sindri · [825 rank](tests/sindri/90/rank825-results.md) · P0 I22 preliminary.** Trailing probe error cleared pooled and within-bit ranking on one selected payload at all three timings. Weak repeat magnitude failed within bit at late timing (25/60). No delivery change.
 
 **December 29 · Sindri · [824 probe](tests/sindri/90/probe824-results.md) · P0 I22 preliminary.** Prior probe ranking failed at late timing (563/1144 pooled, 26/60 within bit). All 4,320 native mappings and six records matched. Separately, #85 review and source check logged under I25, R18–20 and R32. The proposed busy clamp loses probe recoveries. Keep off.
 
