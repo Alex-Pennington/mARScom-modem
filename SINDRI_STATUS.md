@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [744 timing switch](tests/sindri/90/gap744-results.md) · P0 I23 preliminary.** Reject. The best gap threshold kept 103 of 106 reachable prior centers. The frozen 99:1 switch reached 27/36 fresh. Both estimators missed four prior and four fresh centers. All mixture misses were within one sample. No decoded gain.
+**December 28 · Sindri · [745 neighboring payloads](tests/sindri/90/neighbors745-results.md) · P0 I23 preliminary.** Reject. Three neighboring times and bit voting each left unresolved errors. On eight shared timing misses, the center estimate and vote each gave 3/8 exact. All three positions shared a wrong bit on 7420102 early at RMS 4. True timing also failed on 7420104 late at RMS 4. File/stream agreed.
 
-**Active · Sindri · P0 I23 · 745.** Diagnose the eight shared misses, four displaced exact centers and 7440101 late at all three levels. Replay 740 at the 743 location and both one-sample neighbors. Compare payload agreement, shared errors, clean wrong EOMs and whether any arm restores truth. Require zero shared corruption, displaced recoveries and wrong releases. Oracle scoring only. Protect all 49.
+**Active · Sindri · P0 I23 · 746.** Diagnose the two true-center failures 7420102 early and 7420104 late at RMS 4 with 7420102 late RMS 4 and 7420104 early RMS 1 controls. At known timing independently restore the central seven samples and their complement from the pre-fade signal. Require exact intact controls and paired markers. Separate retained and newly introduced errors. Attribution only, preserve all 49.
+
+**December 28 · Sindri · [744 timing switch](tests/sindri/90/gap744-results.md) · P0 I23 preliminary.** Reject. The best gap threshold kept 103 of 106 reachable prior centers. The frozen 99:1 switch reached 27/36 fresh. Both estimators missed four prior and four fresh centers. All mixture misses were within one sample. No decoded gain.
 
 **December 28 · Sindri · [743 noise mixture](tests/sindri/90/mixture743-results.md) · P0 I23 preliminary.** Reject. All 36 fresh timings were exact, but eight errors remained on 72 prior fades, including four losses vs 737. Even one sample matters. No false flags on 48 fresh controls. No payload or ARM claim.
 
