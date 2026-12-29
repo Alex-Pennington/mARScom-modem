@@ -9,14 +9,16 @@ from count941 import EDGES, encode, metric
 from fresh1003 import records
 
 
-def closed(values):
+def closed(values, fixed=()):
     # Relative costs for XOR paths starting and ending at zero.
     n = len(values)//2
     suffix = [[None]*64 for _ in range(n+1)]
     suffix[n][0] = 0
     for j in reversed(range(n)):
         a,b = values[2*j:2*j+2]
-        for s,_,t,x,y in EDGES:
+        for s,bit,t,x,y in EDGES:
+            if bit and j in fixed:
+                continue
             if suffix[j+1][t] is None:
                 continue
             cost = a*x+b*y+suffix[j+1][t]
@@ -27,7 +29,9 @@ def closed(values):
         a,b = values[2*j:2*j+2]
         nxt = {}
         for s,costs in live.items():
-            for _,_,t,x,y in EDGES[2*s:2*s+2]:
+            for _,bit,t,x,y in EDGES[2*s:2*s+2]:
+                if bit and j in fixed:
+                    continue
                 if suffix[j+1][t] is None:
                     continue
                 add = a*x+b*y

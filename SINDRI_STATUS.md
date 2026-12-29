@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [603d](tests/wid0_integrity/mirror603d-results.md) · P0 I01 preliminary.** Two fresh seeds, four signed ramps vs exact unmoved. One exact, one safe stop and two native wrong deliveries. Negative 29120104 word 1 has 15 errors, zero offline with known −1 chip vs 23 mirrored. Positive 29120103 word 2 goes 20 → 0 → 5 under recovery. No receiver change or candidate.
+**December 29 · Sindri · [1014 shortest interval](tests/sindri/90/short1014-results.md) · P0 I22 preliminary.** On noisy 10030101, 47 wrong paths beat truth within bits 657–677 alone. Even fixing all 21 bits leaves 96 cheaper paths across block 7. Three controls have no such 21-bit interval. Reject local correction alone.
 
-**Active · Sindri · P0 I22 · 1014.** I22-P. Locate the shortest closed interval with ≥32 cheaper paths in 10030101 against all three controls. WID 0 [603d](tests/wid0_integrity/mirror603d-results.md) follow-up remains open.
+**Active · Sindri · P0 I22 · 1015.** I22-P. Give verified [#39 exports](https://github.com/Alex-Pennington/greybeard-pi-cluster/issues/39#issuecomment-8195713813) priority on arrival. Otherwise distinguish ranked versus expanded winners for [WID 0 603d](tests/wid0_integrity/mirror603d-results.md) positive 29120103 words 1 and 2 first. Then isolate which side of bits 657–677 sustains the 96 cheaper paths, with and without the true encoder state at 657. Keep three controls and test strict and tied ranks against 32.
+
+**December 29 · Sindri · [603d](tests/wid0_integrity/mirror603d-results.md) · P0 I01 preliminary.** Two fresh seeds, four signed ramps vs exact unmoved. One exact, one safe stop and two native wrong deliveries. Negative 29120104 word 1 has 15 errors, zero offline with known −1 chip vs 23 mirrored. Positive 29120103 word 2 goes 20 → 0 → 5 under recovery. No receiver change or candidate.
 
 **December 29 · Sindri · [603c](tests/wid0_integrity/train603c-results.md) · P0 I01 preliminary.** Perfect training still leaves 18 wrong bits vs 15 native under both renderers. Every training window also has a wrong neighbor on an exact control. Swapping native finger masks leaves outcomes unchanged. Forcing −1 or +2 chips restores the selected word offline, +1 leaves 26 errors. No receiver rule.
 
