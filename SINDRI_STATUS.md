@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [886 paths](tests/sindri/90/paths886-results.md) · P0 I23 preliminary.** At sigma 855 the same clean wrong survives both shifts and echo as well as aligned. At 810 delay is exact but echo stays wrong. Seven disjoint controls exact. Reject agreement as confirmation.
+**December 29 · Sindri · [887 window](tests/sindri/90/window887-results.md) · P0 I23 preliminary.** On 7700114 just 10 ms of noise reproduces the clean wrong at 47.00 dB. Earlier removal also clears it with center unchanged. Later removal retains the error after comparison. Six controls exact.
 
-**Active · Sindri · P0 I23 · 887.** I23-T. Localize the aligned 855 error on 7700114 and control 8850101. Remove or retain only 480 samples of noise centered at the largest TX difference for bit 1252 versus windows 960 samples before and after. Require center removal alone to clear the error and center noise alone to recreate it, with no control errors. Truth-assisted diagnosis only.
+**Active · Sindri · P0 I23 · 888.** I23-T. Reverse the earlier disturbance at fixed energy versus center and later reversals on both 887 seeds. Check signed soft evidence at 1252 and synchronization fields. Require unchanged center samples for off-target tests, no control errors and matched paths. No receiver changes.
+
+**December 29 · Sindri · [886 paths](tests/sindri/90/paths886-results.md) · P0 I23 preliminary.** At sigma 855 the same clean wrong survives both shifts and echo as well as aligned. At 810 delay is exact but echo stays wrong. Seven disjoint controls exact. Reject agreement as confirmation.
 
 **December 29 · Sindri · [885 cross](tests/sindri/90/cross885-results.md) · P0 I23 preliminary.** At sigma 855, 7700114 crosses 25 dB clean with bit 1252 still wrong in both paths and after comparison. At 810 the offline comparison corrects it. Nine crossed controls and two intact inputs exact. Reject SNR separation.
 
