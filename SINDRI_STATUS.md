@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [736 blind timing](tests/sindri/90/locate736-results.md) · P0 I23 preliminary.** Energy found 2/12 exact centers. Curvature improved that to 10/12 with no flags on 16 controls, but two late noisy fades missed by +4 and −1 samples. Reject. No decoded payload claim.
+**December 28 · Sindri · [737 center evidence](tests/sindri/90/noise737-results.md) · P0 I23 preliminary.** Reject the locator. With added noise at 0/1/4 counts RMS, exact timing was 11/12, 11/12 and 7/12 on fresh draws. No flags in 16 controls per level. On 7370101 two adjacent samples were zero. A recorded zero cannot identify the true center. No delivery claim.
 
-**Active · Sindri · P0 I23 · 737.** Check whether discarding the hypothesized center biases curvature. Add its squared value normalized by the first nonzero envelope squared. Diagnose 736 misses and test disjoint 7370101–104 at 0, 1 and 4 counts RMS noise after attenuation. Pair original and ±400 samples with full, low, short and .30 controls. Require exact centers and no false flags across conditions. Timing only. Preserve all protections.
+**Active · Sindri · P0 I23 · 738.** Compare native file and stream decoding after 735 interpolation at the 737 estimated versus true center. Use the seven fresh timing misses, one paired exact-location control per noise level and the two prior late misses. Check against unchanged stock on identical input. Separate timing error from residual damage with correct timing. Require true EOM, exact payload and no displaced errors. Keep all 49 protected. No oracle in a candidate.
+
+**December 28 · Sindri · [736 blind timing](tests/sindri/90/locate736-results.md) · P0 I23 preliminary.** Energy found 2/12 exact centers. Curvature improved that to 10/12 with no flags on 16 controls, but two late noisy fades missed by +4 and −1 samples. Reject. No decoded payload claim.
 
 **December 28 · Sindri · [735 center sensitivity](tests/sindri/90/center735-results.md) · P0 I23 preliminary.** Known inversion with the center left zero gave 3/4 exact, interpolation gave 4/4. Moving by −1 or +1 sample left two or three clean wrong payloads respectively. True timing is unavailable in practice. No blind receiver gain or submission.
 
