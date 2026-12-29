@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [955 gap](tests/sindri/90/gap955-results.md) · P0 I22 preliminary.** Reject gap ordering. A 32-error word scores 142 versus 50 for exact. Top-gap full prefixes happen to be exact on six differing groups. This post hoc result needs a separate challenge.
+**December 29 · Sindri · [956 challenge](tests/sindri/90/challenge956-results.md) · P0 I22 preliminary.** Reject highest-gap selection. Two of nine new pairings omit truth entirely and choose words with 16 and eight errors. No exact input lost, no delivery claim.
 
-**Active · Sindri · P0 I22 · 956.** I22-P. Test largest-gap full-prefix selection on all nine previously unused delay/clock/joint pairings within the same three seeds. Use four arms only on disagreement. Preserve identical emissions unchanged. Require all top ties to agree, no exact losses against either input, no wrong choices and report unavailable truth separately.
+**Active · Sindri · P0 I22 · 957.** I22-P. Observe combined inputs for the 945 noisy triplets and ±0.25 Fourier arms of 944 noise only, using the 942 unshifted controls. Require exact previously recorded PCM and error-set parity before applying 956. Count list omissions, wrong choices, exact losses and shared errors separately. No new stock trial or repeated panel.
+
+**December 29 · Sindri · [955 gap](tests/sindri/90/gap955-results.md) · P0 I22 preliminary.** Reject gap ordering. A 32-error word scores 142 versus 50 for exact. Top-gap full prefixes happen to be exact on six differing groups. This post hoc result needs a separate challenge.
 
 **December 29 · Sindri · [954 first](tests/sindri/90/first954-results.md) · P0 I22 preliminary.** The 22-site exchange gives unique exact rank one with gap 258. Forward gains one and loses four. Reverse gains three with only two unchanged exact starts. The 16-round miss needs round 17. Reject unconditional exchange.
 
