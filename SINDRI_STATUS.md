@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [783 stock 300S](tests/sindri/90/length783-results.md) · P0 I22 / I16 confirmed.** 7277795 reproduced 7820102. One of two fresh late steps passed on both paths, file 240 bytes with EOM and 17 wrong bits, stream 270 without EOM and 50 wrong prefix bits. Six intact/dip controls exact. No attribution to a new revision. Preserve #95 exclusions.
+**December 29 · Sindri · [784 trace](tests/sindri/90/trace784-results.md) · P0 I22 preliminary.** All four turns diverged before flush. Stream marker wrong by 5–19 bits. Block 10 alone differed after combining over the first 12 blocks. Four controls exact. Reject flush-only and saturation-count explanations.
 
-**Active · Sindri · P0 I22 · 784.** On 7830101 step and paired intact, ramp and dip, trace the final two blocks of native file and stream soft inputs, combined values, first divergent decision and EOM before/after flush. Check 7830102 as the rejected control. Require observer identity, no extra bytes, wrong passes or exact losses.
+**Active · Sindri · P0 I22 · 785.** Isolate probe SNR in stream block 10 on both 783 seeds and two fresh seeds with intact, step, ramp and dip. Remap with file SNR for diagnosis only. Check soft identity, marker, bytes and wrongs. No future input in a deployable rule, no wrong passes or exact losses.
+
+**December 29 · Sindri · [783 stock 300S](tests/sindri/90/length783-results.md) · P0 I22 / I16 confirmed.** 7277795 reproduced 7820102. One of two fresh late steps passed on both paths, file 240 bytes with EOM and 17 wrong bits, stream 270 without EOM and 50 wrong prefix bits. Six intact/dip controls exact. No attribution to a new revision. Preserve #95 exclusions.
 
 **December 29 · Sindri · [782 late turns](tests/sindri/90/terminal782-results.md) · P0 I22 preliminary.** At +3600 ms two accepted wrongs corrected in shadow. At +3900 ms on 7820102 stock step accepted 270/240 bytes without streaming EOM, 56 wrong prefix bits. File passed 28 wrong bits at true EOM. Strict native coverage failed. No replay credit on this seed.
 
