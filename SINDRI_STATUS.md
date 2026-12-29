@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [791 margin](tests/sindri/90/margin791-results.md) · P0 I22 preliminary.** More traceback clears 7900202 ramp but stream step still prefers the wrong bit at 1850. Four wrong bits remain at both boundaries, three newly wrong with correct marker and passing stock flags. Controls exact. Reject standalone delay.
+**December 29 · Sindri · [792 swap](tests/sindri/90/swap792-results.md) · P0 I22 preliminary.** On all eight 790 inputs, like-sign block 10 magnitude swaps alone reproduced file payload and EOM decisions at all three settings. On step 7900202 the delayed bit 1850 margin moved from −18 to +14. Native traceback still passed eight wrong step bits and one wrong ramp bit. Noncausal, rejected.
 
-**Active · Sindri · P0 I22 · 792.** On the eight 790 traces substitute file block 10 combined inputs into stream offline. Separate sign and magnitude contributions to the persistent step error, verify the unmodified inputs and both traceback horizons. Reject on prior edits, wrong passes, exact loss or new errors. File evidence is noncausal.
+**Active · Sindri · P0 I22 · 793.** Separate clipped from unsaturated block 10 magnitude differences on 790 at sigma 9000. Swap each subset separately at native and extended horizons and verify the full swap. Cross-check accepted 7850202 and 7860201 steps and paired controls at sigma 900. Reject any sole explanation that fails to reproduce the decision flips. No prior edits, wrong passes, introduced errors or lost exact permitted.
+
+**December 29 · Sindri · [791 margin](tests/sindri/90/margin791-results.md) · P0 I22 preliminary.** More traceback clears 7900202 ramp but stream step still prefers the wrong bit at 1850. Four wrong bits remain at both boundaries, three newly wrong with correct marker and passing stock flags. Controls exact. Reject standalone delay.
 
 **December 29 · Sindri · [790 noise](tests/sindri/90/noise790-results.md) · P0 I22 preliminary.** Both accepted turns of 7900202 shared every file error with stream, eight on step and one on ramp. Both double-only and full replay cleared 105 stream errors across four turns, two rejected. Single-only left 12 errors with nine new on a reject. Four controls exact.
 
