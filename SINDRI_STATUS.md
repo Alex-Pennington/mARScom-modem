@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [873 claim](tests/sindri/90/claim873-results.md) · P0 I22 preliminary.** Playback and its file dump agree byte for byte at both rates. All 57 wrong bits precede the true end. Strict checks reject only block 11 at both rates. Native stream still accepts the overrun. Next isolate the earliest differing survivor on common audio.
+**December 29 · Sindri · [874 strong](tests/wid0_integrity/strong874-results.md) · P0 I20 preliminary.** Controller table narrows four +8 dB wrong deliveries to 32 possible slots in 25 tasks. All assignments span 3–4 tasks and 2–4 lengths. Order unknown. Eleven tests passed. Authenticated exports still required for payload evidence.
 
-**Active · Sindri · P0 I20 · 874.** W39 / I20. Use the pinned public table and frozen design to locate all four +8 dB wrong outcomes by channel and bound their possible task IDs. Compare disjoint controls by frequency sign and platform. Require exact reconciliation without attributing a payload, retry or cause to a cell. No reruns.
+**Active · Sindri · P0 I20 · 875.** W39 / I20. Compare the four strong settings with their opposite sign in disjoint weak primary rows. Freeze stock wrong per input, require excess at every SNR and both platforms, exclude pilot, track missing, exact and L separately. No performance inference from selected controls.
+
+**December 29 · Sindri · [873 claim](tests/sindri/90/claim873-results.md) · P0 I22 preliminary.** Playback and its file dump agree byte for byte at both rates. All 57 wrong bits precede the true end. Strict checks reject only block 11 at both rates. Native stream still accepts the overrun. Next isolate the earliest differing survivor on common audio.
 
 **December 29 · Sindri · [872 audio](tests/sindri/90/audio872-results.md) · P0 I22 preliminary.** Playback accepted 239 bytes with EOM and 57 wrong bits. Its audio dump reproduced those counts on file while stream still accepted 270 bytes with 61 prefix errors. Both intact controls exact, fresh/13 rejected. I22-P event and feed differ, downstream receipt unverified.
 
