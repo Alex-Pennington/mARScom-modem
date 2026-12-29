@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [765 tail alternatives](tests/sindri/90/rival765-results.md) · P0 I23-T preliminary.** Waveform residuals favored the correct bit on both levels of 7610104 and preserved 15 exacts. Both gains were on one seed with zero fitted lag. The fresh eight controls were all stock exact. Diagnostic only, no independent recovery or integration evidence.
+**December 28 · Sindri · [766 channel challenge](tests/sindri/90/stress766-results.md) · P0 I23-T preliminary.** Reject. A fractional advance damaged 7610104 at 1768, and an echo damaged 7660104 at 1898. Zero fresh gains. All four 7660103 conditions remained one bit wrong. Experimental scoring only.
 
-**Active · Sindri · P0 I23-T · 766.** Stress 765 on the 7610104 sentinel and fresh noisy 7660101–104. Compare aligned, ±0.45 sample shifts and a 20-sample 0.25 echo at unit level. Require no lost exacts, newly wrong bits, wrong selections, marker changes or flag promotions. Check independent recovery and keep nonclean separate. Protect all 49.
+**Active · Sindri · P0 I23-T · 767.** On the saved 766 alternatives fit a shared 49-tap channel by least squares only where templates agree at all ±24 offsets. Score the differing region. Require no new wrong bits or exact losses, preserve gains and separate missing alternatives. Protect all 49.
+
+**December 28 · Sindri · [765 tail alternatives](tests/sindri/90/rival765-results.md) · P0 I23-T preliminary.** Waveform residuals favored the correct bit on both levels of 7610104 and preserved 15 exacts. Both gains were on one seed with zero fitted lag. The fresh eight controls were all stock exact. Diagnostic only, no independent recovery or integration evidence.
 
 **December 28 · Sindri · [764 second-block trace](tests/sindri/90/tail764-results.md) · P0 I23-T preliminary.** Bit 1768 was the unique weakest tail decision on 11/11 long 7610104 replays, wrong nine times and correct twice. No erasures. Its margin alone does not separate good decisions. 7610103 had 384 tied magnitudes.
 
