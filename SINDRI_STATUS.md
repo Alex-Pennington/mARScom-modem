@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [761 flat comparison](tests/sindri/90/flat761-results.md) · P0 I23 preliminary.** Comparing against constant variance eliminated all eight retained false flags. Fresh detection 20/20 with 0/12 false flags. Estimated timing still missed by up to 29 samples. Localization only.
+**December 28 · Sindri · [762 native profile replay](tests/sindri/90/native762-results.md) · P0 I23 preliminary.** Reject. 14/20 faded payloads restored with no exact losses, but six clean wrongs and 19 introduced errors remained. Stock 7610104 full and low each had a clean one-bit error. Four positive minima on that seed remained one bit wrong even given both parameters. Short controls exact.
 
-**Active · Sindri · P0 I23 · 762.** Pair stock with the 761 trigger and estimated inverse on all 32 fresh 761 waveforms, using 740 at estimated zero. Check full, low and short controls, paired wrong bits, markers and clean flags. On failures test supplied timing and minimum separately. Require zero new errors, wrongs, marker changes or displaced recoveries. Preserve all 49.
+**Active · Sindri · P0 I23 · 763.** Trace 7610104 full, low, short and corrected fades by bit position and soft evidence. Compare undipped, fitted and known-parameter errors. Use 7610103 as a matched exact reference. Test whether the same decision persists and how the zero-minimum recovery differs. Require paired markers and exact prior counts. Protect all 49.
+
+**December 28 · Sindri · [761 flat comparison](tests/sindri/90/flat761-results.md) · P0 I23 preliminary.** Comparing against constant variance eliminated all eight retained false flags. Fresh detection 20/20 with 0/12 false flags. Estimated timing still missed by up to 29 samples. Localization only.
 
 **December 28 · Sindri · [760 joint profile](tests/sindri/90/profile760-results.md) · P0 I23 preliminary.** Reject. Detected 20/20 fades but also 8/8 intact controls. All false flags hit the .40 upper limit. The 7580102 .03 timing miss fell from 103 to five samples. No decoder change tested.
 
