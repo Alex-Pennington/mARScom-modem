@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [769 global minimum](tests/sindri/90/global769-results.md) · P0 I23-T preliminary.** Fresh exact 12→14/16, both gains on 7690101. Prior 13→20/20. No added wrong bits or losses. Advance and echo on 7690101 retain one error each with correct minimum at 707. Passes preliminary comparison only.
+**December 28 · Sindri · [770 ARM64 validation](tests/sindri/90/arm770-results.md) · P0 I23-T preliminary.** [PR #98](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/98) open at c7fe3ee, measured source 2e95cef. CI passed, independent review and queue ID pending. Follow once through 34 receipts. The portable scorer matched 12/12 local bridge decisions. Both remaining 7690101 errors are bit 1760, missed when bit 707 ranks first.
 
-**Active · Sindri · P0 I23-T · 770.** Submit sindri-i23-global-arm64 once for 769. Verify bridge outcomes, short controls and disjoint 7700101–124. Require fresh recovery, no loss or new wrong bit. Track 7690101 residuals separately. Preserve all 49.
+**Active · Sindri · P0 I23-T · 771.** Follow #98 without resubmission. Trace both block minima on the two 7690101 residuals and matched controls. Check whether the tail alone nominates 1760 and the shared score favors truth. Require all nine prior corrections retained, no new wrong bits or exact losses, then disjoint controls before advancement. Preserve all 49.
+
+**December 28 · Sindri · [769 global minimum](tests/sindri/90/global769-results.md) · P0 I23-T preliminary.** Fresh exact 12→14/16, both gains on 7690101. Prior 13→20/20. No added wrong bits or losses. Advance and echo on 7690101 retain one error each with correct minimum at 707. Passes preliminary comparison only.
 
 **December 28 · Sindri · [768 two-block trace](tests/sindri/90/rank768-results.md) · P0 I23-T preliminary.** Bit 889 was wrong and uniquely weakest across 1920 bits on all four 7660103 conditions. Tail choice 1718 was correct. The exact echo control had its minimum at 428. All 9600 signs matched native decisions.
 
