@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [739 three-sample cubic](tests/sindri/90/cubic739-results.md) · P0 I23 preliminary.** Reject. On seven selected timing misses the true-center diagnostic reached 7/7 exact, but estimated timing fell from 3/7 to 2/7 versus 738. One previously exact repair became a clean wrong EOM. All stock inputs were already wrong. No release change.
+**December 28 · Sindri · [740 received-domain fit](tests/sindri/90/fit740-results.md) · P0 I23 preliminary.** Reject. Estimated timing restored 4/7 selected misses vs 3/7 in 738 but lost 7360104 late, introducing a clean wrong bit even vs stock. Three selected misses remained clean wrong. All 12 known-center diagnostics were byte-exact. Timing remains unresolved.
 
-**Active · Sindri · P0 I23 · 740.** Keep timing fixed on the 738 pairs. Fit a cubic multiplied by the assumed fade to 17 received samples and replace the middle seven after inversion. Compare estimated and true-center arms with 738. Require zero wrong payloads, introduced errors, marker changes and displaced recoveries. If viable check disjoint fades and false flags. Protect all 49.
+**Active · Sindri · P0 I23 · 741.** Refine 737 timing by minimizing squared residuals of a fade-modulated cubic over the same 17 observations for all offsets ±6 from the estimate. Compare all 86 timing records including the prior pair and negative controls. Require zero misses, false flags and displaced exact centers before native validation. Preserve all 49.
+
+**December 28 · Sindri · [739 three-sample cubic](tests/sindri/90/cubic739-results.md) · P0 I23 preliminary.** Reject. On seven selected timing misses the true-center diagnostic reached 7/7 exact, but estimated timing fell from 3/7 to 2/7 versus 738. One previously exact repair became a clean wrong EOM. All stock inputs were already wrong. No release change.
 
 **December 28 · Sindri · [738 paired native replay](tests/sindri/90/replay738-results.md) · P0 I23 preliminary.** Reject. Among seven selected timing misses, estimated-center inversion gave 3/7 exact and four clean wrong EOMs. Known-center inversion gave 6/7 exact and one clean wrong. The estimated arm introduced three errors at previously correct bits. File/stream pairs agreed. No general rate or deployable gain.
 
