@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [807 stream](tests/sindri/90/stream807-results.md) · P0 I22 preliminary.** Whole-stream 2× DFE input improved fresh accepted exact 7/8 to 8/8, one noisy seed with 32 wrong bits cleared, paired sign p = 1. Discovery 5/8 to 8/8. No losses, wrong passes, new errors or fallback. Narrow stress, unqualified cost.
+**December 29 · Sindri · [808 arm](tests/sindri/90/arm808-results.md) · P0 I22 preliminary.** [ARM64 PR #100](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/100) head c52ef8c, source 7104a98. [Hosted checks](https://github.com/Alex-Pennington/greybeard-pi-cluster/actions/runs/52484725354) accepted smoke and rep/0 only. [Received](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/100#issuecomment-8180018922), [awaiting review capacity](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/100#issuecomment-8180019268) until 12:32 UTC. No Pi results. Require all 33 tasks, fresh noisy gains among 24 independent pairs and zero losses, new errors or wrong passes.
 
-**Active · Sindri · P0 I22 · 808.** Submit sindri-150s-gain-arm64 once. Freeze 807 stock and trial, independent seeds, matched clean and unstressed controls. Require complete receipts, fresh accepted gain and no losses, new errors, wrong passes, marker failures or fallback. Track review and cost independently.
+**Active · Sindri · P0 I22 · 809.** Track #100, #99 and #98 through review and receipts. Test whether 806 needs faster adaptation. Replay double DFE input with quarter feedforward step and unchanged feedback on 803. Require unity parity, identical PCM, all controls preserved and no residual or new errors. Diagnostic only.
+
+**December 29 · Sindri · [807 stream](tests/sindri/90/stream807-results.md) · P0 I22 preliminary.** Whole-stream 2× DFE input improved fresh accepted exact 7/8 to 8/8, one noisy seed with 32 wrong bits cleared, paired sign p = 1. Discovery 5/8 to 8/8. No losses, wrong passes, new errors or fallback. Narrow stress, unqualified cost.
 
 **December 29 · Sindri · [806 gain](tests/sindri/90/gain806-results.md) · P0 I22 preliminary.** On four 803 noisy signals the known-window DFE replay at double level cleared 42 block errors. Half level gave 156 errors. All clean controls exact. Adjacent inputs frozen, no delivery claim.
 
