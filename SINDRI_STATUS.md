@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [745 neighboring payloads](tests/sindri/90/neighbors745-results.md) · P0 I23 preliminary.** Reject. Three neighboring times and bit voting each left unresolved errors. On eight shared timing misses, the center estimate and vote each gave 3/8 exact. All three positions shared a wrong bit on 7420102 early at RMS 4. True timing also failed on 7420104 late at RMS 4. File/stream agreed.
+**December 28 · Sindri · [746 split replay](tests/sindri/90/split746-results.md) · P0 I23 preliminary.** On both true-time failures restoring just seven samples fixed the payload. Leaving only those samples impaired reproduced both wrong bits and one additional error. Both matched controls stayed exact. Synthetic attribution only, no deployable correction.
 
-**Active · Sindri · P0 I23 · 746.** Diagnose the two true-center failures 7420102 early and 7420104 late at RMS 4 with 7420102 late RMS 4 and 7420104 early RMS 1 controls. At known timing independently restore the central seven samples and their complement from the pre-fade signal. Require exact intact controls and paired markers. Separate retained and newly introduced errors. Attribution only, preserve all 49.
+**Active · Sindri · P0 I23 · 747.** Hold the outer correction fixed on 746. Reintroduce only central fit errors in sequence from the clean waveform, pre-fade noise, quantization and post-fade noise. Track the first appearance and retention of each wrong bit with both controls. Require unchanged markers, exact reference and replicated failures. Attribution only. Preserve all 49.
+
+**December 28 · Sindri · [745 neighboring payloads](tests/sindri/90/neighbors745-results.md) · P0 I23 preliminary.** Reject. Three neighboring times and bit voting each left unresolved errors. On eight shared timing misses, the center estimate and vote each gave 3/8 exact. All three positions shared a wrong bit on 7420102 early at RMS 4. True timing also failed on 7420104 late at RMS 4. File/stream agreed.
 
 **December 28 · Sindri · [744 timing switch](tests/sindri/90/gap744-results.md) · P0 I23 preliminary.** Reject. The best gap threshold kept 103 of 106 reachable prior centers. The frozen 99:1 switch reached 27/36 fresh. Both estimators missed four prior and four fresh centers. All mixture misses were within one sample. No decoded gain.
 
