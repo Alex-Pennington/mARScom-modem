@@ -71,6 +71,7 @@ def run(held, cache, i):
             cuts = np.concatenate([cuts, more[:,None,:]],axis=1)
     left = sorted(j for j in pending if not exclude(cuts[j-631]))
     print('final',i,cuts.shape,89-len(left)-len(fits),fits,left,flush=True)
+    return cuts, left
 
 
 if __name__ == '__main__':
