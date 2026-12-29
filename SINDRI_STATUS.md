@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [804 horizons](tests/sindri/90/horizons804-results.md) · P0 I22 preliminary.** All 91 single horizons and 57 rolling depths failed to restore each of three fresh wrongs. Across choices, 7, 8 and 6 bits respectively stayed wrong. All clean controls exact. Four horizons disturbed the exact noisy control.
+**December 29 · Sindri · [805 list](tests/sindri/90/list805-results.md) · P0 I22 preliminary.** Fresh wrongs ranked 8, 100 and 30 at best even with true boundary states. Four of ten prior wrongs also excluded truth from the top eight. Independent split sums confirmed all 21 counts. Reject short-list coverage.
 
-**Active · Sindri · P0 I22 · 805.** Count complete rejoining paths cheaper than or tied with truth in 630–719 on 685 and 803 under native metrics, allowing multiple excursions. Check by independent bounded enumeration. Does an eight-path list cover every truth under correct boundaries? No oracle delivery credit.
+**Active · Sindri · P0 I22 · 806.** Isolate DFE input amplitude on the eight 803 signals at block 7. Replay the same complex input with gain 0.5, 1 and 2 only over frames 252–287. Keep demapper settings and all other coded blocks fixed. Require unity parity and compare closed margins, rolling errors, prior edits and exact controls. Diagnostic only, timing selected by construction.
+
+**December 29 · Sindri · [804 horizons](tests/sindri/90/horizons804-results.md) · P0 I22 preliminary.** All 91 single horizons and 57 rolling depths failed to restore each of three fresh wrongs. Across choices, 7, 8 and 6 bits respectively stayed wrong. All clean controls exact. Four horizons disturbed the exact noisy control.
 
 **December 29 · Sindri · [803 fresh](tests/sindri/90/fresh803-results.md) · P0 I22 preliminary.** On four fresh matched pairs, exact stayed 5/8. Three wrong passes remained, with 14→13, 22→21 and 6→6 errors. The 8030103 shadow introduced nine new bit errors. No marker changes or prior edits. Offline failure, no submission.
 
