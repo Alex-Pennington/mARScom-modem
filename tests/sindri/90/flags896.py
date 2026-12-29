@@ -27,7 +27,7 @@ def instrument(text):
 """ + anchor)
 
 
-def run(bundle, exe):
+def run(bundle, exe, intervention=None):
     with local(bundle) as (a, ns):
         orig = ns['run']
         logs = []
@@ -67,6 +67,9 @@ def run(bundle, exe):
                 native.append((stock, flags))
             print('differing flags', [j for j,(a0,a1) in enumerate(zip(native[0][1],native[1][1]))
                                       if a0 != a1])
+            if intervention is not None:
+                intervention(waves, native, replay)
+                continue
             for i, pcm in enumerate(waves):
                 swapped, _ = replay(pcm, native[1-i][1])
                 base = native[i][0]

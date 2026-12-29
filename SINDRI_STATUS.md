@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [896 flags](tests/sindri/90/flags896-results.md) · P0 I23 preliminary.** Swapping five prior update flags on fixed inputs clears 1252 in one direction and creates it clean in reverse. Offline comparison repairs the induced error. Reject substitution. Both disjoint controls exact.
+**December 29 · Sindri · [897 single](tests/sindri/90/single897-results.md) · P0 I23 preliminary.** No single flag reverses both signs. Changing 196 alone leaves the original bit wrong and breaks the exact opposite direction. All four 8850101 interventions exact. No policy change.
 
-**Active · Sindri · P0 I23 · 897.** I23-T. Exchange each differing pre-208 flag separately in both directions with all other flags held native. Test whether a single change explains both signs on 7700114. Require path agreement, exact schedule verification and 8850101 controls. No policy change.
+**Active · Sindri · P0 I23 · 898.** I23-T. Exchange 186 and 196 together versus the complementary 152, 158 and 166 on the 896 pair. Require pair-only reversal and complement-only preservation in both directions, exact flag readback and no control errors. Diagnosis only.
+
+**December 29 · Sindri · [896 flags](tests/sindri/90/flags896-results.md) · P0 I23 preliminary.** Swapping five prior update flags on fixed inputs clears 1252 in one direction and creates it clean in reverse. Offline comparison repairs the induced error. Reject substitution. Both disjoint controls exact.
 
 **December 29 · Sindri · [895 halves](tests/sindri/90/halves895-results.md) · P0 I23 preliminary.** First 5 ms reversal clears bit 1252, second half alone fails. Adaptation output differs at 128 before the first changed hard decision at 208. Five update flags changed. Control exact.
 
