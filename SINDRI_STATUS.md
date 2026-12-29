@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [781 outside positions](tests/sindri/90/position781-results.md) · P0 I22 preliminary.** Frozen replay cleared 125 errors on three rejects, zero accepted gains. All five exact accepts preserved. No marker, prior or wrong-release failures. Keep acceptance fixed.
+**December 29 · Sindri · [782 late turns](tests/sindri/90/terminal782-results.md) · P0 I22 preliminary.** At +3600 ms two accepted wrongs corrected in shadow. At +3900 ms on 7820102 stock step accepted 270/240 bytes without streaming EOM, 56 wrong prefix bits. File passed 28 wrong bits at true EOM. Strict native coverage failed. No replay credit on this seed.
 
-**Active · Sindri · P0 I22 · 782.** Challenge the final 300S correction window at +3600 and +3900 ms on disjoint payloads with sigma 900, paired full, step, ramp and dip. Check whether marker-first stopping leaves late errors. Require coverage, exact EOM, zero wrong passing blocks, new errors, prior changes or losses.
+**Active · Sindri · P0 I22 with I16 · 783.** Verify 7820102 plus two fresh 300S payloads on unmodified 7277795 at +3900 ms, sigma 900, with step, ramp, dip and intact controls. Compare EOM, bytes and pass independently by path. Require no wrong successes or exact losses.
+
+**December 29 · Sindri · [781 outside positions](tests/sindri/90/position781-results.md) · P0 I22 preliminary.** Frozen replay cleared 125 errors on three rejects, zero accepted gains. All five exact accepts preserved. No marker, prior or wrong-release failures. Keep acceptance fixed.
 
 **December 29 · Sindri · [780 polarity](tests/sindri/85/sign780-results.md) · P0 I25 / I23.** At unchanged sample power a local polarity reversal added 2/4 clean wrongs in direct and 4/4 in probes, 37–44 wrong bits. Whole reversal and intact controls exact on every delivery. Keep off. Next isolate abrupt edges from the interior with continuous phase turns. Require no wrongs or losses and protect all 49.
 
