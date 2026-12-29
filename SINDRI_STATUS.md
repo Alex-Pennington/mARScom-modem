@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [813 center](tests/sindri/90/center813-results.md) · P0 I22 preliminary.** Across four paired seeds, centered versus early versus late bursts gave 90/67/75 wrong signs, all in block 7. No adjacent transfer (0/4 each shift). Both paths accepted two wrong centered messages. On 8120104 file had 11 wrong bits versus 10 streaming. All 12 clean twins exact.
+**December 29 · Sindri · [814 margins](tests/sindri/90/margins814-results.md) · P0 I22 preliminary.** Adjacent magnitude sum and minimum rival cost fell in 4/4 early and 4/4 late noise pairs. Signs stayed correct. On centered 8120104 the stream prefix survivor had five errors versus file 11 and stream 10. No receiver change.
 
-**Active · Sindri · P0 I22 · 814.** On 812/813 captures test whether neighboring blocks lose combined confidence despite correct signs. Require reduced absolute metric sum and smaller minimum rival cost in ≥3/4 pairs each way. Check whether coherent traceback can account for 8120104 file versus stream error counts. Keep Pi #100, #99, #98 pending.
+**Active · Sindri · P0 I22 · 815.** Trace file and stream decoder inputs on the 813 centered set. Remap block 7 with final file probe SNR in an offline copy. Require identical block inputs and all 1920 file payload decisions, EOM and unchanged controls. Diagnose failures without using future audio live. Track Pi #100, #99 and #98.
+
+**December 29 · Sindri · [813 center](tests/sindri/90/center813-results.md) · P0 I22 preliminary.** Across four paired seeds, centered versus early versus late bursts gave 90/67/75 wrong signs, all in block 7. No adjacent transfer (0/4 each shift). Both paths accepted two wrong centered messages. On 8120104 file had 11 wrong bits versus 10 streaming. All 12 clean twins exact.
 
 **December 29 · Sindri · [812 shift](tests/sindri/90/shift812-results.md) · P0 I22 preliminary.** Two-direction screen failed. No early errors to correct. Both stock paths rejected exact 8120101 early and accepted 8120104 late with seven wrong bits. Frame 252 replay cleared the seven without new errors, marker shifts or losses. Both gate outcomes remain open. No trial delivery claim.
 
