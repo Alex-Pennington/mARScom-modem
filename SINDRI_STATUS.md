@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [717 preliminary I23](tests/sindri/90/rotate717-results.md) · P0 open.** Reject. All 84 first blocks admit a correct gain path at some phase. Blind phase selection reduced 14 residual bits to 13 without another full correction, leaving ten of 28 wrong and losing one of 56 exacts. At 126 it chose +0.1° against feasible +1.7° to +2.4°. At 87–88 it chose −0.1° against −2.7° to −0.6°.
+**December 28 · Sindri · [718 preliminary I23](tests/sindri/90/vote718-results.md) · P0 open.** Reject phase voting. Five of eleven failures admit exact minimum-cost gain paths at another angle, but six do not at any tested angle, including 87–88 and 126. Voting changed no decisions on 84 blocks. Move upstream to decision-directed adaptation.
 
-**Active · Sindri · P0 I23 · 718.** On the eleven residual blocks from 717 test whether any angle gives a correct minimum-cost gain path. Verify feasible paths with independent traceback. Compare the closest exact solution with the blind one. Test a blind vote across ±1° in 0.1° steps around the chosen phase on all 84 traces. Reject remaining wrongs, new errors, tail changes or valid losses. Preserve all 49 recoveries. I16 awaits independent framing, I15 separate. Follow #95 without resubmission.
+**Active · Sindri · P0 I23 · 719.** On fresh C12800US seeds 7190101–104, intact, low, short and .90/.82/.74/.66 controls, instrument scratch frame-start equalizer copies. Freeze taps, phase updates or both while retaining feedback history updates. Compare native and each copy before and after unchanged 715 gain tracking. Require parity of stock file and stream, no residual wrongs, introduced errors, changed tails or valid losses. Protect all 49 recoveries. I16 awaits framing, I15 separate. Follow #95 without repeats.
+
+**December 28 · Sindri · [717 preliminary I23](tests/sindri/90/rotate717-results.md) · P0 open.** Reject. All 84 first blocks admit a correct gain path at some phase. Blind phase selection reduced 14 residual bits to 13 without another full correction, leaving ten of 28 wrong and losing one of 56 exacts. At 126 it chose +0.1° against feasible +1.7° to +2.4°. At 87–88 it chose −0.1° against −2.7° to −0.6°.
 
 **December 28 · Sindri · [716 preliminary I23](tests/sindri/90/omit716-results.md) · P0 open.** Reject. Leaving each observation out before neighbor cancellation saved the exact at 226 but left eight of 28 wrong payloads and introduced five symbol errors across 84 retained traces. At 7150102/.74 indices 87–88 need a gain step of more than .031. Allowing .04 made exact slicing feasible but the blind fit still chose .75 for both and still lost one exact on 712.
 
