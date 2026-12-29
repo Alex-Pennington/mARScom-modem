@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [906 cross](tests/sindri/90/cross906-results.md) · P0 I23 preliminary.** All nine fixed-position rivals cost more. Fresh payload 9060101 with 9010104 disturbance returns clean with wrong 930 and 931. Frozen comparison abstains. Two other new pairs stay exact. Different error site, no policy change.
+**December 29 · Sindri · [907 tie](tests/sindri/90/tie907-results.md) · P0 I23 preliminary.** The only global minima are wrong bits 930 and 931. On the shared fit both single moves from stock worsen the score. Only changing both reaches truth. Controls exact but without a weak pair tie. I22-P 908 takes priority.
 
-**Active · Sindri · P0 I23 · 907.** I23-T. Locate the global tie behind the 906 abstention. Compare the four 930/931 explanations on that delayed pair, intact 9060101 and disjoint 9070101 at delay 855. Require path agreement and unique truth minimum. Keep all vetoes.
+**Active · Sindri · P0 I23 · 909.** I23-T after 908. Check the three native pairwise fits from stock on 907 with independent masks, the intact input and disjoint control. Require sign agreement against the common fit and no favored flip on either control. Diagnostic only.
+
+**December 29 · Sindri · [906 cross](tests/sindri/90/cross906-results.md) · P0 I23 preliminary.** All nine fixed-position rivals cost more. Fresh payload 9060101 with 9010104 disturbance returns clean with wrong 930 and 931. Frozen comparison abstains. Two other new pairs stay exact. Different error site, no policy change.
 
 **December 29 · Sindri · [905 estimate](tests/sindri/90/estimate905-results.md) · P0 I22-P preliminary.** Swapping only the final probe estimate between 7.382826 and 8.560935 dB reverses the 903 accepted errors both ways with identical message fields. Intact exact. Causal diagnostic on one case, no fixed estimate recommended.
 
