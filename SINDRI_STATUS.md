@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [951 mixed](tests/sindri/90/mixed951-results.md) · P0 I22 preliminary.** A new path wins 657 by 90, with eight earlier errors. Both added 693/694 errors win by 30. Both hybrid error sets persist through step 1919. No tie.
+**December 29 · Sindri · [952 winner](tests/sindri/90/winner952-results.md) · P0 I22 preliminary.** Updating winning paths reproduces the two delayed words with 38 and 14 copied values, and the exact words in reverse with 23 and nine. All changes inside block 7. No method to choose a source.
 
-**Active · Sindri · P0 I22 · 952.** I22-P. Copy only coded differences between the source and mixed winners at the earliest emitted disagreement, iterating to payload equality or 16 exchanges. Test 942 base versus delay both ways. Require native parity, strict progress in sites, no values outside block 7 and full source reproduction. No truth in site selection.
+**Active · Sindri · P0 I22 · 953.** I22-P. Apply 952 unchanged to the remaining 942 noisy base-to-clock and base-to-joint pairs and 9240101 base-to-delay, both directions. Require native equality within 16 exchanges, block 7 only. Check if smaller reverse sets consistently signal the better word, counting identical outputs separately.
+
+**December 29 · Sindri · [951 mixed](tests/sindri/90/mixed951-results.md) · P0 I22 preliminary.** A new path wins 657 by 90, with eight earlier errors. Both added 693/694 errors win by 30. Both hybrid error sets persist through step 1919. No tie.
 
 **December 29 · Sindri · [950 mask](tests/sindri/90/mask950-results.md) · P0 I22 preliminary.** At 657 both fixed margins favor wrong after a 35-site exchange but native replay gets 657 right. At 697 the ten shared sites add two errors. Reject fixed-path prediction.
 
