@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [815 scale](tests/sindri/90/scale815-results.md) · P0 I22 preliminary.** One 0.033486 dB block 7 weight swap reproduced the centered 8120104 file result from streaming, adding errors at 667 and 682 and removing 684. All eight replays matched file payload and marker exactly. Explanation only, both wrong accepts remain open.
+**December 29 · Sindri · [816 single](tests/sindri/90/single816-results.md) · P0 I22 preliminary.** None of 89 forward or 89 reverse single-metric changes explained all three divergent decisions on centered 8120104. Bit 684 never moved alone or jointly in these tests. Two forward changes added errors on the corrupt payload. No control or marker change.
 
-**Active · Sindri · P0 I22 · 816.** On retained 815 inputs test each changed block 7 metric alone and its reverse in the substituted array. Require exact agreement at every payload bit and EOM to attribute the split to a single change. Check controls for induced errors. Track #100, #99 and #98 separately.
+**Active · Sindri · P0 I22 · 817.** Use the saved 815 arrays to compute the exact constrained costs at commitment for 667, 682 and 684. Require agreement with rolling outputs, distinguish ties and strict wins, and check the path-cost changes across both weight schedules. Follow #100, #99 and #98.
+
+**December 29 · Sindri · [815 scale](tests/sindri/90/scale815-results.md) · P0 I22 preliminary.** One 0.033486 dB block 7 weight swap reproduced the centered 8120104 file result from streaming, adding errors at 667 and 682 and removing 684. All eight replays matched file payload and marker exactly. Explanation only, both wrong accepts remain open.
 
 **December 29 · Sindri · [814 margins](tests/sindri/90/margins814-results.md) · P0 I22 preliminary.** Adjacent magnitude sum and minimum rival cost fell in 4/4 early and 4/4 late noise pairs. Signs stayed correct. On centered 8120104 the stream prefix survivor had five errors versus file 11 and stream 10. No receiver change.
 
