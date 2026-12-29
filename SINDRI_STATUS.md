@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [822 repeats](tests/sindri/90/repeats822-results.md) · P0 I22 preliminary.** The seven-bit path still beats truth by 84 before clipping and 158 under the native cap. All 12 positive breakpoint costs are negative. All four repeats disagree with truth at positions 41 and 66. Six matched inputs verified. No gate change.
+**December 29 · Sindri · [823 slots](tests/sindri/90/slots823-results.md) · P0 I22 preliminary.** A late and an early 8120104 rival give strictly negative combined vector (−578, −51, −134, −46). No common nonzero nonnegative uncapped repeat weights protect both timings. Separate truth-selected fits exist. One synthetic payload, no receiver change.
 
-**Active · Sindri · P0 I22 · 823.** On 822 arrays test whether one nonnegative four-slot weight vector can make all closed margins strictly positive on all six 8120104 exposures. Require exact integer witness and paired controls or a verified contradiction. Keep #100, #99 and #98 under review.
+**Active · Sindri · P0 I22 · 824.** On the six 822 inputs map each repeat to its originating frame. Test whether prior probe residuals rank wrong repeats above correct ones at the 12 late rival positions. Require native parity and ranking above chance in early, center and late noise with no clean damage. Keep the timing and acceptance gaps open. Follow #100, #99 and #98.
+
+**December 29 · Sindri · [822 repeats](tests/sindri/90/repeats822-results.md) · P0 I22 preliminary.** The seven-bit path still beats truth by 84 before clipping and 158 under the native cap. All 12 positive breakpoint costs are negative. All four repeats disagree with truth at positions 41 and 66. Six matched inputs verified. No gate change.
 
 **December 29 · Sindri · [821 rival](tests/sindri/90/rival821-results.md) · P0 I22 preliminary.** Late noisy 8120104 has a seven-bit closed rival at −158. Any one erasure leaves it cheaper by at least 31. Erasing local metric 66 reduced the count but introduced wrong bit 661 in replay. Reject single erasure.
 
