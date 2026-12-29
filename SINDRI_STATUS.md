@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [988 support](tests/sindri/90/support988-results.md) · P0 I22 preliminary.** Four losses reduce to two six-bit rivals. Native costs prefer the rival on 5/6 target comparisons. Matched PCM prefers truth on 12/12 only when the entire correct word is available. Preserve veto.
+**December 29 · Sindri · [989 signs](tests/sindri/90/signs989-results.md) · P0 I22 preliminary.** Equal sign weights turn three wrong preferences into ties and leave two wrong. All control margins stay positive. Reject. One zero on A needs pre-combination evidence.
 
-**Active · Sindri · P0 I22 · 989.** I22-P. On both 988 rivals and six recordings, tally sign errors, erasures and weighted contributions on differing coded positions. Test whether equal nonzero magnitudes remove all five wrong preferences without creating ties or control losses. No receiver changes.
+**Active · Sindri · P0 I22 · 990.** I22-P. Trace deinterleaved repetitions before the 150S sum on six pinned 968 inputs. Require PCM pins, all 4680 combined weights and native decisions per input identical. Compare unclipped and clipped A/B gaps, identify cancellation versus missing evidence. Scratch only.
+
+**December 29 · Sindri · [988 support](tests/sindri/90/support988-results.md) · P0 I22 preliminary.** Four losses reduce to two six-bit rivals. Native costs prefer the rival on 5/6 target comparisons. Matched PCM prefers truth on 12/12 only when the entire correct word is available. Preserve veto.
 
 **December 29 · Sindri · [987 bounds](tests/sindri/90/bounds987-results.md) · P0 I22 preliminary.** Correct exterior states leave 4/11 wrong centers on 9680101. Each strict loss favors six flipped bits. The same oracle intervention can corrupt previously correct choices. No candidate.
 
