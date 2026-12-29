@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · P0 I03 / I01 · [604u](tests/wid0_integrity/factors604u-results.md) preliminary.** Carrier alone switches correctness both ways, 0 to 21 and 17 to 0 errors with marker 432. Timing repairs only one direction. No exact reverse error transfer. **P0 I22-P · [1037](tests/sindri/90/mixture1037-results.md).** Three of seven positive margins still yield wrong rolling payloads and two wrong terminal payloads. Reject the fixed comparison as a certificate.
+**December 29 · Sindri · P0 I03 / I01 · [604v](tests/wid0_integrity/carrier604v-results.md) preliminary.** Residual frequency 7 with gain 6 loses both markers, opposite mix exact twice. Neither single variable transfers the joint verdict both ways. **P0 I22-P · [1038](tests/sindri/90/free1038-results.md).** Two wrong terminal paths beat the exact path by 382 and 354 despite positive fixed margins. All three wrong rolling outputs score worse than exact.
 
-**Active · Sindri · P0 I22 · 1038.** I03 [604v](tests/wid0_integrity/factors604u-results.md#next-diagnostic-604v) first to isolate residual frequency from gain. Then [1038](tests/sindri/90/mixture1037-results.md#next-diagnostic-1038) to score actual competing paths. I20 independent delay fit open.
+**Active · Sindri · P0 I22 · 1039.** I03 [604w](tests/wid0_integrity/carrier604v-results.md#next-diagnostic-604w) first to separate gain magnitude from phase. Then [1039](tests/sindri/90/free1038-results.md#next-diagnostic-1039) to trace decision stability. I20 independent delay fit open.
+
+**December 29 · Sindri · P0 I03 / I01 · [604u](tests/wid0_integrity/factors604u-results.md) preliminary.** Carrier alone switches correctness both ways, 0 to 21 and 17 to 0 errors with marker 432. Timing repairs only one direction. No exact reverse error transfer. **P0 I22-P · [1037](tests/sindri/90/mixture1037-results.md).** Three of seven positive margins still yield wrong rolling payloads and two wrong terminal payloads. Reject the fixed comparison as a certificate.
 
 **December 29 · Sindri · P0 I03 / I01 · [604t](tests/wid0_integrity/robust604t-results.md) preliminary.** Mask 6 tracking gives four exact crosses. Time 6 with frequency 7 loses both markers with identical 36-bit damage. Reject unconditional protection. **P0 I22-P · [1036](tests/sindri/90/influence1036-results.md).** Repeat 2 or 3 alone reverses the fixed gap but a single site can undo either win. Neither repeat is necessary.
 
