@@ -14,7 +14,7 @@ def edit(src, anchor, replacement):
     return src.replace(anchor, replacement)
 
 
-def build(root, transform=lambda s: s):
+def build(root, transform=lambda s: s, instrument=lambda s: s):
     with subprocess.Popen(['git', 'archive', PIN, 'third_party/m110b-appc',
                            'third_party/m110-modem/src/channel'], stdout=subprocess.PIPE) as proc:
         with tarfile.open(mode='r|', fileobj=proc.stdout) as tree:
@@ -30,7 +30,7 @@ def build(root, transform=lambda s: s):
     const auto cpu_start''')
     (root/'fixture.cpp').write_text(transform(driver))
     rx = src/'appc_rx.cpp'
-    s = rx.read_text()
+    s = instrument(rx.read_text())
     for anchor, line in [
         ('const bool inside_busy = dt.n < busy_until;',
          r'std::fprintf(stderr,"DET %ld %.9f %ld %d %d\n",origin+dt.n,dt.metric,origin+busy_until,int(dt.n<busy_until),int(last_clean));'),
