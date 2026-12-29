@@ -52,7 +52,7 @@ def audit(row,data,lines):
 
 
 def run(repo,job,*,levels=False,cases=CASES,arms=PHASE,local=False,
-        configure=None,trace=TRACE,inspect=audit,extra=(),channel=None):
+        configure=None,trace=TRACE,inspect=audit,extra=(),channel=None,prepare=None):
     require(__debug__ and sys.byteorder=='little','platform')
     with TemporaryDirectory() as folder:
         root = Path(folder)
@@ -60,7 +60,7 @@ def run(repo,job,*,levels=False,cases=CASES,arms=PHASE,local=False,
         original = base.TRACES
         try:
             base.TRACES = [('        r.below_quality = !r.passes;\n        r.last = last;',trace), *extra]
-            base.build(repo,job,root)
+            base.build(repo,job,root,prepare=prepare)
         finally:
             base.TRACES = original
         for task,seed in cases:

@@ -53,7 +53,7 @@ FIELDS = dict(file='start data', stream='start data', initial='frames marker',
               judge='multipath later countdown bf sig whole seen bytes marker mmse')
 
 
-def build(repo, job, root):
+def build(repo, job, root, *, prepare=None):
     src = root/'src'
     src.mkdir()
     raw = subprocess.check_output(['git','-C',repo,'archive',PIN,'third_party'])
@@ -65,6 +65,8 @@ def build(repo, job, root):
     build_text = (root/'build.sh').read_text()
     script = build_text[build_text.index('root=$PWD'):build_text.index('cd ../m110b-appc')]
     script = '\n'.join(l for l in script.splitlines() if not l.startswith('compile m110d_'))
+    if prepare is not None:
+        prepare(src)
     srcfile = src/'third_party/m110-modem/api/modem_rx.cpp'
     code = srcfile.read_text()
     for anchor, trace in TRACES:
