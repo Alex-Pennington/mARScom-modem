@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [903 play](tests/sindri/90/play903-results.md) · P0 I22-P preliminary.** On fresh/13 stock 150S playback, trailing zeros shorten the window 700 ms and change exact to accepted wrong at MSB-first bits 658 and 660. Lead alone has no effect. Intact exact. Single selected synthetic case, no rate claim.
+**December 29 · Sindri · [904 grid](tests/sindri/90/grid904-results.md) · P0 I23 preliminary.** Truth uniquely minimizes all four common-fit comparisons. Delayed stock costs 29,518,711 more than truth. The frozen alternative costs 73,059,712 more. Known positions only. Next priority is I22-P 905 on the accepted playback loss.
 
-**Active · Sindri · P0 I23 · 904.** I23-T resumed. Test the four known 1079/1157 waveforms on delayed 855 with 9020101 and both intact controls. Require unique truth minimum on a common fit, no changes to selection.
+**Active · Sindri · P0 I23 · 906.** I23-T after 905. Cross 9010104 with fresh 9060101 payload and disturbance independently at delay 855. Test the same four explanations on the three new pairs. Reject transfer on any wrong minimum. Keep all existing vetoes.
+
+**December 29 · Sindri · [903 play](tests/sindri/90/play903-results.md) · P0 I22-P preliminary.** On fresh/13 stock 150S playback, trailing zeros shorten the window 700 ms and change exact to accepted wrong at MSB-first bits 658 and 660. Lead alone has no effect. Intact exact. Single selected synthetic case, no rate claim.
 
 **December 29 · Sindri · [902 rank](tests/sindri/90/rank902-results.md) · P0 I23 preliminary.** All six wrongs have both updates enabled. Frozen comparison clears five. Delayed 855 tests correct 1157 and leaves rank-two 1079 wrong. No new errors on 12 exact inputs. I22-P playback loss takes priority for 903.
 
