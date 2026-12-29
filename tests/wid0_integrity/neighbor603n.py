@@ -13,7 +13,7 @@ from order523 import change
 from pool_worker import score
 
 
-def build(d):
+def build(d, cross=False):
     shutil.copytree('order523',d,ignore=shutil.ignore_patterns('probe'))
     f = d/'m110d/appd_walsh.h'
     s = f.read_text()
@@ -25,12 +25,14 @@ def build(d):
     predict = s[s.index('    auto predict=',start):s.index('    if(best.second!=initial)',start)]
     helper = '''
 inline double fit603(const WalshInput& in, long block, double timing, int delay,
-                     const ConvCode& code,int increment,uint64_t w,uint64_t other,bool fit){
+                     const ConvCode& code,int increment,uint64_t w,uint64_t other,bool fit,int guard_lag=0){
     '''+body+predict+'''
     if(fit)return score(w);
     return predict(w,0)-predict(other,0);
 }
 '''
+    helper = change(helper, 'fit ? 31 : std::abs(delay)',
+                    'fit ? 31 : (guard_lag ? guard_lag : std::abs(delay))')
     s = s[:start]+helper+s[start:]
     key = '            double cv=predict(best.second,0)-predict(initial,0);'
     s = change(s,key,key+r'''
@@ -38,6 +40,14 @@ inline double fit603(const WalshInput& in, long block, double timing, int delay,
             for(int lag=-31;lag<=31;lag++) if(std::abs(lag)>=8)
                 std::fprintf(stderr," %a",fit603(in,block,timing,lag,code,increment,best.second,initial,false));
             std::fputc('\n',stderr);
+''')
+    if cross:
+        s = change(s,key,key+r'''
+            if(block==5568 && delay==-27){
+                for(int g : {11,16,27}) for(int l : {-27,-16,-11,11,16,27})
+                    std::fprintf(stderr,"Cross603 %d %d %a\n",g,l,
+                            fit603(in,block,timing,l,code,increment,best.second,initial,false,g));
+            }
 ''')
     key = '        // Deep fades can leave a valid Short block boundary'
     f.write_text(change(s,key,r'''
@@ -59,13 +69,14 @@ inline double fit603(const WalshInput& in, long block, double timing, int delay,
 LAGS = [x for x in range(-31,32) if abs(x)>=8]
 
 
-def choose(fits,block):
+def choose(fits,block,direction=0):
     assert block not in fits
     near = sorted(fits,key=lambda p:(abs(p-block),p))[:2]
     if len(near)<2:
         return near,None
-    sums = [sum(fits[p][lag] for p in near) for lag in LAGS]
-    return near,LAGS[sums.index(max(sums))] if sums.count(max(sums))==1 else None
+    lags = [x for x in LAGS if not direction or x*direction>0]
+    sums = [sum(fits[p][lag] for p in near) for lag in lags]
+    return near,lags[sums.index(max(sums))] if sums.count(max(sums))==1 else None
 
 
 DISCOVERY = (4802289, 4806902, 4909383)
@@ -101,7 +112,7 @@ def check(root,d,seeds=DISCOVERY+CONTROLS+EDGE):
     assert seen==set(seeds)
 
 
-def report(seed,d):
+def parse(seed,d):
     fits,tests = {},{}
     for line in (d/str(seed)).read_text().splitlines():
         kind,p,*v = line.split()
@@ -116,6 +127,11 @@ def report(seed,d):
             assert vals[native]==cv and cv<=0
             tests[int(p)] = (native,cv,vals)
     assert len(tests)==(2 if seed==4802289 else 1) and fits.keys().isdisjoint(tests)
+    return fits,tests
+
+
+def report(seed,d):
+    fits,tests = parse(seed,d)
     for p,(native,cv,vals) in tests.items():
         near,lag = choose(fits,p)
         print(seed,p,native,cv,'neighbors',[(x-p)//1280 for x in near],

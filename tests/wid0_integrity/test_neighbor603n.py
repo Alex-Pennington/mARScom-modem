@@ -19,3 +19,17 @@ class Delay(unittest.TestCase):
         self.assertIsNone(choose({0:fit(8),2:fit(-8)},1)[1])
         with self.assertRaises(AssertionError):
             choose({1:fit(8)},1)
+
+    def test_local_and_direction(self):
+        from local603p import local
+        fits = {0:fit(-27),2:fit(-27)}
+        self.assertEqual(choose(fits,1,-15)[1],-27)
+        self.assertIsNone(choose(fits,1,15)[1])
+        self.assertIsNone(local(fits,1,-15))
+        self.assertIsNone(local({0:fit(9)},1,8))
+        self.assertEqual(local({0:fit(9),2:fit(9)},1,8),9)
+        self.assertEqual(local({0:fit(-30),2:fit(-30)},1,-31),-30)
+
+    def test_separation(self):
+        from direction603o import PRIOR, CHALLENGE
+        self.assertEqual(len(set(PRIOR+CHALLENGE)),21)
