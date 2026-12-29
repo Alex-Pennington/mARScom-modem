@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [944 fourier](tests/sindri/90/fourier944-results.md) · P0 I22 preliminary.** A positive quarter sample reproduced both cubic error sets by a Fourier shift without clipping. The negative shift gave nine disjoint errors on 9400102. Four intact controls exact.
+**December 29 · Sindri · [945 hold](tests/sindri/90/hold945-results.md) · P0 I22 preliminary.** Zero gains or losses per direction on two disjoint noisy pairs. On 9450102 identical 11-bit errors survive +0.25 sample. Five positions remain wrong at all timings. Reject agreement as proof.
 
-**Active · Sindri · P0 I22 · 945.** I22-P. Freeze fresh 9450101/2 noisy and intact pairs. Compare native stock at zero and Fourier ±0.25 sample. Track exact gains, exact losses, wrong-to-wrong changes, EOM and pairwise error sets. Reject a safe direction on any exact loss. No changes to admission.
+**Active · Sindri · P0 I22 · 946.** I22-P. Reuse only 942 base and delay vectors on 9400101/2. Exchange combined values 1260–1439 and each half in both directions. Require full stock error sets to transfer with the block and exact restoration on reverse swap. Test if either half suffices on both pairs. Offline replay only.
+
+**December 29 · Sindri · [944 fourier](tests/sindri/90/fourier944-results.md) · P0 I22 preliminary.** A positive quarter sample reproduced both cubic error sets by a Fourier shift without clipping. The negative shift gave nine disjoint errors on 9400102. Four intact controls exact.
 
 **December 29 · Sindri · [943 split](tests/sindri/90/split943-results.md) · P0 I22 preliminary.** Quarter-sample cubic delay reproduced all 12 and six wrong bits respectively. Both integer shifts and all six intact controls stayed exact. Timing and interpolation remain confounded.
 
