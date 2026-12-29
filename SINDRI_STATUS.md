@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [844 edge](tests/sindri/90/edge844-results.md) · P0 I22 preliminary.** Replacement hit bit 637 in 3/4 streams. Record 7 blocked every erroneous byte, with both final messages rejected in all paths. All four signal-bearing controls exact. Coincidence alone cannot identify early commitment.
+**December 29 · Sindri · [845 margin](tests/sindri/90/margin845-results.md) · P0 I22 preliminary.** No 844 target error resolved with deeper history. [ARM #99 failed](tests/sindri/90/report845.md). Controller reports six stock 270-byte accepts without EOM on 239 bytes despite 20 offline corrections and zero losses. New P0 I22-O remains open. No matching issue or authenticated exports.
 
-**Active · Sindri · P0 I22 · 845.** Rescore 844 soft inputs at 35, 36 and full history. Check every payload bit at 35, require both deeper traces to correct the target without any new errors for the early-only explanation. Compare constrained path costs at bit 637.
+**Active · Sindri · P0 I22 · 846.** I22-O first. Trace 300S fresh/0 and fresh/13 locally at +3780 ms with all controls. Test whether every record passes without a valid end. Require independent gate and byte checks, no acceptance credit. Then apply 845 to the accepted 8370102 early scaled case.
+
+**December 29 · Sindri · [844 edge](tests/sindri/90/edge844-results.md) · P0 I22 preliminary.** Replacement hit bit 637 in 3/4 streams. Record 7 blocked every erroneous byte, with both final messages rejected in all paths. All four signal-bearing controls exact. Coincidence alone cannot identify early commitment.
 
 **December 29 · Sindri · [843 twins](tests/sindri/90/twins843-results.md) · P0 I22 preliminary.** Four constructed pairs each force one bit-7 error at native depth 35. Depth 36, full history and clean controls are exact. Decoder diagnostic only.
 
