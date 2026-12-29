@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [881 stock](tests/sindri/90/stock881-results.md) · P0 I23 preliminary.** The known envelope reverses all four false preferences even with 71–142 other errors. Native wrongs remain. Intact controls exact. This uses unavailable channel truth.
+**December 29 · Sindri · [882 shift](tests/sindri/90/shift882-results.md) · P0 I23 preliminary.** A 5 ms early envelope favors wrong bit 727. A nonexistent dip imposed on exact 8820101 favors wrong bit 581 at 4/5 offsets. No decoder change or delivered regression. Reject timing robustness.
 
-**Active · Sindri · P0 I23 · 882.** I23-T. Hold 881 samples, depths and stock contexts fixed. Challenge ±5 and ±10 ms template misalignment. Require no return of false support and retain exact controls including disjoint 8820101. Reject robustness on any failure. No tuning or release action.
+**Active · Sindri · P0 I23 · 883.** I23-T. Check whether bit 581 of 8820101 is eligible under frozen 769. Reproduce the mismatched and flat contrasts with the pinned QR fit, compare the true minimum separately. Require zero false flips on intact input. Keep 772 and 774 vetoes.
+
+**December 29 · Sindri · [881 stock](tests/sindri/90/stock881-results.md) · P0 I23 preliminary.** The known envelope reverses all four false preferences even with 71–142 other errors. Native wrongs remain. Intact controls exact. This uses unavailable channel truth.
 
 **December 29 · Sindri · [880 envelope](tests/sindri/90/envelope880-results.md) · P0 I23 preliminary.** Flat comparisons prefer wrong bits 581 and 611 even on noiseless fades. The known fade restores all three noisy preferences in truth context. Fresh 8800101 stays correct. This diagnostic uses the true envelope. No promotion.
 
