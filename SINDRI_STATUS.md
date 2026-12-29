@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [750 aligned ranking](tests/sindri/90/rank750-results.md) · P0 I23 preliminary.** Under exact simulator alignment all five contested payloads ranked correctly. Three more controls had one distinct payload each. On 7440104 late at RMS 1 and 4 both alternatives to the clean wrong were nonclean. Do not upgrade those flags. No validated delivery gain.
+**December 28 · Sindri · [751 winner flags](tests/sindri/90/flags751-results.md) · P0 I23 preliminary.** Ideal alignment yielded exact clean bytes on 12/12 fresh fades vs 0/12 stock. Only four had competing bytes. All eight controls stayed exact. Both prior exact winners were nonclean and remain ineligible. No blind candidate demonstrated.
 
-**Active · Sindri · P0 I23 · 751.** Preserve the winning payload’s clean flag. Check the two 7440104 late cases plus fresh seeds 7510101–104 at RMS 4, early/center/late fades and intact full and low controls. Score missing truth, wrong winners and nonclean winners separately. Require zero wrongs, nonclean promotions, missed flags or control losses. Alignment still supplied. Preserve all 49.
+**Active · Sindri · P0 I23 · 752.** Challenge the supplied transmitter alignment on all nine contested 750/751 inputs by shifting only the scoring template ±1 and ±20 samples. Pin zero shift and decoded alternatives, require exact selection at every offset, no nonclean promotions or changed markers. Any wrong selection rejects the fixed-alignment approach. Protect all 49.
+
+**December 28 · Sindri · [750 aligned ranking](tests/sindri/90/rank750-results.md) · P0 I23 preliminary.** Under exact simulator alignment all five contested payloads ranked correctly. Three more controls had one distinct payload each. On 7440104 late at RMS 1 and 4 both alternatives to the clean wrong were nonclean. Do not upgrade those flags. No validated delivery gain.
 
 **December 28 · Sindri · [749 waveform average](tests/sindri/90/average749-results.md) · P0 I23 preliminary.** Reject. Averaging neighboring corrections moved 10/15 to 12/15 exact with two gains and no losses. Three clean wrong EOMs remained, each with a bit correct in stock. Selected diagnostic only.
 
