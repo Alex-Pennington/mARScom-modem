@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [603c](tests/wid0_integrity/train603c-results.md) · P0 I01 preliminary.** Perfect training still leaves 18 wrong bits vs 15 native under both renderers. Every training window also has a wrong neighbor on an exact control. Swapping native finger masks leaves outcomes unchanged. Forcing −1 or +2 chips restores the selected word offline, +1 leaves 26 errors. No receiver rule.
+**December 29 · Sindri · [603d](tests/wid0_integrity/mirror603d-results.md) · P0 I01 preliminary.** Two fresh seeds, four signed ramps vs exact unmoved. One exact, one safe stop and two native wrong deliveries. Negative 29120104 word 1 has 15 errors, zero offline with known −1 chip vs 23 mirrored. Positive 29120103 word 2 goes 20 → 0 → 5 under recovery. No receiver change or candidate.
 
-**Active · Sindri · P0 I22 · 1014.** I22-P. After WID 0 I01 603d, locate the shortest closed interval with ≥32 cheaper paths in 10030101 against all three controls.
+**Active · Sindri · P0 I22 · 1014.** I22-P. Locate the shortest closed interval with ≥32 cheaper paths in 10030101 against all three controls. WID 0 [603d](tests/wid0_integrity/mirror603d-results.md) follow-up remains open.
+
+**December 29 · Sindri · [603c](tests/wid0_integrity/train603c-results.md) · P0 I01 preliminary.** Perfect training still leaves 18 wrong bits vs 15 native under both renderers. Every training window also has a wrong neighbor on an exact control. Swapping native finger masks leaves outcomes unchanged. Forcing −1 or +2 chips restores the selected word offline, +1 leaves 26 errors. No receiver rule.
 
 **December 29 · Sindri · [603b driver](tests/wid0_integrity/test_ramp603b.py) · P0 I01.** Reproduced a NameError at the first ramp in the published driver. Use the fixture’s returned waveform length. Six checks pass including both signs with a stub receiver. Historical counts unchanged, no panel rerun.
 
@@ -28,7 +30,7 @@
 
 **December 29 · Sindri · [WID 0 timing ramps](tests/wid0_integrity/ramp603b-results.md) · P0 I01–I03 / R04 preliminary.** Both positive ramps still overwrite exact words with 19 and 23 wrong bits under Fourier interpolation. One selected negative ramp changes from 22 wrong to exact. On two fresh seeds both renderers give three exact and one identical 15-bit error at a valid EOM without recovery. All cleaner controls exact, no null deliveries. Keep factor 2. No receiver gain or policy change.
 
-**Next WID 0 check.** Sindri · P0 I01 · [603d](tests/wid0_integrity/train603c-results.md). Check the signed one-chip offset against its mirror on seeds 29120103/4, both Fourier signs and unmoved. Reject on exact loss. Keep the [endpoint rejection](tests/wid0_integrity/bridge726-results.md) pending authenticated receipts.
+**Next WID 0 check.** P0 Sindri · I01/I03. Separate initial ranking from local expansion on 29120103 positive words 1 and 2. Require a disjoint beneficial call before a veto. R04/D08 remain open for blind offset attribution. [Receipt delivery requested](https://github.com/Alex-Pennington/greybeard-pi-cluster/issues/39#issuecomment-8195713813), awaiting verified exports. Keep [endpoint rejection](tests/wid0_integrity/bridge726-results.md).
 
 **December 29 · Sindri · [1005 common](tests/sindri/90/common1005-results.md) · P0 I22 preliminary.** Reject a shared three-segment nonnegative linear combiner for all 3916 boundary pairs. The ten survivors each have a strict integer exclusion across the traces. The 70 individual solver gaps cannot change this result. Defer them for input-adaptive work only.
 

@@ -42,25 +42,61 @@ def instrument(out):
                     '-o', out/'train'], check=True)
 
 
-def capture(out, work, y):
+def provenance(trace):
+    """Summarize the 603 score grid without saving any candidate words."""
+    calls, grid, rows = {}, {}, []
+    for line in trace.splitlines():
+        f = line.split()
+        if line.startswith('Q603 '):
+            calls[f[2]] = (int(f[1]), float(f[5]), int(f[6]))
+        elif line.startswith('Z603 '):
+            assert f[7] == f[8]
+            grid.setdefault((f[1], f[2]), []).append(tuple(map(float, f[3:7])))
+        elif line.startswith('V603 '):
+            block, timing, delay = calls[f[1]]
+            assert (timing, delay) == (float(f[2]), int(f[3]))
+            row = [block, delay, int(f[8]), int(f[9])]
+            for word, full in zip(f[4:6], f[6:8], strict=True):
+                points = grid[f[1], word][:3]
+                assert len(points) == 3 and abs(max(p[1] for p in points)-float(full)) < 1e-11
+                shift, _, _, held = max(points, key=lambda p: p[2])
+                row.extend([float(full), shift, held])
+            rows.append(row)
+    assert len(rows) == len(calls)
+    return np.array(rows, dtype=float).reshape(-1, 10)
+
+
+def capture(out, work, y, allow_call=False):
     wave = work/'wave'
     y.tofile(wave)
     tr = ramp.invoke(out/'train', wave, SINDRI_CARRY595='1', SINDRI_CARRY_FRESH595='1',
                      SINDRI_REC603='1', SINDRI_TRAIN603='1')
     assert tr.stdout == ramp.invoke(out/'plain', wave).stdout
     got = ramp.timing.b.parse_result(tr.stdout)
-    assert got[:5] == [1, 1, 1, 240, 7] and 'Q603 1 ' not in tr.stderr
-    stages = ramp.timing.prev.parse(tr.stderr)[2][1]['bits']
+    full = got[:5] == [1, 1, 1, 240, 7]
+    assert full or (allow_call and got[:5] == [1, 1, 0, -1, 1])
+    called = 'Q603 1 ' in tr.stderr
+    assert allow_call or not called
+    records = ramp.timing.prev.parse(tr.stderr)[2]
+    stages = records[1]['bits']
     words = np.array([list(s) for s in stages], dtype=int)
     delivered = np.unpackbits(np.frombuffer(bytes.fromhex(got[-1]), dtype=np.uint8))
-    np.testing.assert_array_equal(delivered[40:80], words[2])
+    if full:
+        np.testing.assert_array_equal(delivered[40:80], words[2])
     lines = [l.split()[1:] for l in tr.stderr.splitlines() if l.startswith('C603 ')]
     m = np.array(lines, dtype=float)
     assert np.array_equal(m[:, 0], np.arange(40)) and np.isfinite(m).all()
     bank = m[:, 7:].reshape(40, -1, 9)
     assert np.all(m[:, 1] == bank.shape[1])
     corr = bank[:, :, 1::2]+1j*bank[:, :, 2::2]
-    return dict(words=words, delivered=delivered, train=m[:, 2].astype(int),
+    calls = [int(l.split()[1]) for l in tr.stderr.splitlines() if l.startswith('Q603 ')]
+    return dict(called=called, fields=got[:5], calls=np.array(calls, dtype=int),
+                scores=provenance(tr.stderr),
+                all_words=np.array([[list(v) for v in records[j]['bits']]
+                                    for j in range(len(records))], dtype=int),
+                quality=[records[j]['q'] for j in range(len(records))],
+                alt=[records[j]['alt'] for j in range(len(records))],
+                words=words, delivered=delivered, train=m[:, 2].astype(int),
                 soft=m[:, 3:7].reshape(40, 2, 2).transpose(1, 0, 2).reshape(2, 80),
                 corr=corr, used=bank[:, :, 0].astype(bool))
 
