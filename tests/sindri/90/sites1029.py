@@ -7,7 +7,7 @@ from feedback1023 import parse
 from fresh1003 import records, grade
 
 
-def check(cache,folder):
+def check(cache,folder,regions=()):
     expected = {'10030101-noise':(25,25),'10030102-noise':(14,26)}
     for key,truth,stock,rows in records(cache):
         lines = (folder/key).read_text().splitlines()
@@ -24,12 +24,16 @@ def check(cache,folder):
         half = metrics(.5)
         assert stock.shape==half.shape==(4680,)
         assert errors(stock)==expected.get(key,(0,0)) and errors(half)==(0,0)
-        change = np.zeros(4680,bool)
-        change[1416:1418] = True
-        local,other = np.where(change,half,stock),np.where(change,stock,half)
-        np.testing.assert_array_equal(local+other,stock+half)
-        print(key,'signed',*[list(map(int,x[change]*signs[1416:1418])) for x in (stock,half)],
-              'only sites',errors(local),'except sites',errors(other),flush=True)
+        for name,idx in regions or [('pair',np.arange(1416,1418))]:
+            mask = np.zeros(4680,bool)
+            mask[idx] = True
+            local,other = np.where(mask,half,stock),np.where(mask,stock,half)
+            np.testing.assert_array_equal(local+other,stock+half)
+            if regions:
+                print(key,name,'only',errors(local),'except',errors(other),flush=True)
+            else:
+                print(key,'signed',*[list(map(int,x[idx]*signs[idx])) for x in (stock,half)],
+                      'only sites',errors(local),'except sites',errors(other),flush=True)
 
 
 if __name__=='__main__':

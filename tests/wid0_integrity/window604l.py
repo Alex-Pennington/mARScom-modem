@@ -22,7 +22,7 @@ NOISE = r'''        Rng original(c.seed, 1), redraw(c.seed, 60410);
         }'''
 
 
-def build(d):
+def build(d,noise=NOISE):
     shutil.copytree(DEST,d,ignore=shutil.ignore_patterns('probe','[0-9]*'))
     f = d/'bench.cpp'
     s = change(f.read_text(),'inline int draw_order;',
@@ -33,7 +33,7 @@ def build(d):
     f.write_text(change(s,key,'    payload604=kSampleRate/5+chips.size()*sps;\n'+key))
     f = d/'channel/appe_channel.h'
     key = '        Rng rng(c.seed, 1);\n        for (auto& s : y) s += sd * rng.normal();'
-    f.write_text(change(f.read_text(),key,NOISE))
+    f.write_text(change(f.read_text(),key,noise))
     subprocess.run(['g++','-std=c++17','-O2','-pthread','-static','-s','-ffp-contract=off',
                     '-Wl,--build-id=none','-I'+str(d),'-DM110D_WALSH_FING_THR=2.0',
                     d/'bench.cpp','-o',d/'probe'],check=True)
