@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 28 · Sindri · [758 dip-depth challenge](tests/sindri/90/floor758-results.md) · P0 I23 preliminary.** Reject. Four complete fades recovered, eight controls unchanged. All 16 nonzero floors remained clean wrong. Nine triggered correction and introduced 77 wrong bit positions on already wrong inputs. Truth was absent from every triggered nonzero list. No new wrong delivery vs stock.
+**December 28 · Sindri · [759 depth and timing](tests/sindri/90/depth759-results.md) · P0 I23 preliminary.** All 16 positive minima were exact with both parameters supplied. Of nine flagged dips, actual minimum at estimated timing restored five. The zero-floor model at true timing restored none. Seven dips were missed by detection. No blind gain.
 
-**Active · Sindri · P0 I23 · 759.** On 758 nonzero dips directly invert the known positive envelope at true and detected centers. Compare zero-depth inversion at true timing for the nine triggered inputs. Isolate profile mismatch, missed detections and timing errors. Require exact bytes, unchanged markers and no new errors. Oracle diagnosis only. Preserve all 49.
+**Active · Sindri · P0 I23 · 760.** Estimate depth and timing from 758 PCM only. Use a 64-sample energy valley with .24 flank ratio limit then a stationary variance fit over ±240 samples and minima 0–.4 by .0025. Check depth, timing, detection and all eight intact controls. Require no false or missed flags before a paired native test. Preserve all 49.
+
+**December 28 · Sindri · [758 dip-depth challenge](tests/sindri/90/floor758-results.md) · P0 I23 preliminary.** Reject. Four complete fades recovered, eight controls unchanged. All 16 nonzero floors remained clean wrong. Nine triggered correction and introduced 77 wrong bit positions on already wrong inputs. Truth was absent from every triggered nonzero list. No new wrong delivery vs stock.
 
 **December 28 · Sindri · [757 shared error positions](tests/sindri/90/shared757-results.md) · P0 I23 preliminary.** Six of seven missing-truth lists retained ten common bit errors, all present on intact controls. All alternatives on those seven were nonclean. 7540104 center −0.45 lacked truth without a common error. Keep noisy intact failures and list coverage open.
 
