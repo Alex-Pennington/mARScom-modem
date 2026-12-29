@@ -29,9 +29,9 @@ def bits(data):
     return [x>>j&1 for x in data for j in range(8)]
 
 
-def capture(root,caller,seed,sigma,labels=('full','step','dip'),shift=SHIFT):
+def capture(root,caller,seed,sigma,labels=('full','step','dip'),shift=SHIFT,*,payload=None):
     core = load_core(root)
-    truth = Random(seed).randbytes(269)
+    truth = Random(seed).randbytes(269) if payload is None else payload
     require(core.marker(bits(truth))==-1,'unintended EOM')
     with TemporaryDirectory() as tmp:
         work = Path(tmp)

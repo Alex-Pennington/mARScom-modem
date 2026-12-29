@@ -19,8 +19,8 @@ def native(exe,u):
     return list(map(int,line))
 
 
-def check(core,exe,r):
-    truth = bits(Random(r['seed']).randbytes(269))
+def check(core,exe,r,*,payload=None):
+    truth = bits(Random(r['seed']).randbytes(269) if payload is None else payload)
     p,soft = r['p'],r['soft']
     u = [x for s in soft for x in core.combine(list(zip(p,s,strict=True)))]
     raw = native(exe,u)
