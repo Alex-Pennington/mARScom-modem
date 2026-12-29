@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [858 transfer](tests/sindri/90/transfer858-results.md) · P0 I22 preliminary.** Whole-block sign substitution cleared 6 and 9 errors at stock magnitude on two prior scaled cases. Known block only. Gain still rejects both full clips. No gate or receiver qualification. Check adjacent records next.
+**December 29 · Sindri · [859 tail](tests/sindri/90/tail859-results.md) · P0 I22 preliminary.** Both 857 step errors were complete by feed 11. Original replay corrected both offline and preserved all final 26 payload bits, padding and five controls. One stock wrong accept remains. Test near-marker unmarked payloads after 860.
 
-**Active · Sindri · P0 I22 · 859.** I22-O. Bind 857 native bytes through flush to the observed soft decisions and rescore the original replay including the last 26 payload bits. Require exact unmarked payloads, no false EOM or prior changes and identical controls. Report online comparison separately from an offline flush.
+**Active · Sindri · P0 I22 · 860.** I22-L. On both 844 payloads compare strict opposition in block 7 alone, 8 alone and both under paired scaled, pure and replacement audio. Require native byte identity, zero newly wrong bits, intact controls and no error in a passing neighbor. Reject the substitution if it merely moves errors.
+
+**December 29 · Sindri · [858 transfer](tests/sindri/90/transfer858-results.md) · P0 I22 preliminary.** Whole-block sign substitution cleared 6 and 9 errors at stock magnitude on two prior scaled cases. Known block only. Gain still rejects both full clips. No gate or receiver qualification. Check adjacent records next.
 
 **December 29 · Sindri · [857 pins](tests/sindri/90/pins857-results.md) · P0 I22 preliminary.** File and stream accept 38 wrong bits in one replay and 66/67 respectively in one of two fresh steps. Caller record 10 passed at 8.600 s. All seven controls exact. Identical outcomes across revisions. Test the 857 replay and flushed tail after I22-L.
 
