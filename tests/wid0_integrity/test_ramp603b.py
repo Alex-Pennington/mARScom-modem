@@ -1,6 +1,14 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Waveform and stage checks. No receiver run or data files required."""
+from contextlib import redirect_stdout
+from io import StringIO
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
+
+import ramp603b as ramp
 
 import numpy as np
 
@@ -8,6 +16,25 @@ from ramp603b import CARRIER, delay, fourier, target_detail
 
 
 class Rendering(unittest.TestCase):
+    def test_driver(self):
+        # Run the real paired render loop without building or running a modem.
+        x = np.sin(.8*np.arange(8192))
+        fixture = np.zeros(240, dtype=int), x, np.zeros_like(x), 512
+
+        def receive(*args):
+            return dict(fields=[1, 1, 1, 240], verdict='E',
+                        errors=[[0]*3]*6, changed=[]), (), 1, ''
+
+        with TemporaryDirectory() as temp, redirect_stdout(StringIO()), \
+                patch.object(ramp, 'fixture', return_value=fixture), \
+                patch.object(ramp, 'receive', receive), patch.object(ramp, 'ANCHORS', {}):
+            ramp.experiment(Path(temp))
+            rows = [json.loads(s) for s in (Path(temp)/'summary.jsonl').read_text().splitlines()]
+        for seed in ramp.HELD:
+            self.assertEqual([(r['sign'], r['arm']) for r in rows if r['seed'] == seed],
+                             [(0, 'base'), (0, 'cleaner'), (0, 'null')] +
+                             [(s, a) for s in (1, -1) for a in ('cubic', 'fourier', 'residual')])
+
     def test_signed_delays_and_ties(self):
         j = np.arange(512)
         d = np.zeros(len(j))

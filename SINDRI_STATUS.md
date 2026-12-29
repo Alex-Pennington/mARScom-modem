@@ -2,6 +2,10 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
+**December 29 · Sindri · [603b driver](tests/wid0_integrity/test_ramp603b.py) · P0 I01.** Reproduced a NameError at the first ramp in the published driver. Use the fixture’s returned waveform length. Six checks pass including both signs with a stub receiver. Historical counts unchanged, no panel rerun.
+
+**603c scope · Sindri · P0 I01.** Compare first-pass training labels, affected neighbor windows, soft sign changes and fixed-correlation rescoring on the two 603b held seeds, negative ramps and unmoved controls only. Require exact native replay before attribution. Keep truth outside reception.
+
 **December 29 · Sindri · [1013 closed](tests/sindri/90/closed1013-results.md) · P0 I22 preliminary.** Correct boundary states still leave 128588 of 131053 strictly better wrong paths inside block 7 on 10030101 noise (98.12%). The other noisy truth stays third. Intact controls first. Reject boundary correction alone.
 
 **Active · Sindri · P0 I22 · 1014.** I22-P. Give P0 WID 0 I01 first priority. Reconcile 603b follow-ups before measuring first-pass training dibit errors and second-pass soft signs on 29120102 negative versus exact 29120101 negative and unmoved controls. No duplicate. Then I22-P 1014 can locate the shortest closed interval with ≥32 cheaper paths in 10030101 against all three controls.

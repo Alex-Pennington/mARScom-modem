@@ -178,7 +178,7 @@ def experiment(out):
                 for sign in (1, -1):
                     if seed not in HELD and (seed, sign) not in ANCHORS:
                         continue
-                    d = delay(len(x), start, sign)
+                    d = delay(len(base), start, sign)
                     cubic = timing.render(base, start, 'drift+' if sign > 0 else 'drift-')
                     spectral, error = fourier(base, d)
                     diff = cubic-spectral

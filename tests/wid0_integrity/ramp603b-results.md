@@ -92,7 +92,7 @@ scratch=$(mktemp -d)
 python3 -B tests/wid0_integrity/ramp603b.py --root "$PWD" --out "$scratch/run"
 ```
 
-Expect five tests and the table above. The driver records the
+Expect six tests and the table above. The driver records the
 follow-up fields in the same pass for future runs. Keep the scratch
 build and summary.jsonl private. The original run used the same
 build and experiment functions in separate steps. The seven
