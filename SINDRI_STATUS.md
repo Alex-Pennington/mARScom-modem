@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · [820 union](tests/sindri/90/union820-results.md) · P0 I22 preliminary.** Even the maximal union at zero exact flags misses late 8120104 (8/9 caught). Holding out each payload still misses it and flags 4/35 exacts. Reject the union, preserve gates.
+**December 29 · Sindri · [821 rival](tests/sindri/90/rival821-results.md) · P0 I22 preliminary.** Late noisy 8120104 has a seven-bit closed rival at −158. Any one erasure leaves it cheaper by at least 31. Erasing local metric 66 reduced the count but introduced wrong bit 661 in replay. Reject single erasure.
 
-**Active · Sindri · P0 I22 · 821.** Trace the seven late 8120104 errors against truth and both matched 812/813 exposures. Test whether a single closed rival wins strictly and remains cheaper after removing the largest adverse metric. Verify by direct encoder and trellis search. Follow #100, #99 and #98.
+**Active · Sindri · P0 I22 · 822.** On the same six 8120104 signals capture the four repeats per metric and require native parity. Check whether the late rival remains cheaper before clipping and at all positive symmetric caps, then compare early, center and clean controls. Follow #100, #99 and #98.
+
+**December 29 · Sindri · [820 union](tests/sindri/90/union820-results.md) · P0 I22 preliminary.** Even the maximal union at zero exact flags misses late 8120104 (8/9 caught). Holding out each payload still misses it and flags 4/35 exacts. Reject the union, preserve gates.
 
 **December 29 · Sindri · [819 count](tests/sindri/90/count819-results.md) · P0 I22 preliminary.** None of 973 development rules survived all retained sets. At zero flags on 35 accepted exacts, the best single count rule catches 7/9 wrong releases. The rejected exact remains separate. Reject standalone count gates.
 
