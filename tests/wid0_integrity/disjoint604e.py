@@ -15,7 +15,7 @@ ROSTER = [4809452,4809321,4802369,4803458,4803495,4805581,
           4908170,4908365,4901397,4903992,4909490,4908819]
 
 
-def cases(files):
+def cases(files, start=0, exact=3, wrong=3):
     old = {r[0][0] for _,r in select(files)}
     for order,arch in enumerate(('arm64','x86_64'),1):
         pool = [r for i in range(1,648)
@@ -23,8 +23,8 @@ def cases(files):
                 if r[0][0] not in old and r[0][1]==-3 and r[0][8]=='dual'
                 and r[2][0][5]==0 and r[2][0][2] and r[2][0][3]==4*len(r[1])]
         pool.sort(key=lambda r:sha256(f'604e/{r[0][0]}'.encode()).digest())
-        for label in 'EW':
-            for row in [r for r in pool if score(r)[0]==label][:3]:
+        for label,count in zip("EW",(exact,wrong)):
+            for row in [r for r in pool if score(r)[0]==label][start:start+count]:
                 yield order,row
 
 
