@@ -31,6 +31,10 @@ def measure(seed,ref,trace):
     opts=[tuple(s.split()[1:]) for s in trace if s.startswith('Option ')]
     same=Counter(x for _,x,y in opts if x==y)
     assert (*fr.summarize(target,opts),same[target])==EXPECTED[seed]
+    return target,same,*observations(trace)
+
+
+def observations(trace):
     lines=[list(map(float,s.split()[1:])) for s in trace if s.startswith('C603 ')]
     data=np.array(lines)
     assert data.shape==(40,142) and (data[:,1]==15).all()
@@ -41,7 +45,7 @@ def measure(seed,ref,trace):
     corr=packed[:,:,1::2]+1j*packed[:,:,2::2]
     first,=[s.split()[1] for s in trace if s.startswith('Self ')]
     np.testing.assert_array_equal(labels(first),data[:,2])
-    return target,same,corr,used
+    return corr,used
 
 
 def compare(seed,record,pattern):
