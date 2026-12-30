@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604co](tests/wid0_integrity/moves604co-results.md) preliminary.** Greedy search from the nearest proposal fails on all five wrong blocks. Only 29126417 has a path of strictly improving one- or two-bit corrections. It requires at least four steps. Nearest starts use truth. No receiver change. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
+**December 30 · Sindri · P0 I01 / R03 · [604cp](tests/wid0_integrity/beam604cp-results.md) preliminary.** On 29126417 width eight reaches truth at depth four from the answer-selected near word. No move improves the native leader. Reject this search from that leader. No receiver gain or submission. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 
-**Active · Sindri · P0 I01 / R03.** [604cp](tests/wid0_integrity/moves604co-results.md#next-check-604cp) checks whether eight retained alternatives preserve an improving path. R05 / 637 needs an independent legal K=9 negative. I22 awaits independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604cq](tests/wid0_integrity/beam604cp-results.md#next-check-604cq) bounds five-step improvement paths including detours from all eligible initial words. R05 / 637 needs an independent legal K=9 negative. I22 awaits independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604co](tests/wid0_integrity/moves604co-results.md) preliminary.** Greedy search from the nearest proposal fails on all five wrong blocks. Only 29126417 has a path of strictly improving one- or two-bit corrections. It requires at least four steps. Nearest starts use truth. No receiver change. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 
 **December 30 · Sindri · P0 I01 / R03 · [604cn](tests/wid0_integrity/parent604cn-results.md) preliminary.** Three of five missing words would win after parent reselection if supplied. Two remain outranked despite beating all 820 local edits. The latter include the second bad block on 29126415. No delivery change. Reference-assisted diagnosis. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 
