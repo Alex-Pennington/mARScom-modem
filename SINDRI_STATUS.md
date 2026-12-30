@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · R04 / R05 / I01 · [604bz](tests/wid0_integrity/region604bz-results.md) preliminary.** A cleaner preamble alone restores 30126411. On 30126414 the 29/40 damaged prefix persists until payload noise falls. 30126413 never completes. Four paired seeds, no decoder change. Uniform wave and decision parity passed. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
+**December 30 · Sindri · P0 I01 / R04 · [604ca](tests/wid0_integrity/block604ca-results.md) preliminary.** On 30126414 a stronger remainder carries the same 29 wrong bits from an unfinished buffer to EOM 216. The first word starts with 19 errors and reaches 29 after refinement. Input contrast only. Matched 30126412 stays exact in all four conditions. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 
-**Active · Sindri · P0 I01 / R04.** [604ca](tests/wid0_integrity/region604bz-results.md#next-check-604ca) separates block 0 and later noise on 30126414 and exact control 30126412. Keep 637 deferred. I22 and I20 retain their evidence gaps.
+**Active · Sindri · P0 I01.** [604cb](tests/wid0_integrity/block604ca-results.md#next-check-604cb) verifies mixed inputs on a second implementation and challenges four disjoint seeds. Preserve K=9, weak-block and EOM gates. I22 and I20 retain their evidence gaps.
+
+**December 30 · Sindri · R04 / R05 / I01 · [604bz](tests/wid0_integrity/region604bz-results.md) preliminary.** A cleaner preamble alone restores 30126411. On 30126414 the 29/40 damaged prefix persists until payload noise falls. 30126413 never completes. Four paired seeds, no decoder change. Uniform wave and decision parity passed. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 
 **December 30 · Sindri · R04 / R05 · [604by](tests/wid0_integrity/exits604by-results.md) preliminary.** Four unaligned signals include one unsupported WID 12 / K=9 lock, one missing countdown and two weak disagreements. 30126414 has 29 wrong prefix bits before stopping. No completed wrong delivery. Both observers match all six paired signals on both arms. Keep both protections. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 
