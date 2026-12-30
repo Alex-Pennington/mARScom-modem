@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R04 · [604dk](tests/wid0_integrity/short604dk-results.md) preliminary.** Two exact incoming words beat harmful 13- and 25-bit overwrites on disjoint short paths. One exact native repair retained. 4906657 retains 26 errors elsewhere. Selected fixed words only, no changed delivery or independent native test. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
+**December 30 · Sindri · P0 I01 / R04 · [604dl](tests/wid0_integrity/message604dl-results.md) preliminary.** Reject the blind veto. Selected exact 1/3 → 2/3 but 4906657 changed wrong (51 → 26 errors). Eight disjoint controls unchanged at 4/8 exact. No new wrong accept, exact loss or endpoint change. Temporary x86_64 build only. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 
-**Active · Sindri · P0 I01 / R04.** [604dl](tests/wid0_integrity/short604dk-results.md#next-check-604dl) tests full messages and separate controls. Reject any changed wrong, loss, new wrong or endpoint change. R05 / 637 needs an independent legal K=9 negative. I22 awaits independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R04.** [604dm](tests/wid0_integrity/message604dl-results.md#next-check-604dm) tests prior delay support against the partial repair while preserving the complete fix. R05 / 637 needs an independent legal K=9 negative. I22 awaits independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R04 · [604dk](tests/wid0_integrity/short604dk-results.md) preliminary.** Two exact incoming words beat harmful 13- and 25-bit overwrites on disjoint short paths. One exact native repair retained. 4906657 retains 26 errors elsewhere. Selected fixed words only, no changed delivery or independent native test. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 
 **December 30 · Sindri · P0 I01 / R04 · [604dj](tests/wid0_integrity/fourth604dj-results.md) preliminary.** All seven decisions stayed native across six disjoint signals. Four exact repairs survived, three wrong words persisted. No exact incoming word to rescue. No additional repair, loss or wrong substitution. Two EEE cells lacked a fourth entry. Local observer only. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 
