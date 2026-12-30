@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604gw](tests/wid0_integrity/joint604gw-results.md) preliminary rejection.** A common subset passes the gain and three direct losses. No subset of 20 additions preserves the gain and all 29 lost exact pairs. Eleven strict rival checks exclude all 1,048,576 combinations.
+**December 30 · Sindri · P0 I01 / R03 · [604gx](tests/wid0_integrity/merge604gx-results.md) preliminary rejection.** On 4801458 the original and edited union keeps two correct votes but loses truth at ranking in both frames. The wrong word with 975 votes scores below truth. Three other rivals exclude it. All three existing exact singletons remain unique.
 
-**Active · Sindri · P0 I01 / R03.** [604gx](tests/wid0_integrity/joint604gw-results.md#next-check-604gx) preserve the original proposals and test for wrong words surviving the deduplicated union with the shifted control. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604gy](tests/wid0_integrity/merge604gx-results.md#next-check-604gy) bound gain scales against every shared rival on the four stored disjoint inputs. Preserve the exact singletons and test for new wrong survivors. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604gw](tests/wid0_integrity/joint604gw-results.md) preliminary rejection.** A common subset passes the gain and three direct losses. No subset of 20 additions preserves the gain and all 29 lost exact pairs. Eleven strict rival checks exclude all 1,048,576 combinations.
 
 **December 30 · Sindri · P0 I01 / R03 · [604gv](tests/wid0_integrity/fingers604gv-results.md) preliminary rejection.** Of 512 selections, 39 preserve the original correct pair and 32 retain the gain on 4801458. The sets are disjoint. No change reached the remaining loss controls.
 
