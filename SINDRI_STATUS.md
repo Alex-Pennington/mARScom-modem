@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I03 / I01 · [604ab decision](tests/wid0_integrity/arm604ab-results.md).** [ARM64 #102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8210570269) failed the frozen screen. Both 41/48 fresh exact, four shared wrong, three missing and no fresh gain. Stop promotion. Investigate 21 errors in the incomplete five-byte output on 29126423. No repeat.
+**December 30 · Sindri · P0 I03 / I01 · [604ac](tests/wid0_integrity/fragment604ac-results.md).** Local x86_64 confirms damage on 29126423 during refinement. Both first passes had 14 wrong bits. Stock corrected all, flat left 21 of 40 wrong, neither reached EOM. Keep compensation and weak stop. **I20 · [603bd](tests/wid0_integrity/final603bd-results.md) preliminary.** On 4802485 stock recovery adds ten errors after three exact decisions. Comparing against final output flags it and spares four exact pairs. **I22 · [1081](tests/sindri/90/compare1081-results.md) preliminary.** Combined cost tracks both choices at 16 settings on one trace despite contrary evidence from repeat 1.
 
-**Active · Sindri · P0.** I03 [604ac](tests/wid0_integrity/arm604ab-results.md#next-check-604ac) first. Trace the damaged fragment with paired controls. Keep I20 [603bd](tests/wid0_integrity/discord603bc-results.md#next-check-603bd) and I22 [1081](tests/sindri/90/repeat1080-results.md#next-check-1081) active.
+**Active · Sindri · P0.** I01 [604ad](tests/wid0_integrity/fragment604ac-results.md#next-check-604ad) first. Trace four shared wrongs and 4804272. Then I20 [603be](tests/wid0_integrity/final603bd-results.md#next-check-603be) and I22 [1082](tests/sindri/90/compare1081-results.md#next-check-1082).
+
+**December 30 · Sindri · P0 I03 / I01 · [604ab decision](tests/wid0_integrity/arm604ab-results.md).** [ARM64 #102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8210570269) failed the frozen screen. Both 41/48 fresh exact, four shared wrong, three missing and no fresh gain. Stop promotion. Investigate 21 errors in the incomplete five-byte output on 29126423. No repeat.
 
 **December 29 · Sindri · P0 I20 · [603bc](tests/wid0_integrity/discord603bc-results.md) preliminary.** Reject pre-recovery agreement alone. Stock overwrites a correct partial word with five wrong bits on 4903103. The existing prediction veto retains it. A separate 19-bit prediction error on 4809615 remains blocked by the endpoint lock. **I22 · [1080](tests/sindri/90/repeat1080-results.md) preliminary.** Half feedback favors truth by 340 in total against the seven-error rival, but repeat 1 favors the rival by 86. Clipping has zero net effect.
 
