@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604fy](tests/wid0_integrity/frames604fy-results.md) preliminary rejection.** The union retained 7/8 fresh correct words, five uniquely, at both gains in both frames. On 4801966 neither list proposed truth. Native alone left one wrong answer and the union left two. Half gain kept six competing answers on 4808152. No output changes.
+**December 30 · Sindri · P0 I01 / R03 · [604fz](tests/wid0_integrity/missing604fz-results.md) preliminary rejection.** On 4801966 the absent correct word beats every one-bit change but loses to 19–23 of 47 union rivals and 5–11 original training paths. Both proposal coverage and scoring fail.
 
-**Active · Sindri · P0 I01 / R03.** [604fz](tests/wid0_integrity/frames604fy-results.md#next-check-604fz) check whether the absent 4801966 word strictly outscores the union, training paths and one-bit neighbours. Compare all ten stored observations without changing the lists. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604ga](tests/wid0_integrity/missing604fz-results.md#next-check-604ga) test exact rival identity and scale feasibility on the ten saved inputs. Isolate any unavoidable score loss by finger and symbol group. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604fy](tests/wid0_integrity/frames604fy-results.md) preliminary rejection.** The union retained 7/8 fresh correct words, five uniquely, at both gains in both frames. On 4801966 neither list proposed truth. Native alone left one wrong answer and the union left two. Half gain kept six competing answers on 4808152. No output changes.
 
 **December 30 · Sindri · P0 I01 / R03 · [604fx](tests/wid0_integrity/bounds604fx-results.md) preliminary bound.** A positive gain scale below about 0.821565 retains all six truths and three unique controls in sample. It cannot resolve 4808152 or 4909562 uniquely. [604fv](tests/wid0_integrity/union604fv-results.md) now documents native-only scoring and verifies the distinct support of 22 versus 2.
 
