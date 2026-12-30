@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604gk](tests/wid0_integrity/force604gk-results.md) preliminary bound.** Forcing correct labels 17 and 33 still leaves a 27-bit error on 4801966. A matching rival leads by 353.562 native and 336.992 flat at fixed outside scores. On 4808102 label 17 alone restores the word under exact training.
+**December 30 · Sindri · P0 I01 / R03 · [604gl](tests/wid0_integrity/third604gl-results.md) preliminary bound.** On 4801966 zero of 38 third positions can make truth win alongside 17 and 33 in either frame. Six verified rivals per frame cover all choices. Positive control 4808102 is exact for all 38.
 
-**Active · Sindri · P0 I01 / R03.** [604gl](tests/wid0_integrity/force604gk-results.md#next-check-604gl) check every possible third position on 4801966 with a positive control. Require correct words in both frames. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604gm](tests/wid0_integrity/third604gl-results.md#next-check-604gm) relax the required positions. Test the minimum number of arbitrary symbol corrections through triples and verify each witness against the full bit score. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604gk](tests/wid0_integrity/force604gk-results.md) preliminary bound.** Forcing correct labels 17 and 33 still leaves a 27-bit error on 4801966. A matching rival leads by 353.562 native and 336.992 flat at fixed outside scores. On 4808102 label 17 alone restores the word under exact training.
 
 **December 30 · Sindri · P0 I01 / R03 · [604gj](tests/wid0_integrity/offsets604gj-results.md) preliminary rejection.** Adding offsets +2, +3 and +4 at 17 and 33 leaves the same 25-bit error on 4801966, alone and together. All seven exact-training controls survive in each frame. Removing seven selections from 4808288 drops all three label leads but leaves its word exact.
 
