@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604cg](tests/wid0_integrity/dynamic604cg-results.md) preliminary rejection.** Dynamic averaging repaired 30126424 but increased errors on 29126417 from 21 to 26 of 208. Both builds were exact on all five fresh signal comparisons with no noise completion. No fresh gain. No ARM submission. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
+**December 30 · Sindri · P0 I01 / R03 · [604ch](tests/wid0_integrity/blend604ch-results.md) preliminary.** Any fixed blend capable of restoring 30126424 needs at least 85.697% of the overlapping score. Throughout that range 29126417 incurs 26 errors instead of 21, including all possible top-eight expansions on the observed proposals. Reject that family on this pair. No production change. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 
-**Active · Sindri · P0 I01 / R03.** [604ch](tests/wid0_integrity/dynamic604cg-results.md#next-check-604ch) tests the feasible range of a common score mixture. R05 / 637 needs an independent legal K=9 negative. I22 awaits independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604ci](tests/wid0_integrity/blend604ch-results.md#next-check-604ci) tests prediction across disjoint adjacent intervals. R05 / 637 needs an independent legal K=9 negative. I22 awaits independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604cg](tests/wid0_integrity/dynamic604cg-results.md) preliminary rejection.** Dynamic averaging repaired 30126424 but increased errors on 29126417 from 21 to 26 of 208. Both builds were exact on all five fresh signal comparisons with no noise completion. No fresh gain. No ARM submission. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 
 **December 30 · Sindri · P0 I01 / R03 · [604cf](tests/wid0_integrity/pooling604cf-results.md) preliminary.** Adjacent 40 ms fits replace 16 errors with 19 on 30126424 block 8. Shifted pairs give 17. Averaging both scores puts truth first by 0.000443873 on frozen visits and keeps both controls first. One signal, unchanged receiver. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 
