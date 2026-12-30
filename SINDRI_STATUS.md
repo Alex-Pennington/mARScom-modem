@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604ii](tests/wid0_integrity/edits604ii-results.md) preliminary.** All 40 training-bit edits broke the sole raw hit at 40126412/8. Separate exact controls retained 40/40 and 26/40. Each bit affects ten encoded digits. Reject one-bit expansion at that anchor. No receiver change.
+**December 30 · Sindri · P0 I01 / R03 · [604ij](tests/wid0_integrity/symbols604ij-results.md) preliminary.** At 40126412/8 the correct raw result survived 23/120 single-digit changes. All alternatives failed at 26/40 positions versus zero such positions on both exact controls. No correct full or midpoint rescore there. No new decisions.
 
-**Active · Sindri · P0 I01 / R03.** [604ij](tests/wid0_integrity/edits604ii-results.md#next-check-604ij) isolate single-digit training sensitivity on the five frozen anchors with two exact controls. Check 40 positions and three alternative digits each. Preserve outputs and reject universal fragility on any surviving raw hit. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604ik](tests/wid0_integrity/symbols604ij-results.md#next-check-604ik) compare the single-digit failures to each ten-digit bit edit using only stored observations. Reject a simple failure rule on any miss or false alarm. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604ii](tests/wid0_integrity/edits604ii-results.md) preliminary.** All 40 training-bit edits broke the sole raw hit at 40126412/8. Separate exact controls retained 40/40 and 26/40. Each bit affects ten encoded digits. Reject one-bit expansion at that anchor. No receiver change.
 
 **December 30 · Sindri · P0 I01 / R03 · [604ih](tests/wid0_integrity/local604ih-results.md) preliminary.** At 40126412/8 the lone successful training word had 17 bit errors. The two closest labels by Walsh digit distance produced 22 and 30 errors. Both controls had exact neighbors. One neighborhood cannot establish global absence.
 
