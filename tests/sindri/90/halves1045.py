@@ -58,7 +58,7 @@ def contest(y,templates):
     return (wins.index(needed) if needed and needed in wins else None), votes
 
 
-def run(root,d,cache,held,expand=None):
+def run(root,d,cache,held,expand=None,extract=interval,inspect=None):
     assert sha256((root/'core.py').read_bytes()).hexdigest()==(
         '2354324ab8ecaeb9c663031332b39dc9a46ced3e185b98884c632ff48e6e4871')
     sys.path.insert(0,str(root))
@@ -81,11 +81,13 @@ def run(root,d,cache,held,expand=None):
             if expand:
                 extra.extend(expand(seed,i,v))
         words = list(dict.fromkeys(rolling+extra))
-        waves = [interval(render(root,d,w,())) for w in words]
+        waves = [extract(render(root,d,w,())) for w in words]
+        if inspect:
+            inspect(seed,words,waves)
         print(seed,'errors',[len(errors(truth,w)) for w in words],flush=True)
         for i,(_,pcm,clips) in enumerate([(0,raw,0),*shifts(raw,(.25,-.25))]):
             assert not clips and core.sha(pcm)[:16]==pins[i]
-            winner,votes = contest(interval(pcm),waves)
+            winner,votes = contest(extract(pcm),waves)
             print(seed,i,winner,[None if v is None else tuple(round(float(e)*1e6,2)
                   for e in v) for v in votes],flush=True)
 
