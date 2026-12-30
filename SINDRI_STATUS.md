@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604hk](tests/wid0_integrity/within604hk-results.md) preliminary feasibility.** A single weighting separates six selected rivals by at least 37/68 of one paired recurrence. The same observations determined the weights. No blind gain.
+**December 30 · Sindri · P0 I01 / R03 · [604hl](tests/wid0_integrity/wider604hl-results.md) preliminary rejection.** Frozen weights lost 5/62 proposed-word comparisons. Two errors on 4808102 preclude any strict win over both with nonnegative recurrence weights. The best common minimum across four signals is −68/83.
 
-**Active · Sindri · P0 I01 / R03.** [604hl](tests/wid0_integrity/within604hk-results.md#next-check-604hl) test the frozen weights against all 56 remaining eligible rivals on those four signals and bound any possible common weighting if they fail. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604hm](tests/wid0_integrity/wider604hl-results.md#next-check-604hm) measure overlap with original training and test adjacent matching sources on 4808102 without selecting a favorable shift. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604hk](tests/wid0_integrity/within604hk-results.md) preliminary feasibility.** A single weighting separates six selected rivals by at least 37/68 of one paired recurrence. The same observations determined the weights. No blind gain.
 
 **December 30 · Sindri · P0 I01 / R03 · [604hj](tests/wid0_integrity/earlier604hj-results.md) preliminary rejection.** On ten earlier signals a 12-edit cutoff accepts 7/18 wrong word and source combinations and loses 3/24 correct ones. A wrong word exceeds a correct word on all three counts and votes across inputs. No receiver change. All 490 integrity tests passed.
 
