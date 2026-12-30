@@ -7,7 +7,7 @@ from archive604de import parse, replay, fragment604ac, patch, arguments
 SEEDS = (4803416, 4806642, 4800705, 4806375, 4903733, 4909079, 4902175, 4901357)
 
 
-def roster(root):
+def roster(root, levels=(-5, -3), expected=SEEDS):
     files = image(root, MANIFEST)
     selected = []
     for order, arch in enumerate(('arm64', 'x86_64'), 1):
@@ -15,12 +15,12 @@ def roster(root):
                 for r in json.loads(files[f'39-{arch}/results/batch-{i:04d}.json'])[2]
                 if (order == 1 or r[0][0] >= 4900016) and len(r[1]) % 10 == 0
                 and r[2][0][3] == len(r[1])*4 and r[2][0][5] == 0 and r[0][4] == .5]
-        for level in (-5, -3):
+        for level in levels:
             for label in ('WWW', 'EEE'):
                 group = [r for r in rows if r[0][1] == level and score(r) == label]
                 r = min(group, key=lambda x: sha256(f'604dy-{x[0][0]}'.encode()).digest())
                 selected.append((order, r))
-    assert tuple(r[0][0] for _, r in selected) == SEEDS
+    assert tuple(r[0][0] for _, r in selected) == expected
     return selected
 
 
