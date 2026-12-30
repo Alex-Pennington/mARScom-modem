@@ -49,6 +49,26 @@ attain it. To check the upper bound take the differences
 (151, 19, 162) / 332 equals −68/83 in every coordinate.
 The script checks both bounds using exact fractions.
 
+## Sensitivity to one count
+
+At the third rank on 4808102 the correct word and the two
+limiting rivals all have 15 recurrences. Reducing either
+rival's count to 14 would leave the other tied at 15. The
+third rank alone would still fail strict separation. Refitting
+all three weights for that signal would instead give a positive
+optimum of 5/9 if source 0 changed or 1/5 if source 4 changed.
+
+Across all four signals the three rows of the upper bound
+come from different signals. Changing one recurrence count
+of a single word by one, including a reference count, affects
+at most one of these three rows. Its weight is at most 162/332.
+The resulting common optimum cannot exceed
+(−272 + 162) / 332 = −55/166. These are counterfactual
+changes to individual counts. A source change can move
+multiple counts, as [604hm](overlap604hm-results.md) shows.
+The result covers linear, nonnegative weights on these sampled
+ranks. Other decision rules remain open.
+
 ## Reproduction and limits
 
 Use the [604hk setup](within604hk-results.md#reproduction).

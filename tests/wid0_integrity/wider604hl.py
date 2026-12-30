@@ -74,6 +74,34 @@ def matrix(rows):
     return np.array([PRIOR[s][0][-1] for s in rows[:,0]])-rows[:,4:7]
 
 
+def sensitivity(rows):
+    M=matrix(rows)
+    # Bound one favorable +1 to any coordinate of any one difference row.
+    # The three upper-bound rows use different signals, so a single change
+    # to one correct-word count can affect at most one of these rows.
+    select=[]
+    for s,i in ((4902794,12),(4808102,0),(4904735,218)):
+        row,=M[(rows[:,0]==s)&(rows[:,1]==i)]
+        select.append(row)
+    weights=np.array([151,19,162])
+    avg=weights@np.asarray(select)
+    np.testing.assert_array_equal(avg,[-272]*3)
+    upper=Fraction(int(max(avg)+max(weights)),int(sum(weights)))
+    assert upper==Fraction(-55,166)
+    print('common upper bound after one favorable count change',upper)
+    subset=rows[:,0]==4808102
+    sub=M[subset]
+    ids=rows[subset,1]
+    assert set(ids[sub[:,2]==0])=={0,4}
+    for i,expected in ((0,Fraction(5,9)),(4,Fraction(1,5))):
+        changed=sub.copy()
+        changed[ids==i,2]+=1
+        assert changed[:,2].min()==0
+        w,v,gaps,limit=exact_bound(changed)
+        assert limit==expected
+        print('one fewer third recurrence at',i,'weights',*w,'signal optimum',limit)
+
+
 def analyze(rows):
     rows=np.array(rows,dtype=int)
     assert rows.shape==(62,9) and rows[:,8].sum()==6
@@ -81,6 +109,13 @@ def analyze(rows):
     M=matrix(rows)
     fixed=M@WEIGHTS
     assert fixed[rows[:,8]==1].min()==37
+    assert (int((fixed>0).sum()),int((fixed==0).sum()),int((fixed<0).sum()))==(57,0,5)
+    assert not rows[:,7].any()
+    assert sorted([*r[:7],n] for r,n in zip(rows,fixed) if n<=0)==[
+        [4808102,4,127,16,7,14,15,-129],[4904735,0,283,27,5,9,9,-143],
+        [4904735,23,24,18,3,10,2,-56],[4904735,160,13,20,6,10,5,-116],
+        [4904735,218,7,26,7,6,17,-153]]
+    sensitivity(rows)
     print('edit ties',rows[:,7].sum(),'rank wins ties losses',
           (fixed>0).sum(),(fixed==0).sum(),(fixed<0).sum())
     for seed in PRIOR:
