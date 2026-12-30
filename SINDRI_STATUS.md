@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604ha](tests/wid0_integrity/blend604ha-results.md) preliminary feasibility.** A blend of three wrong-word estimates on 4801458 can rank truth first by 70.585 across both views. Choosing those weights used the answer. Uniform and vote-weighted fits both fail.
+**December 30 · Sindri · P0 I01 / R03 · [604hb](tests/wid0_integrity/rank604hb-results.md) preliminary rejection.** The strongest self-excluded margin picks the same 18-bit error in two lists on 4801458 and a 16-bit error in the shifted control. Truth ranks 8, 9 and 8.
 
-**Active · Sindri · P0 I01 / R03.** [604hb](tests/wid0_integrity/blend604ha-results.md#next-check-604hb) rank all words by their best worst-case margin without their own gain fit. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604hc](tests/wid0_integrity/rank604hb-results.md#next-check-604hc) check common spectral weights across all lists and both views with no word-specific weight choice. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604ha](tests/wid0_integrity/blend604ha-results.md) preliminary feasibility.** A blend of three wrong-word estimates on 4801458 can rank truth first by 70.585 across both views. Choosing those weights used the answer. Uniform and vote-weighted fits both fail.
 
 **December 30 · Sindri · P0 I01 / R03 · [604gz](tests/wid0_integrity/common604gz-results.md) preliminary rejection.** The 18-bit rival loses with the correct fit but wins with its own. Separate fits favor it even on 20 identical labels. Averaging the common-fit comparisons leaves four original words ahead in both views.
 
