@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604fu](tests/wid0_integrity/front604fu-results.md) preliminary rejection.** Target 4808152 has two correct native word proposals but none in the flat frame. All five survivors are wrong. The other three disjoint cases have one exact word each. Both known failures remain ambiguous. No receiver change.
+**December 30 · Sindri · P0 I01 / R03 · [604fv](tests/wid0_integrity/union604fv-results.md) preliminary rejection.** Union coverage restores the 4808152 truth to the list, then a 17-bit wrong word beats it 35 to 2 on count and by 59.517 on gain. All five survivors are wrong. The other five sets stay unchanged.
 
-**Active · Sindri · P0 I01 / R03.** [604fv](tests/wid0_integrity/front604fu-results.md#next-check-604fv) test union coverage and dominance on the six stored observations. Require truth throughout and preserve all three exact singletons. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604fw](tests/wid0_integrity/union604fv-results.md#next-check-604fw) separate the active paths and score terms on 4808152. Challenge the center-only comparison across all six lists and preserve the three exact singletons. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604fu](tests/wid0_integrity/front604fu-results.md) preliminary rejection.** Target 4808152 has two correct native word proposals but none in the flat frame. All five survivors are wrong. The other three disjoint cases have one exact word each. Both known failures remain ambiguous. No receiver change.
 
 **December 30 · Sindri · P0 I01 / R03 · [604ft](tests/wid0_integrity/held604ft-results.md) preliminary rejection.** Held-out gain fitting beats the three-bit rival on 4909562 but ranks truth 2/91. Truth ranks 5/85 on 4800329. Keep both selectors and [both clock changes](tests/wid0_integrity/anchor604fm-results.md) rejected. No production change. All 371 tests passed. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 
