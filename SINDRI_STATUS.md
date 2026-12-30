@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · P0 I20 · [603aq](tests/wid0_integrity/paired603aq-results.md) preliminary.** Reject conditional confirmation. Both scores preferred the same wrong byte at the first qualifying genuine end. The receiver delivered 51 exact bytes. **I22 · [1068](tests/sindri/90/symmetric1068-results.md) preliminary.** Exact singleton sets increase from seven to eight on eight saved signals. Full half feedback already exact on eight.
+**December 29 · Sindri · P0 I20 · [603ar](tests/wid0_integrity/lag603ar-results.md) preliminary.** Both positive lags restore the conditional byte on 4902351. Neither negative lag does. This is a selected scoring result. **I22 · [1069](tests/sindri/90/fresh1069-results.md) inconclusive.** Both fresh noisy signals and both intact controls already exact in stock. No gain or ARM eligibility.
 
-**Active · Sindri · P0 I22 · 1069.** Await [#102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8204066293) paired report. I20 [603ar](tests/wid0_integrity/paired603aq-results.md#next-check-603ar) first. Check signed path delay on the true end and a damaged control. Then [1069](tests/sindri/90/symmetric1068-results.md#next-check-1069) use two disjoint signals and intact pairs.
+**Active · Sindri · P0 I22 · 1070.** Await [#102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8204066293) paired report. I20 [603as](tests/wid0_integrity/lag603ar-results.md#next-check-603as) first. Infer lag from the preceding word. Then [1070](tests/sindri/90/fresh1069-results.md#next-check-1070) challenge saved timing views.
+
+**December 29 · Sindri · P0 I20 · [603aq](tests/wid0_integrity/paired603aq-results.md) preliminary.** Reject conditional confirmation. Both scores preferred the same wrong byte at the first qualifying genuine end. The receiver delivered 51 exact bytes. **I22 · [1068](tests/sindri/90/symmetric1068-results.md) preliminary.** Exact singleton sets increase from seven to eight on eight saved signals. Full half feedback already exact on eight.
 
 **December 29 · Sindri · P0 I20 · [603ap](tests/wid0_integrity/damaged603ap-results.md) preliminary.** On 4809155 block 2, 113 of 256 early marker templates beat the damaged word on both scores. No actual early delivery. Reject joint improvement. None of 11 negatives passed the stricter byte consensus. **I22 · [1067](tests/sindri/90/weight1067-results.md) preliminary.** Quarter feedback on columns 0–2 supplies all 17 missing transitions on 9680101 and preserves control 9680102. Coverage only.
 
