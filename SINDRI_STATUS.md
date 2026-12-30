@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R04 · [604dm](tests/wid0_integrity/prior604dm-results.md) preliminary.** Prior delay support blocks the known partial change while retaining the whole repair in stored scores. Only one exposed veto. 4907695 has 26 errors outside both changed words. No integrity guarantee or independent validation. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
+**December 30 · Sindri · P0 I01 / R04 · [604dn](tests/wid0_integrity/coupled604dn-results.md) preliminary.** Reject prior support. Known controls passed, disjoint exact 2/6 → 2/6. Both short wrong messages changed (21 → 18 and 31 → 17 errors). No loss, new wrong accept or endpoint change. Selected local replays. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 
-**Active · Sindri · P0 I01 / R04.** [604dn](tests/wid0_integrity/prior604dm-results.md#next-check-604dn) checks two selected and six disjoint messages. Require disjoint repair, prior exposure and no integrity failures. R05 / 637 needs an independent legal K=9 negative. I22 awaits independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R04.** [604do](tests/wid0_integrity/coupled604dn-results.md#next-check-604do) compares two-word availability with known path spacing. Reject delay alone if exact recovery is impossible. R05 / 637 needs an independent legal K=9 negative. I22 awaits independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R04 · [604dm](tests/wid0_integrity/prior604dm-results.md) preliminary.** Prior delay support blocks the known partial change while retaining the whole repair in stored scores. Only one exposed veto. 4907695 has 26 errors outside both changed words. No integrity guarantee or independent validation. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 
 **December 30 · Sindri · P0 I01 / R04 · [604dl](tests/wid0_integrity/message604dl-results.md) preliminary.** Reject the blind veto. Selected exact 1/3 → 2/3 but 4906657 changed wrong (51 → 26 errors). Eight disjoint controls unchanged at 4/8 exact. No new wrong accept, exact loss or endpoint change. Temporary x86_64 build only. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 
