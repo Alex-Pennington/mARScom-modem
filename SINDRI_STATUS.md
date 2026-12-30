@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604gn](tests/wid0_integrity/attain604gn-results.md) preliminary bound.** Only 12 of the 67 common triples survive the optimistic mask bound on 4801966. All include symbol 16. Different rivals were allowed different masks. No actual repair established.
+**December 30 · Sindri · P0 I01 / R03 · [604go](tests/wid0_integrity/masks604go-results.md) preliminary diagnosis.** Nine of 9,880 triples yield a strict exact word in both frames on 4801966 under answer-conditioned training and selection. Every feasible triple includes symbol 16. No delivery claim.
 
-**Active · Sindri · P0 I01 / R03.** [604go](tests/wid0_integrity/attain604gn-results.md#next-check-604go) require the same selections against every rival in both frames. Check strict full closed-path outcomes on the surviving triples. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604gp](tests/wid0_integrity/masks604go-results.md#next-check-604gp) freeze nine masks, substitute the original training proposals and test for exact losses on nine separate inputs. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604gn](tests/wid0_integrity/attain604gn-results.md) preliminary bound.** Only 12 of the 67 common triples survive the optimistic mask bound on 4801966. All include symbol 16. Different rivals were allowed different masks. No actual repair established.
 
 **December 30 · Sindri · P0 I01 / R03 · [604gm](tests/wid0_integrity/extent604gm-results.md) preliminary bound.** No single symbol or pair suffices on 4801966. Only 67 of 9,880 forced triples work in both frames. Six single choices work on 4808102. [604gk](tests/wid0_integrity/force604gk-results.md) now checks strict separation within the matching class.
 
