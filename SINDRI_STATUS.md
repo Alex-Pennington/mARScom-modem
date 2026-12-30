@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604ig](tests/wid0_integrity/width604ig-results.md) preliminary.** Ranks 25–48 added zero correct rescores on 40126412/8 and increased correct support on the four comparison words. Original labels, traces and outputs matched. Stop widening this list.
+**December 30 · Sindri · P0 I01 / R03 · [604ih](tests/wid0_integrity/local604ih-results.md) preliminary.** At 40126412/8 the lone successful training word had 17 bit errors. The two closest labels by Walsh digit distance produced 22 and 30 errors. Both controls had exact neighbors. One neighborhood cannot establish global absence.
 
-**Active · Sindri · P0 I01 / R03.** [604ih](tests/wid0_integrity/width604ig-results.md#next-check-604ih) compare the first successful raw label with truth and its nearest neighbors by encoded Walsh distance on five stored words. Require a second exact neighbor. No new signals. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604ii](tests/wid0_integrity/local604ih-results.md#next-check-604ii) check whether 40 single-bit training edits destroy every raw hit at 12/8. Compare the same edits on four reference words. Preserve original decisions. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604ig](tests/wid0_integrity/width604ig-results.md) preliminary.** Ranks 25–48 added zero correct rescores on 40126412/8 and increased correct support on the four comparison words. Original labels, traces and outputs matched. Stop widening this list.
 
 **December 30 · Sindri · P0 I01 / R03 · [604if](tests/wid0_integrity/midpoint604if-results.md) preliminary.** Midpoint phase found no correct word in 1,536 paths on 40126412/8. Minimum six errors. The single raw hit came from state 41 at rank 24 of 24. Both separate controls retained coverage. No receiver change.
 
