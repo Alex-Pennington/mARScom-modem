@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604gq](tests/wid0_integrity/agreement604gq-results.md) preliminary rejection.** C++ replay on 4801966 confirms 12 exact versus 7,994 wrong agreements under the nine selected masks. Wrong words survive every count and gain screen. A shifted control gives a wrong singleton.
+**December 30 · Sindri · P0 I01 / R03 · [604gr](tests/wid0_integrity/subtract604gr-results.md) preliminary rejection.** Removing shifted agreements leaves 2,888 wrong matches on 4801966 and discards all 175 correct matches on nine separate controls. No receiver change.
 
-**Active · Sindri · P0 I01 / R03.** [604gr](tests/wid0_integrity/agreement604gq-results.md#next-check-604gr) test removal of shared control words against paired correct agreements and remaining wrong singletons. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604gs](tests/wid0_integrity/subtract604gr-results.md#next-check-604gs) test whether scores from unused fingers separate remaining rivals without sacrificing correct singletons. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604gq](tests/wid0_integrity/agreement604gq-results.md) preliminary rejection.** C++ replay on 4801966 confirms 12 exact versus 7,994 wrong agreements under the nine selected masks. Wrong words survive every count and gain screen. A shifted control gives a wrong singleton.
 
 **December 30 · Sindri · P0 I01 / R03 · [604gp](tests/wid0_integrity/transfer604gp-results.md) preliminary feasibility.** On 4801966, 12 of 13,824 mask and training pairs yield truth in both frames. Nine separate controls had zero paired exact losses in 648 word comparisons. Masks used known truth. No receiver candidate.
 
