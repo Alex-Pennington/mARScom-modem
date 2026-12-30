@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604fs](tests/wid0_integrity/shared604fs-results.md) preliminary rejection.** Same-label agreement ranks a three-bit wrong word first on 4909562 with 518 votes to 216. The other three truth ranks are first. No change to receiver output. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
+**December 30 · Sindri · P0 I01 / R03 · [604ft](tests/wid0_integrity/held604ft-results.md) preliminary rejection.** Held-out gain fitting beats the three-bit rival on 4909562 but ranks truth 2/91. Truth ranks 5/85 on 4800329. Keep both selectors and [both clock changes](tests/wid0_integrity/anchor604fm-results.md) rejected. No production change. All 371 tests passed. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 
-**Active · Sindri · P0 I01 / R03.** [604ft](tests/wid0_integrity/shared604fs-results.md#next-check-604ft) score the shared rival and truth with four held-out symbol groups. Test both distinct errors and two exact controls. Require strictly positive margins. R05 / 637 needs an independent legal K=9 negative. I22 awaits independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604fu](tests/wid0_integrity/held604ft-results.md#next-check-604fu) test joint coverage by count and gain score with two known wrongs and four new disjoint controls. Reject missing or dominated truth. Separate ambiguity from exact selection. R05 / 637 needs an independent legal K=9 negative. I22 awaits independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604fs](tests/wid0_integrity/shared604fs-results.md) preliminary rejection.** Same-label agreement ranks a three-bit wrong word first on 4909562 with 518 votes to 216. The other three truth ranks are first. No change to receiver output. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 
 **December 30 · Sindri · P0 I01 / R03 · [604fr](tests/wid0_integrity/options604fr-results.md) preliminary.** Alternative training supplies the exact word on both 604fp wrongs. On 4909562 truth loses the frequency comparison 245 to 603 and 248 to 552. Both exact controls remain available throughout. Four original outputs unchanged. No receiver candidate. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 
