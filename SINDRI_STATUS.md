@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R04 · [604aq](tests/wid0_integrity/second604aq-results.md) preliminary.** Both training methods agree on the correct 29126416 proposal only among five damaged words on both arms. No delivered gain. Challenge separate stock repairs before considering integration. **I22 · [1095](tests/sindri/90/erase1095-results.md).** Removing the two shared observations restores one terminal path in hindsight. Deletion 0 retains nine errors. No blind locator.
+**December 30 · Sindri · P0 I01 / I03 / I04 · [604ar](tests/wid0_integrity/repair604ar-results.md) preliminary.** Reject unconditional agreement. On 12 separate archive cases it would undo exact stock repairs on 4802051 and 4906577 (13 and 20 errors) while correcting five wrong words. Stock recovery itself damages unanimous exact block 4 on 4802654. Shadow only. **I22 · [1096](tests/sindri/90/site1096-results.md).** Seven post hoc single-site removals eliminate a nine-error terminal lead. One tie. All 21 matched control removals remain terminally exact.
 
-**Active · Sindri · P0.** I01 [604ar](tests/wid0_integrity/second604aq-results.md#next-check-604ar) first. Challenge strict agreement on 12 disjoint archive cases in shadow. Then I22 [1096](tests/sindri/90/erase1095-results.md#next-check-1096). I20 awaits disjoint partial repairs.
+**Active · Sindri · P0.** I01 [604as](tests/wid0_integrity/repair604ar-results.md#next-check-604as) first. Test whether false agreement echoes a teacher. Then I22 [1097](tests/sindri/90/site1096-results.md#next-check-1097). I20 awaits independent partial repairs.
+
+**December 30 · Sindri · P0 I01 / R04 · [604aq](tests/wid0_integrity/second604aq-results.md) preliminary.** Both training methods agree on the correct 29126416 proposal only among five damaged words on both arms. No delivered gain. Challenge separate stock repairs before considering integration. **I22 · [1095](tests/sindri/90/erase1095-results.md).** Removing the two shared observations restores one terminal path in hindsight. Deletion 0 retains nine errors. No blind locator.
 
 **December 30 · Sindri · P0 I01 / R04 · [604ap](tests/wid0_integrity/union604ap-results.md) preliminary.** Reject blanket finger pooling. It restores one omitted word to the list but drops another. Only 29126416 becomes globally exact before recovery on both arms. No delivery claim. **I22 · [1094](tests/sindri/90/joint1094-results.md).** Overlap at coded positions 1324 and 1325 adds 136 cost units to the combined error pattern on 9680101 without repeat 1. Joint cost is 106 above truth.
 
