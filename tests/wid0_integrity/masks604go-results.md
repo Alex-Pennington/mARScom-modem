@@ -84,3 +84,38 @@ the original masks and compare option indices 0, 384, 768 and
 Require zero exact losses. No new signals or output changes.
 Even a pass would still require an answer-independent way
 to choose the sites and masks, followed by fresh controls.
+
+## December 30 · Independent check of the nine successes
+
+Both original metric implementations called the same Python
+trellis solver. The [additional check](margin604go.py) feeds
+all nine exact-training soft arrays for both frames to the
+[unmodified C++ solver](closed604gq.cpp). All 18 outputs matched
+truth. An independent forward recurrence holds out the exact
+prefix, tracks every already divergent path by start and current
+state and admits each possible first differing bit. The diagonal
+maximum at termination gives the strongest other closed path.
+The reference score matched the cyclic parity calculation within
+1e−8. The [short-word tests](test_margin604go.py) compare this
+recurrence to all bit strings of lengths 6, 7 and 9, including
+cases where the excluded word does not win.
+
+| Sites | Native lead | Flat lead |
+|---|---:|---:|
+| 15, 16, 22 | 50.288 | 9.613 |
+| 16, 17, 19 | 64.202 | 23.629 |
+| 16, 17, 22 | 110.782 | 111.416 |
+| 16, 19, 22 | 128.401 | 112.305 |
+| 16, 19, 26 | 30.149 | 17.960 |
+| 16, 22, 26 | 50.288 | 9.248 |
+| 16, 22, 27 | 13.875 | 40.172 |
+| 16, 22, 30 | 5.328 | 10.863 |
+| 16, 22, 34 | 65.777 | 57.721 |
+
+Use the setup above and g++ with C++17. Run
+`python3 -B -m unittest test_margin604go` and
+`python3 -B margin604go.py`. Require exact output identity
+and the margins within 0.001. The calculation checks the solver
+on the same soft inputs, with no independent signal sampling.
+The [disjoint check](disjoint604gt-results.md) rejects transfer
+of the example at (16, 19, 22).
