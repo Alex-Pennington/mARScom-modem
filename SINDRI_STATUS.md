@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / I03 / R03 · [604cc](tests/wid0_integrity/stage604cc-results.md) preliminary.** All 16 errors on 30126424 occur in block 8. Both lists contain truth. Recovery repairs 21 bits and introduces eight. Block 3 recovers all 23 errors. Observer parity passed. This is an existing wrong delivery with no receiver change. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
+**December 30 · Sindri · P0 I01 / R03 · [604cd](tests/wid0_integrity/alignment604cd-results.md) preliminary.** On 30126424 block 8 the emitted 16-error rival beats truth at every native timing offset by at least 0.00544977. Truth ranks 40th before expansion and 45th after. Reject alignment selection and averaging alone. Both control words rank first throughout. Observer parity passed. Same receiver and one signal. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 
-**Active · Sindri · P0 I01 / R03.** [604cd](tests/wid0_integrity/stage604cc-results.md#next-check-604cd) traces native alignment and local search on block 8 with exact blocks 3 and 4. Keep 637 deferred. I22 and I20 retain their evidence gaps.
+**Active · Sindri · P0 I01 / R03.** [604ce](tests/wid0_integrity/alignment604cd-results.md#next-check-604ce) tests 20 ms gain intervals against exact controls before a delay check. R05 / 637 needs an independent legal K=9 negative. I22 awaits independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / I03 / R03 · [604cc](tests/wid0_integrity/stage604cc-results.md) preliminary.** All 16 errors on 30126424 occur in block 8. Both lists contain truth. Recovery repairs 21 bits and introduces eight. Block 3 recovers all 23 errors. Observer parity passed. This is an existing wrong delivery with no receiver change. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 
 **December 30 · Sindri · P0 I01 / R04 · [604cb](tests/wid0_integrity/replica604cb-results.md) preliminary.** The second noise implementation reproduced the same 29 wrong bits at EOM 216. None of four disjoint seeds supplied an unfinished wrong prefix. Uniform −3 on 30126424 delivered 16 wrong bits at EOM 464. Same receiver. The later noise step leaves block 0 unchanged on all four. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 
