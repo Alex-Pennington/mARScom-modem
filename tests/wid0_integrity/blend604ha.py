@@ -58,6 +58,17 @@ def verify(w,words,frames,used,matrix):
     np.testing.assert_allclose(values,matrix@w,atol=1e-8,rtol=0)
 
 
+EXPECTED={4801458:((70.585005,70.585005),(80.456046,80.456046),(113.105086,113.105086)),
+          4900523:((785.496237,496.453193),(902.937333,902.937333),(800.352065,800.352065))}
+
+
+def overlap(words,w):
+    labels=np.stack([h.labels(x) for x in words])
+    matches=labels==labels[0]
+    # Weight on exactly the same indexed correlations, prior to channel fitting.
+    return matches.sum(axis=1),w@matches
+
+
 def evaluate(seed,r,a):
     t,_,_,corr,used,raw=r
     frames=[corr,raw]
@@ -79,6 +90,14 @@ def evaluate(seed,r,a):
             weights=np.r_[np.zeros(omit),w]
             verify(weights,words,frames,used,M)
             assert abs((M@weights).min()-lo)<1e-8
+            assert abs(EXPECTED[seed][ARMS.index(arm)][omit]-lo)<1e-6
+            if omit:
+                assert weights[0]==0.
+                count,share=overlap(words,weights)
+                print('shared label counts and weights',
+                      [(int(n),round(float(p),6)) for n,p in zip(count,weights) if p>1e-8],
+                      'mean share',round(float(share.mean()),6),
+                      'positions with weight',int((share>1e-8).sum()))
             print('omit truth',omit,'lower and upper',round(lo,6),round(hi,6),
                   'donors',int((w>1e-8).sum()),'truth weight',round(weights[0],6),
                   'rival rows',int((v>1e-8).sum()))

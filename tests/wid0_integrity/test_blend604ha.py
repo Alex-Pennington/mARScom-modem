@@ -28,3 +28,12 @@ class SharedChannel(TestCase):
             w,v,lo,hi=bound(m[:,i:])
             verify(np.r_[np.zeros(i),w],words,frames,mask,m)
             self.assertAlmostEqual(bound(m[::-1,i:][:,::-1])[2],lo,places=7)
+
+    def test_overlap(self):
+        from blend604ha import overlap,h
+        words=['0123456789','0123456788','fffffffffe']
+        counts,share=overlap(words,np.array([0.,.25,.75]))
+        t,a,b=map(h.labels,words)
+        np.testing.assert_array_equal(counts,[40,sum(a==t),sum(b==t)])
+        np.testing.assert_array_equal(share,.25*(a==t)+.75*(b==t))
+        self.assertAlmostEqual(share.mean(),(.25*counts[1]+.75*counts[2])/40)

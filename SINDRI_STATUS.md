@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604hc](tests/wid0_integrity/power604hc-results.md) preliminary feasibility.** A single fitted spectrum separates 248 comparisons with minimum lead 25.543. Only two inputs have rivals. No held-out gain established.
+**December 30 · Sindri · P0 I01 / R03 · [604hd](tests/wid0_integrity/spectral604hd-results.md) preliminary rejection.** Four fresh inputs yielded zero gains, one correct proposal lost and one new shared 22-bit error on 4903911. Both singleton controls stayed correct. No delivery changes.
 
-**Active · Sindri · P0 I01 / R03.** [604hd](tests/wid0_integrity/power604hc-results.md#next-check-604hd) test frozen weights against original gain on four fresh inputs, then ten separate diagnostic cases. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604he](tests/wid0_integrity/spectral604hd-results.md#next-check-604he) separate training failures on 4903911 from score failures by testing exact training, single-bit edits and forced inclusion with paired controls. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604hc](tests/wid0_integrity/power604hc-results.md) preliminary feasibility.** A single fitted spectrum separates 248 comparisons with minimum lead 25.543. Only two inputs have rivals. No held-out gain established.
 
 **December 30 · Sindri · P0 I01 / R03 · [604hb](tests/wid0_integrity/rank604hb-results.md) preliminary rejection.** The strongest self-excluded margin picks the same 18-bit error in two lists on 4801458 and a 16-bit error in the shifted control. Truth ranks 8, 9 and 8.
 

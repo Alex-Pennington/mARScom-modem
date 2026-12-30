@@ -1,4 +1,4 @@
-# 604ha · Wrong words can supply a useful common channel estimate
+# 604ha · Mixing estimates from wrong words can separate the fitting list
 
 December 30, 2026 · Sindri · P0 I01 / R03 · Preliminary feasibility
 
@@ -46,6 +46,30 @@ a larger margin than the selected expansion. This does not
 establish that the selected fingers generalize. On 4801793 and
 4904566 the sole candidate is correct and has no rival to bound.
 Rows reuse the same four signals and correlated views.
+
+## How much of the reference input remains?
+
+Removing the reference as a source only removes one column of M.
+A different word can still select the same indexed correlation
+where its two-bit label matches the reference label. Count those
+matches per contributing word, then sum matching weights at each
+position and average over the 40 positions before fitting. The last
+column counts positions with more than 1e−8 matching weight.
+
+| Input and list | Matches for each source | Mean matching weight | Positions |
+|---|---|---:|---:|
+| 4801458 original | 21, 24, 25 | 0.585278 | 32 |
+| 4801458 selected | 22, 20, 24, 25 | 0.548206 | 33 |
+| 4801458 shifted | 24, 24, 21 | 0.578085 | 32 |
+| 4900523 original | 21, 20 | 0.505446 | 23 |
+| 4900523 selected | 27 | 0.675000 | 27 |
+| 4900523 shifted | 26, 27 | 0.667040 | 34 |
+
+These are examples from one optimum per list with reference
+weight constrained to zero. The counts can vary with the solution.
+They measure shared observations, without estimating channel accuracy.
+The same reference determines the fitted weights and the reported
+margins. [Blind ranking](rank604hb-results.md) fails on 4801458.
 
 ## Reproduction
 
