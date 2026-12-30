@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I02 / I03 / I20 · [604hz](tests/wid0_integrity/marker604hz-results.md) preliminary.** Three weak misses released all 32 marker bits with 4, 12 and 7 errors. On 17, recovery overwrote an exact first pass and refinement. High 13 stopped at word 5 before the marker despite a singleton repair. All four opposite-SNR controls exact. Keep the fragment veto.
+**December 30 · Sindri · P0 I01 / I02 / R04 · [604ia](tests/wid0_integrity/agreement604ia-results.md) preliminary.** First-pass agreement would restore 40126417/9 in a fixed fragment, but never fired on nine disjoint recovery overwrites. All 16 normalized archive returns matched. No independent benefit. Retain stock recovery.
 
-**Active · Sindri · P0 I01 / I02 / R04.** [604ia](tests/wid0_integrity/marker604hz-results.md#next-check-604ia) test whether first and refined word equality protects correct words during nonzero delay recovery. Require separate benefit and zero losses or unsafe changes on disjoint archived controls. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / I02 / R03.** [604ib](tests/wid0_integrity/agreement604ia-results.md#next-check-604ib) measure paired rescore coverage on six nonzero-delay failures with four necessary-recovery controls. Require unchanged stock outputs, truth access and correct leaders. No substitutions. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I02 / I03 / I20 · [604hz](tests/wid0_integrity/marker604hz-results.md) preliminary.** Three weak misses released all 32 marker bits with 4, 12 and 7 errors. On 17, recovery overwrote an exact first pass and refinement. High 13 stopped at word 5 before the marker despite a singleton repair. All four opposite-SNR controls exact. Keep the fragment veto.
 
 **December 30 · Sindri · P0 I01 / R03 · [604hy](tests/wid0_integrity/stages604hy-results.md) preliminary.** Traced all six damaged words across four wrong deliveries with four exact +8 dB controls. Four nonzero-delay lists missed truth by at least eight bits before radius-two expansion. Both split votes contained truth. Reject ranking alone, keep the veto. Check alternate proposal coverage on the four unreachable words.
 
