@@ -9,21 +9,28 @@ Stock and locked L are scored under the frozen rule on the same
 must include the final byte and all four bytes at the marker location.
 Earlier refers to every byte before the last one.
 
+**December 29 correction from [603av](exposure603av-results.md).**
+Length alone admitted 4906352 despite failed identification. Require
+correct identification and enough decoded 40-bit blocks. This removes
+one x86 1 ms fragment from both full-damage counts below. The original
+56 full and 13 / 12 damaged counts are superseded. Frozen gate totals
+are unchanged. The excluded case remains in the pair denominators.
+
 | Scope | Pairs | Exact stock / L | Wrong stock / L | Missing short | Missing full with exact earlier bytes stock / L | Missing full with earlier damage stock / L |
 |---|---:|---|---|---:|---|---|
 | ARM64 | 1894 | 998 / 1006 | 134 / 126 | 734 | 21 / 21 | 7 / 7 |
-| x86_64 | 1916 | 986 / 994 | 133 / 125 | 769 | 22 / 23 | 6 / 5 |
+| x86_64 | 1916 | 986 / 994 | 133 / 125 | 769 | 22 / 23 | 5 / 4 |
 | ARM64 1 ms subset | 637 | 341 / 343 | 44 / 42 | 240 | 11 / 11 | 1 / 1 |
-| x86_64 1 ms subset | 633 | 335 / 339 | 42 / 38 | 245 | 10 / 10 | 1 / 1 |
+| x86_64 1 ms subset | 633 | 335 / 339 | 42 / 38 | 245 | 10 / 10 | 0 / 0 |
 
 Every wrong delivery here has the actual endpoint, earlier damage
 and a correct last byte. No final-byte-only or combined damage in
 the delivered wrong group. Final-word repair alone therefore cannot
 correct any of these 267 stock or 251 L wrong deliveries.
 
-Among the 56 full missing fragments, a perfect terminal repair
+Among the 55 eligible full missing fragments, a perfect terminal repair
 could at most recover 43 stock or 44 L. It would expose earlier
-errors on 13 stock or 12 L if applied to all. One x86 record moves
+errors on 12 stock or 11 L if applied to all. One x86 record moves
 from earlier damage to entirely correct payload under L. Final byte
 wrong counts within the earlier-exact group are 37 stock and 38 L.
 This is an oracle bound with no detector or delivery credit.

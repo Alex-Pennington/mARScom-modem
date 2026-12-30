@@ -15,6 +15,8 @@ def category(truth,a,label):
     if label=='M':
         if len(data)<n+8:
             return 'short'
+        if not a[1] or a[4]*10<n+8:
+            return 'ineligible'
         assert data[n:n+8]!='4b65a5b2'
         return ('expose' if data[:n-2]!=truth[:-2] else 'possible')+(
             '_last_bad' if data[n-2:n]!=truth[-2:] else '_last_ok')

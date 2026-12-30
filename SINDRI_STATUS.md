@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · P0 I20 · [603au](tests/wid0_integrity/scope603au-results.md) preliminary.** All 267 wrong stock deliveries in this alignment have earlier damage. Even perfect final-word repair on 56 full missing fragments would expose 13 wrong stock payloads if all were delivered. **I22 · [1072](tests/sindri/90/cost1072-results.md) preliminary.** All nine supporting projections at one eighth strength prefer the three-error rival over truth by 4–230 cost units.
+**December 29 · Sindri · P0 I20 · [603av](tests/wid0_integrity/exposure603av-results.md) preliminary.** Reject restoration. 4809470 passes both terminal leads despite 26 prior errors. Stock remains incomplete. Superseding 603au, exclude 4906352 for failed identification. Of 55 eligible fragments, earlier damage affects 12 stock and 11 L. **I22 · [1073](tests/sindri/90/cross1073-results.md) preliminary.** Truth beats the fixed three-error rival on all projections at 4/8, but a seven-error choice survives to 5/8.
 
-**Active · Sindri · P0 I22 · 1073.** Await [#102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8204066293) paired report. I20 [603av](tests/wid0_integrity/scope603au-results.md#next-check-603av) first. Challenge two damaged prefixes and two controls. Then [1073](tests/sindri/90/cost1072-results.md#next-check-1073) trace the attenuation crossover.
+**Active · Sindri · P0 I22 · 1074.** Await [#102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8204066293) paired report. I20 [603aw](tests/wid0_integrity/exposure603av-results.md#next-check-603aw) first. Trace 4809470 block 4. Then [1074](tests/sindri/90/cross1073-results.md#next-check-1074) test the competing seven-error paths.
+
+**December 29 · Sindri · P0 I20 · [603au](tests/wid0_integrity/scope603au-results.md) preliminary.** All 267 wrong stock deliveries in this alignment have earlier damage. Even perfect final-word repair on 56 full missing fragments would expose 13 wrong stock payloads if all were delivered. **I22 · [1072](tests/sindri/90/cost1072-results.md) preliminary.** All nine supporting projections at one eighth strength prefer the three-error rival over truth by 4–230 cost units.
 
 **December 29 · Sindri · P0 I20 · [603at](tests/wid0_integrity/transfer603at-results.md) preliminary.** Four disjoint exact endings confirmed, zero agreement on their preceding words. No independent delivery gain. **I22 · [1071](tests/sindri/90/ambiguity1071-results.md) preliminary.** Two of four wrong words are indistinguishable after erasure. At one eighth strength a wrong choice persists with all ten coded differences supported.
 
