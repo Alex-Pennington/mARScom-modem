@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604gx](tests/wid0_integrity/merge604gx-results.md) preliminary rejection.** On 4801458 the original and edited union keeps two correct votes but loses truth at ranking in both frames. The wrong word with 975 votes scores below truth. Three other rivals exclude it. All three existing exact singletons remain unique.
+**December 30 · Sindri · P0 I01 / R03 · [604gy](tests/wid0_integrity/scales604gy-results.md) preliminary rejection.** The same 18-bit rival outranks truth at every positive gain scale in both views on 4801458. All three other exact singletons survive. Scaling cannot recover this word.
 
-**Active · Sindri · P0 I01 / R03.** [604gy](tests/wid0_integrity/merge604gx-results.md#next-check-604gy) bound gain scales against every shared rival on the four stored disjoint inputs. Preserve the exact singletons and test for new wrong survivors. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604gz](tests/wid0_integrity/scales604gy-results.md#next-check-604gz) compare both words at each common gain fit and separate refitting effects. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604gx](tests/wid0_integrity/merge604gx-results.md) preliminary rejection.** On 4801458 the original and edited union keeps two correct votes but loses truth at ranking in both frames. The wrong word with 975 votes scores below truth. Three other rivals exclude it. All three existing exact singletons remain unique.
 
 **December 30 · Sindri · P0 I01 / R03 · [604gw](tests/wid0_integrity/joint604gw-results.md) preliminary rejection.** A common subset passes the gain and three direct losses. No subset of 20 additions preserves the gain and all 29 lost exact pairs. Eleven strict rival checks exclude all 1,048,576 combinations.
 
