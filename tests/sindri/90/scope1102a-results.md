@@ -92,9 +92,19 @@ cmp research main-output
 (cd "$p" && python3 -B -m unittest test_scope1102a)
 ~~~
 
+## Issue follow-up
+
+December 30 · [Modem #94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)
+tracks this defect. Its separate 1080-byte supplied-claim audio
+test reported byte 359 inside 360 verified bytes. Neither study
+shows a wrong receiver output. The [station mapping at bfa235b5](https://github.com/Alex-Pennington/mARScom-station/blob/bfa235b5/tools/gale_rx.py#L457-L480)
+copies the counts into the partial state. The mapping does not
+promote a matching byte count to a successful verdict. This is
+source evidence only. No station or interface test.
+
 ## Next check 1102b
 
-Sindri, I07. Deferred pending ownership review. Before considering a remedy, bound the affected span.
+Sindri, I07. Deferred pending #94 disposition. Before considering a remedy, bound the affected span.
 Test all nonzero patterns in the last byte of block 2 and paired
 interior controls at fixed 600L settings. Require explicit symbol
 support and separate prefix versus whole-message grading. Check
