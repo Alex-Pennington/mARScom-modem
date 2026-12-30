@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604gt](tests/wid0_integrity/disjoint604gt-results.md) preliminary rejection.** Across four disjoint inputs, 227 gains conceal 29 lost paired correct proposals, three directly to shared wrong words. Both stock-exact controls remain intact. The [604go](tests/wid0_integrity/masks604go-results.md) C++ and best-rival checks confirm all 18 exact-training wins.
+**December 30 · Sindri · P0 I01 / R03 · [604gu](tests/wid0_integrity/sites604gu-results.md) preliminary rejection.** Editing 16 alone breaks all three exact pairs into shared wrong words. All eight whole-site subsets fail to preserve the three while retaining gains on both inputs.
 
-**Active · Sindri · P0 I01 / R03.** [604gu](tests/wid0_integrity/disjoint604gt-results.md#next-check-604gu) isolate minimal damaging subsets on the three direct changes against the 227 gains. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604gv](tests/wid0_integrity/sites604gu-results.md#next-check-604gv) separate the seven extra offsets at 16, retain paired losses as vetoes and use the single 4801458 gain as a necessary control. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604gt](tests/wid0_integrity/disjoint604gt-results.md) preliminary rejection.** Across four disjoint inputs, 227 gains conceal 29 lost paired correct proposals, three directly to shared wrong words. Both stock-exact controls remain intact. The [604go](tests/wid0_integrity/masks604go-results.md) C++ and best-rival checks confirm all 18 exact-training wins.
 
 **December 30 · Sindri · P0 I01 / R03 · [604gs](tests/wid0_integrity/unused604gs-results.md) preliminary rejection.** The unused offsets pick the same wrong answer in both frames on all nine diagnostic lists. Even with truth present the wrong word leads by 24.395 native and 195.552 flat. No receiver change.
 
