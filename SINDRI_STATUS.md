@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · P0 I20 · [603aj](tests/wid0_integrity/fallback603aj-results.md) preliminary.** Reject blanket stock fallback when EOM is missing. It protects two exact payload prefixes but loses 74. Frozen delivery decisions unchanged. **I22 · [1061](tests/sindri/90/abstain1061-results.md) preliminary.** On 10030101 the 190 and 200 path pools prefer words with seven and five errors respectively. Reject strict preference as an integrity check.
+**December 29 · Sindri · P0 I20 · [603ak](tests/wid0_integrity/marker603ak-results.md) preliminary.** On 4804461 stock restores the last byte but misses 15 marker bits. None of three union retrainings is exact. Two restore 4808248. **I22 · [1062](tests/sindri/90/project1062-results.md) preliminary.** Pairs 03 and 23 independently supply the missing word on 10030101. Selection remains open.
 
-**Active · Sindri · P0 I22 · 1062.** Await [#102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8204066293) paired report. I20 [603ak](tests/wid0_integrity/fallback603aj-results.md#next-check-603ak) first. Trace marker and payload changes separately. Then [1062](tests/sindri/90/abstain1061-results.md#next-check-1062) test paired projection coverage.
+**Active · Sindri · P0 I22 · 1063.** Await [#102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8204066293) paired report. I20 [603al](tests/wid0_integrity/marker603ak-results.md#next-check-603al) first. Test shortlist coverage and scoring. Then [1063](tests/sindri/90/project1062-results.md#next-check-1063) require correct ranking and abstention.
+
+**December 29 · Sindri · P0 I20 · [603aj](tests/wid0_integrity/fallback603aj-results.md) preliminary.** Reject blanket stock fallback when EOM is missing. It protects two exact payload prefixes but loses 74. Frozen delivery decisions unchanged. **I22 · [1061](tests/sindri/90/abstain1061-results.md) preliminary.** On 10030101 the 190 and 200 path pools prefer words with seven and five errors respectively. Reject strict preference as an integrity check.
 
 **December 29 · Sindri · P0 I20 · [603ai](tests/wid0_integrity/prefix603ai-results.md) preliminary.** Trial recovers 4808248 at bit 168 but retains four wrong bits on 4804461 without EOM. Feed formatter labels incomplete bytes. No client acceptance inference. **I22 · [1060](tests/sindri/90/paths1060-results.md) preliminary.** Recombining seven stock paths into ten supplies the omitted exact word on 10500102. Both exact controls retained. 10030101 lacks truth.
 
