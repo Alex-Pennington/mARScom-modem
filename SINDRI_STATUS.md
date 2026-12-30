@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · P0 I20 · [603ay](tests/wid0_integrity/ending603ay-results.md) preliminary.** Reject prefix agreement. It missed 1/11 wrong releases (22 errors on 4807938) and flagged 1/25 exact controls. Keep the stock endpoint lock. **I22 · [1076](tests/sindri/90/lag1076-results.md) preliminary.** On 6/8 and intact 10500102 a one-step lag increment shifts an error from bit 637 to 636. Reject the lag increment.
+**December 29 · Sindri · P0 I20 · [603az](tests/wid0_integrity/reach603az-results.md) preliminary.** On 4807938 the closest parent misses by four bits. Truth wins fit but loses prediction. Three exact controls need the veto. Reject radius-two expansion and veto removal. **I22 · [1077](tests/sindri/90/joint1077-results.md) preliminary.** A strict 00 to 11 to 00 excursion at steps 670–672 produces mixed adjacent bits on projection 01 even at intact strength.
 
-**Active · Sindri · P0 I22 · 1077.** Await [#102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8204066293) paired report. I20 [603az](tests/wid0_integrity/ending603ay-results.md#next-check-603az) first. Separate missing words from score errors on 4807938 with three exact controls. Then [1077](tests/sindri/90/lag1076-results.md#next-check-1077) trace the two-bit decision jointly.
+**Active · Sindri · P0 I22 · 1078.** Await [#102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8204066293) paired report. I20 [603ba](tests/wid0_integrity/reach603az-results.md#next-check-603ba) first. Check for a better visited word on both metrics without truth. Then [1078](tests/sindri/90/joint1077-results.md#next-check-1078) check the adjacent-bit pattern on five disjoint saved traces.
+
+**December 29 · Sindri · P0 I20 · [603ay](tests/wid0_integrity/ending603ay-results.md) preliminary.** Reject prefix agreement. It missed 1/11 wrong releases (22 errors on 4807938) and flagged 1/25 exact controls. Keep the stock endpoint lock. **I22 · [1076](tests/sindri/90/lag1076-results.md) preliminary.** On 6/8 and intact 10500102 a one-step lag increment shifts an error from bit 637 to 636. Reject the lag increment.
 
 **December 29 · Sindri · P0 I20 · [603ax](tests/wid0_integrity/flag603ax-results.md) preliminary.** Disagreement flags 5/5 damaged and 0/12 clean prefixes on selected records. One clean block in a damaged message also flags. Keep the lock. **I22 · [1075](tests/sindri/90/commit1075-results.md) preliminary.** Bit 637 reverses strictly from −2 at step 671 to +48 at 672. The final path still has seven errors.
 
