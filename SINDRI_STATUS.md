@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · P0 I20 · [603am](tests/wid0_integrity/byte603am-results.md) preliminary.** Both scores uniquely select the correct final byte on both seeds given the correct marker. Marker existence remains unproven. **I22 · [1064](tests/sindri/90/support1064-results.md) preliminary.** Removing column 3 from paired projections loses the exact word on 10030101. Triple 012 restores coverage.
+**December 29 · Sindri · P0 I20 · [603an](tests/wid0_integrity/decoy603an-results.md) preliminary.** Both scores agree on a byte for 18 of 64 one-bit false markers. None meets both selected margins. **I22 · [1065](tests/sindri/90/stable1065-results.md) preliminary.** Only truth survives projection deletions on four selected signals. Stock retains a known wrong alternative.
 
-**Active · Sindri · P0 I22 · 1065.** Await [#102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8204066293) paired report. I20 [603an](tests/wid0_integrity/byte603am-results.md#next-check-603an) first. Challenge one-bit false markers. Then [1065](tests/sindri/90/support1064-results.md#next-check-1065) count wrong alternatives surviving projection deletions.
+**Active · Sindri · P0 I22 · 1066.** Await [#102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8204066293) paired report. I20 [603ao](tests/wid0_integrity/decoy603an-results.md#next-check-603ao) first. Challenge interior words. Then [1066](tests/sindri/90/stable1065-results.md#next-check-1066) test projection support on disjoint saved signals.
+
+**December 29 · Sindri · P0 I20 · [603am](tests/wid0_integrity/byte603am-results.md) preliminary.** Both scores uniquely select the correct final byte on both seeds given the correct marker. Marker existence remains unproven. **I22 · [1064](tests/sindri/90/support1064-results.md) preliminary.** Removing column 3 from paired projections loses the exact word on 10030101. Triple 012 restores coverage.
 
 **December 29 · Sindri · P0 I20 · [603al](tests/wid0_integrity/shortlist603al-results.md) preliminary.** Reject shortlist expansion. On 4804461 even the true word loses on fit to stock and prediction to refined. **I22 · [1063](tests/sindri/90/rank1063-results.md) preliminary.** All four selected Playback winners exact. Removing truth produces one strict one-bit wrong choice across all timings. Reject integrity.
 
