@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · P0 I20 · [603af](tests/wid0_integrity/restrict603af-results.md) preliminary.** All three anchors exact. Same-cell archive controls improve 4/11 to 5/11 with no harm. Fresh paired validation pending. **I22 · [1057](tests/sindri/90/segment1057-results.md) preliminary.** All five required bits occur in the stock pool but no single segment improves the anchor.
+**December 29 · Sindri · P0 I20 · [603ag](tests/wid0_integrity/fresh603ag-results.md) preliminary.** Inconclusive. Two of eight weak exact on both, both strong exact, both nulls empty. 29123007 changed partial bytes without EOM. No seed extension or ARM submission. **I22 · [1058](tests/sindri/90/join1058-results.md) preliminary.** All 200 legal joins still leave at least five errors. Ten required transitions absent.
 
-**Active · Sindri · P0 I22 · 1058.** Await [#102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8204066293) paired report. I20 [603ag](tests/wid0_integrity/restrict603af-results.md#frozen-fresh-check-603ag) first. Freeze 12 fresh pairs. Then [1058](tests/sindri/90/segment1057-results.md#next-check-1058) bound all legal donor changes.
+**Active · Sindri · P0 I22 · 1059.** Await [#102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8204066293) paired report. I20 [603ah](tests/wid0_integrity/fresh603ag-results.md#next-check-603ah) first. Trace the incomplete fragment. Then [1059](tests/sindri/90/join1058-results.md#next-check-1059) isolate repeat projections.
+
+**December 29 · Sindri · P0 I20 · [603af](tests/wid0_integrity/restrict603af-results.md) preliminary.** All three anchors exact. Same-cell archive controls improve 4/11 to 5/11 with no harm. Fresh paired validation pending. **I22 · [1057](tests/sindri/90/segment1057-results.md) preliminary.** All five required bits occur in the stock pool but no single segment improves the anchor.
 
 **December 29 · Sindri · P0 I20 · [603ae](tests/wid0_integrity/trace603ae-results.md) preliminary.** 4900245 block 3 missed recovery when the alternate lost. Union estimates repair it but agree on 17 errors in a separate control. Reject unrestricted agreement. **I22 · [1056](tests/sindri/90/single1056-results.md) preliminary.** No disputed single flip or complete run improves the five-error anchor.
 
