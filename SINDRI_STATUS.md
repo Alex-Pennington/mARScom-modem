@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / I04 / R03 · [604eq](tests/wid0_integrity/outside604eq-results.md) preliminary.** Excluding both words from training leaves 4/7 exact unanimous winners. Averaging retains 6/7 but chooses 20- and 22-bit errors on 4803416. Stop fitting confirmation rules on these lists. No receiver change. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
+**December 30 · Sindri · P0 I01 / R03 · [604er](tests/wid0_integrity/partition604er-results.md) preliminary.** Reducing added noise only in 4803416 blocks 2 and 6 removes all 48 stock errors. Changing the rest alone leaves 46. All eight stock endpoints stay at 360 bits. Input intervention only, one synthetic signal. No decoder gain. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 
-**Active · Sindri · P0 I01 / R03.** [604er](tests/wid0_integrity/outside604eq-results.md#next-check-604er) isolates added noise in blocks 2, 6 and the rest of 4803416. Require exact recovery without collateral errors and verify both uniform controls. R05 / 637 needs an independent legal K=9 negative. I22 awaits independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604es](tests/wid0_integrity/partition604er-results.md#next-check-604es) checks block 6 and its complement on separate damaged and exact signals from both source draw orders. Require local repair and no newly wrong bits. R05 / 637 needs an independent legal K=9 negative. I22 awaits independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / I04 / R03 · [604eq](tests/wid0_integrity/outside604eq-results.md) preliminary.** Excluding both words from training leaves 4/7 exact unanimous winners. Averaging retains 6/7 but chooses 20- and 22-bit errors on 4803416. Stop fitting confirmation rules on these lists. No receiver change. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 
 **December 30 · Sindri · P0 I01 / I04 / R03 · [604ep](tests/wid0_integrity/challenge604ep-results.md) preliminary.** Reject the fitted ratio. It confirms 4/54 additional wrong words. Two false-confirmation intervals cover every ratio retaining the 4801523/2 repair. Same eight lists. No delivery change. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 
