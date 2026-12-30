@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · P0 I20 · [603t](tests/wid0_integrity/cut603t-results.md) preliminary.** Reject boundary choice. 4907378 absent at all 40 cuts on each pass.
+**December 29 · Sindri · P0 I20 · [603u](tests/wid0_integrity/omit603u-results.md) preliminary.** On 4907378 the blend ranked 1,467th in its own state. None of 120 individual omissions admitted truth. Next bound two removals against stronger rivals.
 
-**Active · Sindri · P0 I22 · 1045.** Await [#102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8204066293) paired report. I20 [603u](tests/wid0_integrity/cut603t-results.md#next-check-603u) first. Check state rank and single-symbol omission. Playback 9400102 remains open.
+**Active · Sindri · P0 I22 · 1045.** Await [#102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8204066293). Playback first. Score distinct rolling 957 and 968 words on each observed PCM without fitted timing or gain. Split pairwise difference energy in half within the noise interval. Require the available exact word to win both halves, report missing truth separately. Then I20 603v.
+
+**December 29 · Sindri · P0 I20 · [603t](tests/wid0_integrity/cut603t-results.md) preliminary.** Reject boundary choice. 4907378 absent at all 40 cuts on each pass.
 
 **December 29 · Sindri · P0 I20 · [603s](tests/wid0_integrity/blend603s-results.md) preliminary.** Blending reaches 4900245 but misses 4907378 by at least seven bits. Reject as a joint fix.
 
