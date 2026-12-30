@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604du](tests/wid0_integrity/fixed604du-results.md) preliminary.** Balanced and equal weighting put 6/7 and 5/7 correct words first, failing on different blocks. Reject both alone. The feasible weight interval is derived from truth. No independent evaluation with fitted weights. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
+**December 30 · Sindri · P0 I01 / R03 · [604dv](tests/wid0_integrity/consensus604dv-results.md) preliminary.** Five correct word choices would repair two messages but change a third wrong delivery. 4801523 has 27 errors in block 2 outside the only recovery call. Reject direct substitution. No actual delivered changes or validated gains. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 
-**Active · Sindri · P0 I01 / R03.** [604dv](tests/wid0_integrity/fixed604du-results.md#next-check-604dv) tests agreement on three disjoint short signals and two exact controls. Require a whole repair without any integrity change. R05 / 637 needs an independent legal K=9 negative. I22 awaits independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604dw](tests/wid0_integrity/consensus604dv-results.md#next-check-604dw) checks multi-block residuals and the decision to skip recovery on 4801523/2. Compare against correct non-recovery controls. R05 / 637 needs an independent legal K=9 negative. I22 awaits independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604du](tests/wid0_integrity/fixed604du-results.md) preliminary.** Balanced and equal weighting put 6/7 and 5/7 correct words first, failing on different blocks. Reject both alone. The feasible weight interval is derived from truth. No independent evaluation with fitted weights. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 
 **December 30 · Sindri · P0 I01 / R03 · [604dt](tests/wid0_integrity/family604dt-results.md) preliminary.** Ten scores admit a common margin of 0.029712308 across 10,752 comparisons. Only two blocks constrain the upper bound. Truth-fitted discovery bound only. No independent gain or receiver candidate. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 
