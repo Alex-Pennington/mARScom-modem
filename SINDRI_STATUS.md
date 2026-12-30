@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · P0 I20 · [603ba](tests/wid0_integrity/visited603ba-results.md) preliminary.** No visited word beats the wrong 4807938 decision on both metrics. Six beat the exact decision on 4901320. Reject this warning. **I22 · [1078](tests/sindri/90/transient1078-results.md) preliminary.** The 10500102 adjacent transient did not recur on five disjoint saved traces across 70 projections.
+**December 29 · Sindri · P0 I20 · [603bb](tests/wid0_integrity/partial603bb-results.md) preliminary.** All six shared partial-only wrongs in scope carry four bytes beside the first marker byte. Extended warning flags 6/6 and 0/6 controls, four controls differ in length. No delivery change. **I22 · [1079](tests/sindri/90/end1079-results.md) preliminary.** Full traceback changes one of 84 projections, restoring a seven-error rival alongside truth on 10500102.
 
-**Active · Sindri · P0 I22 · 1079.** Await [#102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8204066293) paired report. I20 [603bb](tests/wid0_integrity/visited603ba-results.md#next-check-603bb) first. Isolate partial-word damage among shared wrongs with disjoint controls. Then [1079](tests/sindri/90/transient1078-results.md#next-check-1079) compare rolling and terminal intersections.
+**Active · Sindri · P0 I22 · 1080.** Await [#102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8204066293) paired report. I20 [603bc](tests/wid0_integrity/partial603bb-results.md#next-check-603bc) first. Check the partial word alone on discordant releases and disjoint exacts. Then [1080](tests/sindri/90/end1079-results.md#next-check-1080) measure each repeat and clipping on the restored rival.
+
+**December 29 · Sindri · P0 I20 · [603ba](tests/wid0_integrity/visited603ba-results.md) preliminary.** No visited word beats the wrong 4807938 decision on both metrics. Six beat the exact decision on 4901320. Reject this warning. **I22 · [1078](tests/sindri/90/transient1078-results.md) preliminary.** The 10500102 adjacent transient did not recur on five disjoint saved traces across 70 projections.
 
 **December 29 · Sindri · P0 I20 · [603az](tests/wid0_integrity/reach603az-results.md) preliminary.** On 4807938 the closest parent misses by four bits. Truth wins fit but loses prediction. Three exact controls need the veto. Reject radius-two expansion and veto removal. **I22 · [1077](tests/sindri/90/joint1077-results.md) preliminary.** A strict 00 to 11 to 00 excursion at steps 670–672 produces mixed adjacent bits on projection 01 even at intact strength.
 
