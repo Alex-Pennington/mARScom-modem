@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604hr](tests/wid0_integrity/joint604hr-results.md) preliminary accounting.** On six new inputs one proposed word would correct 19/19 errors on 4805684 given the stock endpoint. 4908586 lacks truth and retains 45 errors. No in-receiver gain yet.
+**December 30 · Sindri · P0 I01 / R03 · [604hs](tests/wid0_integrity/screen604hs-results.md) preliminary rejection.** Exact messages stayed 2/6. On 4908586 word 4 improved by 22 bits while word 2 stayed wrong. Both target words entered the special branch at zero delay without actual recovery. CPU rose from 7.907 to 19.315 s.
 
-**Active · Sindri · P0 I01 / R03.** [604hs](tests/wid0_integrity/joint604hr-results.md#next-check-604hs) test blind joint scoring on every eligible WID 0 Short block in a paired offline receiver with normal EOM and independent controls. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604ht](tests/wid0_integrity/screen604hs-results.md#next-check-604ht) admit zero measured delay without overriding recovery. Verify full messages, independent controls, implementation parity and cost before ARM qualification. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604hr](tests/wid0_integrity/joint604hr-results.md) preliminary accounting.** On six new inputs one proposed word would correct 19/19 errors on 4805684 given the stock endpoint. 4908586 lacks truth and retains 45 errors. No in-receiver gain yet.
 
 **December 30 · Sindri · P0 I01 / R03 · [604hq](tests/wid0_integrity/veto604hq-results.md) preliminary diagnosis.** Joint gain and phase agreement retains 17 correct proposals while abstaining on four wrong ones across 22 inspected inputs. Ten correct singletons and four fitting signals limit interpretation. No receiver outcome inferred.
 
