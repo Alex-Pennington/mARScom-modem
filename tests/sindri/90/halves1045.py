@@ -58,7 +58,7 @@ def contest(y,templates):
     return (wins.index(needed) if needed and needed in wins else None), votes
 
 
-def run(root,d,cache,held):
+def run(root,d,cache,held,expand=None):
     assert sha256((root/'core.py').read_bytes()).hexdigest()==(
         '2354324ab8ecaeb9c663031332b39dc9a46ced3e185b98884c632ff48e6e4871')
     sys.path.insert(0,str(root))
@@ -68,6 +68,7 @@ def run(root,d,cache,held):
         args = SimpleNamespace(seed=seed,sigma=30000,truth=truth)
         raw = dict(core.signals(render(root,d,truth,()),args))['noise']
         rolling = []
+        extra = []
         for i in range(3):
             ref,v = read(cache if seed in BAD else held,f'{seed}-{i}')
             assert packed(ref)==truth
@@ -77,7 +78,9 @@ def run(root,d,cache,held):
             else:
                 assert len(errors(truth,word))==((29,30,8) if seed==9680101 else (0,0,0))[i]
             rolling.append(word)
-        words = list(dict.fromkeys(rolling))
+            if expand:
+                extra.extend(expand(seed,i,v))
+        words = list(dict.fromkeys(rolling+extra))
         waves = [interval(render(root,d,w,())) for w in words]
         print(seed,'errors',[len(errors(truth,w)) for w in words],flush=True)
         for i,(_,pcm,clips) in enumerate([(0,raw,0),*shifts(raw,(.25,-.25))]):

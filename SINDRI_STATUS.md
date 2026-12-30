@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · P0 I22 · [1045](tests/sindri/90/halves1045-results.md) preliminary.** Both PCM intervals favor exact on 9400102 yet choose 15 errors over 11 on 9450102. Reject agreement alone.
+**December 29 · Sindri · P0 I20 · [603v](tests/wid0_integrity/rivals603v-results.md) preliminary.** All 780 symbol pairs leave at least 52 rivals ahead on 4907378. Reject paired erasure for direct inclusion. **P0 I22 · [1046](tests/sindri/90/expand1046-results.md) preliminary.** All nine exact controls retained, eight other exact preferences and one abstention on correlated observations. Known noise window, no delivery claim.
 
-**Active · Sindri · P0 I22 · 1046.** Await [#102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8204066293) paired report. I20 [603v](tests/wid0_integrity/omit603u-results.md#reproduction-and-next-check) first. Bound two-symbol omissions on 4907378. Then [1046](tests/sindri/90/halves1045-results.md#next-diagnostic-1046) on expanded Playback lists.
+**Active · Sindri · P0 I22 · 1047.** Await [#102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8204066293) paired report. I20 Check earlier training feedback against [603v](tests/wid0_integrity/rivals603v-results.md). [1047](tests/sindri/90/expand1046-results.md#next-diagnostic-1047) first. Remove the known noise window and challenge with 1003.
+
+**December 29 · Sindri · P0 I22 · [1045](tests/sindri/90/halves1045-results.md) preliminary.** Both PCM intervals favor exact on 9400102 yet choose 15 errors over 11 on 9450102. Reject agreement alone.
 
 **December 29 · Sindri · P0 I20 · [603u](tests/wid0_integrity/omit603u-results.md) preliminary.** On 4907378 the blend ranked 1,467th in its own state. None of 120 individual omissions admitted truth. Next bound two removals against stronger rivals.
 
