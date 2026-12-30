@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604in](tests/wid0_integrity/blend604in-results.md) preliminary.** At 40126412/8 seven fixed wrong words and 22 disjoint rival pairs force truth to rank at best 30th under any convex average of the compensated scores. Reject pooled top-24 access. All nine other word/view controls have a verified exact winner. No selection change.
+**December 30 · Sindri · P0 I01 / R03 · [604io](tests/wid0_integrity/interval604io-results.md) preliminary.** Mixing raw and compensated soft values uniformly adds zero winning paths at 40126412/8. A strict rival excludes each of 1,535 paths throughout. At 41/24 the raw hit ties an 11-bit error at 0.36537913% compensated weight. No receiver change.
 
-**Active · Sindri · P0 I01 / R03.** [604io](tests/wid0_integrity/blend604in-results.md#next-check-604io) test the entire same-path raw to compensated interval at 40126412/8. Require strict exclusion on all other paths or verify a new best-word witness. Check four positive controls. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604ip](tests/wid0_integrity/interval604io-results.md#next-check-604ip) test one change of view at every internal Walsh digit boundary on the stored 40126412/8 scores. Require a new unique correct path beyond 41/24 and check both directions on four controls. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604in](tests/wid0_integrity/blend604in-results.md) preliminary.** At 40126412/8 seven fixed wrong words and 22 disjoint rival pairs force truth to rank at best 30th under any convex average of the compensated scores. Reject pooled top-24 access. All nine other word/view controls have a verified exact winner. No selection change.
 
 **December 30 · Sindri · P0 I01 / R03 · [604im](tests/wid0_integrity/depth604im-results.md) preliminary.** At 40126412/8 all 1,536 compensated views ranked at least 256 other words above truth. Raw reached truth on 17 paths at depth 24. Reject wider paired lists through depth 256. Both other damaged words and both exact controls already have paired access. No substitution.
 
