@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · P0 I20 · [603at](tests/wid0_integrity/transfer603at-results.md) preliminary.** Four disjoint exact endings confirmed, zero agreement on their preceding words. No independent delivery gain. **I22 · [1071](tests/sindri/90/ambiguity1071-results.md) preliminary.** Two of four wrong words are indistinguishable after erasure. At one eighth strength a wrong choice persists with all ten coded differences supported.
+**December 29 · Sindri · P0 I20 · [603au](tests/wid0_integrity/scope603au-results.md) preliminary.** All 267 wrong stock deliveries in this alignment have earlier damage. Even perfect final-word repair on 56 full missing fragments would expose 13 wrong stock payloads if all were delivered. **I22 · [1072](tests/sindri/90/cost1072-results.md) preliminary.** All nine supporting projections at one eighth strength prefer the three-error rival over truth by 4–230 cost units.
 
-**Active · Sindri · P0 I22 · 1072.** Await [#102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8204066293) paired report. I20 [603au](tests/wid0_integrity/transfer603at-results.md#next-check-603au) first. Bound terminal repair and exposure in the archive. Then [1072](tests/sindri/90/ambiguity1071-results.md#next-check-1072) decompose the persistent Playback error.
+**Active · Sindri · P0 I22 · 1073.** Await [#102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8204066293) paired report. I20 [603av](tests/wid0_integrity/scope603au-results.md#next-check-603av) first. Challenge two damaged prefixes and two controls. Then [1073](tests/sindri/90/cost1072-results.md#next-check-1073) trace the attenuation crossover.
+
+**December 29 · Sindri · P0 I20 · [603at](tests/wid0_integrity/transfer603at-results.md) preliminary.** Four disjoint exact endings confirmed, zero agreement on their preceding words. No independent delivery gain. **I22 · [1071](tests/sindri/90/ambiguity1071-results.md) preliminary.** Two of four wrong words are indistinguishable after erasure. At one eighth strength a wrong choice persists with all ten coded differences supported.
 
 **December 29 · Sindri · P0 I20 · [603as](tests/wid0_integrity/prior603as-results.md) preliminary.** The previous block selects +9 on the selected true endpoint. No false agreement on eight eligible interior words, one abstention. **I22 · [1070](tests/sindri/90/timing1070-results.md) preliminary.** All four timing views exact. Four wrong singleton sets on eight artificial erasures. Reject singleton membership as an integrity rule.
 
