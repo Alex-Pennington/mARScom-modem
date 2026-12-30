@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · P0 I20 · [603ah](tests/wid0_integrity/fragment603ah-results.md) preliminary.** 29123007 changed only beyond the 27-byte payload. Of 348 changed #39 no-EOM fragments, two ARM exact common prefixes gained errors. Exposure unresolved. **I22 · [1059](tests/sindri/90/repeat1059-results.md) preliminary.** No single-repeat donor repairs coverage on 10030101. An exact path is reachable by recombination on 10500102.
+**December 29 · Sindri · P0 I20 · [603ai](tests/wid0_integrity/prefix603ai-results.md) preliminary.** Trial recovers 4808248 at bit 168 but retains four wrong bits on 4804461 without EOM. Feed formatter labels incomplete bytes. No client acceptance inference. **I22 · [1060](tests/sindri/90/paths1060-results.md) preliminary.** Recombining seven stock paths into ten supplies the omitted exact word on 10500102. Both exact controls retained. 10030101 lacks truth.
 
-**Active · Sindri · P0 I22 · 1060.** Await [#102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8204066293) paired report. I20 [603ai](tests/wid0_integrity/fragment603ah-results.md#next-check-603ai) first. Resolve the two prefix changes. Then [1060](tests/sindri/90/repeat1059-results.md#next-check-1060) test bounded stock recombination.
+**Active · Sindri · P0 I22 · 1061.** Await [#102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8204066293) paired report. I20 [603aj](tests/wid0_integrity/prefix603ai-results.md#next-check-603aj) first. Quantify the stock fallback trade. Then [1061](tests/sindri/90/paths1060-results.md#next-check-1061) challenge abstention on expanded pools.
+
+**December 29 · Sindri · P0 I20 · [603ah](tests/wid0_integrity/fragment603ah-results.md) preliminary.** 29123007 changed only beyond the 27-byte payload. Of 348 changed #39 no-EOM fragments, two ARM exact common prefixes gained errors. Exposure unresolved. **I22 · [1059](tests/sindri/90/repeat1059-results.md) preliminary.** No single-repeat donor repairs coverage on 10030101. An exact path is reachable by recombination on 10500102.
 
 **December 29 · Sindri · P0 I20 · [603ag](tests/wid0_integrity/fresh603ag-results.md) preliminary.** Inconclusive. Two of eight weak exact on both, both strong exact, both nulls empty. 29123007 changed partial bytes without EOM. No seed extension or ARM submission. **I22 · [1058](tests/sindri/90/join1058-results.md) preliminary.** All 200 legal joins still leave at least five errors. Ten required transitions absent.
 
