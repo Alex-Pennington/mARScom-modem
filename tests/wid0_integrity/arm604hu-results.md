@@ -69,7 +69,65 @@ the Pi primary and assess it against its own criteria. No repeat.
 and [receipt](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/104#issuecomment-8235833003)
 match the workload, head and request. 159/159 tasks were reported
 accepted at exit 0, no failures, 0.3 aggregate compute hours,
-21:49:30 to 21:52:56 UTC. The [detailed comparison](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/104#issuecomment-8235833306)
-is pending. No per-ID verification or paired inference from this
-timer. No modem issue matches the joint study. The 120 s stream
-cut and ITU Poor conformance panels have different baselines.
+21:49:30 to 21:52:56 UTC.
+
+## Detailed report and decision
+
+December 30 · Sindri · P0 I01 / I02 / I03 / I20 / R03 / R05.
+**Reject 604ht.** [Report](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/104#issuecomment-8236177549)
+matched the request and reviewed revision. No independent gain.
+One incomplete fragment changed. No repeat. No corresponding
+modem issue found. The 120 s stream cut and ITU Poor conformance
+panels have different baselines.
+
+| Set | Pairs | Stock exact / wrong / missing | Trial exact / wrong / missing |
+|---|---:|---:|---:|
+| Smoke | 1 | 1 / 0 / 0 | 1 / 0 / 0 |
+| Selected | 6 | 2 / 4 / 0 | 4 / 2 / 0 |
+| Other reproduction signals | 6 | 2 / 1 / 3 | 3 / 0 / 3 |
+| Reproduction noise | 2 | 0 / 0 / 2 | 0 / 0 / 2 |
+| Fresh −5 dB | 24 | 7 / 1 / 16 | 7 / 1 / 16 |
+| Fresh −3 dB | 24 | 9 / 3 / 12 | 9 / 3 / 12 |
+| Matched +8 dB | 48 | 47 / 0 / 1 | 47 / 0 / 1 |
+| Matched noise | 48 | 0 / 0 / 48 | 0 / 0 / 48 |
+
+All three reproduction gains matched. Fresh weak exact delivery
+was 16/48 (33.3%) on each. The report explicitly gives zero
+gains, losses or new wrongs. No discordant exact pairs, two-sided
+exact p = 1. For each zero event the two-sided exact 95% upper
+bound is 1 − 0.025^(1/48) = 7.40% assuming independent seeds.
+Do not pool controls, which reuse the weak seeds. All 50 noise
+inputs remained empty. No changed acquisition, WID, block count
+or endpoint reported. No fresh weak replacement in 13 decisions.
+The sole fresh replacement was a singleton on high-40126413
+that removed 22 errors from an incomplete return. The no-change
+rule applies even to a cleaner fragment.
+
+The reported mean weak CPU increased from about 2.95 to 5.20 s
+per pair member (1.77×), wall 2.97 to 5.25 s. Peak shared process
+17,280 KiB and whole task 26.2 MiB, no swap. Stock ran first.
+Total 1,131 task seconds on 78 boards. Two past power warnings
+on low-40126442 and low-40126443. The reporter's x86 replay
+matched all wave hashes, output digests, states and votes and
+supplied the bit locations. The manifest, source pins, strata,
+denominators and arithmetic were checked independently. Native
+per-ID receipts were unavailable. No field or live claim.
+
+## Next check 604hy
+
+Sindri · P0 I01 / R03 first. Trace the six wrong words in
+low-40126407/0, 12/8, 33/2,5,6 and 48/2. Distinguish absent
+truth before refinement, nonzero recovery, weak or pending
+exclusions, no first-pass disagreement and split votes.
+Check reported per-word errors, actual delay and vote counts
+with same-seed +8 dB controls. Require unchanged paired outputs
+versus the uninstrumented workload, exact controls and no
+reference in selection. If truth is absent, reject ranking alone.
+
+I02 / I03 / I20 next. Separate payload errors from marker errors
+and unreleased bits at low-40126417/9, 37/4 and 45/2. Include
+high-40126413/2 as a singleton control. Require an actual complete
+marker in released evidence before attributing a miss to bit
+damage alone. Keep R05 open for 12 unidentified and two further
+empty weak inputs pending per-ID evidence. Of 14 weak fragments,
+11 reportedly already have correct payload prefixes.
