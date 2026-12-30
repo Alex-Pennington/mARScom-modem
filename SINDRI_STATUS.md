@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / I04 / I20 · [604id](tests/wid0_integrity/compete604id-results.md) preliminary.** Reject gain, phase and all-four score checks on stable modes. All would change 40126433 with 43 wrong bits remaining. The gain check also changes incomplete 37. No actual substitutions.
+**December 30 · Sindri · P0 I01 / R03 · [604ie](tests/wid0_integrity/distance604ie-results.md) preliminary.** On 40126412/8 the only correct raw rescore is 25 bits from its compensated partner. A two-bit tolerance admits ten wrong words. Truth first enters among 539 distinct proposals. Reject near-agreement and keep protection.
 
-**Active · Sindri · P0 I01 / R03.** [604ie](tests/wid0_integrity/compete604id-results.md#next-check-604ie) measure how far the lone raw hit at 12/8 is from its compensated partner. Check two-bit access and support from two initial states on ten stored words. Do not tune. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604if](tests/wid0_integrity/distance604ie-results.md#next-check-604if) measure half accumulated phase on 12/8, 33/2,5 and two separate exact recovery controls. Require endpoint parity and at least two initial states supporting truth per target. No substitution. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / I04 / I20 · [604id](tests/wid0_integrity/compete604id-results.md) preliminary.** Reject gain, phase and all-four score checks on stable modes. All would change 40126433 with 43 wrong bits remaining. The gain check also changes incomplete 37. No actual substitutions.
 
 **December 30 · Sindri · P0 I01 / I04 / R03 · [604ic](tests/wid0_integrity/modes604ic-results.md) preliminary.** Reject three-view frequency agreement. Of 18 words, nine stable choices were exact, five wrong and four abstained. On 4909261/4 the stable choice would undo an exact recovery with seven errors. Hypothetical only. No receiver change.
 
