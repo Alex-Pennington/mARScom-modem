@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · P0 I20 · [603ac](tests/wid0_integrity/select603ac-results.md) preliminary.** Two gains over veto in 15 selected cases, one on disjoint archive controls. Reject because the known 4806902 stock loss persists. 4900245 retains 24 errors in block 3. **I22 · [1054](tests/sindri/90/coupled1054-results.md) preliminary.** One of 21 pairs improves the wrong anchor. Five errors remain.
+**December 29 · Sindri · P0 I20 · [603ad](tests/wid0_integrity/agree603ad-results.md) preliminary.** Union agreement restored two anchors and retained eight archived repairs. Changed wrong 4900245 remains open. No fresh validation. **I22 · [1055](tests/sindri/90/dispute1055-results.md) preliminary.** Stock disagreements find bits 668 and 669 without labels. Two exact controls stable, five errors remain, one abstention.
 
-**Active · Sindri · P0 I22 · 1055.** Await [#102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8204066293) paired report. I20 [603ad](tests/wid0_integrity/select603ac-results.md#next-check-603ad) first. Challenge stock agreement on verified repairs. Then [1055](tests/sindri/90/coupled1054-results.md#next-check-1055) choose pairs without truth.
+**Active · Sindri · P0 I22 · 1056.** Await [#102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8204066293) paired report. I20 [603ae](tests/wid0_integrity/agree603ad-results.md#next-check-603ae) first. Isolate the remaining damaged block. Then [1056](tests/sindri/90/dispute1055-results.md#next-check-1056) challenge the five-error result with single flips.
+
+**December 29 · Sindri · P0 I20 · [603ac](tests/wid0_integrity/select603ac-results.md) preliminary.** Two gains over veto in 15 selected cases, one on disjoint archive controls. Reject because the known 4806902 stock loss persists. 4900245 retains 24 errors in block 3. **I22 · [1054](tests/sindri/90/coupled1054-results.md) preliminary.** One of 21 pairs improves the wrong anchor. Five errors remain.
 
 **December 29 · Sindri · P0 I20 · [603ab](tests/wid0_integrity/support603ab-results.md) preliminary.** Fixed union training ranks both damaging words first. The fit winner on 4907717 still has five errors. **I22 · [1053](tests/sindri/90/neighbor1053-results.md) preliminary.** No single correction beats the seven-error Playback choice on either required combination of intervals and timings.
 
