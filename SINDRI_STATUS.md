@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R04 · [604do](tests/wid0_integrity/oracle604do-results.md) preliminary.** The best two-word choice still leaves 18 and 14 errors on the disjoint failures. Known spacing leaves 18 and 17. Fixed pairs only. Three blocks across selected signals lack a correct finalist. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
+**December 30 · Sindri · P0 I01 / R03 · [604dp](tests/wid0_integrity/visits604dp-results.md) preliminary.** Native search missed all three unresolved words. Truth beats both finalists on 4808480/0 and 4902755/4 but loses to both on 4906657/6. All four exact incoming controls matched. Selected observations only. No delivery gain. All 258 WID 0 tests passed. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 
-**Active · Sindri · P0 I01 / R03.** [604dp](tests/wid0_integrity/oracle604do-results.md#next-check-604dp) audits native coverage, ranking and blind scoring on three residuals and four controls. R05 / 637 needs an independent legal K=9 negative. I22 awaits independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604dq](tests/wid0_integrity/visits604dp-results.md#next-check-604dq) checks radius-two reachability from refined and union proposals on the seven calls. Require both recoverable targets and all controls. Score 4906657/6 separately. R05 / 637 needs an independent legal K=9 negative. I22 awaits independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R04 · [604do](tests/wid0_integrity/oracle604do-results.md) preliminary.** The best two-word choice still leaves 18 and 14 errors on the disjoint failures. Known spacing leaves 18 and 17. Fixed pairs only. Three blocks across selected signals lack a correct finalist. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 
 **December 30 · Sindri · P0 I01 / R04 · [604dn](tests/wid0_integrity/coupled604dn-results.md) preliminary.** Reject prior support. Known controls passed, disjoint exact 2/6 → 2/6. Both short wrong messages changed (21 → 18 and 31 → 17 errors). No loss, new wrong accept or endpoint change. Selected local replays. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 
