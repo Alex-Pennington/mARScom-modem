@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · P0 I20 · [603as](tests/wid0_integrity/prior603as-results.md) preliminary.** The previous block selects +9 on the selected true endpoint. No false agreement on eight eligible interior words, one abstention. **I22 · [1070](tests/sindri/90/timing1070-results.md) preliminary.** All four timing views exact. Four wrong singleton sets on eight artificial erasures. Reject singleton membership as an integrity rule.
+**December 29 · Sindri · P0 I20 · [603at](tests/wid0_integrity/transfer603at-results.md) preliminary.** Four disjoint exact endings confirmed, zero agreement on their preceding words. No independent delivery gain. **I22 · [1071](tests/sindri/90/ambiguity1071-results.md) preliminary.** Two of four wrong words are indistinguishable after erasure. At one eighth strength a wrong choice persists with all ten coded differences supported.
 
-**Active · Sindri · P0 I22 · 1071.** Await [#102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8204066293) paired report. I20 [603at](tests/wid0_integrity/prior603as-results.md#next-check-603at) first. Test a disjoint channel cell. Then [1071](tests/sindri/90/timing1070-results.md#next-check-1071) separate erasure ambiguity from scoring error.
+**Active · Sindri · P0 I22 · 1072.** Await [#102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8204066293) paired report. I20 [603au](tests/wid0_integrity/transfer603at-results.md#next-check-603au) first. Bound terminal repair and exposure in the archive. Then [1072](tests/sindri/90/ambiguity1071-results.md#next-check-1072) decompose the persistent Playback error.
+
+**December 29 · Sindri · P0 I20 · [603as](tests/wid0_integrity/prior603as-results.md) preliminary.** The previous block selects +9 on the selected true endpoint. No false agreement on eight eligible interior words, one abstention. **I22 · [1070](tests/sindri/90/timing1070-results.md) preliminary.** All four timing views exact. Four wrong singleton sets on eight artificial erasures. Reject singleton membership as an integrity rule.
 
 **December 29 · Sindri · P0 I20 · [603ar](tests/wid0_integrity/lag603ar-results.md) preliminary.** Both positive lags restore the conditional byte on 4902351. Neither negative lag does. This is a selected scoring result. **I22 · [1069](tests/sindri/90/fresh1069-results.md) inconclusive.** Both fresh noisy signals and both intact controls already exact in stock. No gain or ARM eligibility.
 
