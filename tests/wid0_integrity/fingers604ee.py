@@ -33,7 +33,7 @@ def read(d, j):
     np.testing.assert_allclose(total[:-1], values[words != t], atol=1e-9, rtol=1e-12)
     np.testing.assert_allclose(total[-1], predict(c, used, labels[-1:])[0],
                                atol=1e-9, rtol=1e-12)
-    return active-7, wrong, cell, t
+    return active-7, wrong, cell, t, samples
 
 
 def compare(gaps):
@@ -44,7 +44,7 @@ def compare(gaps):
 
 def report(d):
     for j in (2, 6):
-        offsets, words, cell, target = read(d, j)
+        offsets, words, cell, target, _ = read(d, j)
         parts = cell.sum(1)
         g = parts[:-1]-parts[-1]
         print('block', j, offsets, 'original', compare(g.sum(1)))
