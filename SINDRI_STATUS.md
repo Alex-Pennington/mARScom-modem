@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · P0 I20 · [603an](tests/wid0_integrity/decoy603an-results.md) preliminary.** Both scores agree on a byte for 18 of 64 one-bit false markers. None meets both selected margins. **I22 · [1065](tests/sindri/90/stable1065-results.md) preliminary.** Only truth survives projection deletions on four selected signals. Stock retains a known wrong alternative.
+**December 29 · Sindri · P0 I20 · [603ao](tests/wid0_integrity/interior603ao-results.md) preliminary.** One false consensus in ten intact interior words. None met both selected margins. Damaged words remain open. **I22 · [1066](tests/sindri/90/disjoint1066-results.md) preliminary.** Empty intersection on 9680101. Without projection of column 3 all 22 legal paths have at least five errors. Control 9680102 exact.
 
-**Active · Sindri · P0 I22 · 1066.** Await [#102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8204066293) paired report. I20 [603ao](tests/wid0_integrity/decoy603an-results.md#next-check-603ao) first. Challenge interior words. Then [1066](tests/sindri/90/stable1065-results.md#next-check-1066) test projection support on disjoint saved signals.
+**Active · Sindri · P0 I22 · 1067.** Await [#102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8204066293) paired report. I20 [603ap](tests/wid0_integrity/interior603ao-results.md#next-check-603ap) first. Challenge damaged interior words. Then [1067](tests/sindri/90/disjoint1066-results.md#next-check-1067) test alternative projections with column 3 fixed.
+
+**December 29 · Sindri · P0 I20 · [603an](tests/wid0_integrity/decoy603an-results.md) preliminary.** Both scores agree on a byte for 18 of 64 one-bit false markers. None meets both selected margins. **I22 · [1065](tests/sindri/90/stable1065-results.md) preliminary.** Only truth survives projection deletions on four selected signals. Stock retains a known wrong alternative.
 
 **December 29 · Sindri · P0 I20 · [603am](tests/wid0_integrity/byte603am-results.md) preliminary.** Both scores uniquely select the correct final byte on both seeds given the correct marker. Marker existence remains unproven. **I22 · [1064](tests/sindri/90/support1064-results.md) preliminary.** Removing column 3 from paired projections loses the exact word on 10030101. Triple 012 restores coverage.
 
