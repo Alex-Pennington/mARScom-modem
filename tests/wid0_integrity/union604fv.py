@@ -44,6 +44,13 @@ def evaluate(seed,record):
     sets,scores,old=data(seed,record)
     for name,c in sets.items():
         front,ranks,dom=compare(target,c,scores)
+        if seed==4808152 and name=='union':
+            rival=max(scores,key=scores.get)
+            assert ranks==(88,2) and dom==1 and f.fr.t.distance(target,rival)==17
+            assert [pool[rival] for pool in sets.values()]==[13,18,17,35]
+            assert [pool[target] for pool in sets.values()]==[0,2,0,2]
+            assert abs(scores[rival]-scores[target]-59.516935755375)<1e-8
+            assert sum(rival in (x,y) for _,x,y in record[1])==22
         print(seed,name,len(c),c[target],ranks,dom,len(front),
               'added',len(front-old),'removed',len(old-front),
               f.outcome(target,c,front),flush=True)

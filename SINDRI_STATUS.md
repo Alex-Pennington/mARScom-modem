@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604fw](tests/wid0_integrity/terms604fw-results.md) preliminary rejection.** Word 2 of 4808152 uses only the center finger. Its fit advantage of 274.0335 loses to a 333.5504 penalty difference. Every single fold omission still eliminates truth. Center-only makes 4902794 ambiguous.
+**December 30 · Sindri · P0 I01 / R03 · [604fx](tests/wid0_integrity/bounds604fx-results.md) preliminary bound.** A positive gain scale below about 0.821565 retains all six truths and three unique controls in sample. It cannot resolve 4808152 or 4909562 uniquely. [604fv](tests/wid0_integrity/union604fv-results.md) now documents native-only scoring and verifies the distinct support of 22 versus 2.
 
-**Active · Sindri · P0 I01 / R03.** [604fx](tests/wid0_integrity/terms604fw-results.md#next-check-604fx) bound whether any common gain shrinkage can retain all six correct words and three unique controls. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604fy](tests/wid0_integrity/bounds604fx-results.md#next-check-604fy) compare both correlation frames and fixed full and half gain on two diagnostic inputs and eight disjoint controls. Require complete coverage with no wrong singleton or lost unique truth. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604fw](tests/wid0_integrity/terms604fw-results.md) preliminary rejection.** Word 2 of 4808152 uses only the center finger. Its fit advantage of 274.0335 loses to a 333.5504 penalty difference. Every single fold omission still eliminates truth. Center-only makes 4902794 ambiguous.
 
 **December 30 · Sindri · P0 I01 / R03 · [604fv](tests/wid0_integrity/union604fv-results.md) preliminary rejection.** Union coverage restores the 4808152 truth to the list, then a 17-bit wrong word beats it 35 to 2 on count and by 59.517 on gain. All five survivors are wrong. The other five sets stay unchanged.
 

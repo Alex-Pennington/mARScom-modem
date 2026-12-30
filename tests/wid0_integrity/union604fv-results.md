@@ -13,6 +13,23 @@ occurs twice, both native. With held-out gain fitting the rival
 also leads by 59.517 correlation energy units. Any strictly
 increasing combination of those two scores favors that rival.
 
+## December 30 clarification
+
+Counts combine two correlation frames. Every gain score here
+uses the native phase-compensated correlations, including scores
+for flat proposals. In the native-only comparison the same
+rival dominates. Counting each training label at most once per
+word gives 22 rival labels versus 2 correct labels. The two
+measures share observations and related neighbour fits.
+They cannot be treated as independent confirmations. Only the
+gain fit excludes the scored fold. The proposal list, path
+selection and tracking use the full signal.
+
+The [term breakdown](terms604fw-results.md) gives each fold's
+contribution. The probe now asserts both ranks, all four counts
+per word, the 17-bit distance and score difference. [604fx](bounds604fx-results.md)
+tests the effect of changing the gain model itself.
+
 ## Six matched observations
 
 Use each receiver's same stored word 2 correlations, original
