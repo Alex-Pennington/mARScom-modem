@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / I04 · [604eb](tests/wid0_integrity/neighbor604eb-results.md) preliminary.** Neighbor prediction ranks both damaged words first with 26 correct controls unchanged. The shared wrong word drops to second. Selected comparisons only. No end-to-end gain or hardware claim. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
+**December 30 · Sindri · P0 I01 / R03 · [604ec](tests/wid0_integrity/transfer604ec-results.md) preliminary.** Reject direct substitution. Five of six damaged words would be repaired and 69/69 correct controls retained. On 4803416/6 truth is absent and 26 errors change to 17. Word-level diagnostic only. All 281 WID 0 tests passed. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 
-**Active · Sindri · P0 I01 / I04.** [604ec](tests/wid0_integrity/neighbor604eb-results.md#next-check-604ec) applies the fixed score to 75 disjoint stored words. Require six corrections and 69 exact words preserved. R05 / 637 needs an independent legal K=9 negative. I22 awaits independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604ed](tests/wid0_integrity/transfer604ec-results.md#next-check-604ed) tests four proposal lists with unchanged scoring on both damaged blocks of 4803416. Require both exact leaders. R05 / 637 needs an independent legal K=9 negative. I22 awaits independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / I04 · [604eb](tests/wid0_integrity/neighbor604eb-results.md) preliminary.** Neighbor prediction ranks both damaged words first with 26 correct controls unchanged. The shared wrong word drops to second. Selected comparisons only. No end-to-end gain or hardware claim. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 
 **December 30 · Sindri · P0 I01 / I04 · [604ea](tests/wid0_integrity/diversity604ea-results.md) preliminary.** On 4802704/3 union adds 111 active positions and refinement changes 19 symbols. Truth ranks third under union refined. The wrong agreement persists despite different inputs. Reference training is diagnostic only. The other disjoint target ranks first. No delivery change. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 

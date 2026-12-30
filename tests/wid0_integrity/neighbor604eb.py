@@ -4,6 +4,16 @@ from diversity604ea import Path, sys, np, roster, FRESH, pack, encoded, digits, 
 from digit604bv import coherent
 
 
+def scaled(soft):
+    # Normalize large path sums by an exact power of two. Preserve ordering.
+    total = np.abs(soft).sum()
+    assert np.isfinite(total)
+    shift = max(0, int(np.frexp(total)[1])-14)
+    reduced = np.ldexp(soft, -shift)
+    np.testing.assert_array_equal(np.ldexp(reduced, shift), soft)
+    return reduced
+
+
 def predict(c, used, labels):
     pos = np.arange(40)
     kernel = np.maximum(0., 9-np.abs(pos[:, None]-pos))
@@ -16,16 +26,18 @@ def predict(c, used, labels):
     return (z*prediction.conj()).real.sum(axis=(1, 2))
 
 
-def check(d, record):
+def check(d, record, prefix="dy", omit=None):
     t, truth, arms = record
     seed = t[0]
     out = []
     for j in range(len(truth)//10):
-        with np.load(d/f'dy-{seed}-{j}.npz') as z:
+        if j == omit:
+            continue
+        with np.load(d/f'{prefix}-{seed}-{j}.npz') as z:
             c, used, stock = z['corr'], z['used'], int(z['winner'])
         assert stock == pack(arms[0][-1],j)
         mask = union(used)
-        source = listing(rescore(c, mask, encoded(stock)))[0]
+        source = listing(scaled(rescore(c, mask, encoded(stock))))[0]
         words = np.unique(np.r_[source, stock])
         labels = digits((words[:,None] >> np.arange(40)) & 1)
         scores = predict(c, used, labels)
