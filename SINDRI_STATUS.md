@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · P0 I22 · [1047](tests/sindri/90/full1047-results.md) preliminary.** Full PCM resolves the near-empty contrast on 9400101. Reject reliability. With only the native timing, 10030101 noise lacks truth and selects 24 errors. Both intact cutoffs tied.
+**December 29 · Sindri · P0 I20 · [603w](tests/wid0_integrity/retrain603w-results.md) preliminary.** Reject waveform winner training. 4900245 recovered in the diagnostic list, 4907378 still absent. **I22 · [1048](tests/sindri/90/pool1048-results.md) preliminary.** All three timings choose seven wrong bits on 10030101. Best truth rank 656. Keep Playback open.
 
-**Active · Sindri · P0 I22 · 1048.** Await [#102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8204066293) paired report. I20 [603w](tests/wid0_integrity/rivals603v-results.md) first. Retrain on the pre-veto waveform winner at fixed timing, require 4907378 and 4900245 directly present, check both partial controls. Then [1048](tests/sindri/90/full1047-results.md) on missing Playback timings.
+**Active · Sindri · P0 I22 · 1049.** Await [#102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8204066293) paired report. I20 [603x](tests/wid0_integrity/retrain603w-results.md) first. Isolate training errors with known labels offline. Then [1049](tests/sindri/90/pool1048-results.md#next-check-1049) conditional scoring.
+
+**December 29 · Sindri · P0 I22 · [1047](tests/sindri/90/full1047-results.md) preliminary.** Full PCM resolves the near-empty contrast on 9400101. Reject reliability. With only the native timing, 10030101 noise lacks truth and selects 24 errors. Both intact cutoffs tied.
 
 **December 29 · Sindri · P0 I20 · [603v](tests/wid0_integrity/rivals603v-results.md) preliminary.** All 780 symbol pairs leave at least 52 rivals ahead on 4907378. Reject paired erasure for direct inclusion. **P0 I22 · [1046](tests/sindri/90/expand1046-results.md) preliminary.** All nine exact controls retained, eight other exact preferences and one abstention on correlated observations. Known noise window, no delivery claim.
 
