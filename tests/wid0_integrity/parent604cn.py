@@ -63,8 +63,10 @@ def compare(pool, rows, t, delivered):
             (t^local).bit_count(), round(q[t]-q[local], 9), round(q[t]-q[winner], 9))
 
 
-def audit(d, exe, seed, blocks):
-    row = case(seed) if seed == 30126424 else dict(cases())[f'low-{seed}']
+def audit(d, exe, seed, blocks, *, row=None):
+    if row is None:
+        row = case(seed) if seed == 30126424 else dict(cases())[f'low-{seed}']
+    assert row[0] == seed
     base, _ = replay(d, d/'baseline', row)
     with TemporaryDirectory() as tmp, chdir(tmp):
         Path('shadow.txt').write_text(''.join(f'{j} {pack(base[1], j)}\n' for j in blocks))
