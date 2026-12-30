@@ -40,3 +40,17 @@ class TestBound(unittest.TestCase):
         scores = np.array([[.2, .4, .3], [.3, .5, .4], [.3, .4, .5],
                            [.21, .41, .3+1e-12], [.3, .8, .29]])
         self.assertEqual(stronger(scores, 0), 1)
+
+    def test_fresh_setup_without_greedy_trace(self):
+        from tempfile import TemporaryDirectory
+        from bound604cq import setup, Path
+        with TemporaryDirectory() as tmp:
+            p = Path(tmp)
+            f = p/'cn-1-0-1.npz'
+            np.savez(f, target=0, pool=[1023, 2047], ids=[1023, 2047], scores=[[1], [2]])
+            selected, _, _, ask = setup(p, 1, 0, 1, greedy=False)
+            self.assertEqual(selected, {1: 1023})
+            self.assertEqual(ask, set().union(*layers(1023, 0)))
+            np.savez(f, target=0, pool=[63], ids=[63], scores=[[1]])
+            with self.assertRaises(AssertionError):
+                setup(p, 1, 0, 1, greedy=False)

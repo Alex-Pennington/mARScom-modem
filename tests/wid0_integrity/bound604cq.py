@@ -67,27 +67,31 @@ def observer(f):
 ''' + key)
 
 
-def setup(d, seed, a, j):
+def setup(d, seed, a, j, *, greedy=True):
     with np.load(d/f'cn-{seed}-{a}-{j}.npz') as z:
         t, pool = int(z['target']), z['pool'].tolist()
         q = dict(zip(z['ids'].tolist(), z['scores'].max(1).tolist()))
-    with np.load(d/f'co-{seed}-{a}-{j}.npz') as z:
-        for w, v in zip(z['steps'].ravel().tolist(), z['values'].ravel().tolist()):
-            assert q.setdefault(w, v) == v
+    if greedy:
+        with np.load(d/f'co-{seed}-{a}-{j}.npz') as z:
+            for w, v in zip(z['steps'].ravel().tolist(), z['values'].ravel().tolist()):
+                assert q.setdefault(w, v) == v
     selected = {i+1: pool[i] for i in eligible(pool, t)}
     ask = {t, *selected.values()}
     for w in selected.values():
         if (w^t).bit_count() < 7:
-            assert (seed, j) == (29126415, 0) and max(q[v] for v in expand([w])) <= q[w]
+            assert greedy and (seed, j) == (29126415, 0) and max(q[v] for v in expand([w])) <= q[w]
         else:
             ask.update(*layers(w, t))
     return selected, t, q, ask
 
 
-def audit(d, exe, seed, blocks):
-    row = dict(cases())[f'low-{seed}']
+def audit(d, exe, seed, blocks, *, row=None):
+    greedy = row is None
+    if row is None:
+        row = dict(cases())[f'low-{seed}']
+    assert row[0] == seed
     base, _ = replay(d, d/'baseline', row)
-    probes = {f'query-{a}-{j}': setup(d, seed, a, j) for a in (0, 1) for j in blocks}
+    probes = {f'query-{a}-{j}': setup(d, seed, a, j, greedy=greedy) for a in (0, 1) for j in blocks}
     with TemporaryDirectory() as tmp, chdir(tmp):
         for label, (_, _, _, ask) in probes.items():
             Path(label).write_text(''.join(f'{w}\n' for w in sorted(ask)))
