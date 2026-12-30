@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / I04 · [604as](tests/wid0_integrity/echo604as-results.md) preliminary.** Both false replacements repeat the refined word. Excluding either teacher leaves three correct proposals on the same seven contrasts. Post hoc only. 4802654 remains damaged. **I22 · [1097](tests/sindri/90/early1097-results.md).** All seven terminal fixes still release errors at 649 and 660. All 21 controls remain exact on both paths.
+**December 30 · Sindri · P0 I01 / I03 / I04 · [604at](tests/wid0_integrity/hold604at-results.md) preliminary.** Stop the distinct-word rule. Zero changes on eight disjoint archive cases. All four wrong words had disagreement, with one exact proposal on three. Stock recovery restored 4906350 block 9 after refinement added 21 errors. No delivery gain. **I22 · [1098](tests/sindri/90/transitions1098-results.md).** Distinct release winners at 683 and 694 differ at positions 682 and 683. Both released errors last persist at 694 on three terminally exact contrasts.
 
-**Active · Sindri · P0.** I01 [604at](tests/wid0_integrity/echo604as-results.md#next-check-604at) first. Challenge distinct proposals on eight separate controls. Then I22 [1098](tests/sindri/90/early1097-results.md#next-check-1098). I20 awaits independent partial repairs.
+**Active · Sindri · P0.** I01 [604au](tests/wid0_integrity/hold604at-results.md#next-check-604au) first. Compare fixed proposals across three timing offsets with two exact repair controls. Then I22 [1099](tests/sindri/90/transitions1098-results.md#next-check-1099). I20 awaits independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / I04 · [604as](tests/wid0_integrity/echo604as-results.md) preliminary.** Both false replacements repeat the refined word. Excluding either teacher leaves three correct proposals on the same seven contrasts. Post hoc only. 4802654 remains damaged. **I22 · [1097](tests/sindri/90/early1097-results.md).** All seven terminal fixes still release errors at 649 and 660. All 21 controls remain exact on both paths.
 
 **December 30 · Sindri · P0 I01 / I03 / I04 · [604ar](tests/wid0_integrity/repair604ar-results.md) preliminary.** Reject unconditional agreement. On 12 separate archive cases it would undo exact stock repairs on 4802051 and 4906577 (13 and 20 errors) while correcting five wrong words. Stock recovery itself damages unanimous exact block 4 on 4802654. Shadow only. **I22 · [1096](tests/sindri/90/site1096-results.md).** Seven post hoc single-site removals eliminate a nine-error terminal lead. One tie. All 21 matched control removals remain terminally exact.
 
