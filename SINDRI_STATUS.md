@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604cl](tests/wid0_integrity/local604cl-results.md) preliminary.** On 29126417 block 0 the required substring moves from 70th to 54th with interior evidence, sixth with known boundaries and 192nd with boundaries from the leading word. Reject interior scoring. Two selected signals. No receiver change. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
+**December 30 · Sindri · P0 I01 / R03 · [604cm](tests/wid0_integrity/flanks604cm-results.md) preliminary.** Averaging the 24 boundary choices ranks the required substring 216th of 394 and keeps only 55 of 80 exact-control windows in the top 24. Reject averaging. Overlapping windows, two signals, no delivery change. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 
-**Active · Sindri · P0 I01 / R03.** [604cm](tests/wid0_integrity/local604cl-results.md#next-check-604cm) checks boundary choices from the first 24 words and exact controls. R05 / 637 needs an independent legal K=9 negative. I22 awaits independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604cn](tests/wid0_integrity/flanks604cm-results.md#next-check-604cn) tests whether an exact proposal survives dynamic expansion after decoding. R05 / 637 needs an independent legal K=9 negative. I22 awaits independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604cl](tests/wid0_integrity/local604cl-results.md) preliminary.** On 29126417 block 0 the required substring moves from 70th to 54th with interior evidence, sixth with known boundaries and 192nd with boundaries from the leading word. Reject interior scoring. Two selected signals. No receiver change. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 
 **December 30 · Sindri · P0 I01 / R03 · [604ck](tests/wid0_integrity/source604ck-results.md) preliminary.** On 29126417 block 0, three contiguous runs first permit exact reconstruction at initial rank 115. The first 24 original or distance-filtered words still leave seven errors. Both arms agree. Reference-assisted coverage only. Dynamic averaging [604cg](tests/wid0_integrity/dynamic604cg-results.md) remains rejected after increasing control damage. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 
