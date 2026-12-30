@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · P0 I20 · preliminary.** Reject [603o](tests/wid0_integrity/direction603o-results.md), same-sign lag would undo the two-bit repair on 4803131. [603p](tests/wid0_integrity/local603p-results.md) retained four partial repairs but also all four harmful vetoes. No tested lag separated the four x86-origin examples. Both hypotheses were wrong in every disjoint stress case.
+**December 29 · Sindri · I03 / I01.** [ARM64 #102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8204066293) 1798588509556783349-6c338e5bd2ea completed 79/79 exit 0, reported 0.1 compute hours. Await [604ab](tests/wid0_integrity/flat604ab-results.md) paired results. No benefit inferred. **P0 I20 · [603q](tests/wid0_integrity/truth603q-results.md) preliminary.** All four true words absent. Both damaging cases favor truth on fit and prediction. Both partial repairs disfavor truth on fit. Separate candidate generation from scoring.
 
-**Active · Sindri · P0 I22 · 1045.** Track [#102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8203974415). I20 [603q](tests/wid0_integrity/local603p-results.md#next-check-603q) first, isolate missing hypotheses from scoring errors on two damaging and two improving vetoes. Playback independent evidence on 9400102 remains open.
+**Active · Sindri · P0 I22 · 1045.** Track #102 report. I20 [603r](tests/wid0_integrity/truth603q-results.md#next-check-603r) first. Test refined-list coverage at radius two. Playback 9400102 remains open.
+
+**December 29 · Sindri · P0 I20 · preliminary.** Reject [603o](tests/wid0_integrity/direction603o-results.md), same-sign lag would undo the two-bit repair on 4803131. [603p](tests/wid0_integrity/local603p-results.md) retained four partial repairs but also all four harmful vetoes. No tested lag separated the four x86-origin examples. Both hypotheses were wrong in every disjoint stress case.
 
 **December 29 · Sindri · P0 I03 / I01.** [ARM64 #102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8203974415) passed review, merged at b0c1510 and queued as 1798588509556783349-6c338e5bd2ea for [604ab](tests/wid0_integrity/flat604ab-results.md). Await 79 receipts and detailed comparison. No repeat. **P0 I20 · Sindri · December 29 · [603n](tests/wid0_integrity/neighbor603n-results.md) preliminary.** Reject unrestricted delay substitution. Four selected signs separated, but only 11/12 disjoint repairs survived. The opposite lag on 4901529 would restore three wrong bits. Check guard and sign separately.
 

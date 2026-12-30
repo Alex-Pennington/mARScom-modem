@@ -33,3 +33,11 @@ class Delay(unittest.TestCase):
     def test_separation(self):
         from direction603o import PRIOR, CHALLENGE
         self.assertEqual(len(set(PRIOR+CHALLENGE)),21)
+
+    def test_six_bit_output_rotation(self):
+        from truth603q import pack
+        for k in range(40):
+            payload = '0000000000'+f'{1<<(39-k):010x}'
+            self.assertEqual(pack(payload,1),1<<((k-6)%40))
+        with self.assertRaises(AssertionError):
+            pack('0011',0)
