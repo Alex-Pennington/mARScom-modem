@@ -41,6 +41,36 @@ def classify(ref, buf):
                 exact_mixed=first_marker(fixed) == n*8 and fixed[:n] == ref)
 
 
+def check_marker(key, result):
+    expected = {17: (392, 32, 4), 37: (168, 32, 12),
+                45: (104, 32, 7), 13: (200, 0, 0)}
+    actual = result['payload'], result['marker'], result['corrupt']
+    if actual != expected[key] or result['payload_only'] or (
+            result['mixed'] != (key != 13) or result['exact_mixed'] != (key != 13)):
+        raise ValueError('marker evidence or counterfactual changed')
+
+
+def check_stages(key, info, segments):
+    expected = {
+        17: [(0, 0), (0, 0), (17, 4), (17, 4)],
+        37: [(5, 16), (4, 12), (4, 12), (4, 12)],
+        45: [(12, 10), (17, 9), (12, 7), (12, 7)],
+        13: [(0, 0), (22, 0), (22, 0), (0, 0)]}
+    if segments != expected[key] or info['errors'] != [p+m for p, m in segments]:
+        raise ValueError('word-stage errors changed')
+    if key in (17, 45):
+        values = info['delay'], info['best'], info['top8']
+        if values != {17: (-20, 0, 0), 45: (10, 11, 14)}[key]:
+            raise ValueError('recovery evidence changed')
+    elif key == 37:
+        if (info['delay'] != 0 or info['count'] != 33 or info['valid']
+                or info['stats'][-1][1] != 1117 or info['ranks'] != [1, 1, 3, 3]
+                or info['leaders'] != [0, 0, 28, 28]):
+            raise ValueError('split vote changed')
+    elif info['count'] != 1 or not info['valid']:
+        raise ValueError('singleton changed')
+
+
 def assess(key, snr, out, log):
     ref, arms, stages = released(out, log)
     state = arms[0][0]
@@ -56,6 +86,7 @@ def assess(key, snr, out, log):
             raise ValueError('scan disagrees with receiver')
         result = classify(ref, buf)
         if selected:
+            check_marker(key, result)
             start = idx*5
             stop = min(n, start+5)
             if state[2] or result['bad'] != (before, after)[a] or (
@@ -69,7 +100,10 @@ def assess(key, snr, out, log):
         if blocks != 5 or len(stages) != 6 or stages[5][4:6] != ['1', '0'] or (
                 stages[5][7] == stages[5][10]) or stop:
             raise ValueError('weak stop mismatch')
-        print('weak disagreement', inspect_word(log, 5, int.from_bytes(ref[25:30], 'big')))
+        weak = inspect_word(log, 5, int.from_bytes(ref[25:30], 'big'))
+        if weak['errors'][:2] != [20, 24] or weak['quality'] != .18151:
+            raise ValueError('weak disagreement changed')
+        print('weak disagreement', weak)
     elif selected and (len(stages) != blocks or stop != [f'Stop {blocks} input']):
         raise ValueError('input exhaustion mismatch')
     print(key, snr, state, 'unreleased stages', len(stages)-blocks, stop, results)
@@ -86,6 +120,8 @@ def assess(key, snr, out, log):
             segments.append((errors(word[:npay], target[:npay]),
                              errors(word[npay:], target[npay:])))
         info = inspect_word(log, i, int.from_bytes(target.ljust(5, b'\0'), 'big'))
+        if selected and i == idx:
+            check_stages(key, info, segments)
         print(i, 'released' if i < blocks else 'withheld', segments, info)
     return results
 

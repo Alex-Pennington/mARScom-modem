@@ -76,3 +76,17 @@ pair parity and include marker changes. Reject the discriminator on
 any lost exact, new wrong, changed wrong or changed incomplete
 return. Require an independent useful correction before any
 receiver trial. No endpoint relaxation or tuning.
+
+## Verification follow-up
+
+The stage trace comes from the trial arm. Its pre-vote recovery
+words must reconstruct the separate stock return. The two scans
+use the same offset and bit order. An unreleased weak word falls
+outside the released block count. A source review and local check
+identified several printed diagnostics without assertions. The
+grader now rejects drift in marker counts, mixed-word bounds,
+stage errors, recovery distances, split votes, singleton and weak
+stop. All eight retained observations passed with unchanged output.
+Delay −1 on the older trace alone is ambiguous without the recovery
+predicate. [604ib](access604ib-results.md) logs actual recovery
+calls, including whether a neighbor beat the original list leader.

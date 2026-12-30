@@ -34,3 +34,18 @@ class Marker(unittest.TestCase):
         self.assertTrue(r['payload_only'])
         self.assertTrue(r['exact_mixed'])
         self.assertEqual(r['corrupt'], 0)
+
+    def test_headline_checks_reject_drift(self):
+        from marker604hz import check_marker, check_stages
+        observed = dict(payload=392, marker=32, corrupt=4, payload_only=False,
+                        mixed=True, exact_mixed=True)
+        check_marker(17, observed)
+        for k, v in [('marker', 24), ('corrupt', 5), ('mixed', False), ('payload_only', True)]:
+            with self.assertRaises(ValueError):
+                check_marker(17, {**observed, k: v})
+        stage = dict(delay=-20, best=0, top8=0, errors=[0, 0, 21, 21])
+        segments = [(0, 0), (0, 0), (17, 4), (17, 4)]
+        check_stages(17, stage, segments)
+        for k in ('delay', 'best', 'top8'):
+            with self.assertRaises(ValueError):
+                check_stages(17, {**stage, k: 1}, segments)
