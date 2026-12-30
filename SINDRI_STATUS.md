@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604ge](tests/wid0_integrity/symbols604ge-results.md) preliminary diagnosis.** On 4808152 and 4808102 the direct symbol score favors truth against the wrong decoded word in both frames. Separate bit scores reverse the pairwise ranking. Both metrics lose on 4801966. Exact training only.
+**December 30 · Sindri · P0 I01 / R03 · [604gf](tests/wid0_integrity/pool604gf-results.md) preliminary rejection.** On four fixed training choices per input, direct scoring gains eight word rankings per frame but loses one flat comparison on 4904698. Reject replacement. No delivery change. 4801966 remains absent even from the enlarged pool.
 
-**Active · Sindri · P0 I01 / R03.** [604gf](tests/wid0_integrity/symbols604ge-results.md#next-check-604gf) compare both metrics against the entire stored pool at four fixed blind training indices. Require strict wins on both reversal cases without losing unique bit wins. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604gg](tests/wid0_integrity/pool604gf-results.md#next-check-604gg) test whether any common score mixture can preserve all strict bit wins while resolving both reversals at the one shared successful index in each frame. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604ge](tests/wid0_integrity/symbols604ge-results.md) preliminary diagnosis.** On 4808152 and 4808102 the direct symbol score favors truth against the wrong decoded word in both frames. Separate bit scores reverse the pairwise ranking. Both metrics lose on 4801966. Exact training only.
 
 **December 30 · Sindri · P0 I01 / R03 · [604gd](tests/wid0_integrity/teacher604gd-results.md) preliminary diagnosis.** Perfect training still gives 25 wrong bits on 4801966 and 26 on 4808102 in each frame. No single-bit training edit solves 4801966. All 100 replay control words matched.
 
