@@ -51,12 +51,15 @@ def audit(words, contributions, energy, target, emitted):
         yield 1+int((q > q[i]).sum()), (target ^ words[k]).bit_count(), q[v]-q[i], q[k]-q[i]
 
 
-def capture(d, exe, row):
+def capture(d, exe, row, *, moments=False):
     baseline, _ = replay(d, d/'baseline', row)
     with TemporaryDirectory() as tmp, chdir(tmp):
         observed, log = replay(d, exe, row)
         assert observed == baseline
         raw = np.fromfile('intervals.bin', dtype=np.float64)
+        if moments:
+            stats = np.fromfile('moments.bin', dtype=np.float64).reshape(-1, 16)
+            assert stats.size*3 == raw.size*16
     paths = [tuple(map(int, line.split()[1:])) for line in log if line.startswith('Path604 ')]
     assert paths == [(0, 0), (1, 10)]
     print('generated paths', paths)
@@ -92,7 +95,13 @@ def capture(d, exe, row):
         np.testing.assert_allclose(mat.sum(1)/e.sum(0), [s for w, s in rows], atol=1e-12, rtol=0)
         ids, idx, inv = np.unique([w for w, s in rows], return_index=True, return_inverse=True)
         np.testing.assert_array_equal(mat[idx][inv.ravel()], mat)
-        yield arm, j, delay, old, ids, mat[idx], e, target, emitted
+        result = arm, j, delay, old, ids, mat[idx], e, target, emitted
+        if moments:
+            start = first//3
+            block = stats[start:start+len(rows)*len(e)].reshape(len(rows), len(e), 16)
+            np.testing.assert_array_equal(block[idx][inv.ravel()], block)
+            result += (block[idx],)
+        yield result
 
 
 def report(d):
