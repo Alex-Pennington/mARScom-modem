@@ -36,6 +36,23 @@ A smaller deficit can coincide with more wrong bits. The
 one-position winners differ in 22 or 24 bits from the original
 output. Equal distances between frames do not establish identity.
 
+## Locality and tie checks · December 30
+
+At fixed training and correlations a selection change at symbol
+17 changes only its two soft bits. Changing the correlations
+themselves can affect neighbouring gain fits up to eight symbols
+away. The bound applies only when all other soft inputs are fixed.
+
+The bonus calculation now checks strict separation inside the
+truth-matching class. It subtracts 1e−5 in the direction of truth
+from every unforced soft bit and requires the constrained output
+to remain correct. A tied alternative would then win. An ambiguous
+or insufficiently separated class is rejected. The four thresholds
+on 4808102 did not change. A synthetic positive threshold and a
+tied class are covered in the tests. Only the specified common
+signed increments were evaluated. [604gm](extent604gm-results.md)
+checks all choices of up to three symbols on 4801966.
+
 ## Other nine matched inputs
 
 On 4808102 constraining symbol 17 alone or both positions

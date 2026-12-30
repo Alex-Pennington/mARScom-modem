@@ -32,6 +32,11 @@ def bonus(soft,labels,positions):
     from itertools import product
     if not 1<=len(positions)<=2 or len(set(positions))!=len(positions):
         raise ValueError('require one or two distinct positions')
+    # Within the truth-matching class no selected-bit bonus can break a tie.
+    # A strict adverse perturbation exposes any tied nonidentical codeword.
+    w,_=solve(soft-1e-5*signs(labels),labels,positions)
+    if not np.array_equal(h.labels(w),labels):
+        raise ValueError('no certified strict victory within the matching class')
     limit=0.
     for alternative in product(range(4),repeat=len(positions)):
         forced=labels.copy()
@@ -70,8 +75,8 @@ def evaluate(seed,record):
             assert f.fr.t.distance(target,outputs[-1][0])==27 and outputs[-1][1]<-330
             assert f.fr.t.distance(baseline,outputs[-1][0])==2
         if seed==4808102:
-            for pos in [(17,),(17,33)]:
-                assert outputs[len(pos)*2-1][0]==target
+            for pos,entry in [((17,),1),((17,33),3)]:
+                assert outputs[entry][0]==target
                 limit=bonus(soft,labels,pos)
                 for delta in [-1e-5,1e-5]:
                     updated=soft.copy()
