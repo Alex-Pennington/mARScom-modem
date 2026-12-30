@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604fp](tests/wid0_integrity/toggle604fp-results.md) preliminary.** Single rescore selection changes include the truth on three of four stock wrong words. Disjoint 4909562 remains ≥18 bits wrong in all 560 trials with no recovery delay. Four exact words stay exact. No blind selector or delivery gain. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
+**December 30 · Sindri · P0 I01 / R03 · [604fq](tests/wid0_integrity/timing604fq-results.md) preliminary.** Tracking reduces the 4805360 word 9 entry gap from 3.161719 to 0.268245 sample. All 19 changed indices still differ by 0.421102–0.663977 sample. The 604fn exchange isolates index choices within rescoring. Physical path attribution remains open. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 
-**Active · Sindri · P0 I01 / R03.** [604fq](tests/wid0_integrity/toggle604fp-results.md#next-check-604fq) check actual sample alignment behind the 19 mask changes at 4805360 word 9 with 4906171 as control. Then resolve 4909562 coverage. R05 / 637 needs an independent legal K=9 negative. I22 awaits independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604fr](tests/wid0_integrity/timing604fq-results.md#next-check-604fr) check closed-path training coverage and correlation phase sensitivity on the four disjoint 604fp words. R05 / 637 needs an independent legal K=9 negative. I22 awaits independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604fp](tests/wid0_integrity/toggle604fp-results.md) preliminary.** Single rescore selection changes include the truth on three of four stock wrong words. Disjoint 4909562 remains ≥18 bits wrong in all 560 trials with no recovery delay. Four exact words stay exact. No blind selector or delivery gain. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 
 **December 30 · Sindri · P0 I01 / R03 · [604fo](tests/wid0_integrity/fingers604fo-results.md) preliminary.** On 4805360 no single removal breaks stock word 9. Seven of 19 single restorations each repair the zero-rate shadow word. None repairs stopped 4801671. Eleven complete control words stay exact. No delivery gain. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 

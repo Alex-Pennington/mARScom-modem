@@ -1,4 +1,4 @@
-# 604fn · Second-pass path selection separates the new wrong from the gain
+# 604fn · Second-pass finger indices separates the new wrong from the gain
 
 December 30, 2026 · Sindri · P0 I01 / R03 / R05 · Preliminary diagnosis
 
@@ -34,6 +34,17 @@ the error pattern. TM reproduces all 26 erroneous bits. Reversing
 just M under zero conditions restores the word. On 4805682 the
 zero arm's first pass has 22 errors compared with stock's 14.
 Its better training outcome cannot be explained by fewer bit errors.
+
+**December 30 clarification · [604fq](timing604fq-results.md).**
+M selects indices relative to the recipient timing. A fixed index
+samples different positions across arms. Only the recipient's
+own symbol is masked. The neighbouring gain calculation uses all
+its training neighbours regardless of their individual mask bits.
+The exchange isolates a second-pass dependency. Physical paths,
+upstream tracking and training are coupled in the complete receiver.
+The observed equality classes at word 9 in column order are
+0, 0, 2, 3, 0, 0, 6, 3 (first occurrence, zero based). The new
+trace asserts that TM and TMC are byte-identical.
 
 ## Same stop, different latent words
 
