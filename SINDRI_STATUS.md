@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / I04 / R03 · [604ic](tests/wid0_integrity/modes604ic-results.md) preliminary.** Reject three-view frequency agreement. Of 18 words, nine stable choices were exact, five wrong and four abstained. On 4909261/4 the stable choice would undo an exact recovery with seven errors. Hypothetical only. No receiver change.
+**December 30 · Sindri · P0 I01 / I04 / I20 · [604id](tests/wid0_integrity/compete604id-results.md) preliminary.** Reject gain, phase and all-four score checks on stable modes. All would change 40126433 with 43 wrong bits remaining. The gain check also changes incomplete 37. No actual substitutions.
 
-**Active · Sindri · P0 I01 / I04 / I20.** [604id](tests/wid0_integrity/modes604ic-results.md#next-check-604id) check whether competed gain or phase leaders remove false confirmations on 14 retained traces. Reject changes to fragments or still-wrong payloads and any lost controls. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604ie](tests/wid0_integrity/compete604id-results.md#next-check-604ie) measure how far the lone raw hit at 12/8 is from its compensated partner. Check two-bit access and support from two initial states on ten stored words. Do not tune. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / I04 / R03 · [604ic](tests/wid0_integrity/modes604ic-results.md) preliminary.** Reject three-view frequency agreement. Of 18 words, nine stable choices were exact, five wrong and four abstained. On 4909261/4 the stable choice would undo an exact recovery with seven errors. Hypothetical only. No receiver change.
 
 **December 30 · Sindri · P0 I01 / I02 / I04 / R03 · [604ib](tests/wid0_integrity/access604ib-results.md) preliminary shadow.** Three of four unreachable wrong words entered the shared list. On 40126412/8 all four scores would worsen 17 errors to 26. No actual substitutions. Preserve nonzero recovery. At 17/9 a one-bit neighbor beat the exact input. [604hz checks](tests/wid0_integrity/marker604hz-results.md#verification-follow-up) now assert marker evidence.
 
