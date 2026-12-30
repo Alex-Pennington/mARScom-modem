@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604cq](tests/wid0_integrity/bound604cq-results.md) preliminary.** Even allowing detours and no pruning, no top-64 proposal reaches truth within five improving radius-two moves on the five wrong blocks. Every viable start ranks 384th or worse under any combination that respects strict improvement at all three native offsets. Fixed proposals and move scores only. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
+**December 30 · Sindri · P0 I01 / R03 · [604cr](tests/wid0_integrity/ordering604cr-results.md) preliminary.** Four coherent rankings fail to find any reachable top-64 start. Each feasible start loses to at least 145 rivals on all seven measured components. Five selected wrong words, fixed move score and depth. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 
-**Active · Sindri · P0 I01 / R03.** [604cr](tests/wid0_integrity/bound604cq-results.md#next-check-604cr) tests coherent scores for selecting reachable starts. R05 / 637 needs an independent legal K=9 negative. I22 awaits independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604cs](tests/wid0_integrity/ordering604cr-results.md#next-check-604cs) checks four disjoint seeds at −4 and +8 dB. R05 / 637 needs an independent legal K=9 negative. I22 awaits independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604cq](tests/wid0_integrity/bound604cq-results.md) preliminary.** Even allowing detours and no pruning, no top-64 proposal reaches truth within five improving radius-two moves on the five wrong blocks. Every viable start ranks 384th or worse under any combination that respects strict improvement at all three native offsets. Fixed proposals and move scores only. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 
 **December 30 · Sindri · P0 I01 / R03 · [604cp](tests/wid0_integrity/beam604cp-results.md) preliminary.** On 29126417 width eight reaches truth at depth four from the answer-selected near word. No move improves the native leader. Reject this search from that leader. No receiver gain or submission. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 
