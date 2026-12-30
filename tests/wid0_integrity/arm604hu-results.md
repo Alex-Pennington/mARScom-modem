@@ -55,3 +55,12 @@ parity, all exact controls preserved, no endpoint or fragment
 change, new wrong or increase in error count. Distinguish an
 improved wrong from a recovered message. Do not tune on these
 rows or count them as independent primary evidence.
+
+## Disposition
+
+December 30. [Approved](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/104#issuecomment-8235685025)
+at the pinned head, merged a884041, [registered](https://github.com/Alex-Pennington/greybeard-pi-cluster/commit/44f26f6768f1f6b45ef27a066dbc2500e4325cca)
+and [queued](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/104#issuecomment-8235704239)
+as 1798667339398302224-136bfe8d6edd. [604hv](history604hv-results.md)
+separately rejects promotion on a historical fragment. Preserve
+the Pi primary and assess it against its own criteria. No repeat.
