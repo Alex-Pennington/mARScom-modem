@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604hl](tests/wid0_integrity/wider604hl-results.md) preliminary rejection.** Frozen weights lost 5/62 proposed-word comparisons. Two errors on 4808102 preclude any strict win over both with nonnegative recurrence weights. The best common minimum across four signals is −68/83.
+**December 30 · Sindri · P0 I01 / R03 · [604hm](tests/wid0_integrity/overlap604hm-results.md) preliminary rejection.** None of 360 baseline edits on 4808102 reuses a training word. Removing four revisits among 720 adjacent edits leaves the best worst-case margin at zero.
 
-**Active · Sindri · P0 I01 / R03.** [604hm](tests/wid0_integrity/wider604hl-results.md#next-check-604hm) measure overlap with original training and test adjacent matching sources on 4808102 without selecting a favorable shift. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604hn](tests/wid0_integrity/overlap604hm-results.md#next-check-604hn) test equal pooling over nine sources versus unshifted counts on the three other signals. Require strict victories against all selected rivals. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604hl](tests/wid0_integrity/wider604hl-results.md) preliminary rejection.** Frozen weights lost 5/62 proposed-word comparisons. Two errors on 4808102 preclude any strict win over both with nonnegative recurrence weights. The best common minimum across four signals is −68/83.
 
 **December 30 · Sindri · P0 I01 / R03 · [604hk](tests/wid0_integrity/within604hk-results.md) preliminary feasibility.** A single weighting separates six selected rivals by at least 37/68 of one paired recurrence. The same observations determined the weights. No blind gain.
 
