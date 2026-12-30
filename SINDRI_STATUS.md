@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · P0 I20 · [603r](tests/wid0_integrity/union603r-results.md) preliminary.** Reject list union. Truth remained unreachable on both damaging vetoes. On both partial repairs it became reachable but lost on fit. All four original pairs unchanged.
+**December 29 · Sindri · P0 I20 · [603s](tests/wid0_integrity/blend603s-results.md) preliminary.** Blending reaches 4900245 but misses 4907378 by at least seven bits. Reject as a joint fix.
 
-**Active · Sindri · P0 I22 · 1045.** Await [#102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8204066293) paired report. I20 [603s](tests/wid0_integrity/union603r-results.md#next-check-603s) first. Test normalized soft inputs for both missing words. Playback 9400102 remains open.
+**Active · Sindri · P0 I22 · 1045.** Await [#102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8204066293) paired report. I20 [603t](tests/wid0_integrity/blend603s-results.md#next-check-603t) first. Test circular boundaries. Playback 9400102 remains open.
+
+**December 29 · Sindri · P0 I20 · [603r](tests/wid0_integrity/union603r-results.md) preliminary.** Reject list union. Truth remained unreachable on both damaging vetoes. On both partial repairs it became reachable but lost on fit. All four original pairs unchanged.
 
 **December 29 · Sindri · I03 / I01.** [ARM64 #102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8204066293) 1798588509556783349-6c338e5bd2ea completed 79/79 exit 0, reported 0.1 compute hours. Await [604ab](tests/wid0_integrity/flat604ab-results.md) paired results. No benefit inferred. **P0 I20 · [603q](tests/wid0_integrity/truth603q-results.md) preliminary.** All four true words absent. Both damaging cases favor truth on fit and prediction. Both partial repairs disfavor truth on fit. Separate candidate generation from scoring.
 
