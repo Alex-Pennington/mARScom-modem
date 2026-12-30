@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · P0 I20 · [603ao](tests/wid0_integrity/interior603ao-results.md) preliminary.** One false consensus in ten intact interior words. None met both selected margins. Damaged words remain open. **I22 · [1066](tests/sindri/90/disjoint1066-results.md) preliminary.** Empty intersection on 9680101. Without projection of column 3 all 22 legal paths have at least five errors. Control 9680102 exact.
+**December 29 · Sindri · P0 I20 · [603ap](tests/wid0_integrity/damaged603ap-results.md) preliminary.** On 4809155 block 2, 113 of 256 early marker templates beat the damaged word on both scores. No actual early delivery. Reject joint improvement. None of 11 negatives passed the stricter byte consensus. **I22 · [1067](tests/sindri/90/weight1067-results.md) preliminary.** Quarter feedback on columns 0–2 supplies all 17 missing transitions on 9680101 and preserves control 9680102. Coverage only.
 
-**Active · Sindri · P0 I22 · 1067.** Await [#102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8204066293) paired report. I20 [603ap](tests/wid0_integrity/interior603ao-results.md#next-check-603ap) first. Challenge damaged interior words. Then [1067](tests/sindri/90/disjoint1066-results.md#next-check-1067) test alternative projections with column 3 fixed.
+**Active · Sindri · P0 I22 · 1068.** Await [#102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8204066293) paired report. I20 [603aq](tests/wid0_integrity/damaged603ap-results.md#next-check-603aq) first. Pair true endings with preceding words at zero detected delay. Then [1068](tests/sindri/90/weight1067-results.md#next-check-1068) apply projection symmetrically.
+
+**December 29 · Sindri · P0 I20 · [603ao](tests/wid0_integrity/interior603ao-results.md) preliminary.** One false consensus in ten intact interior words. None met both selected margins. Damaged words remain open. **I22 · [1066](tests/sindri/90/disjoint1066-results.md) preliminary.** Empty intersection on 9680101. Without projection of column 3 all 22 legal paths have at least five errors. Control 9680102 exact.
 
 **December 29 · Sindri · P0 I20 · [603an](tests/wid0_integrity/decoy603an-results.md) preliminary.** Both scores agree on a byte for 18 of 64 one-bit false markers. None meets both selected margins. **I22 · [1065](tests/sindri/90/stable1065-results.md) preliminary.** Only truth survives projection deletions on four selected signals. Stock retains a known wrong alternative.
 
