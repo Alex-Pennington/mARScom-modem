@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · P0 I20 · [603s](tests/wid0_integrity/blend603s-results.md) preliminary.** Blending reaches 4900245 but misses 4907378 by at least seven bits. Reject as a joint fix.
+**December 29 · Sindri · P0 I20 · [603t](tests/wid0_integrity/cut603t-results.md) preliminary.** Reject boundary choice. 4907378 absent at all 40 cuts on each pass.
 
-**Active · Sindri · P0 I22 · 1045.** Await [#102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8204066293) paired report. I20 [603t](tests/wid0_integrity/blend603s-results.md#next-check-603t) first. Test circular boundaries. Playback 9400102 remains open.
+**Active · Sindri · P0 I22 · 1045.** Await [#102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8204066293) paired report. I20 [603u](tests/wid0_integrity/cut603t-results.md#next-check-603u) first. Check state rank and single-symbol omission. Playback 9400102 remains open.
+
+**December 29 · Sindri · P0 I20 · [603s](tests/wid0_integrity/blend603s-results.md) preliminary.** Blending reaches 4900245 but misses 4907378 by at least seven bits. Reject as a joint fix.
 
 **December 29 · Sindri · P0 I20 · [603r](tests/wid0_integrity/union603r-results.md) preliminary.** Reject list union. Truth remained unreachable on both damaging vetoes. On both partial repairs it became reachable but lost on fit. All four original pairs unchanged.
 
