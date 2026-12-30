@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604hf](tests/wid0_integrity/expand604hf-results.md) preliminary rejection.** One native-only 17-bit error from index 15 beats the inserted reference in both views on 4903911. The other three references beat all expanded lists.
+**December 30 · Sindri · P0 I01 / R03 · [604hg](tests/wid0_integrity/recur604hg-results.md) preliminary observation.** Neither selected wrong word recurs in both views on the same training edit. The three correct controls recur jointly on 6, 40 and 40 edits. Selection used known outcomes.
 
-**Active · Sindri · P0 I01 / R03.** [604hg](tests/wid0_integrity/expand604hf-results.md#next-check-604hg) test path margins and recurrence of this word and the shared 22-bit error under single training edits, with matched correct controls. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604hh](tests/wid0_integrity/recur604hg-results.md#next-check-604hh) challenge the zero-error condition on the remaining shared words, stopping at the first paired counterexample per input. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604hf](tests/wid0_integrity/expand604hf-results.md) preliminary rejection.** One native-only 17-bit error from index 15 beats the inserted reference in both views on 4903911. The other three references beat all expanded lists.
 
 **December 30 · Sindri · P0 I01 / R03 · [604he](tests/wid0_integrity/training604he-results.md) preliminary diagnosis.** Exact training leaves 11 errors per view on 4903911 and all 40 one-bit edits fail. Forced inclusion wins against 42 shared rivals by 4.222 / 12.488 on original gain. No blind recovery.
 
