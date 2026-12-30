@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604il](tests/wid0_integrity/pairs604il-results.md) preliminary.** Reject the pair rule. It caught five of six failed edits on 4909261/4 but also flagged eight of 24 benign edits. Bit 2 first failed at three changes (5/120 triples versus 0/120 on 4808118/3). Both stock deliveries stayed exact.
+**December 30 · Sindri · P0 I01 / R03 · [604im](tests/wid0_integrity/depth604im-results.md) preliminary.** At 40126412/8 all 1,536 compensated views ranked at least 256 other words above truth. Raw reached truth on 17 paths at depth 24. Reject wider paired lists through depth 256. Both other damaged words and both exact controls already have paired access. No substitution.
 
-**Active · Sindri · P0 I01 / R03.** [604im](tests/wid0_integrity/pairs604il-results.md#next-check-604im) bound the rank of truth after rescoring the original 1,536 training paths. Require same-path top-24 coverage in both views on 40126412/8 and 40126433/2 and /5. Preserve 4803671/6 and 4909157/3. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604in](tests/wid0_integrity/depth604im-results.md#next-check-604in) test whether a fixed rival or mixture excludes truth for every convex blend of compensated observations at 40126412/8. Require strict integer verification. Use raw and the other four words as controls. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604il](tests/wid0_integrity/pairs604il-results.md) preliminary.** Reject the pair rule. It caught five of six failed edits on 4909261/4 but also flagged eight of 24 benign edits. Bit 2 first failed at three changes (5/120 triples versus 0/120 on 4808118/3). Both stock deliveries stayed exact.
 
 **December 30 · Sindri · P0 I01 / R03 · [604ik](tests/wid0_integrity/compose604ik-results.md) preliminary.** Reject prediction from isolated symbol failures. Across 200 matched training edits it missed six failures and gave 17 false alarms. At 4909261/4 all ten individual changes were harmless in each miss. Stock deliveries unchanged. No candidate.
 
