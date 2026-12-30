@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604ih](tests/wid0_integrity/local604ih-results.md) preliminary.** At 40126412/8 the lone successful training word had 17 bit errors. The two closest labels by Walsh digit distance produced 22 and 30 errors. Both controls had exact neighbors. One neighborhood cannot establish global absence.
+**December 30 · Sindri · P0 I01 / R03 · [604ii](tests/wid0_integrity/edits604ii-results.md) preliminary.** All 40 training-bit edits broke the sole raw hit at 40126412/8. Separate exact controls retained 40/40 and 26/40. Each bit affects ten encoded digits. Reject one-bit expansion at that anchor. No receiver change.
 
-**Active · Sindri · P0 I01 / R03.** [604ii](tests/wid0_integrity/local604ih-results.md#next-check-604ii) check whether 40 single-bit training edits destroy every raw hit at 12/8. Compare the same edits on four reference words. Preserve original decisions. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604ij](tests/wid0_integrity/edits604ii-results.md#next-check-604ij) isolate single-digit training sensitivity on the five frozen anchors with two exact controls. Check 40 positions and three alternative digits each. Preserve outputs and reject universal fragility on any surviving raw hit. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604ih](tests/wid0_integrity/local604ih-results.md) preliminary.** At 40126412/8 the lone successful training word had 17 bit errors. The two closest labels by Walsh digit distance produced 22 and 30 errors. Both controls had exact neighbors. One neighborhood cannot establish global absence.
 
 **December 30 · Sindri · P0 I01 / R03 · [604ig](tests/wid0_integrity/width604ig-results.md) preliminary.** Ranks 25–48 added zero correct rescores on 40126412/8 and increased correct support on the four comparison words. Original labels, traces and outputs matched. Stop widening this list.
 
