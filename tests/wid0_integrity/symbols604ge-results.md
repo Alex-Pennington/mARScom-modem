@@ -5,11 +5,22 @@ December 30, 2026 · Sindri · P0 I01 / R03 · Preliminary diagnosis
 [Plan](teacher604gd-results.md#next-check-604ge) · [Analysis](symbols604ge.py)
 · [Checks](test_symbols604ge.py) · [Closed path](../../third_party/m110-modem/src/m110d/appd_walsh.h)
 
-**On 4808152 and 4808102 the direct symbol score favors the true
-word while the decoder’s separate bit scores favor its wrong
-output. On 4801966 both scores favor the wrong word.** These are
-pairwise comparisons using reference training on fixed observations.
-They establish neither a blind selection rule nor an exact delivery.
+**With exact training the direct symbol score prefers truth
+to the bit-optimal word on two of three failing inputs in
+each frame.** Those inputs are 4808152 and 4808102. On 4801966
+even the direct score prefers the wrong word. These are pairwise
+comparisons on fixed observations, with no blind delivery claim.
+
+### Interpretation clarified December 30
+
+The decoder maximizes the bit objective over all 64 closed start
+states. The transmitted word is feasible, so its bit score minus
+the optimum cannot be positive. This sign is a consistency check.
+The informative comparison here is the sign of the direct symbol
+margin. Its own global optimum is unknown. The gains depend on
+reference labels and the margins have no noise normalization.
+[604gf](pool604gf-results.md) compares a finite list under four
+fixed training choices and records a lost comparison.
 
 ## Word 2 at fixed exact-training gains
 

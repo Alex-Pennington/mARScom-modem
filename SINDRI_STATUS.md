@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604gf](tests/wid0_integrity/pool604gf-results.md) preliminary rejection.** On four fixed training choices per input, direct scoring gains eight word rankings per frame but loses one flat comparison on 4904698. Reject replacement. No delivery change. 4801966 remains absent even from the enlarged pool.
+**December 30 · Sindri · P0 I01 / R03 · [604gg](tests/wid0_integrity/mix604gg-results.md) preliminary rejection.** Flat-frame repair on 4808102 requires direct weight above about 0.859896, while preserving 4904698 requires below 0.069301. No common mixture passes. [604ge](tests/wid0_integrity/symbols604ge-results.md#interpretation-clarified-december-30) now distinguishes the guaranteed bit-score sign from the measured symbol preference.
 
-**Active · Sindri · P0 I01 / R03.** [604gg](tests/wid0_integrity/pool604gf-results.md#next-check-604gg) test whether any common score mixture can preserve all strict bit wins while resolving both reversals at the one shared successful index in each frame. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604gh](tests/wid0_integrity/mix604gg-results.md#next-check-604gh) isolate the off-center selections on 4801966 under exact training. Require a correct word in both frames and no lost exact controls. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604gf](tests/wid0_integrity/pool604gf-results.md) preliminary rejection.** On four fixed training choices per input, direct scoring gains eight word rankings per frame but loses one flat comparison on 4904698. Reject replacement. No delivery change. 4801966 remains absent even from the enlarged pool.
 
 **December 30 · Sindri · P0 I01 / R03 · [604ge](tests/wid0_integrity/symbols604ge-results.md) preliminary diagnosis.** On 4808152 and 4808102 the direct symbol score favors truth against the wrong decoded word in both frames. Separate bit scores reverse the pairwise ranking. Both metrics lose on 4801966. Exact training only.
 
