@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · P0 I20 · [603ak](tests/wid0_integrity/marker603ak-results.md) preliminary.** On 4804461 stock restores the last byte but misses 15 marker bits. None of three union retrainings is exact. Two restore 4808248. **I22 · [1062](tests/sindri/90/project1062-results.md) preliminary.** Pairs 03 and 23 independently supply the missing word on 10030101. Selection remains open.
+**December 29 · Sindri · P0 I20 · [603al](tests/wid0_integrity/shortlist603al-results.md) preliminary.** Reject shortlist expansion. On 4804461 even the true word loses on fit to stock and prediction to refined. **I22 · [1063](tests/sindri/90/rank1063-results.md) preliminary.** All four selected Playback winners exact. Removing truth produces one strict one-bit wrong choice across all timings. Reject integrity.
 
-**Active · Sindri · P0 I22 · 1063.** Await [#102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8204066293) paired report. I20 [603al](tests/wid0_integrity/marker603ak-results.md#next-check-603al) first. Test shortlist coverage and scoring. Then [1063](tests/sindri/90/project1062-results.md#next-check-1063) require correct ranking and abstention.
+**Active · Sindri · P0 I22 · 1064.** Await [#102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8204066293) paired report. I20 [603am](tests/wid0_integrity/shortlist603al-results.md#next-check-603am) first. Test final-byte ambiguity given the marker. Then [1064](tests/sindri/90/rank1063-results.md#next-check-1064) check repeat dependence.
+
+**December 29 · Sindri · P0 I20 · [603ak](tests/wid0_integrity/marker603ak-results.md) preliminary.** On 4804461 stock restores the last byte but misses 15 marker bits. None of three union retrainings is exact. Two restore 4808248. **I22 · [1062](tests/sindri/90/project1062-results.md) preliminary.** Pairs 03 and 23 independently supply the missing word on 10030101. Selection remains open.
 
 **December 29 · Sindri · P0 I20 · [603aj](tests/wid0_integrity/fallback603aj-results.md) preliminary.** Reject blanket stock fallback when EOM is missing. It protects two exact payload prefixes but loses 74. Frozen delivery decisions unchanged. **I22 · [1061](tests/sindri/90/abstain1061-results.md) preliminary.** On 10030101 the 190 and 200 path pools prefer words with seven and five errors respectively. Reject strict preference as an integrity check.
 
