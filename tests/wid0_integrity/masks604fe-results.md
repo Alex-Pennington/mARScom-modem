@@ -40,7 +40,7 @@ Use the two generator orders and choose one wrong and one exact
 three-arm archive stratum per order. Exclude previously named seeds
 in the research directory at 3b577dbd. Require stock at the true
 endpoint without recovery, word 2 wrong in the wrong stratum, −5 dB
-and 0.5 ms. Prefer spread 6 and +75 Hz / +20 ppm, then lowest
+and 0.5 ms. Prefer +6 dB secondary power and +75 Hz / +20 ppm, then lowest
 SHA-256 of 604fe- followed by the decimal seed. All four regenerated
 truth strings match. These are synthetic comparisons on x86_64.
 Strata are outcome-selected, with different passbands by stratum.
