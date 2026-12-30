@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604hn](tests/wid0_integrity/pool604hn-results.md) preliminary rejection.** Two wrong words beat the correct 75/360 on 4904735 with 87 and 78 paired edits. One other comparison lacks a later neighbor. [604hl](tests/wid0_integrity/wider604hl-results.md) still fails globally after any single favorable unit count change.
+**December 30 · Sindri · P0 I01 / R03 · [604ho](tests/wid0_integrity/phase604ho-results.md) preliminary feasibility.** Uniform lag weighting lost nine comparisons. Five fitted lag weights separate all 334 comparisons on four previously inspected signals with minimum lead 0.005325. Transfer untested.
 
-**Active · Sindri · P0 I01 / R03.** [604ho](tests/wid0_integrity/pool604hn-results.md#next-check-604ho) test temporal phase consistency and a common lag weighting against all 167 original shared rivals on the four signals. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604hp](tests/wid0_integrity/phase604ho-results.md#next-check-604hp) test frozen phase weights against original gain on four new signals with paired controls and eight earlier signals separately. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604hn](tests/wid0_integrity/pool604hn-results.md) preliminary rejection.** Two wrong words beat the correct 75/360 on 4904735 with 87 and 78 paired edits. One other comparison lacks a later neighbor. [604hl](tests/wid0_integrity/wider604hl-results.md) still fails globally after any single favorable unit count change.
 
 **December 30 · Sindri · P0 I01 / R03 · [604hm](tests/wid0_integrity/overlap604hm-results.md) preliminary rejection.** None of 360 baseline edits on 4808102 reuses a training word. Removing four revisits among 720 adjacent edits leaves the best worst-case margin at zero.
 
