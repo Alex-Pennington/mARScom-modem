@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604gi](tests/wid0_integrity/geometry604gi-results.md) preliminary diagnosis.** At positions 17 and 33 of 4801966 no center gain can rank the correct label first. Exact control 4808288 has three such positions. Extra fingers restore all three label leads there under exact training. The 25-bit word error remains unresolved.
+**December 30 · Sindri · P0 I01 / R03 · [604gj](tests/wid0_integrity/offsets604gj-results.md) preliminary rejection.** Adding offsets +2, +3 and +4 at 17 and 33 leaves the same 25-bit error on 4801966, alone and together. All seven exact-training controls survive in each frame. Removing seven selections from 4808288 drops all three label leads but leaves its word exact.
 
-**Active · Sindri · P0 I01 / R03.** [604gj](tests/wid0_integrity/geometry604gi-results.md#next-check-604gj) test fixed offsets +2, +3 and +4 at symbols 17 and 33 on the same stored inputs, with reverse control on 4808288. Require exact 4801966 in both frames and no lost exact controls. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604gk](tests/wid0_integrity/offsets604gj-results.md#next-check-604gk) force correct labels at 17 and 33. Test whether a better closed path still matches both at unchanged outside scores. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604gi](tests/wid0_integrity/geometry604gi-results.md) preliminary diagnosis.** At positions 17 and 33 of 4801966 no center gain can rank the correct label first. Exact control 4808288 has three such positions. Extra fingers restore all three label leads there under exact training. The 25-bit word error remains unresolved.
 
 **December 30 · Sindri · P0 I01 / R03 · [604gh](tests/wid0_integrity/center604gh-results.md) preliminary rejection.** Both 4801966 words use identical labels at all three off-center selections. Removing these leaves the same 25-bit error. Center-only scoring loses two of seven accurate exact-training controls in each frame. Keep the original mask.
 
