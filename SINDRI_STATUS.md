@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604ik](tests/wid0_integrity/compose604ik-results.md) preliminary.** Reject prediction from isolated symbol failures. Across 200 matched training edits it missed six failures and gave 17 false alarms. At 4909261/4 all ten individual changes were harmless in each miss. Stock deliveries unchanged. No candidate.
+**December 30 · Sindri · P0 I01 / R03 · [604il](tests/wid0_integrity/pairs604il-results.md) preliminary.** Reject the pair rule. It caught five of six failed edits on 4909261/4 but also flagged eight of 24 benign edits. Bit 2 first failed at three changes (5/120 triples versus 0/120 on 4808118/3). Both stock deliveries stayed exact.
 
-**Active · Sindri · P0 I01 / R03.** [604il](tests/wid0_integrity/compose604ik-results.md#next-check-604il) test all 45 pairs within each of the six missed edits on 4909261/4. Compare the same indices at 4808118/3. Reject unless every miss has a failing pair and controls have none. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604im](tests/wid0_integrity/pairs604il-results.md#next-check-604im) bound the rank of truth after rescoring the original 1,536 training paths. Require same-path top-24 coverage in both views on 40126412/8 and 40126433/2 and /5. Preserve 4803671/6 and 4909157/3. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604ik](tests/wid0_integrity/compose604ik-results.md) preliminary.** Reject prediction from isolated symbol failures. Across 200 matched training edits it missed six failures and gave 17 false alarms. At 4909261/4 all ten individual changes were harmless in each miss. Stock deliveries unchanged. No candidate.
 
 **December 30 · Sindri · P0 I01 / R03 · [604ij](tests/wid0_integrity/symbols604ij-results.md) preliminary.** At 40126412/8 the correct raw result survived 23/120 single-digit changes. All alternatives failed at 26/40 positions versus zero such positions on both exact controls. No correct full or midpoint rescore there. No new decisions.
 
