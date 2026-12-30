@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · P0 I20 · [603ax](tests/wid0_integrity/flag603ax-results.md) preliminary.** Disagreement flags 5/5 damaged and 0/12 clean prefixes on selected records. One clean block in a damaged message also flags. Keep the lock. **I22 · [1075](tests/sindri/90/commit1075-results.md) preliminary.** Bit 637 reverses strictly from −2 at step 671 to +48 at 672. The final path still has seven errors.
+**December 29 · Sindri · P0 I20 · [603ay](tests/wid0_integrity/ending603ay-results.md) preliminary.** Reject prefix agreement. It missed 1/11 wrong releases (22 errors on 4807938) and flagged 1/25 exact controls. Keep the stock endpoint lock. **I22 · [1076](tests/sindri/90/lag1076-results.md) preliminary.** On 6/8 and intact 10500102 a one-step lag increment shifts an error from bit 637 to 636. Reject the lag increment.
 
-**Active · Sindri · P0 I22 · 1076.** Await [#102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8204066293) paired report. I20 [603ay](tests/wid0_integrity/flag603ax-results.md#next-check-603ay) first. Challenge the same flag on the remaining 36 prediction-only endings. Then [1076](tests/sindri/90/commit1075-results.md#next-check-1076) compare lag 34 and 35 across all projections.
+**Active · Sindri · P0 I22 · 1077.** Await [#102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8204066293) paired report. I20 [603az](tests/wid0_integrity/ending603ay-results.md#next-check-603az) first. Separate missing words from score errors on 4807938 with three exact controls. Then [1077](tests/sindri/90/lag1076-results.md#next-check-1077) trace the two-bit decision jointly.
+
+**December 29 · Sindri · P0 I20 · [603ax](tests/wid0_integrity/flag603ax-results.md) preliminary.** Disagreement flags 5/5 damaged and 0/12 clean prefixes on selected records. One clean block in a damaged message also flags. Keep the lock. **I22 · [1075](tests/sindri/90/commit1075-results.md) preliminary.** Bit 637 reverses strictly from −2 at step 671 to +48 at 672. The final path still has seven errors.
 
 **December 29 · Sindri · P0 I20 · [603aw](tests/wid0_integrity/early603aw-results.md) preliminary.** Keep the endpoint lock. On 4809470 block 4 already has 23 errors on the first pass. Unlocked prediction and trial deliver with 22 errors at bit 208, reproducing the archived prediction failure. The lock also withholds one exact control at bit 128. **I22 · [1074](tests/sindri/90/rival1074-results.md) preliminary.** A rolling decision at bit 637 removes the seven-error competitor at 6/8 despite increasing path cost by 658. Reject cost crossing alone as the explanation.
 
