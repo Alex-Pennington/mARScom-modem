@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · P0 I20 · [603z](tests/wid0_integrity/window603z-results.md) preliminary.** Reject shorter gain window. Closest proposal-trained path on 4907378 went from eight errors to nine. **I22 · [1051](tests/sindri/90/ties1051-results.md) preliminary.** Each intact cutoff expands to five paths. Both native comparisons prefer exact. No receiver or Live inference.
+**December 29 · Sindri · P0 I20 · [603aa](tests/wid0_integrity/center603aa-results.md) preliminary.** Reject center-only support. 4907378 remains absent and 4900245 loses direct coverage. Receiver decisions unchanged. **I22 · [1052](tests/sindri/90/omit1052-results.md) preliminary.** Eight abstentions on four reused signals with truth removed. [1048](tests/sindri/90/pool1048-results.md) still prefers a seven-error word in the same condition. No integrity clearance.
 
-**Active · Sindri · P0 I22 · 1052.** Await [#102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8204066293) paired report. I20 [603aa](tests/wid0_integrity/window603z-results.md#next-check-603aa) first. Isolate finger support. Then [1052](tests/sindri/90/ties1051-results.md#next-check-1052) withhold truth to challenge abstention.
+**Active · Sindri · P0 I22 · 1053.** Await [#102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8204066293) paired report. I20 [603ab](tests/wid0_integrity/center603aa-results.md#next-check-603ab) first. Compare a fixed union of rake fingers with dynamic support. Then [1053](tests/sindri/90/omit1052-results.md#next-check-1053) test one-bit alternatives against the false Playback winner and exact control.
+
+**December 29 · Sindri · P0 I20 · [603z](tests/wid0_integrity/window603z-results.md) preliminary.** Reject shorter gain window. Closest proposal-trained path on 4907378 went from eight errors to nine. **I22 · [1051](tests/sindri/90/ties1051-results.md) preliminary.** Each intact cutoff expands to five paths. Both native comparisons prefer exact. No receiver or Live inference.
 
 **December 29 · Sindri · P0 I20 · [603y](tests/wid0_integrity/rotate603y-results.md) preliminary.** Reject rotation alone. Raw correlations leave 4907378 eight bits away under either label source. **I22 · [1050](tests/sindri/90/fresh1050-results.md) preliminary.** One of two fresh signals gained the missing word. Strict exact choices 3/6 to 6/6 on correlated views. Five stock wrong EOMs. List diagnostic only, intact ties unresolved.
 
