@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604ie](tests/wid0_integrity/distance604ie-results.md) preliminary.** On 40126412/8 the only correct raw rescore is 25 bits from its compensated partner. A two-bit tolerance admits ten wrong words. Truth first enters among 539 distinct proposals. Reject near-agreement and keep protection.
+**December 30 · Sindri · P0 I01 / R03 · [604if](tests/wid0_integrity/midpoint604if-results.md) preliminary.** Midpoint phase found no correct word in 1,536 paths on 40126412/8. Minimum six errors. The single raw hit came from state 41 at rank 24 of 24. Both separate controls retained coverage. No receiver change.
 
-**Active · Sindri · P0 I01 / R03.** [604if](tests/wid0_integrity/distance604ie-results.md#next-check-604if) measure half accumulated phase on 12/8, 33/2,5 and two separate exact recovery controls. Require endpoint parity and at least two initial states supporting truth per target. No substitution. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604ig](tests/wid0_integrity/midpoint604if-results.md#next-check-604ig) check additional training ranks 25–48 on five words in shadow only. Require unchanged original labels and outputs plus two states with same-path truth at 12/8. No broader sweep. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604ie](tests/wid0_integrity/distance604ie-results.md) preliminary.** On 40126412/8 the only correct raw rescore is 25 bits from its compensated partner. A two-bit tolerance admits ten wrong words. Truth first enters among 539 distinct proposals. Reject near-agreement and keep protection.
 
 **December 30 · Sindri · P0 I01 / I04 / I20 · [604id](tests/wid0_integrity/compete604id-results.md) preliminary.** Reject gain, phase and all-four score checks on stable modes. All would change 40126433 with 43 wrong bits remaining. The gain check also changes incomplete 37. No actual substitutions.
 
