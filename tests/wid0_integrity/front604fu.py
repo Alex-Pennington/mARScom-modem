@@ -6,7 +6,7 @@ from held604ft import fr, np
 from options604fr import a, p
 
 
-def choose(root,seen):
+def choose(root,seen,salt='604fu',take=1):
     archive,_=a.audit(root,seen)
     extra=[]
     for order in (1,2):
@@ -21,8 +21,9 @@ def choose(root,seen):
                 if a.score(r)!=label or (label=='WWW' and truth[20:30]==arms[0][-1][20:30]):
                     continue
                 group.append(args[:9])
-            key=lambda u:a.sha256(f'604fu-{u[0]}'.encode()).digest()
-            extra.append((order,min(group,key=key)))
+            key=lambda u:a.sha256(f'{salt}-{u[0]}'.encode()).digest()
+            assert 0<take<=len(group)
+            extra.extend((order,t) for t in sorted(group,key=key)[:take])
     return archive,extra
 
 
