@@ -64,3 +64,12 @@ and [queued](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/104#is
 as 1798667339398302224-136bfe8d6edd. [604hv](history604hv-results.md)
 separately rejects promotion on a historical fragment. Preserve
 the Pi primary and assess it against its own criteria. No repeat.
+
+[Controller end](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/104#issuecomment-8235821294)
+and [receipt](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/104#issuecomment-8235833003)
+match the workload, head and request. 159/159 tasks were reported
+accepted at exit 0, no failures, 0.3 aggregate compute hours,
+21:49:30 to 21:52:56 UTC. The [detailed comparison](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/104#issuecomment-8235833306)
+is pending. No per-ID verification or paired inference from this
+timer. No modem issue matches the joint study. The 120 s stream
+cut and ITU Poor conformance panels have different baselines.
