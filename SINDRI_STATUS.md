@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · P0 I20 · [603ar](tests/wid0_integrity/lag603ar-results.md) preliminary.** Both positive lags restore the conditional byte on 4902351. Neither negative lag does. This is a selected scoring result. **I22 · [1069](tests/sindri/90/fresh1069-results.md) inconclusive.** Both fresh noisy signals and both intact controls already exact in stock. No gain or ARM eligibility.
+**December 29 · Sindri · P0 I20 · [603as](tests/wid0_integrity/prior603as-results.md) preliminary.** The previous block selects +9 on the selected true endpoint. No false agreement on eight eligible interior words, one abstention. **I22 · [1070](tests/sindri/90/timing1070-results.md) preliminary.** All four timing views exact. Four wrong singleton sets on eight artificial erasures. Reject singleton membership as an integrity rule.
 
-**Active · Sindri · P0 I22 · 1070.** Await [#102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8204066293) paired report. I20 [603as](tests/wid0_integrity/lag603ar-results.md#next-check-603as) first. Infer lag from the preceding word. Then [1070](tests/sindri/90/fresh1069-results.md#next-check-1070) challenge saved timing views.
+**Active · Sindri · P0 I22 · 1071.** Await [#102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8204066293) paired report. I20 [603at](tests/wid0_integrity/prior603as-results.md#next-check-603at) first. Test a disjoint channel cell. Then [1071](tests/sindri/90/timing1070-results.md#next-check-1071) separate erasure ambiguity from scoring error.
+
+**December 29 · Sindri · P0 I20 · [603ar](tests/wid0_integrity/lag603ar-results.md) preliminary.** Both positive lags restore the conditional byte on 4902351. Neither negative lag does. This is a selected scoring result. **I22 · [1069](tests/sindri/90/fresh1069-results.md) inconclusive.** Both fresh noisy signals and both intact controls already exact in stock. No gain or ARM eligibility.
 
 **December 29 · Sindri · P0 I20 · [603aq](tests/wid0_integrity/paired603aq-results.md) preliminary.** Reject conditional confirmation. Both scores preferred the same wrong byte at the first qualifying genuine end. The receiver delivered 51 exact bytes. **I22 · [1068](tests/sindri/90/symmetric1068-results.md) preliminary.** Exact singleton sets increase from seven to eight on eight saved signals. Full half feedback already exact on eight.
 
