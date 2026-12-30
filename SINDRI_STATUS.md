@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · P0 I20 · [603w](tests/wid0_integrity/retrain603w-results.md) preliminary.** Reject waveform winner training. 4900245 recovered in the diagnostic list, 4907378 still absent. **I22 · [1048](tests/sindri/90/pool1048-results.md) preliminary.** All three timings choose seven wrong bits on 10030101. Best truth rank 656. Keep Playback open.
+**December 29 · Sindri · P0 I20 · [603x](tests/wid0_integrity/labels603x-results.md) preliminary.** Known labels still leave 4907378 at least seven bits away. Reject a label-only explanation. **I22 · [1049](tests/sindri/90/offer1049-results.md) preliminary.** Half-feedback supplies the missing 10030101 word and wins all three timings. Selected case, intact cutoffs unresolved.
 
-**Active · Sindri · P0 I22 · 1049.** Await [#102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8204066293) paired report. I20 [603x](tests/wid0_integrity/retrain603w-results.md) first. Isolate training errors with known labels offline. Then [1049](tests/sindri/90/pool1048-results.md#next-check-1049) conditional scoring.
+**Active · Sindri · P0 I22 · 1050.** Await [#102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8204066293) paired report. I20 [603y](tests/wid0_integrity/labels603x-results.md#next-check-603y) first. Cross rotation and labels. Then [1050](tests/sindri/90/offer1049-results.md#next-check-1050) disjoint Playback challenge.
+
+**December 29 · Sindri · P0 I20 · [603w](tests/wid0_integrity/retrain603w-results.md) preliminary.** Reject waveform winner training. 4900245 recovered in the diagnostic list, 4907378 still absent. **I22 · [1048](tests/sindri/90/pool1048-results.md) preliminary.** All three timings choose seven wrong bits on 10030101. Best truth rank 656. Keep Playback open.
 
 **December 29 · Sindri · P0 I22 · [1047](tests/sindri/90/full1047-results.md) preliminary.** Full PCM resolves the near-empty contrast on 9400101. Reject reliability. With only the native timing, 10030101 noise lacks truth and selects 24 errors. Both intact cutoffs tied.
 
