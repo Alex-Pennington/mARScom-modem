@@ -21,17 +21,14 @@ def confirms(gaps):
     return bool((gaps > 1e-9).all())
 
 
-def report(d):
-    tally = []
+def cases(d):
     for j in (2, 6):
         with np.load(d/f'dy-4803416-{j}.npz') as z:
             taps = z['corr'][:, z['used'].any(0), :]
         with np.load(d/f'el-4803416-{j}.npz') as z:
             words, t = z['words'], int(z['target'])
         for i, w in enumerate(words[:2], 1):
-            g = margins(taps, words, w)
-            tally.append((w == t, confirms(g)))
-            print(4803416, j, i, (int(w)^t).bit_count(), g)
+            yield (4803416, j, i), taps, words, int(w), t
     for _, seed, j, path in roster(d):
         with np.load(path) as z:
             u = z['used']
@@ -42,9 +39,15 @@ def report(d):
             words, t = z['words'], int(z['target'])
         ordered, _ = rank(taps, words)
         assert ordered[0] == t
-        g = margins(taps, ordered, ordered[0])
-        print(seed, j, 1, 0, g)
-        tally.append((True, confirms(g)))
+        yield (seed, j, 1), taps, ordered, int(ordered[0]), t
+
+
+def report(d):
+    tally = []
+    for key, taps, words, w, t in cases(d):
+        g = margins(taps, words, w)
+        tally.append((w == t, confirms(g)))
+        print(*key, (w^t).bit_count(), g)
     assert len(tally) == 10 and sum(t for t, _ in tally) == 7
     for truth in (True, False):
         group = [yes for correct, yes in tally if correct == truth]
