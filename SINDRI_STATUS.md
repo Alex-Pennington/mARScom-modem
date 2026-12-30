@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604ek](tests/wid0_integrity/lagtransfer604ek-results.md) preliminary.** Separate tap profiles retain six of six eligible correct leaders across three other signals. Eighty-eight words excluded for geometry. No additional repair. 4803416/6 still lacks the correct word. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
+**December 30 · Sindri · P0 I01 / R03 · [604el](tests/wid0_integrity/laglist604el-results.md) preliminary.** Reject direct substitution. On 4803416/6 a new refined proposal with 21 errors beats the absent reference by 49.211345. Block 2 stays exact. Only reference training puts the correct block 6 word first. All 300 WID 0 tests passed. No production change. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 
-**Active · Sindri · P0 I01 / R03.** [604el](tests/wid0_integrity/lagtransfer604ek-results.md#next-check-604el) challenges frozen weights on phase rivals and uses them to generate proposals. Require both strict exact leaders without oracle insertion. R05 / 637 needs an independent legal K=9 negative. I22 awaits independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / I04 / R03.** [604em](tests/wid0_integrity/laglist604el-results.md#next-check-604em) checks the leading two words on each block for false self-confirmation and actual coverage. Reject any wrong fixed point. R05 / 637 needs an independent legal K=9 negative. I22 awaits independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604ek](tests/wid0_integrity/lagtransfer604ek-results.md) preliminary.** Separate tap profiles retain six of six eligible correct leaders across three other signals. Eighty-eight words excluded for geometry. No additional repair. 4803416/6 still lacks the correct word. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 
 **December 30 · Sindri · P0 I01 / R03 · [604ej](tests/wid0_integrity/lagbound604ej-results.md) preliminary.** Six rivals bound the best common lag profile on 4803416/6. At least one leads by 185.629085. Separate tap profiles can rank both references first in sample. The fit uses known answers. Block 6 still lacks the reference. No delivery gain. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 
