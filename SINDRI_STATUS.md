@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604hh](tests/wid0_integrity/challenge604hh-results.md) preliminary rejection.** A five-bit error on 4800326 survives 22 paired edits against six for the correct word. A 13-bit error on 4903911 survives five. First sources differ.
+**December 30 · Sindri · P0 I01 / R03 · [604hi](tests/wid0_integrity/source604hi-results.md) preliminary diagnosis.** On 4800326 three alternate source ranks reverse the first-source ordering. Correct words survive 13–40 paired edits and two selected errors 5–11 across four signals. No blind rule validated.
 
-**Active · Sindri · P0 I01 / R03.** [604hi](tests/wid0_integrity/challenge604hh-results.md#next-check-604hi) compare the same wrong words and correct controls at three previously unused source ranks. Require strict separation at each rank and overall. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604hj](tests/wid0_integrity/source604hi-results.md#next-check-604hj) challenge within-rank and overall separation and the 12-edit boundary on the ten earlier signals separately. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604hh](tests/wid0_integrity/challenge604hh-results.md) preliminary rejection.** A five-bit error on 4800326 survives 22 paired edits against six for the correct word. A 13-bit error on 4903911 survives five. First sources differ.
 
 **December 30 · Sindri · P0 I01 / R03 · [604hg](tests/wid0_integrity/recur604hg-results.md) preliminary observation.** Neither selected wrong word recurs in both views on the same training edit. The three correct controls recur jointly on 6, 40 and 40 edits. Selection used known outcomes.
 
