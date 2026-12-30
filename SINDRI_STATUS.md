@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604iq](tests/wid0_integrity/plurality604iq-results.md) preliminary.** Reject cut-24 plurality. Three of five leaders were wrong. Substitution would give 23 errors on exact 4909157/3 with EOM intact. At 40126412/8 truth tied at rank 83 and two wrong words match or beat every per-view rank and state count. No actual delivery changed.
+**December 30 · Sindri · P0 I01 / R03 · [604ir](tests/wid0_integrity/erase604ir-results.md) preliminary.** Reject single-digit omission stability on all five words. On 40126412/8 the correct paths survived 19 and 18 of 40 omissions versus 36 for one 28-bit error. Changing views adds access only. No safe selection rule or new delivery.
 
-**Active · Sindri · P0 I01 / R03.** [604ir](tests/wid0_integrity/plurality604iq-results.md#next-check-604ir) erase one digit at a time after demapping. Compare fixed correct and wrong cut-24 paths on all five words. Require strict separation in unique retentions. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604is](tests/wid0_integrity/erase604ir-results.md#next-check-604is) test normalized best versus second-best closed-word gaps on the same 20 paths. Include same-state rivals and require strict separation on every word. Use cached scores. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604iq](tests/wid0_integrity/plurality604iq-results.md) preliminary.** Reject cut-24 plurality. Three of five leaders were wrong. Substitution would give 23 errors on exact 4909157/3 with EOM intact. At 40126412/8 truth tied at rank 83 and two wrong words match or beat every per-view rank and state count. No actual delivery changed.
 
 **December 30 · Sindri · P0 I01 / R03 · [604ip](tests/wid0_integrity/splice604ip-results.md) preliminary.** At 40126412/8 the first 24 compensated digits then 16 raw digits exposed truth at state/rank 19/21 and 50/5. Both previously failed every uniform blend. Both trellis checks confirm the five wins across all cuts, including two on the old path. Access only, no delivered gain.
 
