@@ -64,6 +64,13 @@ def errors(ref, arm):
             for i in range(0, len(ref), 10)]
 
 
+def check_table(mask, ref, arms):
+    for k, arm in enumerate(arms):
+        left = 0 if mask & 1 else 20 if mask & 4 else (22,17)[k]
+        right = 0 if mask & 2 else (26,22)[k]
+        assert errors(ref,arm) == [0,0,left,0,0,0,right,0,0]
+
+
 def report(root, d):
     order, (t, ref, records) = roster(root)[0]
     assert t[:2] == [4803416, -5] and order == 1
@@ -92,6 +99,7 @@ def report(root, d):
                 assert (a != b).all()
             else:
                 np.testing.assert_array_equal(y, np.where(partition & mask, b, a))
+            check_table(mask, ref, result[1])
             print(mask, result[1][0][:5], errors(ref, result[1][0]),
                   'flat', errors(ref, result[1][1]), flush=True)
 
