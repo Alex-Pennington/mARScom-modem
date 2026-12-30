@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604gp](tests/wid0_integrity/transfer604gp-results.md) preliminary feasibility.** On 4801966, 12 of 13,824 mask and training pairs yield truth in both frames. Nine separate controls had zero paired exact losses in 648 word comparisons. Masks used known truth. No receiver candidate.
+**December 30 · Sindri · P0 I01 / R03 · [604gq](tests/wid0_integrity/agreement604gq-results.md) preliminary rejection.** C++ replay on 4801966 confirms 12 exact versus 7,994 wrong agreements under the nine selected masks. Wrong words survive every count and gain screen. A shifted control gives a wrong singleton.
 
-**Active · Sindri · P0 I01 / R03.** [604gq](tests/wid0_integrity/transfer604gp-results.md#next-check-604gq) check shared wrongs and count versus gain ranking with the C++ solver and a matched offset control. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604gr](tests/wid0_integrity/agreement604gq-results.md#next-check-604gr) test removal of shared control words against paired correct agreements and remaining wrong singletons. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604gp](tests/wid0_integrity/transfer604gp-results.md) preliminary feasibility.** On 4801966, 12 of 13,824 mask and training pairs yield truth in both frames. Nine separate controls had zero paired exact losses in 648 word comparisons. Masks used known truth. No receiver candidate.
 
 **December 30 · Sindri · P0 I01 / R03 · [604go](tests/wid0_integrity/masks604go-results.md) preliminary diagnosis.** Nine of 9,880 triples yield a strict exact word in both frames on 4801966 under answer-conditioned training and selection. Every feasible triple includes symbol 16. No delivery claim.
 
