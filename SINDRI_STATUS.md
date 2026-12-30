@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604gy](tests/wid0_integrity/scales604gy-results.md) preliminary rejection.** The same 18-bit rival outranks truth at every positive gain scale in both views on 4801458. All three other exact singletons survive. Scaling cannot recover this word.
+**December 30 · Sindri · P0 I01 / R03 · [604gz](tests/wid0_integrity/common604gz-results.md) preliminary rejection.** The 18-bit rival loses with the correct fit but wins with its own. Separate fits favor it even on 20 identical labels. Averaging the common-fit comparisons leaves four original words ahead in both views.
 
-**Active · Sindri · P0 I01 / R03.** [604gz](tests/wid0_integrity/scales604gy-results.md#next-check-604gz) compare both words at each common gain fit and separate refitting effects. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604ha](tests/wid0_integrity/common604gz-results.md#next-check-604ha) bound common gain estimates from the existing words and compare to uniform and vote-weighted estimates. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604gy](tests/wid0_integrity/scales604gy-results.md) preliminary rejection.** The same 18-bit rival outranks truth at every positive gain scale in both views on 4801458. All three other exact singletons survive. Scaling cannot recover this word.
 
 **December 30 · Sindri · P0 I01 / R03 · [604gx](tests/wid0_integrity/merge604gx-results.md) preliminary rejection.** On 4801458 the original and edited union keeps two correct votes but loses truth at ranking in both frames. The wrong word with 975 votes scores below truth. Three other rivals exclude it. All three existing exact singletons remain unique.
 
