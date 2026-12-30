@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · P0 I20 · [603y](tests/wid0_integrity/rotate603y-results.md) preliminary.** Reject rotation alone. Raw correlations leave 4907378 eight bits away under either label source. **I22 · [1050](tests/sindri/90/fresh1050-results.md) preliminary.** One of two fresh signals gained the missing word. Strict exact choices 3/6 to 6/6 on correlated views. Five stock wrong EOMs. List diagnostic only, intact ties unresolved.
+**December 29 · Sindri · P0 I20 · [603z](tests/wid0_integrity/window603z-results.md) preliminary.** Reject shorter gain window. Closest proposal-trained path on 4907378 went from eight errors to nine. **I22 · [1051](tests/sindri/90/ties1051-results.md) preliminary.** Each intact cutoff expands to five paths. Both native comparisons prefer exact. No receiver or Live inference.
 
-**Active · Sindri · P0 I22 · 1051.** Await [#102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8204066293) paired report. I20 [603z](tests/wid0_integrity/rotate603y-results.md#next-check-603z) first. Halve gain radius. Then [1051](tests/sindri/90/fresh1050-results.md#next-check-1051) include all intact cutoff ties within budget.
+**Active · Sindri · P0 I22 · 1052.** Await [#102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8204066293) paired report. I20 [603aa](tests/wid0_integrity/window603z-results.md#next-check-603aa) first. Isolate finger support. Then [1052](tests/sindri/90/ties1051-results.md#next-check-1052) withhold truth to challenge abstention.
+
+**December 29 · Sindri · P0 I20 · [603y](tests/wid0_integrity/rotate603y-results.md) preliminary.** Reject rotation alone. Raw correlations leave 4907378 eight bits away under either label source. **I22 · [1050](tests/sindri/90/fresh1050-results.md) preliminary.** One of two fresh signals gained the missing word. Strict exact choices 3/6 to 6/6 on correlated views. Five stock wrong EOMs. List diagnostic only, intact ties unresolved.
 
 **December 29 · Sindri · P0 I20 · [603x](tests/wid0_integrity/labels603x-results.md) preliminary.** Known labels still leave 4907378 at least seven bits away. Reject a label-only explanation. **I22 · [1049](tests/sindri/90/offer1049-results.md) preliminary.** Half-feedback supplies the missing 10030101 word and wins all three timings. Selected case, intact cutoffs unresolved.
 
