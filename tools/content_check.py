@@ -99,12 +99,24 @@ def block_bytes(mode):
     return int(int(rate) * (4.8 if il == "L" else 0.6) / 8)
 
 
+def block_bits(mode):
+    """Data bits per interleaver block of a standard 110A mode (block_bytes(mode) is not None)."""
+    return int(mode[:-1]) * (48 if mode.endswith("L") else 6) // 10
+
+
 def eom_blocks(mode, size):
     """Match reencode_check.tail in bits, including the EOM and coder flush."""
     if block_bytes(mode) is None:
         return None
-    bits = int(mode[:-1]) * (48 if mode.endswith("L") else 6) // 10
+    bits = block_bits(mode)
     return (size * 8 + 32 + 144 + bits - 1) // bits
+
+
+def covered_bytes(mode, blocks):
+    """Bytes, from the first, whose coded bits all lie in the first `blocks` interleaver blocks.
+    The K=7 code carries data bit b into the coded bits of steps b to b + 6, so byte i, bits 8i to
+    8i + 7, reaches step 8i + 13: the last 6 bits of a block are also coded into the next one."""
+    return max(0, (blocks * block_bits(mode) - 6) // 8)
 
 
 def _lower_priority(n):
@@ -284,11 +296,13 @@ def content_check(conf, x, rec, payload, a0, end, cache=None, sr=8000, nice=0, w
     EOM, the flush and padding), and then checked_bytes is all of its bytes. A check that prints
     window verdicts is judged on them alone, never on CONTENT_FIT: a message is "content wrong"
     when any block or tail block's verdict is NOT REAL ("why" names the blocks); with no NOT REAL, a NOT VERIFIABLE block makes it
-    CONTENT_UNVERIFIABLE, with the whole blocks before the first such block verified; a verdict
-    word gale-rx does not know fails the message; "tail not checked" leaves the tail unchecked. verified_bytes is
-    how many bytes from the first the check vouches for: all
-    on "content ok", checked_bytes on CONTENT_PART and CONTENT_PREFIX, 0 on "content wrong". Only
-    lengths and hashes are kept."""
+    CONTENT_UNVERIFIABLE; a verdict word gale-rx does not know fails the message; "tail not
+    checked" leaves the tail unchecked. verified_bytes is how many bytes from the first the check
+    vouches for: all on "content ok" and 0 on "content wrong". On the other three verdicts a byte
+    counts only if every block that carries its coded bits was judged (covered_bytes): the blocks
+    before the first NOT VERIFIABLE one on CONTENT_UNVERIFIABLE, the blocks compared on
+    CONTENT_PART and CONTENT_PREFIX, and never more than checked_bytes. Only lengths and hashes
+    are kept."""
     key = (a0, end, rec.get("offset_hz", 0.0))
     if cache is None or key not in cache:
         r = run_content_check(conf, x, a0, end, rec.get("offset_hz", 0.0), sr, nice, work_dir)
@@ -381,8 +395,8 @@ def content_check(conf, x, rec, payload, a0, end, cache=None, sr=8000, nice=0, w
             out["why"] = f"window check NOT REAL in block {', '.join(map(str, not_real))}"
     elif unverifiable:
         # No block shows wrong bytes, but at some block's SNR a small error would not have shown:
-        # the bytes may well be right, and they are not verified. The whole blocks before the
-        # first such block are.
+        # the bytes may well be right, and they are not verified. The bytes coded wholly into
+        # the blocks before the first such block are.
         out["verdict"] = CONTENT_UNVERIFIABLE
         out["why"] = f"window check NOT VERIFIABLE in block {', '.join(map(str, unverifiable))}"
     elif not same:
@@ -391,12 +405,18 @@ def content_check(conf, x, rec, payload, a0, end, cache=None, sr=8000, nice=0, w
         out["verdict"] = CONTENT_PART
     else:
         out["verdict"] = "content ok"
-    # The bytes the check vouches for, from the first: all of them only on "content ok"; the whole
-    # blocks on a pass that leaves bytes unchecked; none when a block fails.
-    out["verified_bytes"] = (len(payload) if out["verdict"] == "content ok" else
-                             checked if out["verdict"] in (CONTENT_PREFIX, CONTENT_PART) else
-                             min(checked, (min(unverifiable) - 1) * bb) if out["verdict"] == CONTENT_UNVERIFIABLE
-                             else 0)
+    # The bytes the check vouches for, from the first: all of them on "content ok", none when a
+    # block fails; else those coded wholly into the judged blocks, up to the first that was not.
+    if out["verdict"] == "content ok":
+        verified = len(payload)
+    elif out["verdict"] == "content wrong":
+        verified = 0
+    elif out["verdict"] == CONTENT_UNVERIFIABLE:
+        judged = min(unverifiable) - 1
+        verified = min(checked, judged * bb, covered_bytes(m["mode"], judged))
+    else:
+        verified = min(checked, covered_bytes(m["mode"], len(m["blocks"]) + len(tail)))
+    out["verified_bytes"] = verified
     return out
 
 
