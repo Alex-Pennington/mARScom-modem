@@ -52,7 +52,7 @@ ANCHOR=r"""
 """
 
 
-def build(dest):
+def build(dest, observe=None):
     replace=kit.replace
     copy=kit.shutil.copyfile
 
@@ -61,6 +61,8 @@ def build(dest):
             rx=f.with_name('appd_rx.h')
             key='        r.data_start_sample = spos((double)data_start_sym_);'
             replace(rx,key,ANCHOR+key)
+            if observe:
+                observe(f,replace)
         elif 'redraw(c.seed, 60410)' not in v:
             replace(f,k,v)
 
@@ -99,7 +101,7 @@ def evaluate(ref,base,test,noise=False):
     return int(not noise and before!='E' and after=='E'),flags
 
 
-def run(d,case,archive):
+def run(d,case,archive,observe=None):
     order,t=case
     seed=t[0]
     p=subprocess.run([d/'probe',*arguments((t,order)),d/'wave'],capture_output=True,
@@ -116,7 +118,10 @@ def run(d,case,archive):
         args,truth,arms=archive[seed]
         assert args[:9]==t and truth==ref and rows[0]==arms[0][:5]+arms[0][-1:]
     rates=[]
-    for line in p.stderr.decode().splitlines():
+    trace=p.stderr.decode().splitlines()
+    if observe:
+        trace=observe(seed,ref,rows,trace)
+    for line in trace:
         tag,k,*v=line.split()
         assert tag=='Rate' and int(k)==len(rates)
         nominal,actual,start=map(float.fromhex,v)
