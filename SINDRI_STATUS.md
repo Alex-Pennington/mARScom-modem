@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604hd](tests/wid0_integrity/spectral604hd-results.md) preliminary rejection.** Four fresh inputs yielded zero gains, one correct proposal lost and one new shared 22-bit error on 4903911. Both singleton controls stayed correct. No delivery changes.
+**December 30 · Sindri · P0 I01 / R03 · [604he](tests/wid0_integrity/training604he-results.md) preliminary diagnosis.** Exact training leaves 11 errors per view on 4903911 and all 40 one-bit edits fail. Forced inclusion wins against 42 shared rivals by 4.222 / 12.488 on original gain. No blind recovery.
 
-**Active · Sindri · P0 I01 / R03.** [604he](tests/wid0_integrity/spectral604hd-results.md#next-check-604he) separate training failures on 4903911 from score failures by testing exact training, single-bit edits and forced inclusion with paired controls. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604hf](tests/wid0_integrity/training604he-results.md#next-check-604hf) test whether the lead survives widening the comparison to all outputs, edit replays and training words on the same four signals. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604hd](tests/wid0_integrity/spectral604hd-results.md) preliminary rejection.** Four fresh inputs yielded zero gains, one correct proposal lost and one new shared 22-bit error on 4903911. Both singleton controls stayed correct. No delivery changes.
 
 **December 30 · Sindri · P0 I01 / R03 · [604hc](tests/wid0_integrity/power604hc-results.md) preliminary feasibility.** A single fitted spectrum separates 248 comparisons with minimum lead 25.543. Only two inputs have rivals. No held-out gain established.
 
