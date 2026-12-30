@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604gb](tests/wid0_integrity/window604gb-results.md) preliminary rejection.** Omitting score terms 10–19 puts the missing 4801966 reference ahead of all 47 rivals but loses six native and four flat comparisons on 4902794. Removing only gain donors leaves 12 native and 16 flat rivals at or above truth on 4801966.
+**December 30 · Sindri · P0 I01 / R03 · [604gc](tests/wid0_integrity/quarters604gc-results.md) preliminary rejection.** Four comparisons per frame rule out any common nonnegative weights on the four ten-symbol groups that rescue 4801966 while retaining all previous pairwise wins. The proof applies to fixed gain fits and the selected words only.
 
-**Active · Sindri · P0 I01 / R03.** [604gc](tests/wid0_integrity/window604gb-results.md#next-check-604gc) check whether any common nonnegative weighting of the four symbol groups can preserve all positive margins and resolve 4801966 in each frame. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604gd](tests/wid0_integrity/quarters604gc-results.md#next-check-604gd) check exact and perturbed training on the 4801966 missing proposal and nine controls. Require matched original second-pass outputs in both frames. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604gb](tests/wid0_integrity/window604gb-results.md) preliminary rejection.** Omitting score terms 10–19 puts the missing 4801966 reference ahead of all 47 rivals but loses six native and four flat comparisons on 4902794. Removing only gain donors leaves 12 native and 16 flat rivals at or above truth on 4801966.
 
 **December 30 · Sindri · P0 I01 / R03 · [604ga](tests/wid0_integrity/witness604ga-results.md) preliminary rejection.** No positive gain scale through 1 makes 4801966 truth win. The same 17-bit rival leads training and union in both frames. Symbols 10–19 contribute −804.944 native and −821.707 flat at full gain.
 
