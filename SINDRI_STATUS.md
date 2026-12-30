@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604ht](tests/wid0_integrity/screen604ht-results.md) preliminary.** Exact deliveries rose 2→4/6 selected and 3→4/7 disjoint signals, with no new wrongs, lost exacts, changed fragments or noise deliveries in two null pairs. Two selected wrongs remain. CPU rose 4.83× and 1.48× by group including noise. No production change.
+**December 30 · Sindri · P0 I01 / R03 · [604hu](tests/wid0_integrity/arm604hu-results.md).** [ARM64 #104](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/104) submitted at bb5c144. Hosted measurements passed all five groups. Await independent review, queue and 159 receipts. A singleton can replace stock. Check both gaps and all endpoint and fragment changes. No repeat.
 
-**Active · Sindri · P0 I01 / R03.** [604hu](tests/wid0_integrity/screen604ht-results.md#next-check-604hu) submit one sindri-wid0-joint-arm64 validation. Require ARM reproduction, fresh paired exact gain and zero adverse pairs. Keep unresolved wrongs and cost open. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / I03 / I20 / R03.** [604hv](tests/wid0_integrity/arm604hu-results.md#next-check-604hv) test joint scoring on four earlier wrongs and two fragment failures with opposite-level controls outside #104. Require historical parity, no adverse changes and account for singleton votes. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604ht](tests/wid0_integrity/screen604ht-results.md) preliminary.** Exact deliveries rose 2→4/6 selected and 3→4/7 disjoint signals, with no new wrongs, lost exacts, changed fragments or noise deliveries in two null pairs. Two selected wrongs remain. CPU rose 4.83× and 1.48× by group including noise. No production change.
 
 **December 30 · Sindri · P0 I01 / R03 · [604hs](tests/wid0_integrity/screen604hs-results.md) preliminary rejection.** Exact messages stayed 2/6. On 4908586 word 4 improved by 22 bits while word 2 stayed wrong. Both target words entered the special branch at zero delay without actual recovery. CPU rose from 7.907 to 19.315 s.
 
