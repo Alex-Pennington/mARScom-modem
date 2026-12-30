@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604gz](tests/wid0_integrity/common604gz-results.md) preliminary rejection.** The 18-bit rival loses with the correct fit but wins with its own. Separate fits favor it even on 20 identical labels. Averaging the common-fit comparisons leaves four original words ahead in both views.
+**December 30 · Sindri · P0 I01 / R03 · [604ha](tests/wid0_integrity/blend604ha-results.md) preliminary feasibility.** A blend of three wrong-word estimates on 4801458 can rank truth first by 70.585 across both views. Choosing those weights used the answer. Uniform and vote-weighted fits both fail.
 
-**Active · Sindri · P0 I01 / R03.** [604ha](tests/wid0_integrity/common604gz-results.md#next-check-604ha) bound common gain estimates from the existing words and compare to uniform and vote-weighted estimates. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604hb](tests/wid0_integrity/blend604ha-results.md#next-check-604hb) rank all words by their best worst-case margin without their own gain fit. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604gz](tests/wid0_integrity/common604gz-results.md) preliminary rejection.** The 18-bit rival loses with the correct fit but wins with its own. Separate fits favor it even on 20 identical labels. Averaging the common-fit comparisons leaves four original words ahead in both views.
 
 **December 30 · Sindri · P0 I01 / R03 · [604gy](tests/wid0_integrity/scales604gy-results.md) preliminary rejection.** The same 18-bit rival outranks truth at every positive gain scale in both views on 4801458. All three other exact singletons survive. Scaling cannot recover this word.
 
