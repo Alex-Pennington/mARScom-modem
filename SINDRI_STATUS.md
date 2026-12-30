@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I03 / I01 · [604ev](tests/wid0_integrity/agree604ev-results.md) preliminary.** Full-word agreement blocks all three unsafe phase substitutions and keeps the three 4802604 high-control word repairs. No switches on 41 separate words. Word scoring only. No actual delivery test or independent gain yet. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
+**December 30 · Sindri · P0 I03 / I01 · [604ew](tests/wid0_integrity/guard604ew-results.md) preliminary.** Selected +8 dB missing → exact at 384. Nine signals 3 → 4 exact, four unchanged wrongs, one preserved fragment. Clean exact and noise 0/2. No gain on four separate signals. CPU +17% in one run. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 
-**Active · Sindri · P0 I03 / I01.** [604ew](tests/wid0_integrity/agree604ev-results.md#next-check-604ew) tests the guarded decision inside an isolated receiver. Require a full exact repair, unchanged wrongs and fragments, and clean and noise controls. R05 / 637 needs an independent legal K=9 negative. I22 awaits independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I03 / I01.** [604ex](tests/wid0_integrity/guard604ew-results.md#next-check-604ex) submit the distinct guarded receiver once for ARM64. Require reproduction, fresh gain, no losses, changed wrongs or retained fragment changes, and empty noise. R05 / 637 needs an independent legal K=9 negative. I22 awaits independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I03 / I01 · [604ev](tests/wid0_integrity/agree604ev-results.md) preliminary.** Full-word agreement blocks all three unsafe phase substitutions and keeps the three 4802604 high-control word repairs. No switches on 41 separate words. Word scoring only. No actual delivery test or independent gain yet. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 
 **December 30 · Sindri · P0 I03 / I01 · [604eu](tests/wid0_integrity/phase604eu-results.md) preliminary.** Reject first-pass score alone. It removes the +8 dB damage but adds 5 and 13 wrong bits on two damaged words and 21 on an exact fragment. Shadow comparisons only. Keep stock and all guards. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 
