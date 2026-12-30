@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604dr](tests/wid0_integrity/grid604dr-results.md) preliminary.** Reject incoming delay alone. Five of seven correct words rank first. 4808480/0 beats both former finalists but trails 13 other proposals. 4906657/6 ranks 48th. Fixed proposal comparisons, no decoder change. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
+**December 30 · Sindri · P0 I01 / R03 · [604ds](tests/wid0_integrity/mix604ds-results.md) preliminary.** Reject all two-score weights. 4808480/0 needs a union weight ≥0.47954 and ≤0.30601 simultaneously. 4906657/6 also fails individually. Stored comparisons only. No receiver or delivery change. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 
-**Active · Sindri · P0 I01 / R03.** [604ds](tests/wid0_integrity/grid604dr-results.md#next-check-604ds) tests whether one fit and union weight can rank both targets and all controls first. Grade 4906657/6 separately. R05 / 637 needs an independent legal K=9 negative. I22 awaits independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604dt](tests/wid0_integrity/mix604ds-results.md#next-check-604dt) bounds the ten-score family on the frozen proposals. Require a verified positive margin across required calls. R05 / 637 needs an independent legal K=9 negative. I22 awaits independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604dr](tests/wid0_integrity/grid604dr-results.md) preliminary.** Reject incoming delay alone. Five of seven correct words rank first. 4808480/0 beats both former finalists but trails 13 other proposals. 4906657/6 ranks 48th. Fixed proposal comparisons, no decoder change. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 
 **December 30 · Sindri · P0 I01 / R03 · [604dq](tests/wid0_integrity/reach604dq-results.md) preliminary.** The union mask includes all seven correct words. Native fit ranks the three formerly absent words 182, 14 and 94 on that list. None is within two edits of any top-eight parent in the three lists. Coverage only, no change to delivery or independent validation. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 
