@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 29 · Sindri · P0 I20 · [603aa](tests/wid0_integrity/center603aa-results.md) preliminary.** Reject center-only support. 4907378 remains absent and 4900245 loses direct coverage. Receiver decisions unchanged. **I22 · [1052](tests/sindri/90/omit1052-results.md) preliminary.** Eight abstentions on four reused signals with truth removed. [1048](tests/sindri/90/pool1048-results.md) still prefers a seven-error word in the same condition. No integrity clearance.
+**December 29 · Sindri · P0 I20 · [603ab](tests/wid0_integrity/support603ab-results.md) preliminary.** Fixed union training ranks both damaging words first. The fit winner on 4907717 still has five errors. **I22 · [1053](tests/sindri/90/neighbor1053-results.md) preliminary.** No single correction beats the seven-error Playback choice on either required combination of intervals and timings.
 
-**Active · Sindri · P0 I22 · 1053.** Await [#102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8204066293) paired report. I20 [603ab](tests/wid0_integrity/center603aa-results.md#next-check-603ab) first. Compare a fixed union of rake fingers with dynamic support. Then [1053](tests/sindri/90/omit1052-results.md#next-check-1053) test one-bit alternatives against the false Playback winner and exact control.
+**Active · Sindri · P0 I22 · 1054.** Await [#102](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/102#issuecomment-8204066293) paired report. I20 [603ac](tests/wid0_integrity/support603ab-results.md#next-check-603ac) first. Test selection against both baselines. Then [1054](tests/sindri/90/neighbor1053-results.md#next-check-1054) test paired flips.
+
+**December 29 · Sindri · P0 I20 · [603aa](tests/wid0_integrity/center603aa-results.md) preliminary.** Reject center-only support. 4907378 remains absent and 4900245 loses direct coverage. Receiver decisions unchanged. **I22 · [1052](tests/sindri/90/omit1052-results.md) preliminary.** Eight abstentions on four reused signals with truth removed. [1048](tests/sindri/90/pool1048-results.md) still prefers a seven-error word in the same condition. No integrity clearance.
 
 **December 29 · Sindri · P0 I20 · [603z](tests/wid0_integrity/window603z-results.md) preliminary.** Reject shorter gain window. Closest proposal-trained path on 4907378 went from eight errors to nine. **I22 · [1051](tests/sindri/90/ties1051-results.md) preliminary.** Each intact cutoff expands to five paths. Both native comparisons prefer exact. No receiver or Live inference.
 
