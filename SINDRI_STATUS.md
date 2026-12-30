@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604ho](tests/wid0_integrity/phase604ho-results.md) preliminary feasibility.** Uniform lag weighting lost nine comparisons. Five fitted lag weights separate all 334 comparisons on four previously inspected signals with minimum lead 0.005325. Transfer untested.
+**December 30 · Sindri · P0 I01 / R03 · [604hp](tests/wid0_integrity/transfer604hp-results.md) preliminary rejection.** Both scores choose 4/4 correct fresh proposals, with no gain. On earlier 4903911 phase turns abstention into a shared 22-bit error distinct from the spectral error. The fresh correct word on 4909890 has only three votes.
 
-**Active · Sindri · P0 I01 / R03.** [604hp](tests/wid0_integrity/phase604ho-results.md#next-check-604hp) test frozen phase weights against original gain on four new signals with paired controls and eight earlier signals separately. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604hq](tests/wid0_integrity/transfer604hp-results.md#next-check-604hq) test gain and phase agreement and phase lead separation on existing observations, including cases where truth is missing. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604ho](tests/wid0_integrity/phase604ho-results.md) preliminary feasibility.** Uniform lag weighting lost nine comparisons. Five fitted lag weights separate all 334 comparisons on four previously inspected signals with minimum lead 0.005325. Transfer untested.
 
 **December 30 · Sindri · P0 I01 / R03 · [604hn](tests/wid0_integrity/pool604hn-results.md) preliminary rejection.** Two wrong words beat the correct 75/360 on 4904735 with 87 and 78 paired edits. One other comparison lacks a later neighbor. [604hl](tests/wid0_integrity/wider604hl-results.md) still fails globally after any single favorable unit count change.
 
