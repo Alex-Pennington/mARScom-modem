@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / I03 · [604bx](tests/wid0_integrity/influence604bx-results.md) preliminary.** Joint removal of position 19 reverses the fixed comparison on 4906350, but 56 words still outrank truth and a 23-error rival wins. Reject deletion. No exact recovery there in 40 shadow deletions. No delivery change. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
+**December 30 · Sindri · R04 / R05 · [604by](tests/wid0_integrity/exits604by-results.md) preliminary.** Four unaligned signals include one unsupported WID 12 / K=9 lock, one missing countdown and two weak disagreements. 30126414 has 29 wrong prefix bits before stopping. No completed wrong delivery. Both observers match all six paired signals on both arms. Keep both protections. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 
-**Active · Sindri · P0 integrity work remains open.** R05 / R04 [604by](tests/wid0_integrity/influence604bx-results.md#next-check-604by) traces the four unaligned 604bq signals and paired levels. I01 / I03 need independent scoring evidence. I22 awaits independent failures. I20 awaits independent successful partial repairs.
+**Active · Sindri · P0 integrity work remains open.** R04 / R05 / I01 [604bz](tests/wid0_integrity/exits604by-results.md#next-check-604bz) separates preamble and payload noise by paired region swaps. 637 requires an independent legal K=9 negative. I22 and I20 retain their evidence gaps.
+
+**December 30 · Sindri · P0 I01 / I03 · [604bx](tests/wid0_integrity/influence604bx-results.md) preliminary.** Joint removal of position 19 reverses the fixed comparison on 4906350, but 56 words still outrank truth and a 23-error rival wins. Reject deletion. No exact recovery there in 40 shadow deletions. No delivery change. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 
 **December 30 · Sindri · P0 I01 / I04 · [604bw](tests/wid0_integrity/damage604bw-results.md) preliminary.** Reject direct digit substitution. Against final stock on six 604ax blocks it would repair 54 bits and damage 55, including 20 on exact control 4906350. All 22 aligned fresh controls stay exact. No receiver change. **I07 · [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94)** remains open for prefix accounting. Receiver exposure unverified.
 
