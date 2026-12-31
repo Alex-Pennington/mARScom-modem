@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604jj](tests/wid0_integrity/joint604jj-results.md) preliminary.** Requiring one blend per digit across all paths cuts the ceiling from six correct votes to three. All 22 larger subsets are excluded. One feasible triple produces 116 votes for a 23-bit error. No delivery change.
+**December 30 · Sindri · P0 I01 / R03 · [604jk](tests/wid0_integrity/floor604jk-results.md) preliminary.** Exactly two original wrong votes are individually forced with paired digits. Each of the other 173 paths can lose individually, but path 279 has only two challengers. A three-vote correct win must defeat the leader there.
 
-**Active · Sindri · P0 I01 / R03.** [604jk](tests/wid0_integrity/joint604jj-results.md#next-check-604jk) Check the 175 original wrong-leader paths for at least three unavoidable votes under paired weights. Three would exclude every common-blend unique truth plurality here. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604jl](tests/wid0_integrity/floor604jk-results.md#next-check-604jl) Check all 20 truth triples against both path-279 challenger conditions under one shared blend. Require exact certificates before excluding any branch. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604jj](tests/wid0_integrity/joint604jj-results.md) preliminary.** Requiring one blend per digit across all paths cuts the ceiling from six correct votes to three. All 22 larger subsets are excluded. One feasible triple produces 116 votes for a 23-bit error. No delivery change.
 
 **December 30 · Sindri · P0 I01 / R03 · [604ji](tests/wid0_integrity/escape604ji-results.md) preliminary.** An exact search found exits for 27 of 31 restricted paths. With hindsight, paired blends give a verified 6–5 plurality at 25 releases. No earlier prefix can win. Blends can vary by path. No delivery gain.
 
