@@ -224,8 +224,8 @@ def find_data_start(bb, lo, hi, u, k):
     the frames of that period carry probes: their 75th-percentile frame coherence reaches
     half the median of the first 16 data frames. The percentile keeps a block's last two
     frames (D1/D2 on some transmitters) from stopping it; preamble frames stay low.
-    The grid is scored over 30 frames, or over those the audio holds from the middle of [lo, hi) where they
-    are fewer (16 at least): a 2400S block is 30 frames, and a signal that lacks its last TAIL lacked a grid."""
+    The grid is scored over 30 frames, or over one less than the audio holds from the middle of [lo, hi) where
+    that is fewer (16 at least): a 2400S block is 30 frames, and a signal that lacks its last TAIL lacked a grid."""
     n, ref = probes(u, k, 0, min(30, max(16, frames_held(bb, (lo + hi) // 2, u + k) - 1)) * (u + k))
     best = (0.0, lo)
     for step, a, b in ((4, lo, hi), (1, None, None)):

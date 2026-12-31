@@ -721,10 +721,12 @@ mode's own frames (`block_layout()`), and a block is judged only when the signal
 window check reads (`frames_held()`). A block that lacks its last `TAIL` frames is still judged, if the audio
 runs `EDGE` = 10 symbols (4.2 ms) past the last frame read: the matched filter reaches 6 symbols and the
 equalizer 4 more. Measured on clean signals, a symbol's error from the cut is -17 to -21 dB at the end of the audio,
-about -40 dB 2 to 4 symbols before it and under -115 dB from 6 on. The frames are counted at the grid offset
+about -40 dB 2 to 4 symbols before it and under -115 dB from 6 on, before the equalizer. After the equalizer it is
+-55 to -79 dB at 6 symbols, and none is left at 10. The frames are counted at the grid offset
 tracked there, so a grid step late in the message cannot push a judged frame past the end. The tail blocks follow the same
-rule. The check's audio is the receiver's, which lags the capture by 13 symbols, so a capture has to run about 22
-symbols past the last frame read. A block that lacks more reads:
+rule. The check's audio is the receiver's, which lags the capture by about 7 symbols, so a capture has to run about 17
+symbols past the last frame read as it was sent. `modem_tx_wav`'s own filter delays its data by 6 symbols more, so
+in its files that is about 23 symbols past the frame's nominal end. A block that lacks more reads:
 
 ```
   block 72 window check: not compared, the signal holds 31 of the 34 frames it reads; verdict NOT VERIFIABLE: the signal ends before the block does
