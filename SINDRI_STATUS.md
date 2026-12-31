@@ -2,7 +2,9 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Active · December 31 · Sindri · P0 I28 · [1102n](tests/sindri/90/visible1102n.md).** Check whether counting visible symbols protects 600S playback without losing true approvals. Keep I07 separate.
+**Active · Sindri · December 31 · R34 / [#102](https://github.com/Alex-Pennington/mARScom-modem/issues/102).** [1102o](tests/sindri/90/edge1102o.md) checks block-edge gain with exact and wrong controls, independent of the rejected power change.
+
+**December 31 · Sindri · P0 I28 · [1102n](tests/sindri/90/visible1102n.md#decision) rejected.** At 5 dB the six-symbol check took false real from 1→0/32 but correct approvals from 3→0/4. No gains at 6 dB. Supplied claims, no enabled change. Keep #99 open.
 
 **December 31 · Sindri · I01 / R06 · [ID01](tests/wid0_integrity/id01.md#decision) · hold #106.** Selected noise passed checksum with an undefined tuple. No attempt. A blanket two-frame test would lose 4/4 genuine one-frame WID 0 and banning interleaver zero would lose 4/4 ultra-short WID 1. Observer retained 16/16, no fresh ID on 4 noise controls. No receiver gain.
 
