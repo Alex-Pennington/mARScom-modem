@@ -59,8 +59,8 @@ Weights are in 64ths. At 16 and at the lower bound, 748 and 1448
 both lose. For **every weight from the upper bound through 1**,
 the last challenge is excluded too. The control in the last column
 requires only the named correct paths at the upper bound. Path 1448
-remains with the original word. Group 120 has one extra correct path
-there. Group 314 still loses 748.
+remains with the original word. Group 120 also has correct path 1315
+there. The named six and 1315 are the entire correct set. Group 314 still loses 748.
 
 | Group | Omitted paths | At 16 | Lower | At lower | Upper | Control at upper |
 |---:|---|---|---:|---|---:|---|
@@ -83,7 +83,7 @@ python3 -B -m unittest test_six604kv test_floor604ku test_seven604kt test_eight6
 python3 -B six604kv.py
 ~~~
 
-Require 137 focused tests, identical membership, complete coverage,
+Require 138 focused tests, identical membership, complete coverage,
 three quarter-weight displacements, all three lower witnesses,
 upper exclusions and nonempty upper controls. The driver regenerates
 the earlier observations. Local validation used retained observations,

@@ -63,7 +63,7 @@ class Six(TestCase):
             return 'witness', [0]*40
         a = self.groups[314]
         high = object()
-        for actual, lost, ok in [(a+(999,), (), True), (a[:-1], (), False), (a, (1448,), False)]:
+        for actual, lost, ok in [(a, (), True), (a[:-1], (), False), (a, (1448,), False)]:
             with (patch.object(v, 'LIMITS', {314: 31}),
                   patch.object(v.k.r, 'band', side_effect=[None, high, None]),
                   patch.object(v, 'displaced', return_value=(7, 12)), patch.object(v.q, 'confirm')):
@@ -73,4 +73,21 @@ class Six(TestCase):
                     check()
                 else:
                     with self.assertRaisesRegex(ValueError, 'upper control'):
+                        check()
+
+    def test_group_120_records_extra_path_identity(self):
+        a = (125, 253, 407, 547, 644, 974)
+        self.groups[120] = a
+        for seventh in (1315, 999):
+            with (patch.object(v, 'LIMITS', {120: 20}),
+                  patch.object(v, 'displaced', return_value=(7, 12)), patch.object(v.q, 'confirm')):
+                outcomes = iter([('witness', [0]*40), ('excluded', [1]), ('witness', [0]*40)])
+
+                def check():
+                    v.bracket(None, None, 1, self.groups, 2, lambda *args: next(outcomes),
+                              lambda *args: (a+(seventh,), 9, 10, ()))
+                if seventh == 1315:
+                    check()
+                else:
+                    with self.assertRaisesRegex(ValueError, 'extra'):
                         check()

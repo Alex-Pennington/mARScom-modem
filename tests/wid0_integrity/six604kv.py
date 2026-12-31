@@ -147,7 +147,10 @@ def bracket(data, truth, leader, sets, v, solve, score):
         actual, original, top, lost = score(fixed, weights)
         if not set(a) <= set(actual) or 1448 in lost or not len(actual) <= original <= top:
             raise ValueError('contradictory upper control')
-        print('Group', n, lo, result, lo+1, len(actual), original, top, lost)
+        extra = tuple(sorted(set(actual) - set(a)))
+        if extra != ((1315,) if n == 120 else ()):
+            raise ValueError('different extra correct paths')
+        print('Group', n, lo, result, lo+1, len(actual), original, top, lost, 'extra', extra)
 
 
 def restricted(data, truth, choices, leader, sets, words, rows, gaps, score):
