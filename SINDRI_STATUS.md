@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604jk](tests/wid0_integrity/floor604jk-results.md) preliminary.** Exactly two original wrong votes are individually forced with paired digits. Each of the other 173 paths can lose individually, but path 279 has only two challengers. A three-vote correct win must defeat the leader there.
+**December 30 · Sindri · P0 I01 / R03 · [604jl](tests/wid0_integrity/challenge604jl-results.md) preliminary.** Reject a common blend through 25 releases on 40126412/8. All 20 possible correct triples conflict with both ways to defeat the wrong leader on path 279. All 40 integer exclusions verified. The 6–5 hindsight result requires choices that vary by path. No receiver change.
 
-**Active · Sindri · P0 I01 / R03.** [604jl](tests/wid0_integrity/floor604jk-results.md#next-check-604jl) Check all 20 truth triples against both path-279 challenger conditions under one shared blend. Require exact certificates before excluding any branch. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604jm](tests/wid0_integrity/challenge604jl-results.md#next-check-604jm) At 26 releases recompute truth access, forced votes and challenger sets before testing common weights. Require exhaustive exclusions or an independently checked assignment. Keep exact controls and stock protections. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604jk](tests/wid0_integrity/floor604jk-results.md) preliminary.** Exactly two original wrong votes are individually forced with paired digits. Each of the other 173 paths can lose individually, but path 279 has only two challengers. A three-vote correct win must defeat the leader there.
 
 **December 30 · Sindri · P0 I01 / R03 · [604jj](tests/wid0_integrity/joint604jj-results.md) preliminary.** Requiring one blend per digit across all paths cuts the ceiling from six correct votes to three. All 22 larger subsets are excluded. One feasible triple produces 116 votes for a 23-bit error. No delivery change.
 
