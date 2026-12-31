@@ -149,13 +149,15 @@ def reduce_log(data, truth, paths, rows, history):
     return short+prior
 
 
-def prepare(root, truth, choices, views):
+def prepare(root, truth, choices, views, *, saved=None):
     prior, levels = e.g.setup(root, truth, choices, views)
     data = e.add23(prior)
     count, paths = e.access(truth, choices, data, lambda _, x: e.s.d.c.vote.winners(root/'vote', x))
     groups = e.proposals(levels[6], paths)
     rows = list(e.run(truth, choices, data, groups))
     accepted = e.check(groups, rows)
+    if saved is not None:
+        saved["sevens"] = accepted
     if (count, len(paths), len(groups), len(accepted)) != (36, 19, 83, 18):
         raise ValueError('changed input')
     leader = e.s.d.c.vote.tally([(next(iter(choices[i])), 1) for i in range(1536)])[2]

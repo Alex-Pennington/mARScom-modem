@@ -76,8 +76,8 @@ def obligations(choices, data, leader, found, rows):
     return list(g.obligations(kept, {k: 904 for k in kept}, rivals, WATCH))
 
 
-def prepare(root, truth, choices, views):
-    data, paths, leader, conflicts = m.prepare(root, truth, choices, views)
+def prepare(root, truth, choices, views, *, saved=None):
+    data, paths, leader, conflicts = m.prepare(root, truth, choices, views, saved=saved)
     all_terms = s.audit(truth, choices, data, paths, conflicts, leader, root/'vote', root/'rank')
     final = independent(truth, choices, data, paths, all_terms)
     scan = g.probe(truth, choices, data, SETS, WATCH, endpoints=e.ends)
@@ -85,6 +85,8 @@ def prepare(root, truth, choices, views):
     if owner != leader:
         raise ValueError('changed leader')
     rows = list(scan)
+    if saved is not None:
+        saved["watched"] = rows
     keys = obligations(choices, data, leader, found, rows)
     g.verify_joint(keys, list(g.joint(truth, choices, data, leader, keys, endpoints=e.ends)))
     print('Maximum sets', len(SETS), 'first checks', len(rows), 'second checks', len(keys))

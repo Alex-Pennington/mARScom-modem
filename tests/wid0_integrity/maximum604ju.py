@@ -86,8 +86,8 @@ def complete(data, truth, paths, conflicts, log):
     return final
 
 
-def prepare(root, truth, choices, views):
-    data, paths, leader, conflicts = c.prepare(root, truth, choices, views)
+def prepare(root, truth, choices, views, *, saved=None):
+    data, paths, leader, conflicts = c.prepare(root, truth, choices, views, saved=saved)
     log = []
     result = resolve(truth, choices, data, paths, conflicts, lambda *a: log.append(a))
     score(truth, leader, data, root/'vote', root/'rank', result)

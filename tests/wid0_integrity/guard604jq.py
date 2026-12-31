@@ -10,7 +10,7 @@ q = s.q
 WATCH = (366, 288, 279, 819, 845)
 
 
-def probe(truth, choices, data, sets, targets=WATCH, *, endpoints=s.ends):
+def probe(truth, choices, data, sets, targets=WATCH, *, endpoints=s.ends, previous=()):
     """Reuse an exclusion only for the same challenge and a superset of its truth terms."""
     leader, found = s.n.m.challengers(choices, data, endpoints=endpoints, indices=targets)
     ids_all = set().union(*sets)
@@ -23,7 +23,10 @@ def probe(truth, choices, data, sets, targets=WATCH, *, endpoints=s.ends):
     for i in targets:
         for v in found[i]:
             extra = q.build(data, i, v, [leader], endpoints)
-            known = []
+            # Never trust a cached status. Replay the proof on the new set below.
+            known = [({path for _, path, _, _ in proof if path != i}, proof)
+                     for (_, j, w), tag, proof in previous
+                     if tag in ('excluded', 'reused') and (i, v) == (j, w)]
             for ids in sorted(sets):
                 proof = next((p for used, p in known if used.issubset(ids)), None)
                 if proof is None:
