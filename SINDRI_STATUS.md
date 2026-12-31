@@ -2,7 +2,9 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Active · Sindri · December 31 · P0 WID 0 · I01 / I02 / D07 · [CW04](tests/wid0_integrity/cw04.md#frozen-diagnostic).** Localize true-EOM errors on eight fresh stock inputs with matched ordinary, continuous, early and late sweep controls. Require repeated wrong bytes on continuous and late with both other twins exact. No cancellation or repeated panel.
+**Active · Sindri · December 31 · I02 / D07 · [CW04 state comparison](tests/wid0_integrity/cw04.md#frozen-state-comparison).** Isolate the first word on 26125607 using the recorded inputs with 26125606 and 26125604 as controls. Require native diagonal parity. No change to receiver decisions.
+
+**December 31 · Sindri · WID 0 · [CW04 stock](tests/wid0_integrity/cw04.md#decision).** Exact 8/8 ordinary, 5/8 continuous, 6/8 early, 5/8 late and 2/2 clean. Zero wrong EOMs. Keep cancellation parked. At 26125607 the two missing deliveries differ by 23 first-word errors.
 
 **December 31 · Sindri · P0 I28 · [1102t](tests/sindri/90/probe1102t.md#decision).** Both vetoes alone approved 60/60 supplied unsearched pairs. Full checks approved 0/60. The alternate noise estimate restored neither retained claim. Park both. Across 96 fresh comparisons true approvals stayed 8/12 with zero new wrongs, unsupported credit, losses or gains. All four controlled dips remained incomplete. Compare undipped twins next.
 
