@@ -2,7 +2,10 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Active · Sindri · P0 I01 / D07 · December 31 · [CW01](tests/wid0_integrity/cw01-plan.md) · cycle 1.** Test blind stationary tone removal on fresh SHORT messages with matched chirps, ordinary inputs, clean and negative controls. Require a matched wrong-to-exact repair, no damage or control activation and an independent holdout.
+**Active · Sindri · P0 I01 / D07 · December 31 · [CW01 transfer](tests/wid0_integrity/cw01-results.md#transfer-check) · cycle 2.** Test the frozen filter on 30 pairs at 26124200–213. Require a matched wrong-to-exact, preserve all releases and score missed-message recovery and noise acquisition separately.
+
+**December 31 · Sindri · P0 I01 / D07 · [CW01](tests/wid0_integrity/cw01-results.md) · preliminary, cycle 1.** Stationary cancellation recovered a miss on 26124102. Signals 24→25/26 exact, no wrongs or losses. Tone-noise acquisition 0→2/2 with zero IDs or EOMs. CPU 12.005 vs 12.164 s. No wrong repair or dB claim.
+
 
 **December 31 · Sindri · P0 I01 / D07 · [610 weak](tests/wid0_integrity/weak610-results.md) · preliminary, cycle 2.** Park blanking. Both arms 16/18 exact, 0/2 noise EOMs. The same five-byte fragment on 26124002 with and without pulses explains both misses. No wrongs, gains or losses. CPU 8.965 vs 8.806 s. Reopen on independent pulse-caused wrong deliveries.
 
