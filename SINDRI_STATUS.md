@@ -2,7 +2,7 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Active · Sindri · P0 I25 / R19 · December 31 · [777](tests/sindri/85/position777-plan.md) · separate integration check, cycle 1.** Measure whether a split EOM makes the guard see continuation inside a valid final block. Require correct block and no false continuation on true ends. Do not change stock or count observations as gains.
+**Active · Sindri · P0 I25 / R19 · December 31 · [position777](tests/sindri/85/position777-plan.md) · preliminary.** Cycle 1 identified a false veto on 6/6 split true ends and 0/4 controls. Counting the final bit cleared all six in shadow. Stock was exact on 20/20 messages. No delivery change. Cycle 2 tests ten new valid and embedded pairs for zero false flags and zero missed physical continuations.
 
 **December 31 · Sindri · P0 I01 / D07 / R06 · [CW01 ARM64 PR #105](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/105).** [Build 52975629173](https://github.com/Alex-Pennington/greybeard-pi-cluster/actions/runs/52975629173) measured only the clean smoke, 0.8 s and 22.7 MiB, both arms exact. Verified ARM binary, bundle and [pins](https://github.com/Alex-Pennington/greybeard-pi-cluster/commit/e6dc6b489249162bb9098dcdbc4507c7042a307b). Review and queue unconfirmed. Track [116 fresh tasks](tests/wid0_integrity/cw01-results.md#arm64-validation) separately from smoke and four reproductions. Require a fresh matched repair, positive net gain and all integrity gates.
 

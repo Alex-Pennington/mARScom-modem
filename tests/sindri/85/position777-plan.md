@@ -30,3 +30,19 @@ measurements on one stock decode, never new deliveries.
 Reserve 26124510–519 for a disjoint check if the choice matters.
 Keep the 49 untouched. Do not change stock decisions, enable a guard
 or infer safety from clean signals.
+
+## Cycle 2 · paired continuation controls
+
+The first ten valid inputs gave six false continuation flags at
+offset 0 and none at offset 31. Use the reserved ten fresh seeds,
+again two per length in order. For each seed keep a valid input and
+a twin with the same first payload, its serialized EOM and zeros
+through the block containing the last EOM bit, then another 40 bytes
+and a real terminal marker. Use the same immediate 64-byte follower.
+These are deliberately ambiguous application inputs. The original
+marker should still be decoded in both. Only the twin physically
+continues after that block. Require ten exact first messages, ten
+detected embedded prefixes with correct contents, all twenty followers
+exact, and zero flag errors under the last-bit rule. Count any
+missing report or observation as a coverage failure. Stop after
+this test. No first-burst or stock release changes.
