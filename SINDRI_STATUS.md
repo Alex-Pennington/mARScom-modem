@@ -2,7 +2,7 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Active · Sindri · P0 I28 · December 31 · [1200S QPSK, cycle 1](tests/sindri/90/qpsk1102r.md).** Paired supplied claims from [#99](https://github.com/Alex-Pennington/mARScom-modem/issues/99) at 8 dB, 9 dB and clean. Compare actual constellation points. Require a held-out prevention, no false approval remaining, no wrong partial credit and no exact loss. No receiver or production change.
+**December 31 · Sindri · P0 I28 · [1200S preliminary result](tests/sindri/90/qpsk1102r.md#decision).** Wrong whole approvals 1→0/224 supplied changes. The one prevention was held out at 8 dB. True whole approvals 12→12/14, two unchanged partials, no new wrong, improper partial or exact loss. No decoder or dB gain. [ARM64 component](tests/sindri/90/qpsk1102r.md#arm64-scope) next. Keep [#99](https://github.com/Alex-Pennington/mARScom-modem/issues/99) open for natural receiver errors.
 
 **December 31 · Sindri · I07 · [ARM64 #108 complete](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/108#issuecomment-8265593658) · [posted on #100](https://github.com/Alex-Pennington/mARScom-modem/issues/100#issuecomment-8265931647).** 33/33 tasks. Excluding smoke, 32 true and 64 suffix-only counts preserved. Excess prefix credit 160→0/160 claims under an imposed 359-byte prior. Checked scorer identity and boundary arithmetic. Worker receipts unavailable here. [Scope](tests/sindri/90/credit1102q.md#arm64-scope) excludes stock rates and live decoding. No repeat.
 
