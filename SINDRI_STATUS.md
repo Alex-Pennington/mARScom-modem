@@ -2,7 +2,9 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Active · December 31 · Sindri · P0 I07 / [#100](https://github.com/Alex-Pennington/mARScom-modem/issues/100) · [1102m](tests/sindri/90/prefix1102m.md).** Check 600L credit 6–25 bits before an incomplete block at 72a898d. Require no wrong byte credited, no false real and no lost supported exact. Compare identical full and clipped inputs, exact controls and a disjoint held-out set. Separate I28.
+**Active · December 31 · Sindri · P0 I01 / R06 · [ID01](tests/wid0_integrity/id01.md).** Separate checksum from mode support on the shared plain-noise header. Measure whether requiring two confirmations loses genuine one-frame WID 0 or a global interleaver veto loses WID 1. Keep #106 held.
+
+**December 31 · Sindri · P0 I07 · [1102m](tests/sindri/90/prefix1102m.md#decision-on-the-frozen-test) reproduced [#100](https://github.com/Alex-Pennington/mARScom-modem/issues/100) at 72a898d.** Wrong byte 358 credited in 1/58 altered clips, 0/58 full. No false whole claim. The preceding check also flagged a correct 359-byte prefix. Supplied claims only. Keep open for a boundary-specific check.
 
 **Preliminary · Sindri · December 31 · P0 I02 / D07 · [CW03](tests/wid0_integrity/cw03.md#decision) held.** At +8 dB, exact sweeps rose 5→8/8 and 7→8/8. Four misses recovered. No wrong delivery to repair, no new wrong or exact loss across 76 pairs. CPU +8.6%. No sensitivity estimate or production change. Park cycle 1 pending independent wrong-bearing sweep evidence. WID 1 sweep 26125415 remained missing and excluded.
 
