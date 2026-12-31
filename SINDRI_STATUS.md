@@ -2,7 +2,9 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Active · Sindri · December 31 · P0 I07 cycle 2 · [1102q](tests/sindri/90/credit1102q.md#frozen-comparison).** Test whether allowing all uncredited suffixes can remove wrong 600L prefix credit while preserving every supported byte.
+**Active · Sindri · P0 I07 · [ARM64 component](tests/sindri/90/credit1102q.md#arm64-scope).** Require complete, correct prefix counts on disjoint controls.
+
+**December 31 · Sindri · I07 cycle 2 · [1102q preliminary pass](tests/sindri/90/credit1102q.md#decision).** Wrong prefix credit 2→0/112 altered clips, both on held-out 5 dB signals. All 9,346 correct leading bytes retained across 176 pairs. No whole-message gain, loss or new wrong. Supplied claims only.
 
 **December 31 · I28 · [Pi #107](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/107#issuecomment-8264322626) complete · [reported on #99](https://github.com/Alex-Pennington/mARScom-modem/issues/99#issuecomment-8264814911).** 33/33 tasks. Excluding smoke, 32/32 true approvals retained, 512→0 supplied wrong approvals and 64/64 refusals preserved. Matched 33-input digest. Only 32 independent draws. [Scope](tests/sindri/90/local1102p.md#arm64-scope) excludes natural decoder errors and fading. No live gain.
 

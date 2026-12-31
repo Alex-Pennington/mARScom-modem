@@ -50,3 +50,80 @@ parsing. Report whole-message exact counts and abstentions separately.
 The gate compares against stock and cannot turn prior abstentions
 into successes. Keep all protections. Park without progress. No live
 receiver, sensitivity, interoperability or production inference.
+
+## Decision
+
+**Preliminary pass on supplied claims.** The [freeze](https://github.com/Alex-Pennington/mARScom-modem/blob/f7b9ec2fce3210858d2dd397ab0f5056c9e7c237/tests/sindri/90/credit1102q.md)
+covered 176 paired decisions on 16 independent signals. Each signal
+supports 11 related comparisons. This is playback evidence about byte
+counts on abstention. No receiver output, release rule or default changed.
+
+| Outcomes | Initial | Held out |
+| --- | ---: | ---: |
+| Wrong credit on altered clips | 0→0/56 | 2→0/56 |
+| Wrong credit on altered full | 0→0/16 | 0→0/16 |
+| True clips with 359 bytes kept | 4→4/8 | 4→4/8 |
+| True full claims accepted | 4→4/8 | 3→3/8 |
+| Whole verdict abstentions | 20→20/88 | 19→19/88 |
+
+At 5 dB, seed 11028014 distance 12 and 11028015 distance 9 each
+credited one wrong byte at index 358. Both changed from 359 to 358
+bytes. The last credited byte scored +55.47 and +41.89 respectively
+against a threshold of 13.82. The distance-8 suffix-only error on
+11028015 scored −41.88 and kept its 359 correct bytes. Just one
+suffix-only control had nonzero credit. No changes on clean or 7 dB
+inputs. All 9,346 supported leading bytes were retained across the
+paired claims. No altered whole approval, whole recovery, new wrong
+or exact loss. The nine stock full abstentions on true claims remain.
+Both parser modes agreed. Failed receiver checks stayed closed.
+
+Two independent favorable signals and no adverse one give two-sided
+sign p = 0.5. Zero losses on 16 signals has a common-rate exact 95%
+two-sided upper bound of 20.6%. Only two stock errors and one
+credited suffix-only case exercised the intended distinction. Do
+not infer general safety from zero residuals. With no evidence,
+summing many alternatives can itself produce a large score. The
+[rule](tail1102q.py) is conditional on the prior 359-byte result.
+Check real receiver errors, other modes and fading separately.
+Process CPU 38.059→38.550 s for both groups combined per arm,
+excluding signal generation and child processes. Shared peak RSS
+202,704 KiB. No sensitivity or speed inference. Keep #100 open.
+
+## Reproduction
+
+Linux x86_64, GCC 14.2, Python 3.12.16, NumPy 2.3.5, SciPy 1.17.0.
+Use the research checkout with the #103 commit available locally.
+
+~~~sh
+set -eu
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+p=tests/sindri/90
+d=$(mktemp -d)
+main=72a898d52a8a1a57498c37c11ad4fbe145e53480
+git archive "$main" third_party/m110-modem/src third_party/m110-modem/test/rx/reencode_check.py tools/content_check.py | tar -x -C "$d"
+g++ -std=c++17 -O2 -I"$d/third_party/m110-modem/src" "$p/symbols1102l.cpp" -o "$d/control"
+(cd "$p" && python3 -B -m unittest test_credit1102q test_prefix1102m test_check1102l)
+python3 -B "$p/credit1102q.py" "$d" "$d/control" "$d" 0
+python3 -B "$p/credit1102q.py" score "$d" 1
+python3 -B "$p/credit1102q.py" "$d" "$d/control" "$d" 1
+python3 -B "$p/credit1102q.py" score "$d" 2
+~~~
+
+Expect eleven tests, initial safety true with no observed prevention,
+then both safety and preliminary pass true. Runtime counters vary.
+The [study](credit1102q.py) writes one file per signal outside Git.
+The [tests](test_credit1102q.py) include direct enumeration of all
+65,536 two-byte alternatives and checks on invalid input and pairing.
+Local work used verified sparse inputs. No public-clone or full
+regression claim.
+
+## ARM64 scope
+
+Sindri owns a separate component check of the same scoring source.
+One known-answer smoke and 32 new post-equalizer controls, seeds
+11029000–31, alternating 5 and 7 dB. Use the same change patterns and
+omitted coded positions. Compare a fixed prior 359-byte count with the
+trial on exact, suffix-only and prefix-changing inputs. Require no
+wrong credit, no lost correct prefix and no invalid or missing task.
+These conditional challenges cannot measure the occurrence of stock
+wrong credits or receiver behavior.
