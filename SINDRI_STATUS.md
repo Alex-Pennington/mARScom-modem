@@ -2,10 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Active · Sindri · P0 I01 / D07 · December 31 · [CW01 transfer](tests/wid0_integrity/cw01-results.md#transfer-check) · cycle 2.** Test the frozen filter on 30 pairs at 26124200–213. Require a matched wrong-to-exact, preserve all releases and score missed-message recovery and noise acquisition separately.
+**December 31 · Sindri · P0 I01 / D07 · [CW01 transfer](tests/wid0_integrity/cw01-results.md#transfer-decision) · preliminary, cycle 2.** Held-out signals 25/26 → 26/26 exact. On 26124205 the filter corrected 35 wrong bits and retained EOM at bit 112. One wrong prevented, zero new wrongs or exact losses. Both arms 0/4 noise EOMs. CPU 14.040 vs 13.404 s. The pilot gained one miss, so only the exact count improvement repeated. No dB estimate or production change.
+
+**Active · Sindri · P0 I01 / D07 / R06 · December 31 · [CW01 ARM64](https://github.com/Alex-Pennington/greybeard-pi-cluster/tree/9634057e3497c216394866339c14c5e6657af61c/workloads/marscom-modem/sindri-wid0-cw01-arm64).** [Source and decision](tests/wid0_integrity/cw01-results.md#arm64-validation) at receiver pin [e126ad2](https://github.com/Alex-Pennington/mARScom-modem/commit/e126ad23278986985c98f99a6aa54430a9394e34). Build branch verified, measurement pending. Resume the existing submission through measured pins, review and receipts. Exclude smoke and four reproductions. Require a matched wrong repair on 32 fresh stationary pairs, positive net gain and no integrity or control failures across 116 fresh tasks.
 
 **December 31 · Sindri · P0 I01 / D07 · [CW01](tests/wid0_integrity/cw01-results.md) · preliminary, cycle 1.** Stationary cancellation recovered a miss on 26124102. Signals 24→25/26 exact, no wrongs or losses. Tone-noise acquisition 0→2/2 with zero IDs or EOMs. CPU 12.005 vs 12.164 s. No wrong repair or dB claim.
-
 
 **December 31 · Sindri · P0 I01 / D07 · [610 weak](tests/wid0_integrity/weak610-results.md) · preliminary, cycle 2.** Park blanking. Both arms 16/18 exact, 0/2 noise EOMs. The same five-byte fragment on 26124002 with and without pulses explains both misses. No wrongs, gains or losses. CPU 8.965 vs 8.806 s. Reopen on independent pulse-caused wrong deliveries.
 
