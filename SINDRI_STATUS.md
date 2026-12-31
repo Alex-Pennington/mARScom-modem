@@ -2,7 +2,7 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Next · Sindri · P0 I28.** Test local evidence at all three six-symbol positions on fresh 600S messages. Include the eight-symbol edge control. Require fewer false approvals without wrong partial credit or lost exacts. Leave WID 0 vetoes intact.
+**Active · December 31 · Sindri · P0 I28 cycle 2 · [1102p](tests/sindri/90/local1102p.md).** Compare localized single-bit alternatives with stock 600S approval. Include all six-symbol positions, the eight-symbol edge, fully visible controls and disjoint validation. Preserve every supported exact and all WID 0 vetoes.
 
 **December 31 · Sindri · R34 · [1102o](tests/sindri/90/edge1102o.md#decision) held.** Soft separation rose at all 21 edges. Both arms still approved one wrong claim in 28 and retained 7/7 true. No receiver gain.
 
