@@ -181,8 +181,11 @@ def prepare(root, truth, choices, views):
 
     @lru_cache(maxsize=None)
     def rank(z):
-        return r.j.rank_paths(truth, leader, data, z, root/'vote', root/'rank',
-                              watched=watched, endpoints=p.ends)
+        actual, first, high, lost = r.j.rank_paths(truth, leader, data, z, root/'vote', root/'rank',
+                                                  watched=watched, endpoints=p.ends)
+        if {748, 1448} <= set(lost) and z[24] != 0:
+            raise ValueError('different double-loss control weight')
+        return actual, first, high, lost
 
     groups, final = classify(data, truth, cuts, solve, score)
     prior = list(nine)
