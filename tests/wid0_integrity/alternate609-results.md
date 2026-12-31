@@ -65,3 +65,38 @@ test two fresh stress seed groups 26123800–26123801 across the same
 four corners and two high and two noise controls 26123805–26123808
 under the same whole-message gates. Count no selected gain as validation.
 Park this failure if the check fails. No tuning.
+
+## Terminal decision
+
+**Park 26123703 after cycle 2.** All four regenerated waveform hashes,
+truths, non-timing stock counters and delivered bytes matched cycle 1.
+The [instrumented comparison](terminal609.py) exposed all four.
+Counts below are incorrect payload bits within the terminal 384 bits.
+The first 576 bits remained exact throughout the delivered messages.
+
+| Hz, ppm | Initial | Refined | Closed, same scores | Closed, retrained |
+|---|---:|---:|---:|---:|
+| −75, −100 | 42 | 0 | 0 | 0 |
+| −75, +100 | 66 | 0 | 0 | 0 |
+| +75, −100 | 55 | 0 | 0 | 0 |
+| +75, +100 | 147 | 11 | 11 | 11 |
+
+The exhaustive start-state search reproduced all four complete refined
+blocks. The approximate traceback therefore does not explain the
+remaining errors on these scores. On the fourth input earlier and later
+predictions both favored the new word, but its only changes corrected
+padding at second-block indices 494, 496, 498 and 501. The guard kept
+stock. No first marker moved and no wrong payload improved. Both arms
+retained 3/4 exacts and the shared wrong with zero transitions. These
+are selected replays, excluded from fresh totals. Instrumented CPU
+8.846 vs 9.092 s includes both diagnostic searches. No dB claim.
+No conditional holdout opened. Reopen only with a new independently
+effective decoder for within-block error events. No modem change.
+
+After the original run above, expect the exact table, one supported
+proposal, no edits and a stop before fresh trials.
+
+~~~sh
+python3 -B "$PYTHONPATH/terminal609.py" order523 alternate/results terminal
+python3 -B -m unittest test_terminal609
+~~~

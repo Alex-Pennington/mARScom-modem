@@ -2,6 +2,8 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
+**December 31 · Sindri · P0 I05 / I01 · [609 terminal](tests/wid0_integrity/alternate609-results.md#terminal-decision) · cycle 2.** Park 26123703. Both arms 3/4 exact on selected controls. All-state traceback preserved all 11 errors. Both directions favored a change to four padding bits only. No substitutions or validation gain. CPU 8.846 vs 9.092 s. Holdout unopened. Reopen with independent within-block repairs.
+
 **December 31 · Sindri · P0 I05 / I01 · [609 LONG](tests/wid0_integrity/alternate609-results.md) · preliminary, cycle 1.** No qualifying first-block retries. Both arms 21/22 exact, one wrong, 0/2 noise EOMs. No gain, prevention, new wrong or loss. CPU 54.406 vs 53.415 s. All 11 errors were in second-block bytes 73–74 of 26123703 at +75 Hz and +100 ppm, with the right marker. Reopen first-block testing only on independent exposure.
 
 **December 31 · Sindri · P0 I01 / I03 · [608](tests/wid0_integrity/common608-results.md#decision--cycle-2) · preliminary, cycle 2.** Reject and park the shadow flag. Stock and trial 35/36 exact, one wrong, 0/4 noise EOMs. It flagged 1/1 wrong and 1/35 exact. No output changed, no prevention, gain or loss. CPU 12.541 vs 12.516 s. Reopen only with independent separation on disjoint fades.
@@ -22,7 +24,7 @@
 
 **December 31 · WID 0 · I01 / I20 · Sindri.** Park [604la](tests/wid0_integrity/four604kz-results.md#next-check-604la). The 772 overlapping groups in [604kz](tests/wid0_integrity/four604kz-results.md) concern one stored failure, 40126412/8. They give no delivery rate or receiver gain. The five-vote question remains open. Revisit only if independent paired evidence connects it to a measurable receiver improvement.
 
-**Active · Sindri · P0 I05 / I01 · December 31 · [609 terminal block](tests/wid0_integrity/alternate609-results.md#terminal-block-check) · cycle 2.** Separate traceback from retraining on the wrong and three matched exacts. Require complete repair and unchanged controls before 12 fresh pairs. Reject losses, new or changed wrongs, marker changes or control damage.
+**Active · Sindri · P0 I01 / D07 · December 31 · [610](tests/wid0_integrity/pulse610-plan.md) · cycle 1.** Test blind transient blanking in 20 fresh SHORT pairs. Require a disturbed exact gain with no clean or ordinary activation, damage, lost marker, changed fragment or noise EOM.
 
 **Appendix C · I25 / R18 / R19 · Claude.** December 31 · preliminary external reports, cycle 2. Shortening the [pass B busy interval](tests/sindri/85/busy959-results.md) improved default 3200S follower delivery from 3 to 10 of 24 at limit 1000, or 19 with the presence change. Reject both under the [identity gate](tests/sindri/85/state776-results.md). At limit two they displaced 1 and 2 exact thirds respectively in 16 triples with recovery off, 1 and 3 with probes. Preserve the full stock sequence at capacity. Test additions only in spare slots on retained evidence first. Source checked, receiver counts unverified. Keep the 49, first bursts and all decoy protections.
 
