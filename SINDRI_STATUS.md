@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604jm](tests/wid0_integrity/release604jm-results.md) preliminary.** One shared blend cannot give a unique correct plurality through 26 releases on 40126412/8. Both earlier forced votes can change, but all 120 triple and 45 pair conditions fail exact checks. No stock change or new wrong delivery.
+**December 30 · Sindri · P0 I07 / I22-P.** [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94#issuecomment-8240367922) closed by [#95](https://github.com/Alex-Pennington/mARScom-modem/pull/95) at [8f76186](https://github.com/Alex-Pennington/mARScom-modem/commit/8f76186bf731eff936adc95262620fe333a9a300). The reported partial count drops from 360 to 359 for both supplied claims. In 1,096 correct synthetic cases 157 counts dropped one byte with unchanged verdicts. No 99-hour run. This resolves that accounting example only.
 
-**Active · Sindri · P0 I01 / R03.** [604jn](tests/wid0_integrity/release604jm-results.md#next-check-604jn) Use the stored 27-release extrema to check paired truth access, the common ceiling and the three challenger sets. Require complete certificates or a verified assignment and flag untested branches. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I26 / I27 and I01 / R03.** [1102b](tests/sindri/90/scope1102a-results.md#next-check-1102b) now unblocked. Compare symbol support at and before the boundary with full, abstaining and absent tails on merged main. Distinguish a shifted check window from a real block. [604jn](tests/wid0_integrity/release604jm-results.md#next-check-604jn) remains active for the 27-release WID 0 ceiling.
+
+**December 30 · Sindri · P0 I01 / R03 · [604jm](tests/wid0_integrity/release604jm-results.md) preliminary.** One shared blend cannot give a unique correct plurality through 26 releases on 40126412/8. Both earlier forced votes can change, but all 120 triple and 45 pair conditions fail exact checks. No stock change or new wrong delivery.
 
 **December 30 · Sindri · P0 I01 / R03 · [604jl](tests/wid0_integrity/challenge604jl-results.md) preliminary.** Reject a common blend through 25 releases on 40126412/8. All 20 possible correct triples conflict with both ways to defeat the wrong leader on path 279. All 40 integer exclusions verified. The 6–5 hindsight result requires choices that vary by path. No receiver change.
 
