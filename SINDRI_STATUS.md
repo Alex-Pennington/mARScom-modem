@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604ix](tests/wid0_integrity/couple604ix-results.md) preliminary.** At 40126412/8 a 28-bit error can win at least 1,125 of 1,536 paths with one view per digit and path. Truth can win at most 254. Reject maximum support even with paired bits. Stock still has 17 errors.
+**December 30 · Sindri · P0 I01 / R03 · [604iy](tests/wid0_integrity/shared604iy-results.md) preliminary.** One common mask gives the same 28-bit error a majority at 40126412/8. Its 840 votes exceed the 254 ceiling for truth. All 4,608 winners over three views independently checked for ties. This mask favors the rival by design.
 
-**Active · Sindri · P0 I01 / R03.** [604iy](tests/wid0_integrity/couple604ix-results.md#next-check-604iy) Test one mask shared by all training paths, including the 204 initial wins. Require at least 255 unique wins for the same wrong word. Check both constant views. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604iz](tests/wid0_integrity/shared604iy-results.md#next-check-604iz) Choose each view by normalized sign agreement across paths without a proposal. Require unique correct pluralities from multiple states on all five lists. Compare matched votes to cut 24. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604ix](tests/wid0_integrity/couple604ix-results.md) preliminary.** At 40126412/8 a 28-bit error can win at least 1,125 of 1,536 paths with one view per digit and path. Truth can win at most 254. Reject maximum support even with paired bits. Stock still has 17 errors.
 
 **December 30 · Sindri · P0 I01 / R03 · [604iw](tests/wid0_integrity/omit604iw-results.md) preliminary.** Reject a single omitted interval. Of 819 spans none selects truth alone at 40126412/8. Best untied rank is six. Fourteen spans work on the other four lists with hindsight. The earlier 278-vote witness used separate bit choices.
 
