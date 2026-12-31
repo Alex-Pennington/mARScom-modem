@@ -150,9 +150,9 @@ class ArchiveCheck(unittest.TestCase):
                 ("600L, two judged", "600L", 1080, (ok, ok, unsure), None, unverifiable, 719),
                 # 600S, 360 bits: 45 bytes a block.
                 ("short", "600S", 135, (ok, unsure, ok), None, unverifiable, 44),
-                # 150S, 90 bits, counted as 11 bytes: 180 bits end inside byte 22,
-                # and rounding two blocks down to 22 bytes leaves bits 176..181 judged.
-                ("150S, margin from rounding", "150S", 44, (ok, ok, unsure, ok), None, unverifiable, 21),
+                # 150S, 90 bits, counted as 11 bytes: two judged blocks are steps 0..179.
+                # Byte 21 (bits 168..175) reaches step 181, so rounding to 22 bytes is not enough.
+                ("150S, two judged", "150S", 44, (ok, ok, unsure, ok), None, unverifiable, 21),
                 # 90 bits: byte 10 (bits 80..87) is coded into step 93.
                 ("150S, one block", "150S", 44, (ok, unsure, ok, ok), None, unverifiable, 10),
                 # 8 blocks are 720 bits and 88 counted bytes end at bit 703.
