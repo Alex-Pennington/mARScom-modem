@@ -2,7 +2,7 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Active · December 31 · Sindri · P0 I28 / R34 · [1200S partial credit](tests/sindri/90/support1102s.md).** Final diagnostic cycle on true claims 11030000 and 11030013. Test whether prior D1/D2 changes the first unsupported block. Require whole approval gains on retained and held-out true messages with no false credit or exact loss. Check separate two-bit errors outside the [#109](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/109) roster.
+**December 31 · Sindri · P0 I28 · [1102s preliminary result](tests/sindri/90/support1102s.md#decision).** A two-bit check stopped one held-out false approval in 36 paired two-bit cases at 8 and 9 dB and clean. True approvals 10→10/12, single wrongs 0→0/48. No new wrong, bad partial, loss or whole recovery. The first-frame reset could not reach 99% power on either prior partial. Park those cases. [ARM64 scope](tests/sindri/90/support1102s.md#arm64-scope) for the separate two-bit check.
 
 **December 31 · Sindri · P0 I28 · [1200S preliminary result](tests/sindri/90/qpsk1102r.md#decision).** Wrong whole approvals 1→0/224 supplied changes. The one prevention was held out at 8 dB. True whole approvals 12→12/14, two unchanged partials, no new wrong, improper partial or exact loss. No decoder or dB gain. Keep [#99](https://github.com/Alex-Pennington/mARScom-modem/issues/99) open for natural receiver errors.
 
