@@ -76,3 +76,41 @@ exacts, zero changed outputs and no noise completion. Count no
 prevented wrongs for a shadow flag. Park on failure or absent exposure.
 Reopen substitution only if a distinct channel reference independently
 recovers a full correct word on disjoint failures.
+
+## Decision · Cycle 2
+
+December 31 · Sindri · preliminary. **Reject the flag and park 608.**
+The [shadow receiver](shadow608.py) left all 40 outputs unchanged.
+The two flags were both on single paths with a dip. Seed 26123603
+was exact and 26123604 had seven wrong bits, all in the middle word.
+The latter was exact with a half-ms echo and in both undipped controls.
+
+| Whole message | Both arms | Eligible | Flagged |
+|---|---:|---:|---:|
+| Exact | 35 | 3 | 1 |
+| Wrong at correct marker | 1 | 1 | 1 |
+| Incomplete signal | 0 | 0 | 0 |
+| Noise without EOM | 4 | 0 | 0 |
+
+Both arms delivered 35/36 signals exactly (97.2%), including all four
+clean controls. Gains, losses, prevented wrongs, new wrongs and changed
+wrongs were all zero. A hypothetical veto would have lost 1/35 exacts
+to suppress 1/1 wrong. Never enable it on this evidence. The other two
+eligible exacts agreed (26123600 single dip and 26123604 dual dip).
+Thread CPU 12.541 vs 12.516 s across 40 pairs (−0.20%). No speed or
+fixed-rate sensitivity claim. The eight stress seeds are the units of
+replication. One corrupt message cannot establish detection sensitivity.
+
+The independent endpoint and byte tally matched. All 200 waveform hashes
+across 605, 606, 607 and both 608 panels were distinct. Keep both failure
+mechanisms open. Reopen only with evidence from an independent channel
+reference that separates damaged messages from exacts on disjoint fades.
+No release, ARM candidate or production change.
+
+Use the reproduction environment above, starting immediately after the
+order523 build. Require the table, identities and rejection above.
+
+~~~sh
+python3 -B "$PYTHONPATH/shadow608.py" order523 shadow
+python3 -B -m unittest test_shadow608
+~~~
