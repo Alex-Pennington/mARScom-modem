@@ -144,7 +144,12 @@ measured only clean smoke, both exact, 0.8 s and 22.7 MiB.
 [PR #105](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/105)
 passed review and merged as 26d58d6. Pi request
 [1798728063454639245-7c6c4579b866](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/105#issuecomment-8257013604)
-queued. No worker outcome yet.
+completed. The [controller receipt](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/105#issuecomment-8257125725)
+reports 121 accepted tasks, all exit 0, and 0.1 compute hours.
+The [end notice](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/105#issuecomment-8257129589)
+matches the pinned submission. The [detailed report](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/105#issuecomment-8257125932)
+is outstanding. Neither exit codes nor accepted counts establish
+paired delivery, input equivalence, cost per arm or integrity.
 
 Of 121 tasks, exclude one smoke and four reproductions from fresh
 statistics. Compare the two positive CW cases and their ordinary twins
@@ -169,3 +174,50 @@ activation and no checksum pass on any waveform, block, byte or EOM.
 The original ID field checks only the expected waveform and interleaver.
 Instrument the final checksum independently. No signal or delivery
 claim and no retuning. Stop after eight seeds.
+
+### Matched noise result
+
+**Preliminary.** No extra acquisitions relative to matched plain
+noise, but the WID evidence differed on one seed. Keep R06 open.
+[Scope and gate](https://github.com/Alex-Pennington/mARScom-modem/blob/a66772e2325b37694c24152998d55b08da022654/tests/wid0_integrity/cw01-results.md#matched-noise)
+· [instrumentation](noise_cw01.py) · [tests](test_noise_cw01.py).
+
+| Input and arm | Locks | At least one WID vote | Final WID checksum passed | Blocks, bytes or EOM | Thread CPU |
+|---|---:|---:|---:|---:|---:|
+| Plain stock | 8/8 | 1/8 | 0/8 | 0/8 | 2.825 s |
+| Plain trial | 8/8 | 1/8 | 0/8 | 0/8 | 2.907 s |
+| Tone stock | 0/8 | 0/8 | 0/8 | 0/8 | 2.786 s |
+| Tone trial | 8/8 | 2/8 | 0/8 | 0/8 | 2.851 s |
+
+All eight groups had the same binary lock pattern. The lock disappeared
+when the tone was added to noise and returned after cancellation.
+This does not establish equal timing, offsets or identical acquisition
+paths. On 26124605 the single failed WID 1 vote also occurred on
+plain noise. On 26124607 only the treated tone input gave a WID 2
+vote, again failing checksum. No plain activation. All 16 input hashes
+were distinct and absent from the 60 earlier CW01 inputs. Peak process
+RSS 15,232 KiB. No signal pairs, wrongs prevented, new deliveries,
+exact losses or dB estimate. Zero extra locks in eight groups gives
+a one-sided 95% upper bound of 31.2% under an independent common-rate
+model. Fixed frequencies and a tiny sample limit generalization.
+
+Only diagnostic output changed. Checksum is the final reported field
+for any WID, not all internal hypotheses. The ARM64 submission and
+earlier pilots log the expected ID only. Do not infer an absence of
+other checksum-valid WIDs from that field. This check cannot replace
+per-case ARM evidence. Park the individual failed vote. Reopen if
+new independent evidence reaches a valid identifier or payload stage,
+or changes a signal delivery. Require zero false deliveries and check
+actual payload attempts separately.
+
+For a fresh reproduction use the environment and first build step in
+[Reproduction](#reproduction) to create order523. Skip the signal panels.
+
+~~~sh
+python3 -B -m unittest test_noise_cw01 test_cw01
+python3 -B "$PYTHONPATH/noise_cw01.py" order523 noise
+~~~
+
+Expect eight groups in plain_stock_trial_101 and one new vote.
+Recheck saved summaries with
+`python3 -B -c 'import noise_cw01 as m; m.report(m.Path("noise/pairs"))'`.
