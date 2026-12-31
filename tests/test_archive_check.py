@@ -117,6 +117,73 @@ class ArchiveCheck(unittest.TestCase):
                 self.assertTrue(result.get("why", "").startswith(check.CHECK_FAILED), result)
                 self.assertFalse(check.is_real(result))
 
+    def counted(self, mode, n, verdicts, sent=None, tail=False, eom=None):
+        """content_check over a stand-in report: the check decoded n bytes of an n-byte payload (or
+        of the first n of `sent` bytes), with one block line per whole block and verdicts, one word
+        per block and then per tail block."""
+        payload = b"x" * (sent or n)
+        digest = hashlib.sha256(payload[:n]).hexdigest()[:12]
+        whole = n // check.block_bytes(mode)
+        text = "data start 0.7 s" if whole else "not checked (no whole block)"
+        lines = [f"cut.wav: {mode} start 0.1 s success=1 bytes={n} sha256 {digest}: {text}"]
+        for i, word in enumerate(verdicts, 1):
+            if i == whole + 1 and tail:
+                lines.append(f"  tail check (eom=1, {len(verdicts)} blocks): data start 0.7 s"
+                             if not whole else "")
+            agree = "probe agreement 1.000, data agreement 1.000"
+            lines.append(f"  block {i}: {agree}" if i <= whole else
+                         f"  tail block {i} (data end, EOM, flush, zero padding): {agree}")
+            lines.append(f"  block {i} window check: far off 0/450; verdict {word}")
+        result = self.verdict("\n".join(x for x in lines if x), payload, mode=mode, eom=eom)
+        self.assertEqual(result.get("checked_bytes"),
+                         n if tail else whole * check.block_bytes(mode), result)
+        return result
+
+    def test_count_stops_before_a_byte_coded_into_an_unjudged_block(self):
+        # Data bit b changes coded bits at encoder steps b..b+6, so byte i needs
+        # steps 8i..8i+13 inside the judged blocks. A block holds `bits` data bits.
+        ok, unsure = "real", "NOT VERIFIABLE: stand-in"
+        unverifiable = check.CONTENT_UNVERIFIABLE
+        for name, mode, n, words, sent, verdict, verified in (
+                # 600L, 2880 bits: block 1 ends on byte 359's last bit.
+                ("600L", "600L", 1080, (ok, unsure, ok), None, unverifiable, 359),
+                ("600L, two judged", "600L", 1080, (ok, ok, unsure), None, unverifiable, 719),
+                # 600S, 360 bits: 45 bytes a block.
+                ("short", "600S", 135, (ok, unsure, ok), None, unverifiable, 44),
+                # 150S, 90 bits, counted as 11 bytes: two judged blocks are steps 0..179.
+                # Byte 21 (bits 168..175) reaches step 181, so rounding to 22 bytes is not enough.
+                ("150S, two judged", "150S", 44, (ok, ok, unsure, ok), None, unverifiable, 21),
+                # 90 bits: byte 10 (bits 80..87) is coded into step 93.
+                ("150S, one block", "150S", 44, (ok, unsure, ok, ok), None, unverifiable, 10),
+                # 8 blocks are 720 bits and 88 counted bytes end at bit 703.
+                ("150S, no loss", "150S", 99, (ok,) * 8 + (unsure,), None, unverifiable, 88),
+                # 300S, 180 bits, counted as 22 bytes: 360 bits end byte 44.
+                ("300S", "300S", 66, (ok, ok, unsure), None, unverifiable, 44),
+                ("first block", "600L", 720, (unsure, ok), None, unverifiable, 0),
+                ("first block, 150S", "150S", 22, (unsure, ok), None, unverifiable, 0),
+                # Whole blocks pass; the block after the last one was never compared.
+                ("part", "600L", 800, (ok, ok), None, check.CONTENT_PART, 719),
+                ("part, 150S", "150S", 26, (ok, ok), None, check.CONTENT_PART, 21),
+                ("prefix", "600L", 720, (ok, ok), 1080, check.CONTENT_PREFIX, 719),
+                ("prefix, part block", "600S", 100, (ok, ok), 135, check.CONTENT_PREFIX, 89),
+                ("ok", "600L", 720, (ok, ok), None, "content ok", 720),
+                ("ok, 600S", "600S", 45, (ok,), None, "content ok", 45),
+                ("wrong", "600L", 1080, ("NOT REAL: stand-in", unsure, ok), None, "content wrong", 0),
+                ("wrong part", "600L", 800, (ok, "NOT REAL: stand-in"), None, "content wrong", 0)):
+            with self.subTest(name):
+                result = self.counted(mode, n, words, sent=sent)
+                self.assertEqual((result["verdict"], result["verified_bytes"]), (verdict, verified), result)
+                self.assertEqual(check.is_real(result), verdict == "content ok", result)
+
+    def test_count_uses_judged_tail_blocks(self):
+        # 600S, 89 bytes: one block line, then tail blocks 2 and 3 (EOM and flush).
+        for words, verified in ((("real", "NOT VERIFIABLE: x", "real"), 44),
+                                # Byte 88's bits end at step 717, inside block 2.
+                                (("real", "real", "NOT VERIFIABLE: x"), 89)):
+            with self.subTest(words=words):
+                result = self.counted("600S", 89, words, tail=True, eom=1)
+                self.assertEqual(result["verified_bytes"], verified, result)
+
     def test_a_report_must_identify_the_decoded_bytes(self):
         def head(data, success=1):
             sha = hashlib.sha256(data).hexdigest()[:12]
