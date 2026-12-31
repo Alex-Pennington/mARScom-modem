@@ -15,7 +15,7 @@ JOBS=4 sh build.sh build
 | build/dsp | Channelizer benchmark, channel cutter, Appendix A vectors, 110B Appendix C transmitter, receiver and quick loopbacks |
 | build/bM/bin | 110A RX/TX, WAV generator, Appendix D RX/TX and modem LAN service |
 
-The two CMake projects retain their own release flags. The script runs seven root CTests and three selected waveform tests. For all 31 Appendix C profiles run `build/dsp/appc_test`. The air_preflight test compares payloads in each family. Several voice tests skip without the external reference coder. Station integration tests and the live adapters use the [assembled pair](https://github.com/Alex-Pennington/mARScom/blob/main/PHASE3.md). No hardware is needed for the release suite.
+The two CMake projects retain their own release flags. The script runs seven root CTests and three selected waveform tests. For all 31 Appendix C profiles run `build/dsp/appc_test`. The air_preflight test compares payloads in each family. Several voice tests skip without the external reference coder. Station integration tests and the live adapters use the [assembled pair](https://github.com/Alex-Pennington/mARScom/blob/main/history/phases/PHASE3.md). No hardware is needed for the release suite.
 
 ## Source and license
 
