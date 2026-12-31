@@ -105,7 +105,7 @@ def arm(line, number, truth, noise):
     return state, (acq, valid, wid, il, attempt, eom, end, blocks, got), fit, cpu, peak
 
 
-def score(row):
+def score(row, *, aggregate=False):
     task, seed, mode, digest, lines = row
     i = seed-26124300
     check(selected(i, mode) and task == f'{mode}-{seed}', 'not a selected input')
@@ -116,7 +116,7 @@ def score(row):
     check(''.join(x[0] for x in lines[1:]) == order, 'arm order')
     noise = mode.startswith('null')
     (old, a, _, ca, pa), (new, b, fit, cb, pb) = [
-        arm(line, tag, truth, noise) for line, tag in zip(sorted(lines[1:]), '01', strict=True)]
+        arm(line, tag, truth, noise and not aggregate) for line, tag in zip(sorted(lines[1:]), '01', strict=True)]
     if mode in ('cw', 'nullcw'):
         check(abs(fit - (501370+283710*(i%8))) <= 3, 'tone fit outside 0.003 Hz')
     else:
@@ -136,9 +136,10 @@ def score(row):
     return (mode, pair, a[0], b[0], ca, cb, max(pa, pb), lines[0])
 
 
-def verify(rows):
+def audit(rows):
     seen, manifest, twins = set(), [], {}
     counts = Counter()
+    exceptions = []
     for row, expected in zip(rows, roster(), strict=True):
         task, seed, mode, digest, lines = row
         check((task, seed, mode) == expected and digest not in seen, 'missing or duplicate task')
@@ -147,7 +148,18 @@ def verify(rows):
         if not selected(seed-26124300, mode):
             check(not lines, 'unexpected decode')
             continue
-        _, pair, a, b, ca, cb, peak, truth = score(row)
+        if mode.startswith('null'):
+            # Collect every failure before rejecting. No credit for these records.
+            check(len(lines) == 3 and len(bytes.fromhex(lines[0])) == 15-seed%2, 'noise record')
+            order = '10' if seed%2 else '01'
+            check(''.join(x[0] for x in lines[1:]) == order, 'noise order')
+            for name, line in zip('01', sorted(lines[1:]), strict=True):
+                _, f, _, _, _ = arm(line, name, b'', False)
+                acq, valid, wid, il, attempt, eom, end, blocks, got = f
+                if valid or attempt or blocks or got or eom:
+                    exceptions.append(dict(task=task, arm=name, valid=valid, wid=wid, il=il,
+                                           attempt=attempt, blocks=blocks, size=len(got), eom=eom))
+        _, pair, a, b, ca, cb, peak, truth = score(row, aggregate=True)
         check(twins.setdefault(seed, truth) == truth, 'unmatched truth')
         counts[mode+'_'+pair] += 1
         counts[mode+'_lock_'+str(a)+str(b)] += 1
@@ -158,7 +170,13 @@ def verify(rows):
     fingerprint = hashlib.sha256(''.join(sorted(manifest)).encode()).hexdigest()
     check(len(seen) == 121 and fingerprint == EXPECTED, 'input manifest mismatch')
     check(counts['decoded'] == 33, 'coverage')
-    return dict(counts, manifest=fingerprint)
+    return dict(counts, manifest=fingerprint, exceptions=exceptions)
+
+
+def verify(rows):
+    result = audit(rows)
+    check(not result['exceptions'], 'noise escalation')
+    return result
 
 
 def stats():
@@ -181,8 +199,10 @@ def stats():
 
 def report(out):
     rows = [json.loads((out/(task+'.json')).read_text()) for task, _, _ in roster()]
-    print(json.dumps(verify(rows), sort_keys=True))
+    result = audit(rows)
+    print(json.dumps(result, sort_keys=True))
     print('Reported 7 gains, 0 losses in 32:', stats())
+    check(not result['exceptions'], 'noise escalation')
 
 
 if __name__ == '__main__':

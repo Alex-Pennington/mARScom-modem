@@ -279,3 +279,105 @@ without the tone. Measure acquisition location, header identity,
 payload attempts, blocks, bytes and EOM. A changed lock cannot
 establish what happened to the original attempt. No release change,
 no forced lock, no tuning or further case search.
+
+**Decision · December 31 · Sindri.** Reject unrestricted cancellation.
+All four extended inputs retained the original 31,232 samples before
+filtering and contained 146,432 samples. The two 26124703 prefixes
+also matched the saved short-input digests. Across two seeds with and
+without tone, locks went from 2/4 to 4/4. Every lock was in the
+appended noise, at 14.826875 s on 26124703 or 7.236979 s on 26124704.
+None passed the down-count. Neither arm produced a valid header,
+attempt, block, byte or EOM. Rescanning changed the selected lock.
+These observations leave the original short-input attempt unresolved.
+Park both individual header failures after two cycles. Reopen only
+with new evidence of payload progression or independent admission
+logic that could prevent the attempt before decoding.
+
+### Paired evidence and limits
+
+The [ARM64 end report](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/105#issuecomment-8257437685)
+matches request `1798728063454639245-7c6c4579b866`, workload
+[marscom-modem/sindri-wid0-cw01-arm64 at e6dc6b4](https://github.com/Alex-Pennington/greybeard-pi-cluster/tree/e6dc6b489249162bb9098dcdbc4507c7042a307b/workloads/marscom-modem/sindri-wid0-cw01-arm64)
+and [source e126ad2](https://github.com/Alex-Pennington/mARScom-modem/tree/e126ad23278986985c98f99a6aa54430a9394e34/tests/wid0_integrity).
+Workers reported 121/121 accepted on first attempt. Exclude one
+smoke and four reproduction tasks. The fresh signal rows share
+seeds across tone, ordinary and sweep conditions.
+
+| ARM64 fresh condition | Pairs | Stock exact / wrong / missing | Filter exact / wrong / missing |
+|---|---:|---:|---:|
+| Stationary tone | 32 | 25 / 1 / 6 | 32 / 0 / 0 |
+| Ordinary | 32 | 32 / 0 / 0 | 32 / 0 / 0 |
+| Sweep | 32 | 26 / 2 / 4 | 26 / 2 / 4 |
+| Clean | 4 | 4 / 0 / 0 | 4 / 0 / 0 |
+
+One wrong prevented, six misses recovered, no new or changed wrong
+and no exact loss reported. Stationary gain +21.875 percentage points,
+two-sided exact sign p = 0.015625. Exact 95% binomial intervals
+conditional on independent seeds are 9.3–40.0% for gains and
+0–10.9% for losses. Eight reused frequencies at +8 dB SNR provide
+no sensitivity estimate in dB. Plain noise locked 8/8 on both arms.
+Tone noise went from 0 to 8/8 locks. Neither noise group produced
+expected WID 0 SHORT, a block, output or EOM. The expected-ID check
+cannot rule out a different valid header. The cluster report includes
+a separate x86 replay for bit locations. No raw Pi receipts were used
+for the independent checks below.
+
+**Independent x86_64 check.** A fresh isolated clone from an exact
+public-tree mirror at 4c061ad matched the [kit](cw01-stock.md)
+digest over all 121 generated waveforms. Only 33 selected pairs
+were decoded with unmodified receiver headers. All seven stationary
+changes reproduced, including 21 bits repaired in word two on
+26124326 with EOM still at bit 120. Seven ordinary twins and one
+clean control stayed exact. Sweep 26124328 and 26124331 retained
+18 and 17 errors respectively. Zero new wrongs or losses on these
+17 selected signals. The 16 noise controls failed the broader test
+on the shared WID 12 above. This is a targeted verification sample.
+
+**Additional paired noise controls.** Both one-vote words passed
+parity and checksum, 827 on 26124336 and 180 on 26124703. Keep the
+selected WID 12 pair separate. On fresh 26124700–703 the filter
+increased checksum-valid false headers and payload attempts on tone
+noise from 0/4 to 1/4 each. Plain noise had the same WID 2 attempt
+on both arms. No block, byte or EOM was delivered. This small sample
+establishes a counterexample, not a population rate.
+
+| Descriptive cost | Stock CPU s | Trial CPU s | Peak process KiB |
+|---|---:|---:|---:|
+| Pi mean per fresh stationary input | 1.685 | 1.379 | 15,956 across job |
+| x86 selected 33 pairs, sum | 25.038 | 24.841 | 12,980 |
+| x86 short trace, 10 pairs, sum | 7.723 | 7.276 | 13,440 |
+| x86 extended trace, 4 pairs, sum | 14.999 | 14.639 | 16,512 |
+
+Both receivers share a process. ARM64 reported 398 aggregate seconds
+on 78 boards, 20.0 MiB maximum per task, no swap and three tasks with
+past power warnings. No CPU guarantee or deployment change.
+
+### Reproduce the decision
+
+Use the [build prerequisites and checkout](cw01-stock.md) at the
+revision containing this section. The stock check must reject with
+`ValueError: noise escalation`. The updated scorer reports all
+exceptions before rejecting. In a separate shell from
+`tests/wid0_integrity`, run the [short trace](cw01_noise_trace.py)
+and [long trace](cw01_extent.py) in order.
+
+~~~sh
+set -eu
+D=$(mktemp -d)
+python3 -B -m unittest test_cw01_stock test_cw01_noise_trace
+python3 -B cw01_noise_trace.py "$D/brief"
+python3 -B cw01_extent.py "$D/extended" "$D/brief"
+~~~
+
+The trace programs describe events. A normal exit does not pass
+the acceptance gate. An initial malformed diagnostic line prevented
+parsing. Only complete records from the corrected emitter count.
+
+**Next · Sindri · I01 / R06.** Before any new candidate, test whether
+a separate opt-in WID 0 SHORT path can independently confirm the target
+before payload decoding while preserving stock fallback. Freeze the
+admission rule before fresh stationary, ordinary, sweep, clean and
+noise pairs. Require a matched repair, no false header or new
+non-target attempt, no new wrong or exact loss and unchanged stock
+protections. Keep moving-tone errors separate. No new submission or
+breakthrough claim for unrestricted CW01.

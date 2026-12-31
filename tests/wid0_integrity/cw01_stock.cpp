@@ -11,7 +11,8 @@ long long thread_ns() {
 }
 
 int main(int argc, char** argv) {
-    if (argc != 5) return 2;
+    if (argc != 5 && argc != 6) return 2;
+    const bool extend = argc == 6;
     const int seed = std::stoi(argv[1]);
     const std::string mode = argv[2], order = argv[3];
     if (order != "01" && order != "10" && order != "-") return 2;
@@ -29,6 +30,11 @@ int main(int argc, char** argv) {
     appe::Stats stats;
     auto tx = burst(truth, 0);
     auto audio = mode == "clean" ? tx : appe::apply(tx, kSampleRate, cfg, stats);
+    const auto prefix = audio.size();
+    if (extend) {
+        if (std::string(argv[5]) != "long-noise" || (mode != "null" && mode != "nullcw")) return 2;
+        audio.resize(prefix + 12*kSampleRate);
+    }
     if (mode == "null" || mode == "nullcw") {
         appe::Rng noise(seed, 1);
         for (auto& x : audio) x = std::sqrt(stats.noise_var)*noise.normal();
@@ -63,6 +69,9 @@ int main(int argc, char** argv) {
                      int(r.data_start_sample >= 0), r.superframes_seen, int(r.eq_used),
                      r.preamble_shape.empty() ? "-" : r.preamble_shape.c_str(),
                      r.payload_skip_reason.empty() ? "-" : r.payload_skip_reason.c_str());
+        if (extend)
+            std::fprintf(stderr, "extent %c %zu %zu %.9f %.9f %.9f\n", arm, prefix,
+                         audio.size(), r.acq_time, r.preamble_start_sample, r.data_start_sample);
         rusage u{};
         if (getrusage(RUSAGE_SELF, &u)) return 5;
         std::printf("%c %d %d %d %d %d %d %d %ld %d %lld %ld ", arm, fit,

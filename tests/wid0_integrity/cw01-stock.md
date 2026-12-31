@@ -8,6 +8,11 @@ was frozen before the cross-check. The workload used
 [the filter and trial baseline at e126ad2](https://github.com/Alex-Pennington/mARScom-modem/tree/e126ad23278986985c98f99a6aa54430a9394e34/tests/wid0_integrity)
 and [these ARM64 criteria](https://github.com/Alex-Pennington/greybeard-pi-cluster/tree/e6dc6b489249162bb9098dcdbc4507c7042a307b/workloads/marscom-modem/sindri-wid0-cw01-arm64).
 
+**Hold · December 31.** The [noise check failed](cw01-results.md#stock-receiver-decision).
+The frozen program stops at the first valid false header. The current
+scorer lists exceptions and then rejects with the same noise error.
+A passing unit suite does not establish receiver acceptance.
+
 ## Clean build and check
 
 Linux x86_64, Debian 13, Git 2.56.1, g++ 14.2.0 with static C++ and
@@ -63,8 +68,8 @@ A digest mismatch blocks a claim of identical input. Only the following
 | Noise 26124336–343, tone noise 26124344–351 | No EOM in either arm | No final valid WID, payload attempt, block or byte |
 
 Require exact bytes, acquisition, checksum, WID 0, SHORT, expected
-marker bit, unchanged bypass and tone fit within 0.003 Hz. Print locks,
-CPU and process peak KiB separately. Timings have no pass threshold.
+marker bit, unchanged bypass and tone fit within 0.003 Hz. Read locks,
+CPU and process peak KiB from the audit summary. Timings have no pass threshold.
 Any unexpected transition, invalid counter or missing task fails the
 check. Recheck receipts without regenerating audio by running
 `python3 -B -c 'import cw01_stock as m; m.report(m.Path("../../../check"))'`.

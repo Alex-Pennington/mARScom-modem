@@ -40,3 +40,14 @@ class TestStock(unittest.TestCase):
         r = m.stats()
         self.assertEqual(r['sign_p'], .015625)
         self.assertEqual([round(100*v, 1) for v in r['gain95']+r['loss95']], [9.3, 40., 0., 10.9])
+
+    def test_shared_wid_never_passes_gate(self):
+        row = ['null-26124336', 26124336, 'null', 'ab'*32,
+               ['00'*15] + [f'{i} 0 1 1 12 3 0 0 -1 0 10 31 ' for i in '01']]
+        with self.assertRaisesRegex(ValueError, 'noise escalation'):
+            m.score(row)
+        self.assertEqual(m.score(row, aggregate=True)[1], 'MM')
+        with self.assertRaisesRegex(ValueError, 'noise escalation'):
+            from unittest.mock import patch
+            with patch.object(m, 'audit', return_value={'exceptions': [1]}):
+                m.verify([])
