@@ -78,3 +78,68 @@ whole recovery on a retained case and a new whole recovery on
 held-out signals without any such failure. Otherwise park these
 cases. Keep residual integrity failures open separately and use
 a distinct held-out test for any proposed remedy.
+
+## Decision
+
+**Hold the estimator.** The [frozen comparison](https://github.com/Alex-Pennington/mARScom-modem/blob/c9d7eb62619b0cf6860c8907f71b769057cd95ff/tests/sindri/90/probe1102t.md)
+reproduced both retained waveform hashes and zero-byte decisions.
+Power in block zero fell from 0.981837 to 0.971288 on 11032000 and
+from 0.984572 to 0.962609 on 11032002. The latter also failed the
+last-bit margin. Park both after two cycles. Reopen only on independent
+evidence for missing block support, plus a valid last bit for 11032002.
+
+| Fresh claims | Count | Vetoes alone, imposed approval | Full baseline | Trial |
+|---|---:|---:|---:|---:|
+| Correct | 12 | 12 | 8 | 8 |
+| Single error | 12 | 0 | 0 | 0 |
+| Searched pair | 12 | 0 | 0 | 0 |
+| Other pairs | 60 | 60 | 0 | 0 |
+
+Each group kept four of six correct approvals. No gain, prevention,
+new wrong, wrong partial credit or exact loss in 96 fresh comparisons.
+Only 12 independent signals. No sensitivity estimate or modem change.
+CPU 5.177 s baseline and 5.335 s alternate (+3.1%), peak shared
+RSS 118576 KiB. Process CPU covers the playback calls and vetoes
+on approvals. Both arms share generation and cached re-encodes.
+Child CPU, diagnostic vetoes on refusals and the final comparison
+are excluded. A deployed fallback could cost more.
+
+**Earlier checks matter.** All 60 unsearched claims met data fit.
+On 58, the affected block failed the stock far-off count. On held-out
+11034012, the two block-zero changes passed that count with zero
+and one far data symbols. Both remained unverified with no credit.
+The dip at 12% of the message also left the correct twin unsupported.
+This does not establish protection on other pairs, natural errors
+or different noise. Keep #99 open. Require a surviving false approval
+before widening the search on this evidence.
+
+All four dipped truths stayed incomplete. Initial seeds 11034002/03
+retained 0/269 bytes and held-out 11034012/13 retained 0/89.
+The early dips first failed power in block 0 and the later ones
+first failed in block 3 and block 1 respectively. All passed the
+last-bit check. Contrast against same-seed, same-noise undipped twins
+before attributing failures to the dip. Require whole-message progress
+on new controls, zero unsupported credit and all present approvals.
+
+## Reproduction
+
+Use a checkout of this result with the [#103 source](https://github.com/Alex-Pennington/mARScom-modem/commit/72a898d52a8a1a57498c37c11ad4fbe145e53480)
+available in Git. From the root run
+
+~~~sh
+set -eu
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+p=tests/sindri/90
+d=$(mktemp -d)
+git archive 72a898d52a8a1a57498c37c11ad4fbe145e53480 third_party/m110-modem/src third_party/m110-modem/test/rx/reencode_check.py tools/content_check.py | tar -x -C "$d"
+g++ -std=c++17 -O2 -I"$d/third_party/m110-modem/src" "$p/symbols1102r.cpp" -o "$d/control"
+for g in 0 1 2
+do
+  python3 -B "$p/probe1102t.py" "$d" "$d/control" "$d" "$g"
+done
+(cd "$p" && python3 -B -m unittest test_probe1102t test_support1102s test_qpsk1102r test_local1102p test_visible1102n test_credit1102q test_edge1102o test_prefix1102m test_check1102l)
+~~~
+
+Expect 2, 48 and 48 matched comparisons. [Runner](probe1102t.py)
+and [tests](test_probe1102t.py) use a separate output directory.
+Verified against sparse, blob-matched sources. No fresh-clone claim.

@@ -2,13 +2,15 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Active · December 31 · Sindri · P0 I28 · [1102t](tests/sindri/90/probe1102t.md#frozen-comparison).** Test whether unsearched pairs survive the full playback checks with clean and faded controls. Final cycle on 11032000 and 11032002 using independent neighboring probe rows. Preserve every integrity gate. Require retained and held-out whole gains with no new wrong or loss.
+**Active · Sindri · December 31 · P0 WID 0 · I01 / I02 / D07 · [CW04](tests/wid0_integrity/cw04.md#frozen-diagnostic).** Localize true-EOM errors on eight fresh stock inputs with matched ordinary, continuous, early and late sweep controls. Require repeated wrong bytes on continuous and late with both other twins exact. No cancellation or repeated panel.
+
+**December 31 · Sindri · P0 I28 · [1102t](tests/sindri/90/probe1102t.md#decision).** Both vetoes alone approved 60/60 supplied unsearched pairs. Full checks approved 0/60. The alternate noise estimate restored neither retained claim. Park both. Across 96 fresh comparisons true approvals stayed 8/12 with zero new wrongs, unsupported credit, losses or gains. All four controlled dips remained incomplete. Compare undipped twins next.
 
 **December 31 · Sindri · I28 · [ARM64 #110 complete](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/110#issuecomment-8267709330) · [posted on #99](https://github.com/Alex-Pennington/mARScom-modem/issues/99#issuecomment-8268029851).** 33/33 tasks including smoke. Controller reports 384→0 imposed wrong approvals on three searched pairs, 32/32 true kept, all 32 single errors blocked and all 32 prior refusals preserved. Matched the input digest and two margins. No individual Pi receipts here. [Limits](tests/sindri/90/probe1102t.md#evidence-from-arm64) include 4,247 unsearched pairs. No repeat.
 
 **December 31 · Sindri · P0 I28 · [1102s preliminary result](tests/sindri/90/support1102s.md#decision).** A two-bit check stopped one held-out false approval in 36 paired two-bit cases at 8 and 9 dB and clean. True approvals 10→10/12, single wrongs 0→0/48. No new wrong, bad partial, loss or whole recovery. The first-frame reset could not reach 99% power on either prior partial. Park those cases.
 
-**Retained controls · I28.** The two 8 dB truths received zero credit. The final-bit check also abstained on 11032002. Keep it as a refusal control.
+**I28 follow-up.** Require independent evidence of true block support and last-bit support before reopening the two retained cases.
 
 **December 31 · Sindri · P0 I28 · [1200S preliminary result](tests/sindri/90/qpsk1102r.md#decision).** Wrong whole approvals 1→0/224 supplied changes. The one prevention was held out at 8 dB. True whole approvals 12→12/14, two unchanged partials, no new wrong, improper partial or exact loss. No decoder or dB gain. Keep [#99](https://github.com/Alex-Pennington/mARScom-modem/issues/99) open for natural receiver errors.
 
