@@ -2,11 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
+**Active · December 31 · Sindri · P0 I07 / [#100](https://github.com/Alex-Pennington/mARScom-modem/issues/100) · [1102m](tests/sindri/90/prefix1102m.md).** Check 600L credit 6–25 bits before an incomplete block at 72a898d. Require no wrong byte credited, no false real and no lost supported exact. Compare identical full and clipped inputs, exact controls and a disjoint held-out set. Separate I28.
+
 **Preliminary · Sindri · December 31 · P0 I02 / D07 · [CW03](tests/wid0_integrity/cw03.md#decision) held.** At +8 dB, exact sweeps rose 5→8/8 and 7→8/8. Four misses recovered. No wrong delivery to repair, no new wrong or exact loss across 76 pairs. CPU +8.6%. No sensitivity estimate or production change. Park cycle 1 pending independent wrong-bearing sweep evidence. WID 1 sweep 26125415 remained missing and excluded.
 
 **December 31 · Sindri · P0 I26 / I27 · [1102l](tests/sindri/90/check1102l-results.md) verified on [merged #103](https://github.com/Alex-Pennington/mARScom-modem/pull/103).** Marked false real 4→0/4, all 8 complete exact controls retained. Both unmarked final-bit errors rejected and 2/2 correct claims retained. On clipped inputs wrong full credits 4→0/8 and exact full credits 8→0/8. All 16 clips abstained. Fixed timing and supplied claims only. Close these fixtures, keep incomplete-block credit and fading open.
-
-**Next · December 31 · Sindri · P0 I07 / [#100](https://github.com/Alex-Pennington/mARScom-modem/issues/100).** At 72a898d compare 600L supplied errors 6–25 bits before the first unverified block with exact and fully supported controls. Fail on any wrong byte credited, lost supported exact or false real. Track abstentions separately. Keep I28 distinct.
 
 **Preliminary · Sindri · P0 I01 / R06 · December 31 · [CW02](tests/wid0_integrity/cw02.md#pilot-result).** Stationary exact 3→8/8 and 6→8/8 at +8 dB. One wrong repaired, six misses recovered. Across 76 pairs no introduced wrong, loss or noise delivery. All eight tone-noise and four WID 1 tone controls fell back before filtered payload. CPU 44.83→50.59 s. No dB, production or field claim. Locally, the [known failure](tests/wid0_integrity/cw02.md#challenge-and-arm64-validation) still produced a provisional WID 2 header. The guard stopped it before payload and returned an empty stock result. See the Pi hold below. Field validation remains open.
 
