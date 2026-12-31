@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I26 · [1102j](tests/sindri/90/printed1102j-results.md) preliminary.** Printed 600S width 35 gave full credit to three of four supplied first-bit errors. Isolating the preceding D2 reversed two. With one frame counted the third still passed. All eight exacts passed both policies and no failed flag was promoted. Fixed starts and supplied decoder flags.
+**December 30 · Sindri · P0 I01 / R03 · [604ke](tests/wid0_integrity/seven604ke-results.md) preliminary.** At release 30, 130 of 229 seven-path sets were feasible. The six new witnesses had seven correct votes against 175–332 for the strongest wrong word. Across all 130 sets, 15,385 checks secured at least seven votes for the original wrong word. Only six or fewer can still win outright on this selected case. Ties and smaller tallies remain open.
 
-**Active · Sindri · P0 I01 / R03 and I26 / I27.** [604ke](tests/wid0_integrity/eight604kd-results.md#next-check-604ke) Classify 229 possible sevens, rank new witnesses and test low-count rival challenges first. [1102k](tests/sindri/90/printed1102j-results.md#next-check-1102k) Test first-frame suppression at the marked 150S and 300S boundaries. R05 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03 and I26 / I27.** [604kf](tests/wid0_integrity/seven604ke-results.md#next-check-604kf) Classify 112 remaining six-path sets, rank new witnesses and test the same rival without relying on 748. [1102k](tests/sindri/90/printed1102j-results.md#next-check-1102k) Test first-frame suppression at the marked 150S and 300S boundaries. R05 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I26 · [1102j](tests/sindri/90/printed1102j-results.md) preliminary.** Printed 600S width 35 gave full credit to three of four supplied first-bit errors. Isolating the preceding D2 reversed two. With one frame counted the third still passed. All eight exacts passed both policies and no failed flag was promoted. Fixed starts and supplied decoder flags.
 
 **December 30 · Sindri · P0 I26 · [1102i](tests/sindri/90/edge1102i-results.md) preliminary.** With ten frames in a partial physical 600S block, D2 suppressed the first far mismatch and all six wrong first-bit claims passed. On two fresh lengths, reversing one D2 symbol restored rejection in 16/16 comparisons with 16/16 exact controls preserved. One clean geometry, no receiver-rate claim.
 
