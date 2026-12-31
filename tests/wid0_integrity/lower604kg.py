@@ -54,16 +54,16 @@ CONTROL = ((1500, 3), (288, 4), (1448, 9), (1052, 12),
            (819, 51), (904, 51), (280, 14), (748, 0))
 
 
-def census(paths, cuts):
+def census(paths, cuts, *, expected=EXPECTED):
     if tuple(paths) != k.PATHS or any(not a or tuple(sorted(set(a))) != a
                                       or not set(a) <= set(paths) for a in cuts):
         raise ValueError('bad reachability or exclusion')
     left = list(b.survivors(paths, cuts, 2))
-    counts = Counter({n: v[0] for n, v in EXPECTED.items()})
+    counts = Counter({n: v[0] for n, v in expected.items()})
     counts.update({6: 358, 7: 130, 8: 26, 9: 2})
     if len(left) != len(set(left)) or Counter(map(len, left)) != counts:
         raise ValueError('different upper sets')
-    return {n: sorted(a for a in left if len(a) == n) for n in EXPECTED}
+    return {n: sorted(a for a in left if len(a) == n) for n in expected}
 
 
 def assign(groups, targets, rivals, rows, default, special):

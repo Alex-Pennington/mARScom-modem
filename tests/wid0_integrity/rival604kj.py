@@ -25,7 +25,7 @@ def obligations(found, rows, reserve):
     return keys
 
 
-def rank_all(truth, leader, data, ids, weights, vote, rank):
+def rank_all(truth, leader, data, ids, weights, vote, rank, *, watched=WATCH + (SPARE,)):
     """Require every path to have one winner and check every score independently."""
     soft = [h.q.cube.combine(*h.ends(data, i), weights) for i in range(1536)]
     rows = h.s.d.c.vote.winners(vote, soft)
@@ -34,7 +34,7 @@ def rank_all(truth, leader, data, ids, weights, vote, rank):
     if (actual != ids or h.s.d.certify(rank, {i: {v: soft[i]}
                          for i, (v, _) in enumerate(rows)}) != 1536):
         raise ValueError('different correct set or unverified scores')
-    lost = tuple(i for i in WATCH + (SPARE,) if rows[i][0] != leader)
+    lost = tuple(i for i in watched if rows[i][0] != leader)
     return counts[truth], counts[leader], max(counts.values()), lost
 
 

@@ -101,14 +101,20 @@ def wire(word):
 
 def confirm(views, truth, ids, challenger, leader, proof, endpoints=joint.j.endpoints, challenged=279, *, extra=None):
     """Recompute signed differences in wire order without solver matrices."""
-    if not proof or len(set(ids)) != len(ids) or not ids or challenged in ids or leader == challenger:
-        raise ValueError('invalid condition')
-    requires = {challenged: challenger}
+    challenges = [(challenged, challenger)]
     if extra is not None:
-        path, other = extra
-        if path in ids or path == challenged or other == leader:
-            raise ValueError('duplicate or invalid challenge')
-        requires[path] = other
+        challenges.append(extra)
+    confirm_many(views, truth, ids, leader, proof, endpoints, challenges)
+
+
+def confirm_many(views, truth, ids, leader, proof, endpoints, challenges):
+    """Independently replay one or more simultaneous strict displacements."""
+    requires = dict(challenges)
+    if not proof or len(set(ids)) != len(ids) or not ids or not requires:
+        raise ValueError('invalid condition')
+    if (len(requires) != len(challenges) or leader in requires.values()
+            or set(ids).intersection(requires)):
+        raise ValueError('duplicate or invalid challenge')
     lo, hi = [0]*40, [0]*40
     for weight, i, preferred, rival in proof:
         if type(weight) is not int or weight <= 0 or preferred == rival:
