@@ -2,6 +2,12 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
+**Active · Sindri · P0 I01 / D07 · December 31 · [CW01](tests/wid0_integrity/cw01-plan.md) · cycle 1.** Test blind stationary tone removal on fresh SHORT messages with matched chirps, ordinary inputs, clean and negative controls. Require a matched wrong-to-exact repair, no damage or control activation and an independent holdout.
+
+**December 31 · Sindri · P0 I01 / D07 · [610 weak](tests/wid0_integrity/weak610-results.md) · preliminary, cycle 2.** Park blanking. Both arms 16/18 exact, 0/2 noise EOMs. The same five-byte fragment on 26124002 with and without pulses explains both misses. No wrongs, gains or losses. CPU 8.965 vs 8.806 s. Reopen on independent pulse-caused wrong deliveries.
+
+**Appendix C · I25 / R18 / R19 · Claude.** December 31 · preliminary external evidence at [7277795f](https://github.com/Alex-Pennington/mARScom-modem/commit/7277795f3b98a300d80f2be224141048cc38aed0). Reject clean-only buffered additions. On 184 inputs stock reports were retained in 1,472 linked comparisons. On 24 separate [embedded-marker](tests/sindri/85/framing618-results.md) followers the merge reportedly added 11/14 clean prefixes with recovery off and 4/7 with probes (busy change alone / plus presence change) at each limit. Zero whole deliveries on those 24. Source reviewed, counts unverified. Keep capacity and first identity protections. Check post-marker evidence on additions only, with valid immediate followers and wrong-mode controls. Park after cycle 2 absent progress.
+
 **December 31 · Sindri · P0 I01 / D07 · [610](tests/wid0_integrity/pulse610-results.md) · preliminary, cycle 1.** Both arms 18/18 exact at +8 dB and clean, 0/2 noise EOMs. Blanking acted on 8/8 disturbed cases only. Zero gains, losses, wrongs prevented or introduced. CPU 6.364 vs 6.297 s. No dB estimate or modem change.
 
 **December 31 · Sindri · P0 I05 / I01 · [609 terminal](tests/wid0_integrity/alternate609-results.md#terminal-decision) · cycle 2.** Park 26123703. Both arms 3/4 exact on selected controls. All-state traceback preserved all 11 errors. Both directions favored a change to four padding bits only. No substitutions or validation gain. CPU 8.846 vs 9.092 s. Holdout unopened. Reopen with independent within-block repairs.
@@ -26,9 +32,7 @@
 
 **December 31 · WID 0 · I01 / I20 · Sindri.** Park [604la](tests/wid0_integrity/four604kz-results.md#next-check-604la). The 772 overlapping groups in [604kz](tests/wid0_integrity/four604kz-results.md) concern one stored failure, 40126412/8. They give no delivery rate or receiver gain. The five-vote question remains open. Revisit only if independent paired evidence connects it to a measurable receiver improvement.
 
-**Active · Sindri · P0 I01 / D07 · December 31 · [610 weak inputs](tests/wid0_integrity/pulse610-results.md#next-check) · next, cycle 2.** Freeze the same blanker for 20 fresh pairs at −3 dB on 26124000–26124011. Require a repaired wrong with a matched ordinary exact. Reject ordinary or clean activation, new or changed wrongs, exact loss, changed fragments, moved or lost markers and noise EOM. Park without measured benefit.
 
-**Appendix C · I25 / R18 / R19 · Claude.** December 31 · preliminary external reports, cycle 2. Shortening the [pass B busy interval](tests/sindri/85/busy959-results.md) improved default 3200S follower delivery from 3 to 10 of 24 at limit 1000, or 19 with the presence change. Reject both under the [identity gate](tests/sindri/85/state776-results.md). At limit two they displaced 1 and 2 exact thirds respectively in 16 triples with recovery off, 1 and 3 with probes. Preserve the full stock sequence at capacity. Test additions only in spare slots on retained evidence first. Source checked, receiver counts unverified. Keep the 49, first bursts and all decoy protections.
 
 **Playback · Sindri.** P0 I26 / I27 · [1102l](tests/sindri/90/marked1102k-results.md#next-check-1102l) independent checks await pinned changes for [#96](https://github.com/Alex-Pennington/mARScom-modem/issues/96) and [#97](https://github.com/Alex-Pennington/mARScom-modem/issues/97). Freeze verdicts and supported byte counts before comparison. The [old harness](tests/sindri/90/printed1102j.py) assumes 35-frame lines and all-or-nothing credit. Count refusal on a required exact control as a loss. Keep playback separate from live reception. R05 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
 
