@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604iw](tests/wid0_integrity/omit604iw-results.md) preliminary.** Reject a single omitted interval. Of 819 spans none selects truth alone at 40126412/8. Best untied rank is six. Fourteen spans work on the other four lists with hindsight. The earlier 278-vote witness used separate bit choices.
+**December 30 · Sindri · P0 I01 / R03 · [604ix](tests/wid0_integrity/couple604ix-results.md) preliminary.** At 40126412/8 a 28-bit error can win at least 1,125 of 1,536 paths with one view per digit and path. Truth can win at most 254. Reject maximum support even with paired bits. Stock still has 17 errors.
 
-**Active · Sindri · P0 I01 / R03.** [604ix](tests/wid0_integrity/omit604iw-results.md#next-check-604ix) Check if one wrong word at 40126412/8 can win more than 254 paths when the two bits of each digit must share a view. Verify a constructive bound against exact scores. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604iy](tests/wid0_integrity/couple604ix-results.md#next-check-604iy) Test one mask shared by all training paths, including the 204 initial wins. Require at least 255 unique wins for the same wrong word. Check both constant views. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604iw](tests/wid0_integrity/omit604iw-results.md) preliminary.** Reject a single omitted interval. Of 819 spans none selects truth alone at 40126412/8. Best untied rank is six. Fourteen spans work on the other four lists with hindsight. The earlier 278-vote witness used separate bit choices.
 
 **December 30 · Sindri · P0 I01 / R03 · [604iv](tests/wid0_integrity/companion604iv-results.md) preliminary.** Reject choosing a view by the companion bit. Three of five correct leaders match simple averaging. At 40126412/8 and 40126433/5 respectively 101 and two wrong words beat truth on all four totals. Neither damaged message is repaired.
 
