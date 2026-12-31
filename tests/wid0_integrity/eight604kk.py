@@ -12,7 +12,7 @@ b, g, h = j.ceiling.b, j.g, j.h
 TARGETS = j.WATCH[:8]
 
 
-def partition(data, truth, groups, inherited, solve, score):
+def partition(data, truth, groups, inherited, solve, score, *, endpoints=h.ends):
     """Skip inherited witnesses and supersets of already verified exclusions."""
     extra, scores, direct = [], {}, 0
     for a in groups:
@@ -20,7 +20,7 @@ def partition(data, truth, groups, inherited, solve, score):
             continue
         tag, z = solve(a)
         if tag == 'excluded':
-            extra.extend(b.reduce_proof(data, truth, a, z, endpoints=h.ends))
+            extra.extend(b.reduce_proof(data, truth, a, z, endpoints=endpoints))
             direct += 1
         elif tag == 'witness':
             scores[a] = score(a, z)

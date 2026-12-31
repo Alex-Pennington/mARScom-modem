@@ -87,6 +87,15 @@ def controls(data, truth, solve, score):
               'at 1/16', count, original, high)
 
 
+def identity(prior, current, rows):
+    """Compare the example blends separately from the mathematical bound."""
+    expected = '4499f98a38b5b846817bed896a9d46fd76f2207fd7b99253c4b49169beec2aff'
+    if (len(prior) != 9 or len(current) != 10 or prior[5] != current[6]
+            or any(len(z) != 40 or z[24] != 0 for _, tag, z in rows if tag == 'witness')
+            or j.witness_digest(rows) != expected):
+        raise ValueError('different historical control, compare against 604kj')
+
+
 def prepare(root, truth, choices, views):
     data, cuts, solve, leader = ceiling.prepare(root, truth, choices, views)
     scan = g.probe(truth, choices, data, NINES, WATCH, endpoints=p.ends)
@@ -95,6 +104,12 @@ def prepare(root, truth, choices, views):
     if owner != leader or other != leader or leader is None or leader == truth:
         raise ValueError('different reference word')
     rows = list(scan)
+
+    prior = p.h.release(p.k.release(p.k.e.add23(next(p.s.masks(views))[1])))
+    old_owner, old = p.s.n.m.challengers(choices, prior, endpoints=p.h.ends, indices=(748,))
+    if old_owner != leader:
+        raise ValueError('changed prior leader')
+    identity(old[748], found[748], rows)
 
     def score(ids, weights):
         return j.rank_all(truth, leader, data, ids, weights, root/'vote', root/'rank',

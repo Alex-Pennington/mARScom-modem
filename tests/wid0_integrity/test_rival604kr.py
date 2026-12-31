@@ -83,3 +83,18 @@ class Coverage(TestCase):
         with patch.object(r.p.k.c, 'conflict', side_effect=[(873, 974, 1010, 1315), (599,)]):
             r.controls(None, 1, solve, score)
         self.assertEqual(seen, list(r.NINES))
+
+    def test_control_identity_is_separate_from_challenger_index(self):
+        old, new = list(range(9)), [-1, *range(9)]
+        rows = [((a, 748, 5), 'witness', [0]*40) for a in r.NINES]
+        self.assertEqual(r.j.witness_digest(rows), r.j.witness_digest(rows[::-1]))
+        with self.assertRaisesRegex(ValueError, 'historical'):
+            r.identity(old, new, rows)
+        with patch.object(r.j, 'witness_digest',
+                          return_value='4499f98a38b5b846817bed896a9d46fd76f2207fd7b99253c4b49169beec2aff'):
+            r.identity(old, new, rows)
+            with self.assertRaises(ValueError):
+                r.identity(old, [*old, -1], rows)
+            rows[0][2][24] = 1
+            with self.assertRaises(ValueError):
+                r.identity(old, new, rows)

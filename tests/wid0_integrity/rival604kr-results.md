@@ -28,7 +28,11 @@ rechecking a proof from another condition. Every exclusion passed
 integer replay in transmitted bit order. Only the same word on 748
 survived in each group. Its zero-based position moved from 5 to 6.
 The two unrestricted solutions gave the same weights as [604kj](rival604kj-results.md),
-including zero on digit 24. They are paired controls on the old slice.
+including zero on digit 24. They are paired controls on the old slice. The 604ks follow-up
+compares the word identities directly and checks the digest of the
+two sorted (group, weight vector) pairs printed by the 604kj driver.
+A changed solver can require new example comparisons independently
+of the vote bound.
 
 For each surviving displacement test all 426 ways to displace the
 same wrong word on 1052. All 852 joint conditions were excluded at
