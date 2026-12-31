@@ -137,9 +137,14 @@ for both panels and the local workload build. ARM64 has its own build.
 [Workload and acceptance criteria](https://github.com/Alex-Pennington/greybeard-pi-cluster/tree/9634057e3497c216394866339c14c5e6657af61c/workloads/marscom-modem/sindri-wid0-cw01-arm64)
 on parent [3a7f828](https://github.com/Alex-Pennington/greybeard-pi-cluster/commit/3a7f82883905f60f2ab43a039f104c86e00969de).
 The local check, clean smoke, four verifier cases and the independent
-payload generator on all 60 retained cases passed. Build branch and
-ten files verified. GitHub measurement, measured pins, PR, review and
-queue ID remain unconfirmed. No worker outcome yet.
+payload generator on all 60 retained cases passed. Verified ten workload files, the ARM64 artifact and
+[measured pins](https://github.com/Alex-Pennington/greybeard-pi-cluster/commit/e6dc6b489249162bb9098dcdbc4507c7042a307b).
+[Build 52975629173](https://github.com/Alex-Pennington/greybeard-pi-cluster/actions/runs/52975629173)
+measured only clean smoke, both exact, 0.8 s and 22.7 MiB.
+[PR #105](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/105)
+passed review and merged as 26d58d6. Pi request
+[1798728063454639245-7c6c4579b866](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/105#issuecomment-8257013604)
+queued. No worker outcome yet.
 
 Of 121 tasks, exclude one smoke and four reproductions from fresh
 statistics. Compare the two positive CW cases and their ordinary twins
@@ -150,3 +155,17 @@ their ordinary and swept controls, four clean pairs and 16 noise pairs.
 Require a fresh matched wrong repair and positive net gain with all
 integrity gates. Keep negative outcomes and report missing tasks as
 incomplete. No production recommendation pending independent evidence.
+
+## Matched noise
+
+December 31 · Sindri · R06 · cycle 1. Prior noise groups used
+different seeds. On new seeds 26124600–607 compare plain noise
+and the very same filtered noise plus a tone, using CW01 unchanged
+at the original eight frequencies. Alternate arm order, opposite
+within seed. Compare treated tone acquisition with the plain stock
+lock on each seed. A new lock relative to that control falsifies the
+restoration explanation. Report losses separately. Require no plain
+activation and no checksum pass on any waveform, block, byte or EOM.
+The original ID field checks only the expected waveform and interleaver.
+Instrument the final checksum independently. No signal or delivery
+claim and no retuning. Stop after eight seeds.

@@ -2,7 +2,9 @@
 // Two independently generated, valid messages. The observer cannot see their truth.
 #include "appc_rx.h"
 #include "appc_tx.h"
+#include <algorithm>
 #include <cstdint>
+#include <string>
 #include <cstdio>
 #include <cstdlib>
 #include <ctime>
@@ -34,18 +36,40 @@ bool matches(const Burst& report, const TxConfig& tx, const Bytes& expected) {
 }
 
 int main(int argc, char** argv) {
-    if (argc != 2) return 2;
+    const bool embedded = argc == 3 && std::string(argv[2]) == "embedded";
+    if (argc != 2 && !embedded) return 2;
     const int seed = std::stoi(argv[1]);
-    if (seed < 26124500 || seed >= 26124510) return 2;
+    if (seed < 26124500 || seed >= 26124520 || (embedded && seed < 26124510)) return 2;
     std::mt19937 rng(seed);
     TxConfig first, second;
     first.mode = second.mode = {Rate::R3200, Intlv::S};
     first.tail_silence_s = second.lead_silence_s = 0;
-    const Bytes a = payload(rng, 428+(seed-26124500)/2);
+    const Bytes a = payload(rng, 428+(seed-26124500)%10/2);
     const Bytes b = payload(rng, 64);
-    auto signal = tx_baseband(first, a);
+    Bytes sent = a;
+    if (embedded) {
+        // The two inputs have identical serialized bits up to a block boundary.
+        std::vector<uint8_t> marker;
+        for (int bit = 31; bit >= 0; --bit) marker.push_back((kEom >> bit) & 1);
+        const auto inband = bits_to_bytes(marker, false);
+        if (bytes_to_bits(inband, false) != marker) return 3;
+        sent.insert(sent.end(), inband.begin(), inband.end());
+        sent.resize(((sent.size()+431)/432)*432, 0);
+        auto tail = payload(rng, 40);
+        sent.insert(sent.end(), tail.begin(), tail.end());
+    }
+    auto signal = tx_baseband(first, sent);
     const auto later = tx_baseband(second, b);
     const size_t join = signal.size();
+    if (embedded) {
+        auto control = tx_baseband(first, a);
+        if (join <= control.size()) return 4;
+        auto symbols = tx_symbols(first, a);
+        auto longer = tx_symbols(first, sent);
+        if (longer.size() <= symbols.size() ||
+            !std::equal(symbols.begin(), symbols.end(), longer.begin())) return 5;
+        std::printf("embedded %zu %zu %zu\n", sent.size(), symbols.size(), longer.size());
+    }
     signal.insert(signal.end(), later.begin(), later.end());
     const auto audio = upconvert(signal, first.level);
     RxConfig cfg;
