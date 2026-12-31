@@ -131,13 +131,13 @@ def receiver(s):
     long nb = r.eom ?''')
 
 
-def build(src, dst):
+def build(src, dst, transforms=(fixture, dip, receiver)):
     for name, want in PINS.items():
         checked(hashlib.sha256((src/name).read_bytes()).hexdigest() == want, name)
     dst.mkdir(mode=0o700)
     for name in ('channel', 'm110d'):
         shutil.copytree(src/name, dst/name)
-    for name, fn in zip(PINS, (fixture, dip, receiver), strict=True):
+    for name, fn in zip(PINS, transforms, strict=True):
         (dst/name).write_text(fn((src/name).read_text()))
     subprocess.run(['g++', '-std=c++17', '-O2', '-pthread', '-static', '-s',
                     '-ffp-contract=off', '-Wl,--build-id=none', '-I'+str(dst),
@@ -145,10 +145,10 @@ def build(src, dst):
                     '-o', str(dst/'probe')], check=True, timeout=90)
 
 
-def collect(exe, case, directory):
+def collect(exe, case, directory, delay=2):
     seed, mode, order = case
     wav = directory/'wave'
-    args = [exe, seed, 'short', 8, 75, 20, 2, 0, 300, 2700, mode, order, 2, 'write', wav]
+    args = [exe, seed, 'short', 8, 75, 20, delay, 0, 300, 2700, mode, order, 2, 'write', wav]
     proc = subprocess.run(list(map(str, args)), capture_output=True, text=True,
                           timeout=45, check=True)
     truth, *lines = proc.stdout.splitlines()
@@ -163,15 +163,15 @@ def collect(exe, case, directory):
     return [case, hashlib.sha256(wav.read_bytes()).hexdigest(), truth, arms]
 
 
-def trial(exe, dest):
+def trial(exe, dest, roster=cases, decode=collect):
     dest.mkdir(mode=0o700, exist_ok=True)
-    for index, case in enumerate(cases()):
+    for index, case in enumerate(roster()):
         result = dest/f'{index:02d}.json'
         if result.exists():
             checked(json.loads(result.read_text())[0] == case, 'different case')
             continue
         with TemporaryDirectory(dir=dest) as tmp:
-            row = collect(exe, case, Path(tmp))
+            row = decode(exe, case, Path(tmp))
             f = Path(tmp)/'new'
             f.write_text(json.dumps(row))
             f.rename(result)
@@ -197,7 +197,7 @@ def fragment(truth, got):
             max(0, len(t)+len(marker)-len(b)))
 
 
-def evaluate(row):
+def evaluate(row, *, interior=False):
     (seed, mode, _), _, truth, (a, b) = row
     checked(len(bytes.fromhex(truth)) == 15-seed%2, 'length')
     stock, old, (exposed, base_vote, changed) = a
@@ -205,7 +205,10 @@ def evaluate(row):
     checked(stock[:7] == trial_counts[:7], 'acquisition, endpoint or search changed')
     checked(exposed == seen and changed == altered and base_vote == -1
             and 0 <= changed <= exposed <= 1 and stock[7] == 0, 'exposure')
-    checked(votes in range(4) if exposed else votes == -1, 'vote count')
+    limit = 8 if interior else 4
+    checked(votes in range(limit) if exposed else votes == -1, 'vote count')
+    # For the interior-word study, bits 0,1,2 signal offsets -1,0,+1.
+    eligible = votes in (3, 6, 7) if interior else votes >= 2
     checked(stock[5] >= stock[6] >= exposed and stock[8] > 0 and trial_counts[8] > 0,
             'invalid counters')
     checked(trial_counts[7] == int(old != new), 'untracked edit')
@@ -213,29 +216,35 @@ def evaluate(row):
         checked(old == new and not exposed, 'changed incomplete bytes')
     if exposed:
         checked(stock[:3] == [1, 1, 1] and stock[3] > 0 and stock[3] % 8 == 0, 'invalid EOM')
+        if interior:
+            checked(stock[6] == 1 and changed and stock[3] > 80, 'not one interior edit')
     if old != new:
-        checked(changed and votes >= 2 and len(old) == len(new) == stock[3]//4, 'illegal edit')
+        checked(changed and eligible and len(old) == len(new) == stock[3]//4, 'illegal edit')
         first = ((stock[3]-1)//40)*10
-        checked(old[:first] == new[:first], 'earlier bytes changed')
+        if interior:
+            indices = {i//10 for i, (u, v) in enumerate(zip(old, new)) if u != v}
+            checked(len(indices) == 1 and 0 < min(indices) < first//10, 'outside interior')
+        else:
+            checked(old[:first] == new[:first], 'earlier bytes changed')
         bits = ''.join(format(c, '08b') for c in bytes.fromhex(new+'4b65a5b2'))
         checked(bits.find(format(0x4b65a5b2, '032b')) == stock[3], 'earlier marker')
     pair = label(mode, truth, a)+label(mode, truth, b)
     return pair, [stock[5], stock[6], exposed, changed, int(bool(changed and pair[0]=='E')),
-                  int(votes >= 2), trial_counts[7], stock[8], trial_counts[8]]
+                  int(eligible), trial_counts[7], stock[8], trial_counts[8]]
 
 
-def report(dest):
+def report(dest, roster=cases, analyze=evaluate):
     from collections import Counter, defaultdict
     groups, totals = defaultdict(Counter), defaultdict(lambda: [0]*9)
     hashes, messages = set(), {}
-    for index, case in enumerate(cases()):
+    for index, case in enumerate(roster()):
         seed, mode, _ = case
         row = json.loads((dest/f'{index:02d}.json').read_text())
         args, digest, payload, arms = row
         checked(case == args and len(digest) == 64 and digest not in hashes, 'case or waveform')
         hashes.add(digest)
         checked(payload == messages.setdefault(seed, payload), 'unpaired message')
-        pair, counters = evaluate(row)
+        pair, counters = analyze(row)
         if mode != 'null' and pair == 'MM':
             print('fragment', seed, mode, fragment(payload, arms[0][1]))
         if counters[2] or counters[6] or 'W' in pair:
