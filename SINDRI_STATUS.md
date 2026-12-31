@@ -2,7 +2,9 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Active · December 31 · Sindri · P0 I28 cycle 2 · [1102p](tests/sindri/90/local1102p.md).** Compare localized single-bit alternatives with stock 600S approval. Include all six-symbol positions, the eight-symbol edge, fully visible controls and disjoint validation. Preserve every supported exact and all WID 0 vetoes.
+**Active · Sindri · [I28 ARM64](tests/sindri/90/local1102p.md#arm64-scope).** Check the conditional veto on fresh post-equalizer controls. Preserve prior rejections, exact claims and noise protections.
+
+**Preliminary · December 31 · Sindri · P0 I28 cycle 2 · [1102p](tests/sindri/90/local1102p.md#decision).** 600S false whole approvals 5→0/280 supplied errors including 2→0/140 held out. Correct 14→14/14. Three affected signals. No receiver gain claimed. ARM64 component validation in preparation.
 
 **December 31 · Sindri · R34 · [1102o](tests/sindri/90/edge1102o.md#decision) held.** Soft separation rose at all 21 edges. Both arms still approved one wrong claim in 28 and retained 7/7 true. No receiver gain.
 
