@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604ji](tests/wid0_integrity/escape604ji-results.md) preliminary.** An exact search found exits for 27 of 31 restricted paths. With hindsight, paired blends give a verified 6–5 plurality at 25 releases. No earlier prefix can win. Blends can vary by path. No delivery gain.
+**December 30 · Sindri · P0 I01 / R03 · [604jj](tests/wid0_integrity/joint604jj-results.md) preliminary.** Requiring one blend per digit across all paths cuts the ceiling from six correct votes to three. All 22 larger subsets are excluded. One feasible triple produces 116 votes for a 23-bit error. No delivery change.
 
-**Active · Sindri · P0 I01 / R03.** [604jj](tests/wid0_integrity/escape604ji-results.md#next-check-604jj) Require the same digit blends on all paths. Find the largest simultaneous truth subset among the six verified paths, certify conflicts and compare with two unavoidable wrong votes. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604jk](tests/wid0_integrity/joint604jj-results.md#next-check-604jk) Check the 175 original wrong-leader paths for at least three unavoidable votes under paired weights. Three would exclude every common-blend unique truth plurality here. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604ji](tests/wid0_integrity/escape604ji-results.md) preliminary.** An exact search found exits for 27 of 31 restricted paths. With hindsight, paired blends give a verified 6–5 plurality at 25 releases. No earlier prefix can win. Blends can vary by path. No delivery gain.
 
 **December 30 · Sindri · P0 I01 / R03 · [604jh](tests/wid0_integrity/displace604jh-results.md) preliminary.** Targeting deficient paths shrinks the shortfall from 31 to 11. The remaining 31 paths reach only four words in the tested choices. Verified 1,525 assigned paths including all six correct choices.
 
