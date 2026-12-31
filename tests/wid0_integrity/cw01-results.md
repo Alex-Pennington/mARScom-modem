@@ -2,7 +2,7 @@
 
 **Preliminary.** The [transfer check](#transfer-decision) corrected
 35 wrong payload bits without moving the end marker. The
-[ARM64 check](#arm64-validation) awaits independent results.
+[ARM64 check](#arm64-validation) has a [detailed report](#independent-verification).
 
 ## Pilot
 
@@ -147,9 +147,7 @@ passed review and merged as 26d58d6. Pi request
 completed. The [controller receipt](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/105#issuecomment-8257125725)
 reports 121 accepted tasks, all exit 0, and 0.1 compute hours.
 The [end notice](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/105#issuecomment-8257129589)
-matches the pinned submission. The [detailed report](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/105#issuecomment-8257125932)
-is outstanding. Neither exit codes nor accepted counts establish
-paired delivery, input equivalence, cost per arm or integrity.
+matches the pinned submission. See the matched [end report](#independent-verification) below.
 
 Of 121 tasks, exclude one smoke and four reproductions from fresh
 statistics. Compare the two positive CW cases and their ordinary twins
@@ -221,3 +219,27 @@ python3 -B "$PYTHONPATH/noise_cw01.py" order523 noise
 Expect eight groups in plain_stock_trial_101 and one new vote.
 Recheck saved summaries with
 `python3 -B -c 'import noise_cw01 as m; m.report(m.Path("noise/pairs"))'`.
+
+## Independent verification
+
+December 31 · Sindri · I01 / D07 / R06. The [Pi end report](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/105#issuecomment-8257437685)
+lists seven fresh gains in 32 stationary cases and zero losses.
+Check the published aggregate waveform digest by generating all 121
+inputs without decoding that panel. Separately exercise the unmodified
+factor-2 receiver with the frozen filter on and off on a targeted set.
+
+- Fresh tone repairs 26124305, 307, 310, 326, 328, 329 and 331 plus
+  each ordinary twin. Require WE with 21 wrong bits in the second
+  40-bit word on 326, ME on six others, and EE on all seven twins.
+- Sweeps 26124328 and 331 must remain unchanged wrong deliveries
+  with 18 and 17 bad bits. Clean 26124332 must remain exact.
+- All 16 noise controls 26124336–351. Reject a final checksum-valid
+  WID of any type, a payload attempt, decoded block, byte or EOM.
+  Report locks separately. Do not infer all-WID safety from the
+  expected-ID field alone.
+
+Require exact bytes and expected EOM bit, active filter only on tone
+inputs and no changes on bypass. The 33 cases were chosen from the
+report for verification. They are not fresh performance statistics.
+Keep the 116 fresh cluster tasks separate from four reproductions
+and smoke. No second submission or production change.
