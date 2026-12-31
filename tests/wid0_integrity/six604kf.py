@@ -43,14 +43,14 @@ def classify(data, truth, paths, cuts, sevens, solve, score):
     return sorted(accepted), final
 
 
-def certificates(data, truth, choices, leader, groups, paths, previous):
+def certificates(data, truth, choices, leader, groups, paths, previous, *, endpoints=k.ends):
     """One relaxed LP suffices for an exclusion. Never use its positive proposal."""
-    who, rivals = g.s.n.m.challengers(choices, data, endpoints=k.ends, indices=paths)
+    who, rivals = g.s.n.m.challengers(choices, data, endpoints=endpoints, indices=paths)
     if (who != leader or who == truth or set(rivals) != set(paths)
             or not groups or set(paths) & set().union(*groups)):
         raise ValueError('different rival or overlapping paths')
     pool = sorted(set().union(*(v.keys() for v in choices.values()))-{truth})
-    terms = {j: g.q.build(data, j, truth, pool, k.ends) for j in set().union(*groups)}
+    terms = {j: g.q.build(data, j, truth, pool, endpoints) for j in set().union(*groups)}
     known = defaultdict(dict)
     for (_, j, v), tag, proof in previous:
         if tag in ('excluded', 'reused') and j in paths:
@@ -58,22 +58,22 @@ def certificates(data, truth, choices, leader, groups, paths, previous):
     yield rivals
     for j in paths:
         for v in rivals[j]:
-            conflict = g.q.build(data, j, v, [leader], k.ends)
+            conflict = g.q.build(data, j, v, [leader], endpoints)
             saved = known[j, v]
             for ids in groups:
                 proof = next((z for support, z in saved.items() if support.issubset(ids)), None)
                 tag = 'reused'
                 if proof is None:
-                    # Keep all six sets of necessary inequalities. Request no
+                    # Keep all named paths as necessary inequalities. Request no
                     # trellis refinement. Treat every non-exclusion as a lost vote.
                     status, z = g.q.strict(data, [terms[i] for i in ids]+[conflict],
-                                           truth, (), limit=1, endpoints=k.ends)
+                                           truth, (), limit=1, endpoints=endpoints)
                     if status != 'excluded':
                         yield (ids, j, v), 'unprotected', None
                         continue
                     tag, proof = 'excluded', z
                     saved[frozenset(i for _, i, _, _ in proof if i != j)] = proof
-                g.q.confirm(data, truth, ids, v, leader, proof, k.ends, j)
+                g.q.confirm(data, truth, ids, v, leader, proof, endpoints, j)
                 yield (ids, j, v), tag, proof
 
 
