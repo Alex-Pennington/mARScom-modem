@@ -25,7 +25,8 @@ def shortlist(choices, truth, groups, previous):
     return hints
 
 
-def screen(data, truth, choices, leader, groups, targets, previous):
+def screen(data, truth, choices, leader, groups, targets, previous, *, conservative=False):
+    """In conservative mode charge every non-exclusion as a potential loss."""
     owner, found = p.s.n.m.challengers(choices, data, endpoints=p.ends, indices=targets)
     if (owner != leader or owner == truth or not groups or not targets
             or set(targets) & set().union(*groups)):
@@ -57,7 +58,13 @@ def screen(data, truth, choices, leader, groups, targets, previous):
                     if tag != 'excluded':
                         # A relaxed proposal cannot establish a displacement.
                         blocks = [full[j] for j in ids] + [challenge]
-                        tag, z = p.q.strict(data, blocks, truth, ids, endpoints=p.ends)
+                        if conservative:
+                            tag, z = p.q.strict(data, blocks, truth, (), limit=1, endpoints=p.ends)
+                            if tag != 'excluded':
+                                yield (ids, i, v), 'unprotected', None
+                                continue
+                        else:
+                            tag, z = p.q.strict(data, blocks, truth, ids, endpoints=p.ends)
                         if tag == 'excluded':
                             for _, j, word, rival in z:
                                 if j in ids and word == truth and rival not in hints[j]:
