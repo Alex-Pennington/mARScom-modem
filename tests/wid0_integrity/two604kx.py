@@ -71,6 +71,8 @@ def reset(a, z, key, rank, returns):
     if (actual != a or not set(FIRST) <= set(lost) or margins != (True, True)
             or not len(a) <= first <= high):
         raise ValueError('wrong displacement')
+    if a == (547, 1049, 1315) and set(lost) != {366, 1500, 748, 1448, 819}:
+        raise ValueError('different group 178 losses')
     if not z[24]:
         if returns:
             raise ValueError('unchanged weight cannot restore a vote')
