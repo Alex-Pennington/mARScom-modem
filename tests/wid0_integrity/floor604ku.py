@@ -121,8 +121,9 @@ def settle(groups, previous, check):
     return history
 
 
-def prepare(root, truth, choices, views):
-    data, final, solve, leader, previous, groups = k.prepare(root, truth, choices, views)
+def prepare(root, truth, choices, views, *, projection_check=None):
+    data, final, solve, leader, previous, groups = k.prepare(
+        root, truth, choices, views, projection_check=projection_check)
     history = settle(groups, previous, check_factory(data, truth, choices, leader, previous))
 
     def score(z):

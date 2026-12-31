@@ -75,7 +75,7 @@ def verify(children, rivals, rows):
     return gaps
 
 
-def prepare(root, truth, choices, views):
+def prepare(root, truth, choices, views, *, projection_check=None):
     data, cuts, solve, leader, previous, eights = eight.prepare(root, truth, choices, views)
 
     def score(a, z):
@@ -88,7 +88,10 @@ def prepare(root, truth, choices, views):
     owner, rivals = next(scan)
     if owner != leader:
         raise ValueError('different leader')
-    verify(children, rivals, list(scan))
+    rows = list(scan)
+    gaps = verify(children, rivals, rows)
+    if projection_check is not None:
+        projection_check(rivals[1448], rows, gaps)
     # Restricted proofs cannot enter the unrestricted seven-vote census.
     return data, final, solve, leader, previous, groups
 
