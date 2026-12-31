@@ -10,8 +10,8 @@ import numpy as np
 import nested604ka as k
 
 
-def reduce_proof(data, truth, ids, proof):
-    used = k.c.conflict(data, truth, ids, proof, endpoints=k.ends)
+def reduce_proof(data, truth, ids, proof, *, endpoints=k.ends):
+    used = k.c.conflict(data, truth, ids, proof, endpoints=endpoints)
     if len(used) > 8:
         return [used]
     small = []
@@ -21,7 +21,7 @@ def reduce_proof(data, truth, ids, proof):
                 continue
             try:
                 terms = [r for r in proof if r[1] in sub]
-                small.append(k.c.conflict(data, truth, sub, terms, endpoints=k.ends))
+                small.append(k.c.conflict(data, truth, sub, terms, endpoints=endpoints))
             except k.c.NonpositiveMargin:
                 pass
     if not small:
