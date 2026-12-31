@@ -63,12 +63,16 @@ python3 -B -m unittest test_six604km test_seven604kl test_eight604kk test_rival6
 python3 -B six604km.py
 ~~~
 
-Require 58 focused tests, the exact group census, integer exclusions
+Require 63 focused tests, the exact group census, integer exclusions
 and independently ranked witnesses. The driver rebuilds the earlier
 release-31 steps. It compares the sorted six-path sets with the
 SHA-256 of the compact JSON array from [604kf](six604kf.py)
 using the same membership function on the final list of groups.
-Stop on a changed identity even if counts agree. Example scores can
+The same check now covers all 130 sevens and 26 eights against
+[604ke](seven604ke.py) and [604kd](eight604kd.py). Membership matched
+directly in each case. The driver requires the simultaneous loss on
+group 237 as a control. Stop on a changed identity even if counts
+agree, or investigate if that control cannot be reproduced. Scores can
 vary with solver version. Local checks reused the saved observations,
 solved the remaining groups, ranked the ten witnesses and replayed
 the classification. No additional receiver panel was run.

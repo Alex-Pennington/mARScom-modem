@@ -14,6 +14,13 @@ e, b, h = seven.e, seven.b, seven.h
 PRIOR = '818493206bb30a174376632a0eda44ce1977c2acf76361ac6a7e9a83fc9d6892'
 
 
+# The complete earlier seven- and eight-path lists from 604ke and 604kd.
+UPPER = {
+    7: 'cb0c676f19053ba060288f511bc46b9888b2d64a545a72b502cc5d77e027824a',
+    8: '7f63e694511888e465ceedc79629ff67d123dba103978ee22570957f9554ac40',
+}
+
+
 def membership(groups):
     encoded = json.dumps(sorted(groups), separators=(',', ':')).encode('ascii')
     return sha256(encoded).hexdigest()
@@ -45,6 +52,11 @@ def classify(data, truth, cuts, sevens, solve, score):
             or membership(sets) != PRIOR
             or any(n != 6 or not 6 < first <= high for n, first, high, _ in scores.values())):
         raise ValueError('different six-vote census, prior membership or control')
+    if any(membership(a for a in remaining if len(a) == n) != digest
+           for n, digest in UPPER.items()):
+        raise ValueError('changed prior upper groups')
+    if sets[237] not in scores or not {280, 819, 1052} <= set(scores[sets[237]][3]):
+        raise ValueError('missing simultaneous control in group 237')
     print('Direct', direct, 'extra supports', len(extra), 'sets', len(sets),
           'controls', [(sets.index(a), s[:3]) for a, s in scores.items()])
     return sets, final

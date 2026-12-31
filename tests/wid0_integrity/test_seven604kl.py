@@ -75,3 +75,38 @@ class Projection(TestCase):
         self.assertEqual(calls, [groups[0], groups[2]])
         self.assertEqual((extra, scores, direct), ([(1, 2)], {groups[2]: 7}, 1))
         self.assertIs(reduced.call_args.kwargs['endpoints'], s.h.ends)
+
+
+class DoubleLoss(TestCase):
+    def setUp(self):
+        self.eight = tuple(range(8))
+        self.groups = list(s.combinations(self.eight, 7))
+        self.earlier = [((self.eight, j, v), 'unprotected', None)
+                        for j, v in [(748, 12), (1448, 14)]]
+        self.rows = [((a, j, v), tag, None) for a in self.groups
+                     for (_, j, v), tag, _ in self.earlier]
+
+    def check(self, plan):
+        return s.check_double_loss(self.eight, self.groups, self.earlier, self.rows, plan)
+
+    def test_unrelated_pair(self):
+        self.assertEqual(self.check({self.groups[1]: [(748, 280)]}), list(range(8)))
+
+    def test_pair_reversed(self):
+        with self.assertRaisesRegex(ValueError, 'simultaneous'):
+            self.check({self.groups[-1]: [(1448, 748)]})
+
+    def test_different_word_on_same_path(self):
+        self.rows[0] = ((self.groups[0], 748, 13), 'unprotected', None)
+        with self.assertRaisesRegex(ValueError, 'observed'):
+            self.check({})
+
+    def test_missing_subset(self):
+        self.groups.pop()
+        with self.assertRaisesRegex(ValueError, 'projected subset'):
+            self.check({})
+
+    def test_missing_parent(self):
+        self.earlier.pop()
+        with self.assertRaisesRegex(ValueError, 'control'):
+            self.check({})

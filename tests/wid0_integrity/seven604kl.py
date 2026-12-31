@@ -2,6 +2,7 @@
 """Check the release-31 seven-vote regions with integer exclusions."""
 from collections import Counter
 from itertools import combinations
+from math import comb
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -47,7 +48,28 @@ def screen(data, truth, choices, leader, previous):
     return check
 
 
-def settle(sets, check, joint):
+def check_double_loss(eight, groups, earlier, history, plan, *, size=7):
+    """The eight-vote control is feasible in every projected group."""
+    pair = {748, 1448}
+    known = {(j, v) for (a, j, v), tag, _ in earlier
+             if a == eight and j in pair and tag == 'unprotected'}
+    if len(known) != 2 or {j for j, _ in known} != pair:
+        raise ValueError('missing double-loss control')
+    if size not in (6, 7) or len(eight) != 8 or tuple(sorted(set(eight))) != eight:
+        raise ValueError('invalid control or projection')
+    subsets = set(combinations(eight, size))
+    if len(subsets) != comb(8, size) or not subsets <= set(groups):
+        raise ValueError('missing projected subset')
+    open_keys = {key for key, tag, _ in history if tag == 'unprotected'}
+    for a in subsets:
+        if any((a, j, v) not in open_keys for j, v in known):
+            raise ValueError('observed displacement was excluded')
+        if any(set(paths) == pair for paths in plan.get(a, ())):
+            raise ValueError('contradicts simultaneous displacement')
+    return sorted(groups.index(a) for a in subsets)
+
+
+def settle(sets, check, joint, *, control):
     need, history, stages = six.protect(sets, TARGETS, SPARES, check)
     if stages != [
         (TARGETS, 130, 17550, {1: 103, 2: 14}),
@@ -61,6 +83,11 @@ def settle(sets, check, joint):
         48: [(1448, 280)], 50: [(1448, 1052)], 101: [(748, 280)],
         102: [(748, 1448), (280, 1052)],
     }.items()}
+    eight, previous = control
+    indices = check_double_loss(eight, sets, previous, history, plan)
+    if len(set(sets[102]) - set(eight)) != 4:
+        raise ValueError('changed group 102 overlap')
+    print('Eight-vote group 15 projects to', indices)
     keys = six.joint_keys(need, history, plan)
     if len(keys) != 10:
         raise ValueError('different simultaneous conditions')
@@ -77,7 +104,8 @@ def prepare(root, truth, choices, views):
 
     sets, final = classify(data, truth, cuts, eights, solve, score)
     history = settle(sets, screen(data, truth, choices, leader, previous),
-                     lambda keys: list(g.joint(truth, choices, data, leader, keys, endpoints=h.ends)))
+                     lambda keys: list(g.joint(truth, choices, data, leader, keys, endpoints=h.ends)),
+                     control=(eights[15], previous))
     return data, final, solve, leader, previous + history, sets
 
 

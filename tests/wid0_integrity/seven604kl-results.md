@@ -84,6 +84,20 @@ All ten joint exclusions passed integer replay. In group 102 five
 votes were already protected. The two disjoint pairs bring this
 to seven. No seven-vote region remains unresolved.
 
+## Simultaneous loss across groups
+
+The [eight-vote control](eight604kk-results.md) for group 15 shows
+that 748 and 1448 can lose together. Four paths in seven-vote group
+102 are outside eight-vote group 15. The blend in that control
+therefore does not meet group 102's requirements. This observation
+checks consistency. The joint exclusion supplies the proof.
+
+The same control must work in **every** seven-path subset of group
+15. In sorted order these groups are 57, 59, 61, 65, 74, 83, 93 and
+107. On each, both exact challengers remain open. The driver now
+rejects a missing subset, a missing challenger or use of this pair
+to protect a vote in one of these groups.
+
 ## Independent test controls
 
 The small analytic test fixes a two-word comparison. The first
@@ -104,7 +118,7 @@ python3 -B -m unittest test_seven604kl test_eight604kk test_rival604kj test_ceil
 python3 -B seven604kl.py
 ~~~
 
-Require 53 focused tests, the group census and deficits above,
+Require 58 focused tests, the group census and deficits above,
 complete pair coverage and ten verified joint exclusions. Stop on
 a coverage change or an unresolved joint condition. Scores and
 reuse counts can depend on solver version. The driver rebuilds
