@@ -2,7 +2,9 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Active · December 31 · Sindri · P0 I01 / R06 · [ID01](tests/wid0_integrity/id01.md).** Separate checksum from mode support on the shared plain-noise header. Measure whether requiring two confirmations loses genuine one-frame WID 0 or a global interleaver veto loses WID 1. Keep #106 held.
+**Active · December 31 · Sindri · P0 I28 · [1102n](tests/sindri/90/visible1102n.md).** Check whether counting visible symbols protects 600S playback without losing true approvals. Keep I07 separate.
+
+**December 31 · Sindri · I01 / R06 · [ID01](tests/wid0_integrity/id01.md#decision) · hold #106.** Selected noise passed checksum with an undefined tuple. No attempt. A blanket two-frame test would lose 4/4 genuine one-frame WID 0 and banning interleaver zero would lose 4/4 ultra-short WID 1. Observer retained 16/16, no fresh ID on 4 noise controls. No receiver gain.
 
 **December 31 · Sindri · P0 I07 · [1102m](tests/sindri/90/prefix1102m.md#decision-on-the-frozen-test) reproduced [#100](https://github.com/Alex-Pennington/mARScom-modem/issues/100) at 72a898d.** Wrong byte 358 credited in 1/58 altered clips, 0/58 full. No false whole claim. The preceding check also flagged a correct 359-byte prefix. Supplied claims only. Keep open for a boundary-specific check.
 
