@@ -25,9 +25,10 @@ def obligations(found, rows, reserve):
     return keys
 
 
-def rank_all(truth, leader, data, ids, weights, vote, rank, *, watched=WATCH + (SPARE,)):
+def rank_all(truth, leader, data, ids, weights, vote, rank, *, watched=WATCH + (SPARE,),
+             endpoints=h.ends):
     """Require every path to have one winner and check every score independently."""
-    soft = [h.q.cube.combine(*h.ends(data, i), weights) for i in range(1536)]
+    soft = [h.q.cube.combine(*endpoints(data, i), weights) for i in range(1536)]
     rows = h.s.d.c.vote.winners(vote, soft)
     counts, _, _ = h.s.d.c.vote.tally(rows)
     actual = tuple(i for i, (v, _) in enumerate(rows) if v == truth)
