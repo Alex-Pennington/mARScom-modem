@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604jg](tests/wid0_integrity/paired604jg-results.md) preliminary.** With paired digits, 12 rounds cover 1,499 of 1,530 required wrong votes. A 506-path subset with 95 choices proves the 31-path deficit for these alternatives only. Six truth votes remain reserved.
+**December 30 · Sindri · P0 I01 / R03 · [604jh](tests/wid0_integrity/displace604jh-results.md) preliminary.** Targeting deficient paths shrinks the shortfall from 31 to 11. The remaining 31 paths reach only four words in the tested choices. Verified 1,525 assigned paths including all six correct choices.
 
-**Active · Sindri · P0 I01 / R03.** [604jh](tests/wid0_integrity/paired604jg-results.md#next-check-604jh) On deficient paths use shared digit choices to minimize each original winner’s signed sum. Try up to four distinct targets per path. Recheck matching, all selected winners and the remaining shortfall. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604ji](tests/wid0_integrity/displace604jh-results.md#next-check-604ji) Bound exits from those four words on 31 paths by exact ranking and paired inequalities. At least 21 proven non-exiting paths would exclude every paired assignment at this prefix. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604jg](tests/wid0_integrity/paired604jg-results.md) preliminary.** With paired digits, 12 rounds cover 1,499 of 1,530 required wrong votes. A 506-path subset with 95 choices proves the 31-path deficit for these alternatives only. Six truth votes remain reserved.
 
 **December 30 · Sindri · P0 I01 / R03 · [604jf](tests/wid0_integrity/pair604jf-results.md) preliminary.** Coupling the two bits per digit cuts the correct vote ceiling from seven to six on 40126412/8. One rival blocks path 118 for every permitted blend. Six distinct paths have verified truth witnesses. At least 306 rival words are needed.
 
