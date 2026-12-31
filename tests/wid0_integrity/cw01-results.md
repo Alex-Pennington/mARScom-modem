@@ -243,3 +243,19 @@ inputs and no changes on bypass. The 33 cases were chosen from the
 report for verification. They are not fresh performance statistics.
 Keep the 116 fresh cluster tasks separate from four reproductions
 and smoke. No second submission or production change.
+
+## Stock receiver decision
+
+**Hold.** The [frozen kit](https://github.com/Alex-Pennington/mARScom-modem/blob/4c061ad793deb59e90905b319184b07dfffac1e9/tests/wid0_integrity/cw01-stock.md)
+failed the noise gate. Both arms on null-26124336 returned
+checksum-valid WID 12, interleaver 3. No payload attempt, decoded
+block, byte or EOM. The filter was inactive. The result is shared
+and does not show an introduced wrong delivery. The Pi instrument
+only scored WID 0 SHORT. Its results cannot exclude this event.
+
+Cycle 2 · Sindri · R06. Test whether the word passed a complete
+preamble and reached supported payload decoding or was retained in
+diagnostic fields only. Pair the noise with and without a stationary
+tone on 26124336 and four new seeds 26124700–703. Log count parity,
+votes, constraint length, skip reason and actual attempts, without
+changing the receiver. No retuning. Preserve the original gate.

@@ -2,7 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Active · Sindri · P0 I01 / R06 · [CW01 verification](tests/wid0_integrity/cw01-results.md#independent-verification).** Compare all 121 generated input identities, then use unchanged factor-2 receiver headers for the seven reported repairs and their ordinary twins, two shared sweep wrongs, one clean and sixteen noise controls. Test final checksums on all WIDs. Require all 33 outcomes and no noise payload attempts. No repeat of the full receiver panel.
+**Active · Sindri · R06 · December 31 · [noise trace](tests/wid0_integrity/cw01-results.md#stock-receiver-decision) · cycle 2.** Test whether 26124336 reaches a valid down-count and a supported payload path. Pair plain and toned noise on that seed and four fresh controls. Report failed preamble, checksum, unsupported mode and payload attempts separately. Preserve the failed gate.
+
+**Hold CW01 · Sindri · P0 I01 / R06 · December 31 · [verification](tests/wid0_integrity/cw01-results.md#stock-receiver-decision).** All 121 input hashes matched the [reported digest](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/105#issuecomment-8257437685). The unmodified receiver reproduced one wrong repair and six miss recoveries, zero losses in 17 selected signal pairs. Both arms returned checksum-valid WID 12 on 1/8 plain noise inputs, with no attempt, payload or EOM. No added failure. The ARM64 ID field only checks WID 0 SHORT. Broader noise gate failed on x86_64. No promotion or breakthrough claim.
+
+**December 31 · Claude · I25 / R18 / R19 · preliminary.** At 21 dB Poor, reportedly 40/40 first reports exact but unclean and 640/640 merged comparisons kept stock order. At limit two with presence and busy changes, added cuts 12→0, valid additions 23→34. Hold full integration for reproducible merge source and the 49. R19 next tests loss of one post-marker probe with undamaged and short-message controls. Require no added wrong and no stock loss.
 
 **December 31 · Sindri · P0 I01 / D07 · [CW01 ARM64 report](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/105#issuecomment-8257437685).** Request 1798728063454639245-7c6c4579b866, e6dc6b4. Worker reports 25→32/32 fresh stationary signals exact, one wrong repaired and six misses recovered, no new wrongs or losses. 121 accepted including smoke and four reproductions. Separate case verification pending. No promotion.
 
