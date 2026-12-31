@@ -28,3 +28,11 @@ class Sevens(TestCase):
         for path in (1, 8):
             with self.assertRaisesRegex(ValueError, 'invalid spare'):
                 x.replace(self.need, {8}, path, [1, 2], self.rows)
+
+    def test_tie_boundary(self):
+        counts = {i: (n, 0) for i, n in zip(x.TARGETS+x.SPARES,
+                                            (1, 5, 6, 8, 11, 21, 25, 42, 47, 53), strict=True)}
+        x.verify_margins(counts)
+        for values in [(1, 1), (0, 0)]:
+            with self.assertRaises(ValueError):
+                x.verify_margins({**counts, 366: values})

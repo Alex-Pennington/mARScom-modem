@@ -58,6 +58,23 @@ last three. All substitutes are distinct, outside the correct
 sets and tested without assuming other votes actually fall.
 This establishes a lower bound on a single rival's vote count.
 
+## December 30 review of ties
+
+The [tally](plurality604iq.py) requires unique path winners. The
+[challenge list](release604jm.py) searches for a strict victory.
+To check the boundary independently, include equality by asking
+the [integer trellis](escape604ji.py) for scores above the original
+word's pessimistic score minus one. Require complete enumeration.
+For each other word, minimize the original word's lead using the
+[paired digits](cube604it.py). The ten watched and spare paths
+give the same 219 strict path and challenger pairs by count and
+zero alternatives whose best possible margin is exactly a tie.
+
+A strict challenger can still tie at an intermediate blend. This
+check does not extend the census to tied paths or establish a
+unique aggregate winner. The driver now also requires exactly
+348 distinct six-path subsets of the 130 feasible sevens.
+
 ## Reproduction
 
 Use the [604jo environment](sensitivity604jo-results.md#reproduction).
@@ -69,7 +86,7 @@ python3 -B -m unittest test_seven604ke test_eight604kd test_nine604kc test_bound
 python3 -B seven604ke.py
 ~~~
 
-Expect 16 tests, six scored witnesses, the census above and zero
+Expect 17 tests, six scored witnesses, the census above and zero
 unprotected regions after 15,385 checks. Representative scores
 and reuse depend on solver choices. The local check used retained
 paired observations and the preceding exclusions. New work covered

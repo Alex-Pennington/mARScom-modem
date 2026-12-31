@@ -35,6 +35,7 @@ def classify(data, truth, paths, cuts, eights, solve, score):
     if (direct != 51 or len(scores) != 6 or len(extra) != 52
             or Counter(map(len, left)) != {6: 460, 7: 130, 8: 26, 9: 2}
             or accepted != {a for a in left if len(a) == 7}
+            or len({six for ids in accepted for six in combinations(ids, 6)}) != 348
             or set(eights) != {a for a in left if len(a) == 8}
             or set(d.w.SETS) != {a for a in left if len(a) == 9}
             or any(n != 7 or not 7 < old <= high for n, old, high in scores.values())):
@@ -80,6 +81,29 @@ def cover(sets, found, rows, check):
         raise ValueError('unprotected regions')
 
 
+def ties(data, leader, paths):
+    """Include score equality at the independent extreme and check the paired margin."""
+    ref = k.q.cube.signs([leader])[0]
+    counts = {}
+    for i in paths:
+        a, z = k.ends(data, i)
+        worst = [-s for s in k.q.cube.favorable(leader, [-v for v in a], [-v for v in z])]
+        score = sum(int(s)*x for s, x in zip(ref, worst, strict=True))
+        hits, done = k.q.f.e.above(worst, score-1)
+        if not done or [v for _, v in hits].count(leader) != 1:
+            raise ValueError('incomplete tie search')
+        margins = [k.q.cube.lower(a, z, ref-k.q.cube.signs([v])[0])
+                   for _, v in hits if v != leader]
+        counts[i] = sum(v < 0 for v in margins), margins.count(0)
+    return counts
+
+
+def verify_margins(counts):
+    expected = dict(zip(TARGETS+SPARES, (1, 5, 6, 8, 11, 21, 25, 42, 47, 53), strict=True))
+    if counts != {i: (n, 0) for i, n in expected.items()}:
+        raise ValueError('changed strict count or zero-margin alternative')
+
+
 def prepare(root, truth, choices, views):
     data, paths, cuts, solve, leader, previous, eights = d.prepare(root, truth, choices, views)
     sets, final = classify(data, truth, paths, cuts, eights, solve, lambda ids, x: d.rank_all(
@@ -98,6 +122,7 @@ def prepare(root, truth, choices, views):
 
     found, rows = scan(sets, TARGETS)
     cover(sets, found, rows, check)
+    verify_margins(ties(data, leader, TARGETS+SPARES))
     return data, paths, final, solve, leader, rows, sets
 
 

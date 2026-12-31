@@ -25,30 +25,36 @@ def locations(lines, wrong, restored):
     return hard, tuple(i for i in hard if i or restored)
 
 
-def parse(cc, output, claim, strict):
+def parse(cc, output, claim, strict, mode, eom):
     proc = SimpleNamespace(returncode=0, stdout=output)
-    rec = dict(mode='600S', start_s=0., eom=0)
+    rec = dict(mode=mode, start_s=0., eom=eom)
     with patch.object(cc, 'bin_path', return_value=sys.executable), \
             patch.object(cc, 'subprocess', SimpleNamespace(run=lambda *a, **kw: proc)), \
             patch.object(wavfile, 'write', return_value=None):
         result = cc.content_check({'require-pass-reports': strict}, [], rec, claim, 0., 30.)
     require(cc.burst_result(False, result)[0] == cc.NO_DECODE, 'failure promoted')
+    if eom:
+        require(result.get('tail') == 'covered by the blocks', 'missing marked report')
     return cc.burst_result(True, result)[0], result.get('verified_bytes'), cc.is_real(result)
 
 
 def compare(cc, rc, probe, received, claim, lines, expected):
     """Supply the message and timing. Keep the checker loop, observations and printout."""
-    kv = dict(mode='600S', start_s='0.0', success='1', eom='0')
+    return playback(cc, rc, received, claim, lines, expected, '600S', 0, 35*lines,
+                    36*(lines-1), lambda payload: h.encode(probe, payload))
+
+
+def playback(cc, rc, received, claim, lines, expected, mode, eom, n, first, encode):
+    require(n//lines == 35 and len(claim)//cc.block_bytes(mode) == lines, 'bad layout')
+    kv = dict(mode=mode, start_s='0.0', success='1', eom=str(eom))
     args = SimpleNamespace(rx=None, tx=None, capture='case.wav', bytes=None, frames_json=None,
                            require_rx_success=False, offset_hz=0.)
     buf, widths, traces = StringIO(), [], []
     original = rc.print_window_check
-    n = 35*lines
-    first = 36*(lines-1)
 
     def record(i, start, length, pok, dok, dp, dd, u, k, sep, rate):
         widths.append((i, start, length))
-        require(len(pok) == n and u == k == 20 and rate == '600', 'wrong dimensions')
+        require(len(pok) == n and u == k == 20 and rate == mode[:-1], 'wrong dimensions')
         sl = slice(start, start+length-rc.TAIL)
         col = rc.TAUS.index(rc.TAU)
         require(not dp[sl, col].any(), 'unexpected far probe')
@@ -61,9 +67,9 @@ def compare(cc, rc, probe, received, claim, lines, expected):
             require(not dd[sl, col].any() and np.all(dok[sl] == u), 'earlier window changed')
         original(i, start, length, pok, dok, dp, dd, u, k, sep, rate)
 
-    def reference(tx, mode, payload, work):
-        require(mode == '600S' and len(payload) == 45*lines, 'wrong reference')
-        return h.sample(rc, h.encode(probe, payload), False)
+    def reference(tx, label, payload, work):
+        require(label == mode and len(payload) == len(claim), 'wrong reference')
+        return h.sample(rc, encode(payload), False)
 
     with patch.multiple(rc, decode=lambda *a, **kw: (None, None), messages=lambda x: [(kv, claim)],
                         tx_symbols=reference, baseband=lambda *a: received,
@@ -73,7 +79,7 @@ def compare(cc, rc, probe, received, claim, lines, expected):
         rc.check(args, None, 8000, None)
     require(widths == [(i, 35*i, 35) for i in range(lines)], 'different printed partition')
     require(traces == [expected], ('wrong locations', traces, expected))
-    decision = [parse(cc, buf.getvalue(), claim, strict) for strict in (False, True)]
+    decision = [parse(cc, buf.getvalue(), claim, strict, mode, eom) for strict in (False, True)]
     passed = len(expected[1]) < 2
     want = (cc.REAL, len(claim), True) if passed else (cc.CONTENT_WRONG, 0, False)
     require(decision == [want, want], ('unexpected credit', decision))
