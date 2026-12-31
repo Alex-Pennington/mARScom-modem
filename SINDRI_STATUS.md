@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604jy](tests/wid0_integrity/seven604jy-results.md) preliminary.** At release 29 on 40126412/8, all 113 feasible seven-path conditions force seven or more votes for one wrong payload. In three regions 1052 replaces 280 if lost. This leaves only one through six votes for a possible outright win with unique trellis winners. No delivery change.
+**December 30 · Sindri · P0 I26 / I27 · [1102e](tests/sindri/90/phase1102e-results.md) preliminary.** With zero far probes, reaching 15, 21 or 30 frames forces two or more counted changes inside the final partial 150S, 300S or 600S block respectively. Seven of twelve supplied altered claims received credit. Physical controls rejected all twelve at equal budgets. All twelve exact controls passed. Earlier starts and natural incidence remain open.
 
-**Active · Sindri · P0 I01 / R03 and I26 / I27.** [604jz](tests/wid0_integrity/seven604jy-results.md#next-check-604jz) Cover the remaining tallies together using verified subset exclusions and distinct replacement votes. [1102e](tests/sindri/90/cancel1102d-results.md#next-check-1102e) Locate the partial-block exposure limits and confirm the transition with paired controls. R05 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03 and I26 / I27.** [604jz](tests/wid0_integrity/seven604jy-results.md#next-check-604jz) Cover the remaining tallies together using verified subset exclusions and distinct replacement votes. [1102f](tests/sindri/90/phase1102e-results.md#next-check-1102f) Bound earlier starts across split lines and encoder carry. R05 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604jy](tests/wid0_integrity/seven604jy-results.md) preliminary.** At release 29 on 40126412/8, all 113 feasible seven-path conditions force seven or more votes for one wrong payload. In three regions 1052 replaces 280 if lost. This leaves only one through six votes for a possible outright win with unique trellis winners. No delivery change.
 
 **December 30 · Sindri · P0 I26 / I27 · [1102d](tests/sindri/90/cancel1102d-results.md) preliminary.** Eight constructed 300S and 600S multi-bit errors left zero or one counted discrepancy and received full credit. The same frame budgets on physical blocks rejected all eight. All eight exact controls passed. Only the last bit alone can leave two or fewer mismatches in an aligned final 600L or 600S block. Natural exposure remains unknown.
 
