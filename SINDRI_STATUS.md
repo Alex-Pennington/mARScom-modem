@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604kd](tests/wid0_integrity/eight604kd-results.md) preliminary.** All 26 feasible eight-path requirements on 40126412/8 at release 30 force eight votes for the same wrong word. The eight new witnesses had strongest rivals with 224–333 votes. Only seven or fewer remain for an outright win under the unique-winner assumption. No receiver gain.
+**December 30 · Sindri · P0 I26 · [1102i](tests/sindri/90/edge1102i-results.md) preliminary.** With ten frames in a partial physical 600S block, D2 suppressed the first far mismatch and all six wrong first-bit claims passed. On two fresh lengths, reversing one D2 symbol restored rejection in 16/16 comparisons with 16/16 exact controls preserved. One clean geometry, no receiver-rate claim.
 
-**Active · Sindri · P0 I01 / R03 and I26 / I27.** [604ke](tests/wid0_integrity/eight604kd-results.md#next-check-604ke) Classify 229 possible sevens, rank new witnesses and test low-count rival challenges first. [1102i](tests/sindri/90/samples1102h-results.md#next-check-1102i) Test one-bit threshold changes from D1/D2 on fresh partial lengths. R05 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03 and I26 / I27.** [604ke](tests/wid0_integrity/eight604kd-results.md#next-check-604ke) Classify 229 possible sevens, rank new witnesses and test low-count rival challenges first. [1102j](tests/sindri/90/edge1102i-results.md#next-check-1102j) Separate D2 suppression from incomplete support at printed width 35. R05 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604kd](tests/wid0_integrity/eight604kd-results.md) preliminary.** All 26 feasible eight-path requirements on 40126412/8 at release 30 force eight votes for the same wrong word. The eight new witnesses had strongest rivals with 224–333 votes. Only seven or fewer remain for an outright win under the unique-winner assumption. No receiver gain.
 
 **December 30 · Sindri · P0 I26 · [1102h](tests/sindri/90/samples1102h-results.md) preliminary.** On clean 600S symbols with real D1/D2 probes, one extra frame still admitted one altered claim and rejected another at all three lengths. Six of 18 altered comparisons passed every printed window, zero with physical windows. Both kept all six exacts. Fixed timing, no receiver-rate claim.
 
