@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604kb](tests/wid0_integrity/bound604kb-results.md) preliminary.** The release-30 maximum on 40126412/8 stays nine despite seven added paths. All 134 larger trials were excluded. Separate enumeration found 141 possible nines. The two earlier maxima remain feasible. The plurality remains open.
+**December 30 · Sindri · P0 I01 / R03 · [604kc](tests/wid0_integrity/nine604kc-results.md) preliminary.** At release 30 on 40126412/8 only the two known nines survived. The original wrong word retains nine votes in both regions after 344 first and 116 joint checks. Eight or fewer remain open. **December 30 · Sindri · P0 I26 · [1102g](tests/sindri/90/width1102g-results.md) preliminary.** At three selected 600S lengths, one extra frame admitted a supplied wrong claim and rejected another. Aggregate wrong counts concealed both flips. Physical windows rejected all 36 altered controls. All 12 exacts passed. Natural incidence unknown.
 
-**Active · Sindri · P0 I01 / R03 and I26 / I27.** [604kc](tests/wid0_integrity/bound604kb-results.md#next-check-604kc) Classify the 139 remaining nine-path conditions, rank fresh witnesses and bound rival votes. [1102g](tests/sindri/90/carry1102f-results.md#next-check-1102g) Test the 34 to 35 frame width transition at fixed payload and changed positions. R05 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03 and I26 / I27.** [604kd](tests/wid0_integrity/nine604kc-results.md#next-check-604kd) Rank new eight-vote witnesses and check the rival floor across 142 possible sets. [1102h](tests/sindri/90/width1102g-results.md#next-check-1102h) Check real block-end probes and frame agreements at fixed symbol timing. R05 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604kb](tests/wid0_integrity/bound604kb-results.md) preliminary.** The release-30 maximum on 40126412/8 stays nine despite seven added paths. All 134 larger trials were excluded. Separate enumeration found 141 possible nines. The two earlier maxima remain feasible. The plurality remains open.
 
 **December 30 · Sindri · P0 I01 / R03 · [604ka](tests/wid0_integrity/nested604ka-results.md) preliminary.** On 40126412/8, freeing digit 39 raised paired access from 19 to 26. Integer exclusions rule out all 34 one-path extensions of the two prior nine-vote maxima. A different set could still reach ten. No qualifying witness or delivery gain.
 
