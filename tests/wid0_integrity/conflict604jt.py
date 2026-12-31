@@ -9,6 +9,7 @@ import extend604js as e
 
 q = e.q
 SEED = (125, 253, 407, 547, 644, 873, 1010)
+KNOWN = (125, 253, 407, 547, 644, 873, 974, 1010, 1315)
 
 
 class NonpositiveMargin(ValueError):
@@ -156,7 +157,7 @@ def prepare(root, truth, choices, views):
     if (count, len(paths), len(groups), len(accepted)) != (36, 19, 83, 18):
         raise ValueError('changed input')
     leader = e.s.d.c.vote.tally([(next(iter(choices[i])), 1) for i in range(1536)])[2]
-    if e.tally(truth, leader, data, SEED, accepted[SEED], root/'vote', root/'rank')[0] != 9:
+    if e.tally(truth, leader, data, KNOWN, accepted[SEED], root/'vote', root/'rank')[0] != 9:
         raise ValueError('missing lower bound')
     history = []
     _, _, _, win = bound(truth, choices, data, paths, 9, lambda *a: history.append(a))

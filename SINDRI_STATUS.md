@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604ju](tests/wid0_integrity/maximum604ju-results.md) preliminary.** At release 29 on 40126412/8 exactly nine correct votes are attainable. Fourteen verified exclusions settled the remaining 146 larger sets. Two losing witnesses share the same nine correct paths. The best margin remains open.
+**December 30 · Sindri · P0 I01 / R03 · [604jv](tests/wid0_integrity/sets604jv-results.md) preliminary.** Only two sets reach nine correct votes on 40126412/8 at release 29. Both share six paths. The new blend lost 9 to 277. Twenty direct exclusions and 59 implied exclusions left one new set among 80. These losses do not bound the best rival margin.
 
-**Active · Sindri · P0 I01 / R03 and I26 / I27.** [604jv](tests/wid0_integrity/maximum604ju-results.md#next-check-604jv) Classify the other 80 possible nine-path sets and fully rank any new witnesses. [1102d](tests/sindri/90/edge1102c-results.md#next-check-1102d) Bound multi-bit cancellation at the partial and aligned edges with matched controls. R05 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03 and I26 / I27.** [604jw](tests/wid0_integrity/sets604jv-results.md#next-check-604jw) Test whether one rival must retain nine votes throughout each maximum region. Rebuild the strict challengers under 33 free pairs. Keep 84 eight-path possibilities separate. [1102d](tests/sindri/90/edge1102c-results.md#next-check-1102d) Bound multi-bit cancellation at the partial and aligned edges with matched controls. R05 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604ju](tests/wid0_integrity/maximum604ju-results.md) preliminary.** At release 29 on 40126412/8 exactly nine correct votes are attainable. Fourteen verified exclusions settled the remaining 146 larger sets. Two losing witnesses share the same nine correct paths. The best margin remains open.
 
 **December 30 · Sindri · P0 I01 / R03 · [604jt](tests/wid0_integrity/conflict604jt-results.md) preliminary.** On 40126412/8 the maximum under one shared blend at release 29 is now bounded by 9–11. The first 128 certified exclusions, their restricted supports and 65 earlier exclusions leave 11 sets of eleven and 135 of ten. No rival margin bound or recovery.
 
