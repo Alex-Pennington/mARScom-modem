@@ -35,3 +35,42 @@
 | Review | 6 | 123,828 | 358,950 | 9,221 | 123,818 | 0 |
 | 99-hour job | 29 | 177,498 | 3,914,045 | 36,989 | 185,885 | 0 |
 | Smaller ARM64 jobs | 44 | 257,065 | 8,021,632 | 69,294 | 256,975 | 0 |
+
+## 2026-12-31 · tyr-mARScom-modem-94-1230-2302
+
+**Task:** correct issue #94: the 110A content check can count a wrong byte as verified.
+
+**Result:** corrected, reviewed and on `main` through PR #95. This file stays on its branch.
+
+**What changed**
+- `tools/content_check.py`: `verified_bytes` leaves out a byte when part of its coded bits lies in a block that was not judged. Verdict words, `checked_bytes` and `is_real` stay as they are.
+- `tests/test_archive_check.py`: tests for that rule.
+
+**Verified, on Munin, x86-64**
+- `python3 -IB tests/test_archive_check.py -v`: the new tests give 10 failures on the base code; 6 of 6 pass with the correction.
+- The issue's case: 360 before, 359 after. The input hashes match the issue.
+- 1,096 correct synthetic messages: the count is 1 byte smaller in 157, and no verdict changes.
+- Independent review: approved. 40,000 old-against-new comparisons show only the intended difference.
+- `test_m110a_check` (8 pass, 3 skipped) and `test_reencode_serial` (12 pass): the same on base and correction.
+
+**Not verified**
+- The 99-hour test is not run. Alex ruled that this change may land without it, because it stays in the check script and its tests.
+- `test_live_110a` does not import in this repo alone (`m4_measure` is missing). With that file borrowed from Station, the same 5 tests fail on base and correction for missing tools.
+- Fading channels and the live path.
+
+**Next**
+- #96: block lines drift on long 150S and 300S messages, and a wrong payload can read real.
+- #97: exactly whole blocks without EOM: a wrong last bit can read real at 600L.
+- Station's tests and `docs/rx-scheduler.md` hold the old count. The mARScom lead is told; it matters when the suite moves its modem pin.
+
+**Evidence:** scripts and logs are on Munin in `~/work/modem-94/` and `~/work/modem-94-review/`.
+
+**Sessions started:** two workers inside this session, both finished: the correction, the independent review.
+
+**Tokens** (`weekly-tokens.py`; peak is the largest context)
+
+| Session | Requests | Input + cache write | Cache read | Output | Peak | Compactions |
+|---|---:|---:|---:|---:|---:|---:|
+| Coordinator | 28 | 396,271 | 4,639,261 | 23,731 | 227,354 | 0 |
+| Correction | 23 | 305,750 | 2,602,629 | 37,470 | 165,502 | 0 |
+| Review | 16 | 176,065 | 1,844,308 | 34,517 | 176,033 | 0 |
