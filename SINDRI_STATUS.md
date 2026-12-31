@@ -2,7 +2,9 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Active · Sindri · P0 [I28 ARM64](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/107) · December 31.** Follow review and receipts for e3daee5. [Hosted smoke](https://github.com/Alex-Pennington/greybeard-pi-cluster/actions/runs/53027471811) passed. CI measured only smoke, one of 33 tasks. Pi queue unconfirmed. Require 32/32 true approvals, 0/512 supplied wrong approvals and 64/64 refusals preserved. [Scope](tests/sindri/90/local1102p.md#arm64-scope). Next offline check is I07 cycle 2 on 600L credited bytes.
+**Active · Sindri · December 31 · P0 I07 cycle 2 · [1102q](tests/sindri/90/credit1102q.md#frozen-comparison).** Test whether allowing all uncredited suffixes can remove wrong 600L prefix credit while preserving every supported byte.
+
+**December 31 · I28 · [Pi #107](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/107#issuecomment-8264322626) complete · [reported on #99](https://github.com/Alex-Pennington/mARScom-modem/issues/99#issuecomment-8264814911).** 33/33 tasks. Excluding smoke, 32/32 true approvals retained, 512→0 supplied wrong approvals and 64/64 refusals preserved. Matched 33-input digest. Only 32 independent draws. [Scope](tests/sindri/90/local1102p.md#arm64-scope) excludes natural decoder errors and fading. No live gain.
 
 **Preliminary · December 31 · Sindri · P0 I28 cycle 2 · [1102p](tests/sindri/90/local1102p.md#decision).** 600S false whole approvals 5→0/280 supplied errors including 2→0/140 held out. Correct 14→14/14. Three affected signals. No receiver gain claimed. No new wrongs or exact losses. Both held-out preventions came from one signal. No enabled changes.
 
