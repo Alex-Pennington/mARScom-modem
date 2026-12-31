@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604jz](tests/wid0_integrity/lower604jz-results.md) preliminary.** On 40126412/8 an outright correct win is impossible through release 29 with one common paired blend and unique trellis winners. For two through six votes, 100 of 22,983 challenges needed replacements. All 473 joint exclusions passed. The wrong payload remains open. No receiver gain.
+**December 30 · Sindri · P0 I26 / I27 · [1102f](tests/sindri/90/carry1102f-results.md) preliminary.** In clipped 600S the checker credited a change beginning seven bits before the partial block. Two lines counted one discrepancy each. Physical windows rejected all ten altered controls at equal budgets. Five exact controls passed. This is a supplied claim with zero far probes. Natural incidence remains unknown.
 
-**Active · Sindri · P0 I01 / R03 and I26 / I27.** [604ka](tests/wid0_integrity/lower604jz-results.md#next-check-604ka) Free digit 39 in the nested mask and test extensions of both nine-vote maxima with full tallies. [1102f](tests/sindri/90/phase1102e-results.md#next-check-1102f) Bound earlier starts across split lines and encoder carry. R05 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03 and I26 / I27.** [604ka](tests/wid0_integrity/lower604jz-results.md#next-check-604ka) Free digit 39 in the nested mask and test extensions of both nine-vote maxima with full tallies. [1102g](tests/sindri/90/carry1102f-results.md#next-check-1102g) Test the 34 to 35 frame width transition at fixed payload and changed positions. R05 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604jz](tests/wid0_integrity/lower604jz-results.md) preliminary.** On 40126412/8 an outright correct win is impossible through release 29 with one common paired blend and unique trellis winners. For two through six votes, 100 of 22,983 challenges needed replacements. All 473 joint exclusions passed. The wrong payload remains open. No receiver gain.
 
 **December 30 · Sindri · P0 I26 / I27 · [1102e](tests/sindri/90/phase1102e-results.md) preliminary.** With zero far probes, reaching 15, 21 or 30 frames forces two or more counted changes inside the final partial 150S, 300S or 600S block respectively. Seven of twelve supplied altered claims received credit. Physical controls rejected all twelve at equal budgets. All twelve exact controls passed. Earlier starts and natural incidence remain open.
 
