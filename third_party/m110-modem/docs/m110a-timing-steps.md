@@ -226,6 +226,11 @@ in a tail (0.93 above) because the padding is the same for any bytes. Limits:
 > 968 B or more could print no tail and no `tail not checked`. See "Tail and fit,
 > corrected" below.
 
+> **Superseded 2026-12-31:** the block lines are counted in bits too, and `eom=0` with whole blocks gets
+> a verdict on its last bits. A last block that lacks no more than its last two frames is still compared,
+> given 10 symbols of audio after the frames it is judged on. See
+> "Real blocks and the last bits" below.
+
 `--bytes FILE` checks the given bytes in place of the receiver's. `--frames-json FILE` writes
 the per-frame counts used for calibration. `ctest rx_reencode_window` covers the window check.
 
@@ -293,6 +298,10 @@ last block, one line says so:
 The second line is new; before, the output ended with the first. When the block lines run past
 the last block (150S from 1463 B, 300S from 1958 B), the line ends `; block lines N-M lie past
 the message end`. The block lines themselves are unchanged.
+
+> **Superseded 2026-12-31:** the block lines no longer count 22 B or 11 B a block, so they never reach the
+> EOM's block and the "cover the data end" line is gone. 300S, 1277 B prints 56 block lines and tail
+> blocks 57 and 58. See "Real blocks and the last bits" below.
 
 **A false NOT REAL in a tail of EOM and padding.** The tail's probe and data agreement took every
 frame of the block. A block's last two frames carry D1/D2 probes, not the scrambler, so they read
@@ -699,6 +708,49 @@ was not observed, so its rate here is open.
 
 Not covered: 2400S under fading (every decode success=0); the 1200L 6 dB chunk of the first
 held-out set, redone, gives right 0/3 refused after and 3/3 before, with 0/9 wrong accepted.
+
+### Real blocks and the last bits (2026-12-31)
+
+Issues #96 and #97 of mARScom-modem. In both a wrong payload could read real.
+
+**Block lines (#96).** The check counted whole bytes per block (22 for 300S's 22.5, 11 for 150S's 11.25)
+and divided the frames it had by the lines it printed. On a long message, or one whose audio ends with its
+last block, that gave 35 frames a line where a block has 36. The lines drifted off the interleaver blocks
+and the end of the message was compared with nothing. Blocks are now counted in bits, a line always has the
+mode's own frames (`block_layout()`), and a block is judged only when the signal holds every frame its
+window check reads (`frames_held()`). A block that lacks its last `TAIL` frames is still judged, if the audio
+runs `EDGE` = 10 symbols (4.2 ms) past the last frame read: the matched filter reaches 6 symbols and the
+equalizer 4 more. Measured on clean signals, a symbol's error from the cut is -17 to -21 dB at the end of the audio,
+about -40 dB 2 to 4 symbols before it and under -115 dB from 6 on, before the equalizer. After the equalizer it is
+-55 to -79 dB at 6 symbols, and none is left at 10. The frames are counted at the grid offset
+tracked there, so a grid step late in the message cannot push a judged frame past the end. The tail blocks follow the same
+rule. The check's audio is the receiver's, which lags the capture by about 7 symbols, so a capture has to run about 17
+symbols past the last frame read as it was sent. `modem_tx_wav`'s own filter delays its data by 6 symbols more, so
+in its files that is about 23 symbols past the frame's nominal end. A block that lacks more reads:
+
+```
+  block 72 window check: not compared, the signal holds 31 of the 34 frames it reads; verdict NOT VERIFIABLE: the signal ends before the block does
+```
+
+**The last bits (#97).** The K=7 code carries a data bit into 7 steps. When the bytes fill whole blocks and no
+tail block is compared (`eom=0`, or `tail not checked`), the last bits leave only part of their coded bits
+in a compared block: the last bit 2 of 10. An error that starts earlier and never merges is light too: 6
+coded bits over 14 steps, 9 over 25. `one_byte_power()` counts on 10, so a real block does not vouch for
+the end. `last_bits_check()` compares the bytes with every other ending that starts in the last 48 bits,
+symbol by symbol, and one line gives the verdict:
+
+```
+  last bits check (block 3): odds of another ending of the bytes 1e-8.4 (real at 1e-06 or under); verdict real
+```
+
+The receiver's own errors fit the signal better than the truth does, so "fits best" is no evidence. The
+line reads `real` only when all other endings together have odds of `ALPHA` or less, `NOT REAL` when
+another ending fits far better, and otherwise `NOT VERIFIABLE: the last N data bits: ...`. The frames that
+carry D1/D2 probes are used neither for the data nor for the gain and noise around it. `content_check.py`
+then leaves out the bytes those N bits reach, and fails a message that needs the line and lacks it.
+
+A 150S or 300S message without EOM can end inside a byte (300S: 1 block is 22 whole bytes and 4 bits). Its last
+block is not whole in the bytes the receiver gives, so it is not compared.
 
 ## Left open
 

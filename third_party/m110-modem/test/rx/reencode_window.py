@@ -19,9 +19,8 @@ let wrong bytes pass, and the existing output lines keep their form.
            'not checked (no whole block)'; the tail check calls it real, and with one wrong bit
            NOT REAL.
   tails    300S and 150S (22.5 and 11.25 bytes per block), eom=1, at 15 dB, 300S 1277 B and random
-           lengths: every block has a verdict, real for the sent bytes, and the output ends in tail
-           block lines or in one 'tail check' line saying the block lines cover the data end, EOM
-           and flush, never in silence.
+           lengths: every block of the message has one verdict, real for the sent bytes: a block line for
+           each whole block of the bytes, counted in bits, and a tail block line for each one after them.
   whole2400  2400S, 540 B (exactly 3 blocks; the tail block is EOM, flush and padding only) at 8, 14
            and 20 dB: the sent bytes never NOT REAL in any of the 4 blocks (at 8 dB NOT VERIFIABLE, since
            one wrong byte would not show there), real at 20 dB, where one wrong bit is NOT REAL.
@@ -269,10 +268,9 @@ def case_short(a):
 
 
 def case_tails(a):
-    """300S and 150S blocks hold 22.5 and 11.25 bytes. Random lengths with eom=1, at 15 dB: each message
-    ends in tail block lines, or in one line saying the block lines already cover the data end, EOM
-    and flush (300S, 1277 B: the block lines count 58 blocks of 22 B, and the message has 58). Never
-    silent; every block has a verdict, real for the sent bytes."""
+    """300S and 150S blocks hold 22.5 and 11.25 bytes. Random lengths with eom=1, at 15 dB: the block lines
+    cover the whole blocks of the bytes, counted in bits (300S, 1277 B: 56), and tail block lines the
+    rest of the message (57 and 58). Every block has a verdict, real for the sent bytes."""
     r = random.Random('reencode_window/tails')
     ok = True
     for mode, n in (('300S', 1277), ('300S', r.randrange(23, 400)), ('150S', r.randrange(12, 120)),
@@ -284,12 +282,10 @@ def case_tails(a):
         bits = block_bits(mode)
         total = -(-(8 * n + rc.EOM_BITS) // bits)
         tails = [int(b) for b in TAIL_RE.findall(out)]
-        cover = re.search(r'^  tail check \(eom=1, \d+ blocks?\): the block lines cover', out, re.M)
         good = form_ok(out, f'tails {mode} {n} B') and sorted(v) == list(range(1, total + 1)) \
-            and all(x == 'real' for x in v.values()) and bool(tails or cover) and not (tails and cover)
+            and all(x == 'real' for x in v.values()) and tails == list(range(8 * n // bits + 1, total + 1))
         ok &= good
-        print(f'tails {mode} {n} B: {total} blocks, tail blocks {tails or "none"}, '
-              f'{"cover line" if cover else "no cover line"}, verdicts NOT REAL '
+        print(f'tails {mode} {n} B: {total} blocks, tail blocks {tails or "none"}, verdicts NOT REAL '
               f'{[b for b, x in v.items() if x != "real"] or "none"} -> {"PASS" if good else "FAIL"}', flush=True)
         os.remove(wav)
     return ok
@@ -573,7 +569,7 @@ def sweep_one(a, mode, snr, i):
     Verdicts are counted as real / NOT VERIFIABLE / NOT REAL."""
     r = random.Random(f'reencode_window/{a.sweep_tag} {mode} {snr} {i}')
     bits = block_bits(mode)
-    if mode in ('150S', '300S') and i % 2:  # long enough that the block lines' whole-byte count can reach the EOM
+    if mode in ('150S', '300S') and i % 2:  # long enough for a count of whole bytes a block to pass the real blocks
         n = r.randrange(900, 1401)
     else:
         n = r.randrange(8, (3 if mode[-1] == 'S' else 2) * bits // 8 + 1)
@@ -599,9 +595,8 @@ def sweep_one(a, mode, snr, i):
     out = run_check(w, wav, data)
     v = verdicts(out)
     total = -(-(8 * n + rc.EOM_BITS) // bits)
-    cover = re.search(r'^  tail check \(eom=1, \d+ blocks?\): the block lines cover', out, re.M)
     res['missing'] = [b for b in range(1, total + 1) if b not in v]
-    if not (cover or TAIL_RE.search(out)):
+    if not TAIL_RE.search(out):
         res['missing'].append('silent tail')
     if 'no message' in out or not v:
         res['missing'] = ['no message']
