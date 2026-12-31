@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604jl](tests/wid0_integrity/challenge604jl-results.md) preliminary.** Reject a common blend through 25 releases on 40126412/8. All 20 possible correct triples conflict with both ways to defeat the wrong leader on path 279. All 40 integer exclusions verified. The 6–5 hindsight result requires choices that vary by path. No receiver change.
+**December 30 · Sindri · P0 I01 / R03 · [604jm](tests/wid0_integrity/release604jm-results.md) preliminary.** One shared blend cannot give a unique correct plurality through 26 releases on 40126412/8. Both earlier forced votes can change, but all 120 triple and 45 pair conditions fail exact checks. No stock change or new wrong delivery.
 
-**Active · Sindri · P0 I01 / R03.** [604jm](tests/wid0_integrity/challenge604jl-results.md#next-check-604jm) At 26 releases recompute truth access, forced votes and challenger sets before testing common weights. Require exhaustive exclusions or an independently checked assignment. Keep exact controls and stock protections. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604jn](tests/wid0_integrity/release604jm-results.md#next-check-604jn) Use the stored 27-release extrema to check paired truth access, the common ceiling and the three challenger sets. Require complete certificates or a verified assignment and flag untested branches. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604jl](tests/wid0_integrity/challenge604jl-results.md) preliminary.** Reject a common blend through 25 releases on 40126412/8. All 20 possible correct triples conflict with both ways to defeat the wrong leader on path 279. All 40 integer exclusions verified. The 6–5 hindsight result requires choices that vary by path. No receiver change.
 
 **December 30 · Sindri · P0 I01 / R03 · [604jk](tests/wid0_integrity/floor604jk-results.md) preliminary.** Exactly two original wrong votes are individually forced with paired digits. Each of the other 173 paths can lose individually, but path 279 has only two challengers. A three-vote correct win must defeat the leader there.
 

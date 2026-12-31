@@ -28,10 +28,11 @@ def classify(leader, a, b, adverse, cap=4096):
     if complete and (score, leader) not in hits:
         raise ValueError('original missing at its own score')
     rivals = [(v, margin(v)) for _, v in hits if v != leader]
-    if any(m < 0 for _, m in rivals):
-        return 'alternative', rivals
+    # Later checks use the entire challenger list, not just one counterexample.
     if not complete or any(m == 0 for _, m in rivals):
         return 'open', rivals
+    if any(m < 0 for _, m in rivals):
+        return 'alternative', rivals
     return 'forced', rivals
 
 
@@ -59,6 +60,8 @@ def measure(truth, choices, views, solve):
 def check(records):
     if len(records) != 175 or len({i for i, *_ in records}) != 175:
         raise ValueError('missing or duplicate path')
+    if any(m == 0 for _, _, _, r in records for _, m in r):
+        raise ValueError('paired equality needs separate accounting')
     extra = [(i, status, len(r), sum(m < 0 for v, m in r))
              for i, leader, status, r in records if status != 'direct']
     if extra != [(78, 'alternative', 26, 12), (279, 'alternative', 4, 2),

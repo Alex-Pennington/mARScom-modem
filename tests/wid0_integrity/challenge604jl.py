@@ -14,8 +14,8 @@ import floor604jk as f
 cube = joint.cube
 
 
-def build(views, i, word, rivals):
-    a, b = joint.j.endpoints(views, i)
+def build(views, i, word, rivals, endpoints=joint.j.endpoints):
+    a, b = endpoints(views, i)
     if not rivals or word in rivals:
         raise ValueError('missing or self comparison')
     delta = cube.signs(rivals)-cube.signs([word])[0]
@@ -23,7 +23,7 @@ def build(views, i, word, rivals):
     return a, b, delta, x, y, i, word, rivals
 
 
-def strict(data, blocks, truth, ids, limit=24):
+def strict(data, blocks, truth, ids, limit=24, endpoints=joint.j.endpoints):
     """Negative decision only by integer dual. Positive only on the full triple."""
     blocks = list(blocks)
     for _ in range(limit):
@@ -55,10 +55,10 @@ def strict(data, blocks, truth, ids, limit=24):
             break
         added = False
         for i in ids:
-            a, b = joint.j.endpoints(data, i)
+            a, b = endpoints(data, i)
             winner, count = joint.j.d.t.reach.checked(cube.combine(a, b, weights))
             if winner != truth:
-                blocks.append(build(data, i, truth, [winner]))
+                blocks.append(build(data, i, truth, [winner], endpoints))
                 added = True
             elif count != 1:
                 return 'open', None
@@ -99,20 +99,20 @@ def wire(word):
     return out
 
 
-def confirm(views, truth, ids, challenger, leader, proof):
+def confirm(views, truth, ids, challenger, leader, proof, endpoints=joint.j.endpoints, challenged=279):
     """Recompute signed differences in wire order without solver matrices."""
-    if not proof or len(set(ids)) != 3 or 279 in ids or leader == challenger:
+    if not proof or len(set(ids)) != len(ids) or not ids or challenged in ids or leader == challenger:
         raise ValueError('invalid condition')
     lo, hi = [0]*40, [0]*40
     for weight, i, preferred, rival in proof:
         if type(weight) is not int or weight <= 0 or preferred == rival:
             raise ValueError('invalid proof term')
-        if i == 279:
+        if i == challenged:
             if (preferred, rival) != (challenger, leader):
                 raise ValueError('reversed challenger')
         elif i not in ids or preferred != truth:
             raise ValueError('different triple')
-        a, b = joint.j.endpoints(views, i)
+        a, b = endpoints(views, i)
         u, v = wire(preferred), wire(rival)
         for j in range(80):
             k = (51*j) % 80
