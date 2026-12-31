@@ -2,7 +2,9 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Active · Sindri · December 31 · I02 / D07 · [CW04 state comparison](tests/wid0_integrity/cw04.md#frozen-state-comparison).** Isolate the first word on 26125607 using the recorded inputs with 26125606 and 26125604 as controls. Require native diagonal parity. No change to receiver decisions.
+**December 31 · Sindri · P0 WID 0 · [CW04 first-word comparison](tests/wid0_integrity/cw04.md#state-comparison-result).** All six native controls matched. On 26125607 only continuous acquisition with its own buffer corrupted the first word (23 bits). Neither swap recovered the end marker. Keep 26125606/07 parked after cycle two pending independent whole-message evidence. No receiver change or dB gain.
+
+**Next offline · Sindri · P0 I28 · [1200S dipped controls](tests/sindri/90/probe1102t.md#decision).** Compare undipped same-noise twins for 11034002/03/12/13 against the saved decisions. Separate a local power shortfall from unsupported later blocks. Freeze disjoint true and altered claims before any change. Require a whole gain, retention of all exact controls and zero new wrong or unsupported bytes. Park after this second cycle absent progress.
 
 **December 31 · Sindri · WID 0 · [CW04 stock](tests/wid0_integrity/cw04.md#decision).** Exact 8/8 ordinary, 5/8 continuous, 6/8 early, 5/8 late and 2/2 clean. Zero wrong EOMs. Keep cancellation parked. At 26125607 the two missing deliveries differ by 23 first-word errors.
 
