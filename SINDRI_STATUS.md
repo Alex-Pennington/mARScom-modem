@@ -2,7 +2,9 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Active · Sindri · P0 I07 · [ARM64 component](tests/sindri/90/credit1102q.md#arm64-scope).** Require complete, correct prefix counts on disjoint controls.
+**Active · Sindri · P0 I07 · [ARM64 #108](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/108) · December 31.** [Build and smoke](https://github.com/Alex-Pennington/greybeard-pi-cluster/actions/runs/53035467066) and [pin CI](https://github.com/Alex-Pennington/greybeard-pi-cluster/actions/runs/53035739900) passed. [Review started](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/108#issuecomment-8265078981) for 3c336da. No Pi queue confirmed. Require correct counts for all 32 true, 64 suffix-only and 160 prefix-changing challenges. [Scope](tests/sindri/90/credit1102q.md#arm64-scope).
+
+**Next offline · Sindri · I28 · 1200S.** Freeze a separate [#99](https://github.com/Alex-Pennington/mARScom-modem/issues/99) QPSK comparison at 8 dB, 9 dB and clean with fresh true twins, minimum and full visibility. Judge actual changed constellation points. Require held-out false approvals prevented with no new wrong, bad partial credit or exact loss.
 
 **December 31 · Sindri · I07 cycle 2 · [1102q preliminary pass](tests/sindri/90/credit1102q.md#decision).** Wrong prefix credit 2→0/112 altered clips, both on held-out 5 dB signals. All 9,346 correct leading bytes retained across 176 pairs. No whole-message gain, loss or new wrong. Supplied claims only.
 

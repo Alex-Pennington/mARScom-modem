@@ -109,13 +109,25 @@ python3 -B "$p/credit1102q.py" "$d" "$d/control" "$d" 1
 python3 -B "$p/credit1102q.py" score "$d" 2
 ~~~
 
-Expect eleven tests, initial safety true with no observed prevention,
+Expect twelve tests, initial safety true with no observed prevention,
 then both safety and preliminary pass true. Runtime counters vary.
 The [study](credit1102q.py) writes one file per signal outside Git.
 The [tests](test_credit1102q.py) include direct enumeration of all
 65,536 two-byte alternatives and checks on invalid input and pairing.
 Local work used verified sparse inputs. No public-clone or full
 regression claim.
+
+### Suffix check
+
+Changing only the last claimed byte adds the same convolutional
+difference to every continuation. Since all continuations are
+included, that operation permutes the terms in each likelihood sum.
+This relies on unchanged data observations, fixed probe estimates,
+symmetric cost clipping and no terminal state constraint. It says
+nothing about whether stock granted the initial credit. A separate
+post-study unit test found the same five log ratios within 1e−10
+and the same credit for all 256 labels on one synthetic cost vector,
+including the three omitted positions. No fresh signal trials.
 
 ## ARM64 scope
 
@@ -127,3 +139,9 @@ trial on exact, suffix-only and prefix-changing inputs. Require no
 wrong credit, no lost correct prefix and no invalid or missing task.
 These conditional challenges cannot measure the occurrence of stock
 wrong credits or receiver behavior.
+
+[ARM64 submission](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/108) pins
+[the scoring source](https://github.com/Alex-Pennington/mARScom-modem/blob/a706ea7ed177b5ab579f4bbd1ef0cffe4e364ab8/tests/sindri/90/tail1102q.py).
+The [hosted run](https://github.com/Alex-Pennington/greybeard-pi-cluster/actions/runs/53035467066)
+accepted smoke (0.2 s, 21.9 MiB) and the good fixture. It rejected
+a changed credit and a changed order. No fleet result yet.

@@ -49,6 +49,24 @@ class Credit(unittest.TestCase):
                 state = reg >> 1
             self.assertEqual(retain(odds(cost)), min(359, (q.m.BITS-d)//8))
 
+    def test_suffix_relabeling(self):
+        # Changing the claimed last byte permutes the same set of endings
+        # in both sums. Check all 256 labels, including the omitted costs.
+        signs = np.random.default_rng(902).uniform(-10, 10, 96)
+        signs[[2, 49, 56]] = 0
+        expected = odds(signs.reshape(48, 2))
+        for suffix in range(256):
+            costs = signs.copy()
+            reg = 0
+            for i in range(8):
+                reg = (reg >> 1) | (((suffix >> i) & 1) << 6)
+                for j, poly in enumerate((91, 121)):
+                    if (reg & poly).bit_count() % 2:
+                        costs[80+2*i+j] *= -1
+            got = odds(costs.reshape(48, 2))
+            np.testing.assert_allclose(got, expected, atol=1e-10, rtol=0)
+            self.assertEqual(retain(got), retain(expected))
+
     def test_pairing(self):
         seed = q.BASE[0]
         rows = [dict(seed=seed, distance=d, side=side, order='10' if j%2 else '01',
