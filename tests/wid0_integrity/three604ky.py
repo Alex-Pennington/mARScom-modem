@@ -213,7 +213,7 @@ def final_vote(data, truth, leader, words, risks, joint, triple, score):
     print('Final exclusion terms', len(z))
 
 
-def prepare(root, truth, choices, views):
+def prepare(root, truth, choices, views, *, observe=None):
     data, cuts, solve, leader, previous, levels = x.prepare(root, truth, choices, views)
     groups = levels[3]
     check = x.w.u.check_factory(data, truth, choices, leader, previous)
@@ -229,6 +229,8 @@ def prepare(root, truth, choices, views):
                               watched=p.h.WATCH, endpoints=p.ends)
         signs = tuple(x.v.margin(word, leader, p.q.cube.combine(*p.ends(data, i), z)) > 0
                       for i, word in cs)
+        if observe is not None:
+            observe(cs, result)
         return result, signs
 
     def pair_score(key, z):
