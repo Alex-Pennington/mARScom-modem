@@ -77,10 +77,11 @@ TAIL_COUNT = re.compile(r"  tail check \(eom=1, (\d+) blocks?\): data start ")
 TAIL_NOT_CHECKED = "  tail not checked ("
 # When the bytes fill whole blocks and no tail block follows, the last data bits have only part of
 # their coded bits in a compared block, and one "last bits check" line gives the verdict on them. A
-# message that needs the line and lacks it fails (check failed), strict or not.
+# message that needs the line and lacks it, or whose line leaves 0 bits open, fails (check failed), strict
+# or not.
 LAST_BITS = "  last bits check ("
 LAST_BITS_RE = re.compile(r"  last bits check \(block (\d+)\): .*; verdict "
-                          r"(real|NOT REAL: .+|NOT VERIFIABLE: the last (\d+) data bits: .+)$")
+                          r"(real|NOT REAL: .+|NOT VERIFIABLE: the last ([1-9]\d*) data bits: .+)$")
 CONTENT_PREFIX = "content ok on a prefix"
 # Every whole block fits, but a last block that is not whole was never compared: only checked_bytes
 # of the payload are verified, so the message is not real.

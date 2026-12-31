@@ -62,8 +62,9 @@ A block that passes is "real" only where one wrong byte would have shown, by the
 the gap (one_byte_power(), measured on the block); elsewhere the verdict is "NOT VERIFIABLE".
 
 Blocks are counted in bits (block_layout: 300S holds 22.5 bytes, 150S 11.25), and every line is one
-interleaver block of the transmitter. A block is judged only when the signal holds every frame its
-window check reads (all but its last TAIL); a block the signal ends in reads NOT VERIFIABLE.
+interleaver block of the transmitter. A block is judged only when the audio holds every frame its
+window check reads (all but its last TAIL) and EDGE symbols more, which the filters reach
+(frames_held); a block the signal ends in reads NOT VERIFIABLE.
 
 With eom=1, the blocks after the block lines (the data end, EOM, flush and zero padding) are
 compared too, as "tail block N" lines with their own window check.
@@ -124,7 +125,10 @@ def scrambler():
 SCR = scrambler()
 
 
-def rrc(alpha=0.35, span=6):
+RRC_SPAN = 6  # symbols the matched filter reaches either side of a symbol
+
+
+def rrc(alpha=0.35, span=RRC_SPAN):
     t = np.arange(-span * SPS, span * SPS + 1) / SPS
     h = np.empty_like(t)
     for i, x in enumerate(t):
@@ -203,13 +207,26 @@ def frame_coherence(bb, pos, ref, per):
     return np.mean(np.abs(z.sum(-1)) ** 2 / (p.sum(-1) * per + 1e-30), -1)
 
 
+EQ_HALF = 8      # equalizer taps either side of a symbol's sample, half a symbol apart (+-4 symbols)
+EDGE = RRC_SPAN + EQ_HALF // 2  # symbols of audio a symbol needs after it: the matched filter's reach and the equalizer's
+
+
+def frames_held(bb, d, p):
+    """Whole frames of p symbols, on the grid from sample d, that the audio holds with EDGE symbols after the
+    last one. No sample such a frame is computed from lies past the end of the audio or in the matched
+    filter's cut-off tail there."""
+    return max(0, ((len(bb) - 1 - d) // SPS + 1 - EDGE) // p)
+
+
 def find_data_start(bb, lo, hi, u, k):
     """First data sample: the best probe grid in [lo, hi), then earlier by one period,
     lcm(160, frame) symbols (the probe grid repeats with the 160-symbol scrambler), while
     the frames of that period carry probes: their 75th-percentile frame coherence reaches
     half the median of the first 16 data frames. The percentile keeps a block's last two
-    frames (D1/D2 on some transmitters) from stopping it; preamble frames stay low."""
-    n, ref = probes(u, k, 0, 30 * (u + k))
+    frames (D1/D2 on some transmitters) from stopping it; preamble frames stay low.
+    The grid is scored over 30 frames, or over those the audio holds from the middle of [lo, hi) where they
+    are fewer (16 at least): a 2400S block is 30 frames, and a signal that lacks its last TAIL lacked a grid."""
+    n, ref = probes(u, k, 0, min(30, max(16, frames_held(bb, (lo + hi) // 2, u + k) - 1)) * (u + k))
     best = (0.0, lo)
     for step, a, b in ((4, lo, hi), (1, None, None)):
         if a is None:
@@ -241,15 +258,21 @@ def find_data_start(bb, lo, hi, u, k):
 
 
 def track(bb, d0, u, k, nframes, win=8, reach=50):
-    """Per-frame grid offset (samples) from the probes over win-frame windows."""
+    """Per-frame grid offset (samples) from the probes over win-frame windows, for the frames of nframes
+    the audio holds at their own offset (frames_held): a grid that moved later runs out of audio sooner."""
     off, cur = np.zeros(nframes, dtype=int), 0
     cand = np.arange(-reach * SPS, reach * SPS + 1, 2)
     for w0 in range(0, nframes, win):
-        w1 = min(nframes, w0 + win)
+        w1 = min(w0 + win, nframes, frames_held(bb, d0 + cur, u + k))
+        if w1 <= w0:
+            return off[:w0]
         n, ref = probes(u, k, w0 * (u + k), w1 * (u + k))
         c = frame_coherence(bb, d0 + cur + cand[:, None] + n[None, :] * SPS, ref, k)
         cur = cur + int(cand[int(np.argmax(c))])
+        w1 = max(w0, min(w1, frames_held(bb, d0 + cur, u + k)))
         off[w0:w1] = cur
+        if w1 < min(w0 + win, nframes):
+            return off[:w1]
     return off
 
 
@@ -291,7 +314,6 @@ def messages(out):
         yield kv, bytes.fromhex(hx.group(1).replace(' ', '')) if hx else b''
 
 
-EQ_HALF = 8      # equalizer taps either side of a symbol's sample, half a symbol apart (+-4 symbols)
 EQ_MIN_PER_TAP = 10  # training probes per tap a fit needs; with fewer, the samples are used as they are
 
 
@@ -511,19 +533,18 @@ def tail(a, bb, kv, payload, mode, rate, label, start, coh, d0, d, tbs, dumps, f
     nframes = total * fpb
     tb, t0 = tbs['decoded']
     period = int(np.lcm(160, p)) * SPS
-    room = lambda dd: min((len(bb) - dd) // (p * SPS) - 1, (len(tb) - t0) // (p * SPS) - 1)
     need = nframes - TAIL  # the last block's last TAIL frames are not read
     if d is None:  # no whole block chose the start: choose it over all the blocks, as check() does
         best = None
         level = probe_level(bb, d0, u, k, fpb)
         for m in range(-((d0 - start) // period), 2):
             dd = d0 + m * period
-            if room(dd) < need:
-                continue
             if m != 0 and not carries_probes(bb, dd, u, k, level, fpb):
                 continue  # the probe floor, as in check()
-            nf = min(nframes, room(dd))
-            off = track(bb, dd, u, k, nf)
+            off = track(bb, dd, u, k, nframes)
+            nf = min(len(off), frames_held(tb, t0, p))
+            if nf < need:
+                continue
             score = np.mean([r[1] for r in agreement(bb, dd, tb, t0, rate, nf, total, off, fpb)])
             if best is None or score > best[0]:
                 best = (score, dd)
@@ -531,14 +552,13 @@ def tail(a, bb, kv, payload, mode, rate, label, start, coh, d0, d, tbs, dumps, f
             print('  tail not checked (the signal ends before the last block does)')
             return False
         d = best[1]
-    if room(d) < need:
+    off = track(bb, d, u, k, nframes)
+    nf = min(len(off), frames_held(tb, t0, p))
+    if nf < need:
         print('  tail not checked (the signal ends before the last block does)')
         return False
-    nf = min(nframes, room(d))
-    off = track(bb, d, u, k, nf)
     ctb, ct0 = tbs['control']
-    _, cdok = frame_agreement(bb, d, ctb, ct0, rate, min(nf, (len(ctb) - ct0) // (p * SPS) - 1), off,
-                              fpb=fpb)
+    _, cdok = frame_agreement(bb, d, ctb, ct0, rate, min(nf, frames_held(ctb, ct0, p)), off, fpb=fpb)
     pok, dok, deep_p, deep_d, sep = frame_agreement(bb, d, tb, t0, rate, nf, off, soft=True, fpb=fpb)
     if first == 0:
         steps = np.flatnonzero(np.abs(np.diff(off)) >= 8 * SPS)
@@ -677,12 +697,15 @@ def last_bits_check(mode, payload, blocks, keep):
     block does not vouch for them. This compares the claimed ending with every other one: the code is
     linear, so another ending is an error path through its 64 states that starts in the last LAST_BITS
     bits and has not merged at the block's end, and one pass back over the steps takes in every such path.
-    (A path that merged has all its 10 or more coded bits in the block, which the window check judges.)
+    A path that merged is left to the window check. It changes 10 or more coded bits, all in the block, but the
+    window check does not read them all: it leaves out the block's last TAIL frames, and by where the
+    interleaver puts them it can see as few as 6 of the 10. one_byte_power() counts on 10 there too.
     The fit is a log likelihood: per coded bit the path changes, |r - g t'|^2 - |r - g t|^2 over the
     noise power, for each symbol that carries it, t the claimed point and t' the one the change gives. g
     and the noise come from the probes around the symbol; the noise is never taken below the block's
     median, and one symbol says at most SYMBOL_CAP, so no single crash decides. The block's last TAIL
-    frames, and frames the signal does not hold, say nothing.
+    frames, and frames the signal does not hold, say nothing. Symbols that are not finite, or that give a fit
+    that is not, are NOT VERIFIABLE: a comparison with NaN is False, and no test below would fire.
     That the claimed ending fits best proves nothing: the receiver chose it because it does. The verdict is
     'real' when the odds of all other endings together, the sum of exp(-loss of fit) over them, are ALPHA or
     less. It is NOT REAL when one other ending fits better by odds of 1 / ALPHA after a charge for how many
@@ -696,6 +719,9 @@ def last_bits_check(mode, payload, blocks, keep):
     r, tsym = keep['r'][f0:f0 + n], keep['tsym'][f0:f0 + n]
     if len(r) < n:
         return 'NOT VERIFIABLE: the last %d data bits: the signal ends before the last block does' % LAST_BITS, None
+    broken = 'NOT VERIFIABLE: the last %d data bits: the received symbols are not all finite' % LAST_BITS
+    if not np.all(np.isfinite(r)):
+        return broken, None
     scr = SCR[(np.arange(n * (u + k)) % 160)].reshape(n, -1)  # a block is a whole number of 160 symbols
     # the block's coded bits as sent, from the payload, and the points they give: the re-encoder's own
     # points must be the same, or this code does not describe that transmitter
@@ -728,6 +754,8 @@ def last_bits_check(mode, payload, blocks, keep):
     was = PSK8[tsym[f, i]]
     now = PSK8[(gray[label[sym] ^ flip] + scr[f, i]) % 8]
     cost = (np.abs(r[f, i] - g[f] * now) ** 2 - np.abs(r[f, i] - g[f] * was) ** 2) / s2[f]
+    if not np.all(np.isfinite(cost)):  # finite symbols too large to square
+        return broken, None
     loss = np.zeros((LAST_BITS, 2))
     np.add.at(loss, (step[near] - (bits - LAST_BITS), gen[near]), np.clip(cost, -SYMBOL_CAP, SYMBOL_CAP))
     # backwards over the steps: best[reg], the least loss of fit from the encoder register reg of an error path to
@@ -746,6 +774,8 @@ def last_bits_check(mode, payload, blocks, keep):
         odds = np.where(a, -np.logaddexp(-odds[a], -odds[b]), np.inf)
     odds = np.logaddexp.accumulate(-first_odds)                # of the paths that start at t or before
     log10 = float(odds[-1] / np.log(10))
+    if not np.isfinite(log10):
+        return broken, None
     if np.min(first_best + np.log(2) * np.arange(LAST_BITS, 0, -1)) <= np.log(2 * ALPHA / LAST_BITS):
         return 'NOT REAL: another ending fits the signal better (bit errors in the last data bits)', log10
     if odds[-1] > np.log(ALPHA):
@@ -817,14 +847,13 @@ def check(a, x, sr, work):
         best = None
         for m in range(-((d0 - start) // period), 2):
             d = d0 + m * period
-            nf = min(nframes, (len(bb) - d) // (p * SPS) - 1)
-            if nf < fpb // 2:  # less than half a block: too little to choose a start by
-                continue
             if m != 0 and not carries_probes(bb, d, u, k, level, fpb):
                 continue  # the probe floor: no data start where the frames carry no probes
-            off = track(bb, d, u, k, nf)
+            off = track(bb, d, u, k, nframes)
             tb, t0 = tbs['decoded']
-            nf = min(nf, (len(tb) - t0) // (p * SPS) - 1)
+            nf = min(len(off), frames_held(tb, t0, p))
+            if nf < fpb // 2:  # less than half a block: too little to choose a start by
+                continue
             rows = agreement(bb, d, tb, t0, rate, nf, blocks, off, fpb)
             score = np.mean([r[1] for r in rows[:-(-nf // fpb)]])  # the blocks the signal reaches
             if best is None or score > best[0]:
@@ -834,7 +863,7 @@ def check(a, x, sr, work):
             continue
         _, d, nf, off, rows = best
         tb, t0 = tbs['control']
-        ctl = agreement(bb, d, tb, t0, rate, min(nf, (len(tb) - t0) // (p * SPS) - 1), blocks, off, fpb)
+        ctl = agreement(bb, d, tb, t0, rate, min(nf, frames_held(tb, t0, p)), blocks, off, fpb)
         keep = {}
         pok, dok, deep_p, deep_d, sep = frame_agreement(bb, d, tbs['decoded'][0], tbs['decoded'][1], rate, nf, off,
                                                         soft=True, fpb=fpb, keep=keep)

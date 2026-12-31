@@ -227,7 +227,8 @@ in a tail (0.93 above) because the padding is the same for any bytes. Limits:
 > corrected" below.
 
 > **Superseded 2026-12-31:** the block lines are counted in bits too, and `eom=0` with whole blocks gets
-> a verdict on its last bits. A last block that lacks only its last two frames is still compared. See
+> a verdict on its last bits. A last block that lacks no more than its last two frames is still compared,
+> given 10 symbols of audio after the frames it is judged on. See
 > "Real blocks and the last bits" below.
 
 `--bytes FILE` checks the given bytes in place of the receiver's. `--frames-json FILE` writes
@@ -717,7 +718,13 @@ and divided the frames it had by the lines it printed. On a long message, or one
 last block, that gave 35 frames a line where a block has 36. The lines drifted off the interleaver blocks
 and the end of the message was compared with nothing. Blocks are now counted in bits, a line always has the
 mode's own frames (`block_layout()`), and a block is judged only when the signal holds every frame its
-window check reads. A block that lacks only its last `TAIL` frames is still judged. One that lacks more reads:
+window check reads (`frames_held()`). A block that lacks its last `TAIL` frames is still judged, if the audio
+runs `EDGE` = 10 symbols (4.2 ms) past the last frame read: the matched filter reaches 6 symbols and the
+equalizer 4 more. Measured on clean signals, a symbol's error from the cut is -17 to -21 dB at the end of the audio,
+about -40 dB 2 to 4 symbols before it and under -115 dB from 6 on. The frames are counted at the grid offset
+tracked there, so a grid step late in the message cannot push a judged frame past the end. The tail blocks follow the same
+rule. The check's audio is the receiver's, which lags the capture by 13 symbols, so a capture has to run about 22
+symbols past the last frame read. A block that lacks more reads:
 
 ```
   block 72 window check: not compared, the signal holds 31 of the 34 frames it reads; verdict NOT VERIFIABLE: the signal ends before the block does
