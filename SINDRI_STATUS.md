@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604it](tests/wid0_integrity/cube604it-results.md) preliminary.** Even using truth, per-digit blends recover only four of ten wrong paths. A fixed rival blocks each of the other six. Independent weights per soft bit add just one at 40126433/5. All ten selected correct controls retained. No receiver rule.
+**December 30 · Sindri · P0 I01 / R03 · [604iu](tests/wid0_integrity/reach604iu-results.md) preliminary.** Maximum possible support fails on 40126412/8 (truth at most 254 votes, one wrong word at least 278 possible) and 40126433/5 (338 versus 374). Known truth can produce a plurality on all five by changing only successful paths. No receiver gain.
 
-**Active · Sindri · P0 I01 / R03.** [604iu](tests/wid0_integrity/cube604it-results.md#next-check-604iu) Compare the highest possible truth count against unavoidable wrong votes on all five stored lists. Require exact trellis checks and handle ties. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604iv](tests/wid0_integrity/reach604iu-results.md#next-check-604iv) Rank cut-24 candidates by using one signed bit to choose the view for its companion. Compare both unmixed views and their average. Require five unique correct leaders. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604it](tests/wid0_integrity/cube604it-results.md) preliminary.** Even using truth, per-digit blends recover only four of ten wrong paths. A fixed rival blocks each of the other six. Independent weights per soft bit add just one at 40126433/5. All ten selected correct controls retained. No receiver rule.
 
 **December 30 · Sindri · P0 I01 / R03 · [604is](tests/wid0_integrity/gap604is-results.md) preliminary.** Reject winner-to-runner-up gap. Only two of five words separated. At 40126433/5 both wrong gaps exceeded both correct gaps. On all three failures a wrong path also matched or beat a correct one in both gap and retention. No receiver change.
 
