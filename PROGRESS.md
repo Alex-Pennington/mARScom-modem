@@ -67,6 +67,8 @@
 
 **Sessions started:** two workers inside this session, both finished: the correction, the independent review.
 
+A new coordinator, `tyr-mARScom-modem-96-1231-0434` (job 03feb03d, running), takes #96 and #97 on Alex's word of 2026-12-31. Stop it with `claude stop 03feb03d`.
+
 **Tokens** (`weekly-tokens.py`; peak is the largest context)
 
 | Session | Requests | Input + cache write | Cache read | Output | Peak | Compactions |
