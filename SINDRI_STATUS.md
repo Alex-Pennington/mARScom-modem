@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604is](tests/wid0_integrity/gap604is-results.md) preliminary.** Reject winner-to-runner-up gap. Only two of five words separated. At 40126433/5 both wrong gaps exceeded both correct gaps. On all three failures a wrong path also matched or beat a correct one in both gap and retention. No receiver change.
+**December 30 · Sindri · P0 I01 / R03 · [604it](tests/wid0_integrity/cube604it-results.md) preliminary.** Even using truth, per-digit blends recover only four of ten wrong paths. A fixed rival blocks each of the other six. Independent weights per soft bit add just one at 40126433/5. All ten selected correct controls retained. No receiver rule.
 
-**Active · Sindri · P0 I01 / R03.** [604it](tests/wid0_integrity/gap604is-results.md#next-check-604it) Test per-digit mixing on the same ten wrong paths with ten correct controls. Require a unique verified trellis winner or an exact exclusion for each. No fresh waveforms. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604iu](tests/wid0_integrity/cube604it-results.md#next-check-604iu) Compare the highest possible truth count against unavoidable wrong votes on all five stored lists. Require exact trellis checks and handle ties. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604is](tests/wid0_integrity/gap604is-results.md) preliminary.** Reject winner-to-runner-up gap. Only two of five words separated. At 40126433/5 both wrong gaps exceeded both correct gaps. On all three failures a wrong path also matched or beat a correct one in both gap and retention. No receiver change.
 
 **December 30 · Sindri · P0 I01 / R03 · [604ir](tests/wid0_integrity/erase604ir-results.md) preliminary.** Reject single-digit omission stability on all five words. On 40126412/8 the correct paths survived 19 and 18 of 40 omissions versus 36 for one 28-bit error. Changing views adds access only. No safe selection rule or new delivery.
 
