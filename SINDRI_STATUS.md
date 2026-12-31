@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604ir](tests/wid0_integrity/erase604ir-results.md) preliminary.** Reject single-digit omission stability on all five words. On 40126412/8 the correct paths survived 19 and 18 of 40 omissions versus 36 for one 28-bit error. Changing views adds access only. No safe selection rule or new delivery.
+**December 30 · Sindri · P0 I01 / R03 · [604is](tests/wid0_integrity/gap604is-results.md) preliminary.** Reject winner-to-runner-up gap. Only two of five words separated. At 40126433/5 both wrong gaps exceeded both correct gaps. On all three failures a wrong path also matched or beat a correct one in both gap and retention. No receiver change.
 
-**Active · Sindri · P0 I01 / R03.** [604is](tests/wid0_integrity/erase604ir-results.md#next-check-604is) test normalized best versus second-best closed-word gaps on the same 20 paths. Include same-state rivals and require strict separation on every word. Use cached scores. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604it](tests/wid0_integrity/gap604is-results.md#next-check-604it) Test per-digit mixing on the same ten wrong paths with ten correct controls. Require a unique verified trellis winner or an exact exclusion for each. No fresh waveforms. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604ir](tests/wid0_integrity/erase604ir-results.md) preliminary.** Reject single-digit omission stability on all five words. On 40126412/8 the correct paths survived 19 and 18 of 40 omissions versus 36 for one 28-bit error. Changing views adds access only. No safe selection rule or new delivery.
 
 **December 30 · Sindri · P0 I01 / R03 · [604iq](tests/wid0_integrity/plurality604iq-results.md) preliminary.** Reject cut-24 plurality. Three of five leaders were wrong. Substitution would give 23 errors on exact 4909157/3 with EOM intact. At 40126412/8 truth tied at rank 83 and two wrong words match or beat every per-view rank and state count. No actual delivery changed.
 
