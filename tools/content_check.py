@@ -73,11 +73,14 @@ WINDOW_VERDICT_RE = re.compile(r"  block (\d+) window check: .*; verdict (.*)$")
 WINDOW_VERDICT_OK = re.compile(r"real$|NOT REAL: .+$|NOT VERIFIABLE: .+$")
 TAIL_BLOCK_RE = re.compile(r"  tail block (\d+) \([^)]*\): probe agreement ([0-9.]+), data agreement ([0-9.]+)")
 TAIL_CHECK = "  tail check ("
-TAIL_COUNT = re.compile(r"  tail check \(eom=1, (\d+) blocks?\): (?:data start |the block lines cover the data end )")
-# With eom=1, when the block lines already reach the message's last block (a 300S block counted as
-# 22 B where it holds 22.5), one "tail check" line says they cover the data end, EOM and flush.
-TAIL_COVERED = "): the block lines cover the data end"
+TAIL_COUNT = re.compile(r"  tail check \(eom=1, (\d+) blocks?\): data start ")
 TAIL_NOT_CHECKED = "  tail not checked ("
+# When the bytes fill whole blocks and no tail block follows, the last data bits have only part of
+# their coded bits in a compared block, and one "last bits check" line gives the verdict on them. A
+# message that needs the line and lacks it fails (check failed), strict or not.
+LAST_BITS = "  last bits check ("
+LAST_BITS_RE = re.compile(r"  last bits check \(block (\d+)\): .*; verdict "
+                          r"(real|NOT REAL: .+|NOT VERIFIABLE: the last (\d+) data bits: .+)$")
 CONTENT_PREFIX = "content ok on a prefix"
 # Every whole block fits, but a last block that is not whole was never compared: only checked_bytes
 # of the payload are verified, so the message is not real.
@@ -91,8 +94,9 @@ CONTENT_TIMEOUT_S = 3600
 
 
 def block_bytes(mode):
-    """Bytes per interleaver block of a standard 110A mode, as the check counts them (a block lasts
-    as long as the preamble: 4.8 s long, 0.6 s short); None for any other mode."""
+    """Whole bytes per interleaver block of a standard 110A mode (a block lasts as long as the preamble:
+    4.8 s long, 0.6 s short); None for any other mode. 150S and 300S blocks hold 11.25 and 22.5
+    bytes, so blocks are counted with block_bits(), as the check counts them."""
     rate, il = mode[:-1], mode[-1:]
     if rate not in ("150", "300", "600", "1200", "2400") or il not in ("L", "S"):
         return None
@@ -176,9 +180,16 @@ def run_content_check(conf, x, a0, end, offset_hz, sr=8000, nice=0, work_dir=Non
         # The window check (modem fix/reencode-check-fade): new lines after the block lines, never
         # matched by BLOCK_RE or HEAD_RE. Each belongs to the message above it.
         w = WINDOW_VERDICT_RE.match(ln) or TAIL_BLOCK_RE.match(ln)
-        if w or ln.startswith((TAIL_CHECK, TAIL_NOT_CHECKED)):
+        if w or ln.startswith((TAIL_CHECK, TAIL_NOT_CHECKED, LAST_BITS)):
             if msgs:
                 m = msgs[-1]
+                if ln.startswith(LAST_BITS):
+                    last = LAST_BITS_RE.match(ln)
+                    if not last or "last_bits" in m or int(last.group(1)) != len(m["blocks"]):
+                        m["garbled"] = True
+                    else:
+                        m["last_bits"] = (last.group(2), int(last.group(3) or 0))
+                    continue
                 if strict and ln.startswith(TAIL_CHECK):
                     count = TAIL_COUNT.match(ln)
                     if not count or "tail_count" in m or m["tail"]:
@@ -187,8 +198,6 @@ def run_content_check(conf, x, a0, end, offset_hz, sr=8000, nice=0, work_dir=Non
                         m["tail_count"] = int(count.group(1))
                 if ln.startswith(TAIL_NOT_CHECKED):
                     m["tail"] = "not checked"
-                elif ln.startswith(TAIL_CHECK) and TAIL_COVERED in ln:
-                    m["tail_covered"] = True
                 elif ln.startswith(TAIL_CHECK):
                     m["tail_head"] = True
                 elif w.re is WINDOW_VERDICT_RE:
@@ -229,8 +238,8 @@ def run_content_check(conf, x, a0, end, offset_hz, sr=8000, nice=0, work_dir=Non
                 msgs[-1]["success"] = h.group(3) == "1" and ln[h.end():].startswith(
                     (": data start ", ": not checked ("))
     for m in msgs:  # the check prints one row per whole block of its bytes, or none when it skips
-        bb = block_bytes(m["mode"])
-        want = 0 if m["skipped"] else (m["bytes"] // bb if bb else None)
+        bits = block_bits(m["mode"]) if block_bytes(m["mode"]) else None
+        want = 0 if m["skipped"] else (8 * m["bytes"] // bits if bits else None)
         if want is None or len(m["blocks"]) != want:
             m["garbled"] = True
             continue
@@ -246,23 +255,20 @@ def run_content_check(conf, x, a0, end, offset_hz, sr=8000, nice=0, work_dir=Non
         elif m.get("tail_head"):
             m["garbled"] = True  # a tail check with no tail block
             continue
-        if m.get("tail_covered"):
-            if nums or m["tail"] or want == 0:
-                m["garbled"] = True  # covered by the block lines, yet tail blocks or none to cover it
-                continue
-            m["tail"] = "covered by the blocks"
+        if ("last_bits" in m) != bool(want and not nums and 8 * m["bytes"] == want * bits):
+            m["garbled"] = True  # the end of the bytes was not judged (an older check), or judged twice
+            continue
         # The strict checker emits a verdict for every whole and tail
         # block. No verdicts at all must not select the older flat test.
         if strict:
-            if m["skipped"] and bb and m["bytes"] >= bb:
+            if m["skipped"] and bits and 8 * m["bytes"] >= bits:
                 m["garbled"] = True
             # A truncated report can lose the last tail block AND its
             # verdict. Contiguous row numbers alone cannot expose that.
             if m["tail"] or "tail_count" in m:
                 total = eom_blocks(m["mode"], m["bytes"])
                 if (total is None or m.get("tail_count", total) != total
-                        or (nums and want + len(nums) != total)
-                        or (m.get("tail_covered") and total > want)):
+                        or (nums and want + len(nums) != total)):
                     m["garbled"] = True
             rows = m["blocks"] + [(pa, da) for _, pa, da in m["tail_blocks"]]
             if any(not (0 <= pa <= 1 and 0 <= da <= 1) for pa, da in rows):
@@ -279,9 +285,10 @@ def content_check(conf, x, rec, payload, a0, end, cache=None, sr=8000, nice=0, w
     decoder to give, so with start_s None the check's message is the one whose bytes are these
     (or a prefix of them), in rec's mode, else the first it decoded (whose other bytes then say
     so). Verdicts:
-      "content ok": the check decoded the same bytes, every byte lies in a whole block, and every
-        block passes (its window verdict is real; from a check with no window lines, its data
-        agreement is within CONTENT_FIT of the probe agreement, or above);
+      "content ok": the check decoded the same bytes, every byte lies in a whole block or a tail block,
+        every block passes (its window verdict is real; from a check with no window lines, its data
+        agreement is within CONTENT_FIT of the probe agreement, or above), and so does the last bits
+        check where no tail block follows the bytes;
       CONTENT_PART: the same, except that a last block is not whole and was never compared;
       CONTENT_PREFIX: the check decoded a strict prefix of gale-rx's bytes and every checked block
         passes (the rest is not verified);
@@ -290,18 +297,21 @@ def content_check(conf, x, rec, payload, a0, end, cache=None, sr=8000, nice=0, w
         that do not add up for this message), it found no message at gale-rx's start, it checked no
         block, or it decoded other bytes (different at some position, or longer, or another mode).
     The check compares whole interleaver blocks only, so the coverage is kept beside every verdict
-    it reached: checked_bytes (whole blocks x block bytes) of payload_bytes, checked_blocks of
-    payload_blocks, and partial_last_block_bytes, the bytes of a last block that is not whole and
-    is never compared, unless the check prints its tail blocks (eom=1: the last partial block, the
-    EOM, the flush and padding), and then checked_bytes is all of its bytes. A check that prints
+    it reached: checked_bytes (the bytes that end inside the whole blocks) of payload_bytes,
+    checked_blocks of payload_blocks, and partial_last_block_bytes, the bytes that end in a last block
+    that is not whole and is never compared, unless the check prints its tail blocks (eom=1: the last
+    partial block, the EOM, the flush and padding), and then checked_bytes is all of its bytes. A check that prints
     window verdicts is judged on them alone, never on CONTENT_FIT: a message is "content wrong"
     when any block or tail block's verdict is NOT REAL ("why" names the blocks); with no NOT REAL, a NOT VERIFIABLE block makes it
-    CONTENT_UNVERIFIABLE; a verdict word gale-rx does not know fails the message; "tail not
+    CONTENT_UNVERIFIABLE; the verdict on the last data bits (the "last bits check" line, where whole blocks
+    end the bytes and no tail block follows) counts the same way; a verdict word gale-rx does not
+    know fails the message; "tail not
     checked" leaves the tail unchecked. verified_bytes is how many bytes from the first the check
     vouches for: all on "content ok" and 0 on "content wrong". On the other three verdicts a byte
     counts only if every block that carries its coded bits was judged (covered_bytes): the blocks
-    before the first NOT VERIFIABLE one on CONTENT_UNVERIFIABLE, the blocks compared on
-    CONTENT_PART and CONTENT_PREFIX, and never more than checked_bytes. Only lengths and hashes
+    before the first NOT VERIFIABLE one on CONTENT_UNVERIFIABLE (or all but the last bytes, where only
+    the last data bits are NOT VERIFIABLE), the blocks compared on CONTENT_PART and CONTENT_PREFIX, and
+    never more than checked_bytes. Only lengths and hashes
     are kept."""
     key = (a0, end, rec.get("offset_hz", 0.0))
     if cache is None or key not in cache:
@@ -374,25 +384,30 @@ def content_check(conf, x, rec, payload, a0, end, cache=None, sr=8000, nice=0, w
     rows = m["blocks"] + [(pa, da) for _, pa, da in tail]
     gap = min(da - pa for pa, da in rows)
     out["data_minus_probe"] = round(gap, 3)
-    bb = block_bytes(m["mode"])  # known: a message with rows and an unknown mode is garbled
+    bits = block_bits(m["mode"])  # known: a message with rows and an unknown mode is garbled
     # The tail blocks (eom=1) cover the bytes after the whole blocks, through the EOM.
-    checked = n if tail or m.get("tail") == "covered by the blocks" else len(m["blocks"]) * bb
+    checked = n if tail else len(m["blocks"]) * bits // 8
     out.update(checked_bytes=checked, payload_bytes=len(payload), checked_blocks=len(m["blocks"]),
-               payload_blocks=-(-len(payload) // bb))
-    if len(payload) % bb:
-        out["partial_last_block_bytes"] = len(payload) % bb
+               payload_blocks=-(-8 * len(payload) // bits))
+    if 8 * len(payload) % bits:
+        out["partial_last_block_bytes"] = len(payload) - 8 * len(payload) // bits * bits // 8
     win = m.get("window", {})
     not_real = sorted(k for k, v in win.items() if v.startswith("NOT REAL"))
     unverifiable = sorted(k for k, v in win.items() if v.startswith("NOT VERIFIABLE"))
+    last, open_bits = m.get("last_bits", ("real", 0))
+    if "last_bits" in m:
+        out["last_bits_verdict"] = last
     # A check that prints window verdicts prints one for every block and tail block (the parse
     # fails the message otherwise), and that verdict decides: it scales the fit to each block's
     # SNR, where the flat CONTENT_FIT calls right bytes wrong. CONTENT_FIT decides only on output
     # from an older check, with no window lines.
     flat_wrong = not win and gap < -CONTENT_FIT
-    if flat_wrong or not_real:
+    if flat_wrong or not_real or last.startswith("NOT REAL"):
         out["verdict"] = "content wrong"
         if not_real:
             out["why"] = f"window check NOT REAL in block {', '.join(map(str, not_real))}"
+        elif not flat_wrong:
+            out["why"] = "last bits check NOT REAL"
     elif unverifiable:
         # No block shows wrong bytes, but at some block's SNR a small error would not have shown:
         # the bytes may well be right, and they are not verified. The bytes coded wholly into
@@ -401,6 +416,10 @@ def content_check(conf, x, rec, payload, a0, end, cache=None, sr=8000, nice=0, w
         out["why"] = f"window check NOT VERIFIABLE in block {', '.join(map(str, unverifiable))}"
     elif not same:
         out["verdict"] = CONTENT_PREFIX
+    elif open_bits:
+        # Every block passes; only the end of the bytes, which the signal holds in part, is open.
+        out["verdict"] = CONTENT_UNVERIFIABLE
+        out["why"] = f"last bits check NOT VERIFIABLE in the last {open_bits} data bits"
     elif checked < len(payload):
         out["verdict"] = CONTENT_PART
     else:
@@ -411,11 +430,10 @@ def content_check(conf, x, rec, payload, a0, end, cache=None, sr=8000, nice=0, w
         verified = len(payload)
     elif out["verdict"] == "content wrong":
         verified = 0
-    elif out["verdict"] == CONTENT_UNVERIFIABLE:
-        judged = min(unverifiable) - 1
-        verified = min(checked, judged * bb, covered_bytes(m["mode"], judged))
+    elif unverifiable:
+        verified = min(checked, covered_bytes(m["mode"], min(unverifiable) - 1))
     else:
-        verified = min(checked, covered_bytes(m["mode"], len(m["blocks"]) + len(tail)))
+        verified = min(checked, covered_bytes(m["mode"], len(m["blocks"]) + len(tail)), (8 * n - open_bits) // 8)
     out["verified_bytes"] = verified
     return out
 

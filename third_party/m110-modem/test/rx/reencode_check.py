@@ -61,9 +61,16 @@ bytes leave such a gap with odds under ALPHA (fits(): a short block's agreements
 A block that passes is "real" only where one wrong byte would have shown, by the far-off test or
 the gap (one_byte_power(), measured on the block); elsewhere the verdict is "NOT VERIFIABLE".
 
+Blocks are counted in bits (block_layout: 300S holds 22.5 bytes, 150S 11.25), and every line is one
+interleaver block of the transmitter. A block is judged only when the signal holds every frame its
+window check reads (all but its last TAIL); a block the signal ends in reads NOT VERIFIABLE.
+
 With eom=1, the blocks after the block lines (the data end, EOM, flush and zero padding) are
-compared too, as "tail block N" lines with their own window check; when the block lines already
-reach the message's last block, one "tail check" line says so.
+compared too, as "tail block N" lines with their own window check.
+
+When the bytes fill whole blocks and no tail block follows (eom=0, or "tail not checked"), the last
+data bits have only part of their coded bits in a compared block. One "last bits check" line then
+judges every other ending of the bytes against the symbols of the last block (last_bits_check).
 
 Sweep (--sweep T0 T1 STEP MS): delete MS ms of audio at each position from T0 to T1 s,
 STEP s apart, decode each and count the different payloads. A cut that repairs a timing
@@ -94,6 +101,12 @@ STEP8 = {'150': 4, '300': 4, '600': 4, '1200': 2, '2400': 1}  # 8PSK index step 
 PSK8 = np.exp(1j * np.pi / 4 * np.arange(8))
 DMIN2 = {r: abs(1 - PSK8[s]) ** 2 for r, s in STEP8.items()}  # squared distance to the nearest other point
 TAUS = (6, 8, 10, 12, 15, 20, 30)  # soft thresholds counted per frame, in units of the noise power
+
+
+def block_layout(mode):
+    """(data bits, frames) of one interleaver block: a block lasts as long as the preamble."""
+    pre_s = 4.8 if mode[-1] == 'L' else 0.6
+    return int(round(BPS[mode[:-1]] * pre_s)), int(round(pre_s * 2400 / sum(FRAME[mode[:-1]])))
 
 
 def scrambler():
@@ -333,11 +346,12 @@ def equalize(bb, pos, n, rot, isp, ref, f, train, fpb=None):
     return out / spin
 
 
-def frame_agreement(bb, d0, tb, t0, rate, nf, off, soft=False, fpb=None):
+def frame_agreement(bb, d0, tb, t0, rate, nf, off, soft=False, fpb=None, keep=None):
     """Per frame: (probe symbols decided right, data symbols equal to the re-encoded ones),
     each out of the frame's probe and data symbol counts. fpb: frames per interleaver block.
     The received symbols go through equalize() first, fitted on the probes (a block's last TAIL
-    frames, whose probes are D1/D2 and not the scrambler's, left out of the fit)."""
+    frames, whose probes are D1/D2 and not the scrambler's, left out of the fit). keep: a dict that takes
+    the received symbols and the re-encoded points, a row per frame (last_bits_check reads them)."""
     u, k = FRAME[rate]
     n = np.arange(nf * (u + k))
     f = n // (u + k)
@@ -378,6 +392,8 @@ def frame_agreement(bb, d0, tb, t0, rate, nf, off, soft=False, fpb=None):
            * st + scr) % 8
     t = t * np.conj(np.sum(t[isp] * np.conj(ref[isp])))  # the re-encoded signal's own phase
     tsym = np.round(np.angle(t) / (np.pi / 4)).astype(int) % 8
+    if keep is not None:
+        keep.update(r=r.reshape(nf, -1), tsym=tsym.reshape(nf, -1))
     pok = np.where(isp, dec == scr, False).reshape(nf, -1).sum(1)
     dok = np.where(~isp, dec == tsym, False).reshape(nf, -1).sum(1)
     if not soft:
@@ -408,14 +424,16 @@ def frame_agreement(bb, d0, tb, t0, rate, nf, off, soft=False, fpb=None):
     return pok, dok, deep_p, deep_d, sep
 
 
-def agreement(bb, d0, tb, t0, rate, nf, blocks, off, fpb=None):
-    """Per block: (probe agreement, data agreement with the re-encoded symbols)."""
+def agreement(bb, d0, tb, t0, rate, nf, blocks, off, fpb):
+    """Per block of fpb frames: (probe agreement, data agreement with the re-encoded symbols) over the
+    frames of it that nf holds; (0.0, 0.0) for a block that has none."""
     u, k = FRAME[rate]
     pok, dok = frame_agreement(bb, d0, tb, t0, rate, nf, off, fpb=fpb)
-    fpb = nf // blocks
-    b = np.arange(nf) // fpb
-    return [(float(pok[b == i].sum() / (k * np.sum(b == i))), float(dok[b == i].sum() / (u * np.sum(b == i))))
-            for i in range(blocks)]
+    rows = []
+    for i in range(blocks):
+        p, d = pok[i * fpb:(i + 1) * fpb], dok[i * fpb:(i + 1) * fpb]
+        rows.append((float(p.sum() / (k * len(p))), float(d.sum() / (u * len(d)))) if len(p) else (0.0, 0.0))
+    return rows
 
 
 WIN = 8       # frames per window in the printed rows, as track() follows the grid
@@ -441,8 +459,8 @@ def poisson_sf(d, lam):
     return float(poisson.sf(d - 1, lam))
 
 
-def window_check(pok, dok, deep_p, deep_d, u, k):
-    """The far-off test of one block from its per-frame counts (its last TAIL frames left out).
+def window_check(pok, dok, deep_p, deep_d, u, k, tail=TAIL):
+    """The far-off test of one block from its per-frame counts (its last `tail` frames left out).
 
     A fade inside a block lowers probe and data agreement together, and there the wrong
     codeword the Viterbi decoder chose agrees with the received symbols as well as the right
@@ -461,7 +479,7 @@ def window_check(pok, dok, deep_p, deep_d, u, k):
     Returns (rows, summary): rows per window (first frame, last frame, probe errors, probes,
     data errors, data symbols, far-off probes, far-off data); summary with the counts, the
     expected far-off data symbols, p and the verdict."""
-    n = max(1, len(pok) - TAIL)
+    n = max(1, len(pok) - tail)
     rows = []
     for a, z in windows(n):
         rows.append((a, z - 1, int(k * (z - a) - pok[a:z].sum()), k * (z - a), int(u * (z - a) - dok[a:z].sum()),
@@ -482,54 +500,46 @@ def tail(a, bb, kv, payload, mode, rate, label, start, coh, d0, d, tbs, dumps, f
     EOM and flush, and zero padding to the end of the interleaver block, all of which the
     re-encoded reference carries (ModemTX, include_eom). Printed as 'tail block N' lines with
     their window rows and window checks. d: the data start the whole blocks chose, or None.
-    first: the blocks the block lines printed. Those count a block in whole bytes (22 B for
-    300S's 22.5, 11 B for 150S's 11.25), so they can already reach the EOM's block; the blocks
-    here are counted in bits, and when the block lines reach the last block one line says so."""
+    first: the blocks the block lines printed; the message's last block always lies after them, since
+    the EOM and flush take EOM_BITS more bits. Returns whether the tail blocks were compared."""
     if kv.get('eom') != '1':
-        return
+        return False
     u, k = FRAME[rate]
     p = u + k
-    pre_s = 4.8 if mode[-1] == 'L' else 0.6
-    bits = int(round(BPS[rate] * pre_s))            # data bits per interleaver block
+    bits, fpb = block_layout(mode)
     total = -(-(8 * len(payload) + EOM_BITS) // bits)
-    if total <= first:
-        data_end = max(1, -(-8 * len(payload) // bits))
-        print(f'  tail check (eom=1, {total} block{"s" if total > 1 else ""}): the block lines cover the data end '
-              f'(block {data_end}), EOM, flush and zero padding (block {total})'
-              + ('' if first == total else f'; block line {first} lies past the message end' if first == total + 1
-                 else f'; block lines {total + 1}-{first} lie past the message end'))
-        return
-    fpb = int(round(pre_s * 2400 / p))
     nframes = total * fpb
     tb, t0 = tbs['decoded']
     period = int(np.lcm(160, p)) * SPS
     room = lambda dd: min((len(bb) - dd) // (p * SPS) - 1, (len(tb) - t0) // (p * SPS) - 1)
+    need = nframes - TAIL  # the last block's last TAIL frames are not read
     if d is None:  # no whole block chose the start: choose it over all the blocks, as check() does
         best = None
         level = probe_level(bb, d0, u, k, fpb)
         for m in range(-((d0 - start) // period), 2):
             dd = d0 + m * period
-            if room(dd) < nframes:
+            if room(dd) < need:
                 continue
             if m != 0 and not carries_probes(bb, dd, u, k, level, fpb):
                 continue  # the probe floor, as in check()
-            off = track(bb, dd, u, k, nframes)
-            score = np.mean([r[1] for r in agreement(bb, dd, tb, t0, rate, nframes, total, off, fpb)])
+            nf = min(nframes, room(dd))
+            off = track(bb, dd, u, k, nf)
+            score = np.mean([r[1] for r in agreement(bb, dd, tb, t0, rate, nf, total, off, fpb)])
             if best is None or score > best[0]:
                 best = (score, dd)
         if best is None:
             print('  tail not checked (the signal ends before the last block does)')
-            return
+            return False
         d = best[1]
-        steps = np.flatnonzero(np.abs(np.diff(track(bb, d, u, k, nframes))) >= 8 * SPS)
-    if room(d) < nframes:
+    if room(d) < need:
         print('  tail not checked (the signal ends before the last block does)')
-        return
-    off = track(bb, d, u, k, nframes)
+        return False
+    nf = min(nframes, room(d))
+    off = track(bb, d, u, k, nf)
     ctb, ct0 = tbs['control']
-    _, cdok = frame_agreement(bb, d, ctb, ct0, rate, min(nframes, (len(ctb) - ct0) // (p * SPS) - 1), off,
+    _, cdok = frame_agreement(bb, d, ctb, ct0, rate, min(nf, (len(ctb) - ct0) // (p * SPS) - 1), off,
                               fpb=fpb)
-    pok, dok, deep_p, deep_d, sep = frame_agreement(bb, d, tb, t0, rate, nframes, off, soft=True, fpb=fpb)
+    pok, dok, deep_p, deep_d, sep = frame_agreement(bb, d, tb, t0, rate, nf, off, soft=True, fpb=fpb)
     if first == 0:
         steps = np.flatnonzero(np.abs(np.diff(off)) >= 8 * SPS)
         # indented and without the label: a second head line would read as a second message
@@ -555,6 +565,7 @@ def tail(a, bb, kv, payload, mode, rate, label, start, coh, d0, d, tbs, dumps, f
         print(f'  tail block {b + 1} (data end, EOM, flush, zero padding): probe agreement {pa:.3f}, data agreement '
               f'{da:.3f}, random-bytes control {ca:.3f} (chance {CHANCE[rate]:.3f}): the bytes {verdict}')
         print_window_check(b, f0, fpb, pok, dok, deep_p, deep_d, u, k, sep, rate)
+    return True
 
 
 def fit_allowance(pa, npr, nd):
@@ -613,25 +624,134 @@ def print_window_check(b, f0, fpb, pok, dok, deep_p, deep_d, u, k, sep, rate):
     """The new lines after block b's line: its window rows and its window check verdict. The verdict's
     probe and data agreements come from the window frames (window_check: the block's last TAIL
     frames left out), not from the block line's figures over every frame. 'real' only where one wrong
-    byte would have shown (one_byte_power); where it would not, NOT VERIFIABLE."""
-    ti = TAUS.index(TAU)
-    wrows, s = window_check(pok[f0:f0 + fpb], dok[f0:f0 + fpb], deep_p[f0:f0 + fpb, ti],
-                            deep_d[f0:f0 + fpb, ti], u, k)
+    byte would have shown (one_byte_power); where it would not, or where the signal ends before the
+    window frames do, NOT VERIFIABLE."""
+    n = max(1, fpb - TAIL)
+    if len(pok) < f0 + n:
+        print(f'  block {b + 1} window check: not compared, the signal holds {max(0, len(pok) - f0)} of the '
+              f'{n} frames it reads; verdict NOT VERIFIABLE: the signal ends before the block does')
+        return
+    ti, w = TAUS.index(TAU), slice(f0, f0 + n)
+    wrows, s = window_check(pok[w], dok[w], deep_p[w, ti], deep_d[w, ti], u, k, tail=0)
     for i, (w0, w1, pe, pn, de, dn, fp, fd) in enumerate(wrows):
         print(f'    block {b + 1} window {i + 1} frames {f0 + w0 + 1}-{f0 + w1 + 1}: probes {1 - pe / pn:.3f} '
               f'({pn - pe}/{pn} right), data {1 - de / dn:.3f} ({dn - de}/{dn} agree), '
               f'far off {fp} probes, {fd} data')
-    n = max(1, min(fpb, len(sep) - f0) - TAIL)
     if not fits(s['probe_ok'] / s['probes'], s['data_ok'] / s['data'], s['probes'], s['data']):
         final = 'NOT REAL: data below the probes over the block (bit errors)'
     elif s['verdict'] == 'not real':
         final = 'NOT REAL: data symbols far off where the probes are not (bit errors)'
     else:
-        ok, why = one_byte_power(s, sep[f0:f0 + n], rate)
+        ok, why = one_byte_power(s, sep[w], rate)
         final = 'real' if ok else f'NOT VERIFIABLE: {why}'
     print(f"  block {b + 1} window check: far off (over {TAU} noise powers) {s['far_probes']}/{s['probes']} "
           f"probes, {s['far_data']}/{s['data']} data, expected for right bytes {s['expected']:.2f}, "
           f"p {s['p']:.2g} (not real under {ALPHA:g}); verdict {final}")
+
+
+INTERLEAVER = {'150S': (18, 1), '150L': (144, 127), '300S': (18, 1), '300L': (144, 127), '600S': (18, 1), '600L': (144, 127),
+               '1200S': (36, 19), '1200L': (288, 271), '2400S': (72, 55), '2400L': (576, 559)}  # columns, column step
+ROWS, ROW_STEP = 40, 9     # the interleaver matrix's rows, and the row step it is loaded with
+POLY = (0x5B, 0x79)        # the K=7 code's taps; the newest bit is 0x40 (M110ACodec::append_fec_bit)
+GRAY = {'1200': (0, 2, 6, 4), '2400': (0, 1, 3, 2, 7, 6, 4, 5)}  # dibit or tribit -> 8PSK index
+LAST_BITS = 48             # data bits before the block's end an unfinished error path may start in
+SYMBOL_CAP = 10.0          # nats: the most one symbol may say for or against an ending
+
+
+def fetch_order(mode):
+    """Per bit a block sends, in order, its index before the interleaver (MultiModeInterleaver)."""
+    cols, step = INTERLEAVER[mode]
+    i = np.arange(ROWS * cols)
+    at = np.empty((ROWS, cols), int)
+    at[i * ROW_STEP % ROWS, i // ROWS] = i
+    row = i % ROWS
+    return at[row, (i // ROWS + row * step) % cols]
+
+
+def last_bits_check(mode, payload, blocks, keep):
+    """Judge the end of a payload that fills its blocks exactly and whose next block was not compared.
+
+    The K=7 code carries a data bit into 7 steps, so the bits at the end of the last block leave only
+    part of their 10 coded bits there (the last bit leaves 2), and an error that starts up to 25 bits
+    before the end and never merges again leaves under 10. one_byte_power() counts on 10, so a passing
+    block does not vouch for them. This compares the claimed ending with every other one: the code is
+    linear, so another ending is an error path through its 64 states that starts in the last LAST_BITS
+    bits and has not merged at the block's end, and one pass back over the steps takes in every such path.
+    (A path that merged has all its 10 or more coded bits in the block, which the window check judges.)
+    The fit is a log likelihood: per coded bit the path changes, |r - g t'|^2 - |r - g t|^2 over the
+    noise power, for each symbol that carries it, t the claimed point and t' the one the change gives. g
+    and the noise come from the probes around the symbol; the noise is never taken below the block's
+    median, and one symbol says at most SYMBOL_CAP, so no single crash decides. The block's last TAIL
+    frames, and frames the signal does not hold, say nothing.
+    That the claimed ending fits best proves nothing: the receiver chose it because it does. The verdict is
+    'real' when the odds of all other endings together, the sum of exp(-loss of fit) over them, are ALPHA or
+    less. It is NOT REAL when one other ending fits better by odds of 1 / ALPHA after a charge for how many
+    there are to pick from: ln 2 for each bit from its first wrong one to the end, and ln of LAST_BITS / 2
+    for where it starts. Otherwise the last data bits are open, from the first where the odds pass ALPHA.
+    keep: frame_agreement's symbols. Returns (verdict, log10 of the odds of the other endings, or None)."""
+    rate = mode[:-1]
+    bits, fpb = block_layout(mode)
+    u, k = FRAME[rate]
+    f0, n = (blocks - 1) * fpb, fpb - TAIL
+    r, tsym = keep['r'][f0:f0 + n], keep['tsym'][f0:f0 + n]
+    if len(r) < n:
+        return 'NOT VERIFIABLE: the last %d data bits: the signal ends before the last block does' % LAST_BITS, None
+    scr = SCR[(np.arange(n * (u + k)) % 160)].reshape(n, -1)  # a block is a whole number of 160 symbols
+    # the block's coded bits as sent, from the payload, and the points they give: the re-encoder's own
+    # points must be the same, or this code does not describe that transmitter
+    reg, coded = 0, []
+    data = np.unpackbits(np.frombuffer(payload, np.uint8), bitorder='little')
+    for b in data[max(0, blocks * bits - bits - 6):blocks * bits]:
+        reg = (reg >> 1) | (0x40 * int(b))
+        coded.append([bin(reg & g).count('1') & 1 for g in POLY])
+    coded = np.array(coded[-bits:])
+    rep = REPEAT[rate]
+    order = fetch_order(mode)
+    step, gen = order // 2 // rep, order % 2
+    per = len(order) // (fpb * u)                              # coded bits a symbol
+    sent = coded[step, gen].reshape(-1, per)
+    gray = np.array(GRAY.get(rate, (0, 4)))
+    weight = 1 << np.arange(per)[::-1]
+    label = sent @ weight
+    if np.any((gray[label[:n * u]].reshape(n, u) + scr[:, :u]) % 8 != tsym[:, :u]):
+        return 'NOT VERIFIABLE: the last %d data bits: the re-encoded block is not the one expected' % LAST_BITS, None
+    # each frame's gain and noise, from its own probes and the frame before's
+    z = r[:, u:] * np.conj(PSK8[scr[:, u:]])
+    zz = np.stack([np.vstack([z[:1], z[:-1]]), z], 1).reshape(n, -1)
+    g = zz.mean(1)
+    s2 = np.median(np.abs(zz - g[:, None]) ** 2, 1) / np.log(2) + 1e-30
+    s2 = np.maximum(s2, np.median(s2))
+    near = np.flatnonzero(step >= bits - LAST_BITS)            # sent bits that carry the last steps
+    near = near[near // per < n * u]
+    sym, flip = near // per, weight[near % per]
+    f, i = sym // u, sym % u
+    was = PSK8[tsym[f, i]]
+    now = PSK8[(gray[label[sym] ^ flip] + scr[f, i]) % 8]
+    cost = (np.abs(r[f, i] - g[f] * now) ** 2 - np.abs(r[f, i] - g[f] * was) ** 2) / s2[f]
+    loss = np.zeros((LAST_BITS, 2))
+    np.add.at(loss, (step[near] - (bits - LAST_BITS), gen[near]), np.clip(cost, -SYMBOL_CAP, SYMBOL_CAP))
+    # backwards over the steps: best[reg], the least loss of fit from the encoder register reg of an error path to
+    # the block's end, unmerged there (some bit of the register still to come); odds[reg], minus the log of the
+    # summed odds of them all
+    regs = np.arange(128)
+    out = np.array([[bin(x & p).count('1') & 1 for p in POLY] for x in regs])
+    best = odds = np.where(regs >> 1, 0.0, np.inf)
+    first_best, first_odds = np.empty(LAST_BITS), np.empty(LAST_BITS)  # of the paths whose first wrong bit is t
+    for t in range(LAST_BITS - 1, -1, -1):
+        best, odds = out @ loss[t] + best, out @ loss[t] + odds
+        first_best[t], first_odds[t] = best[0x40], odds[0x40]
+        # a register whose six older bits are all right has merged: no path goes on from it
+        a, b = regs >> 1, (regs >> 1) | 0x40
+        best = np.where(a, np.minimum(best[a], best[b]), np.inf)
+        odds = np.where(a, -np.logaddexp(-odds[a], -odds[b]), np.inf)
+    odds = np.logaddexp.accumulate(-first_odds)                # of the paths that start at t or before
+    log10 = float(odds[-1] / np.log(10))
+    if np.min(first_best + np.log(2) * np.arange(LAST_BITS, 0, -1)) <= np.log(2 * ALPHA / LAST_BITS):
+        return 'NOT REAL: another ending fits the signal better (bit errors in the last data bits)', log10
+    if odds[-1] > np.log(ALPHA):
+        left = LAST_BITS - int(np.argmax(odds > np.log(ALPHA)))
+        return f'NOT VERIFIABLE: the last {left} data bits: another ending fits the signal nearly as well', log10
+    return 'real', log10
 
 
 def check(a, x, sr, work):
@@ -653,12 +773,13 @@ def check(a, x, sr, work):
         u, k = FRAME[rate]
         p = u + k
         pre_s = 4.8 if mode[-1] == 'L' else 0.6  # a block lasts as long as the preamble
-        blocks = len(payload) // int(BPS[rate] * pre_s / 8)
+        bits, fpb = block_layout(mode)
+        blocks = 8 * len(payload) // bits
         if blocks == 0:
             print(f'{label}: not checked (no whole block)')
             if kv.get('eom') != '1':
                 continue
-        nframes = blocks * int(round(pre_s * 2400 / p))
+        nframes = blocks * fpb
         start = int(float(kv['start_s']) * FS)
         # The carrier: the probes' frame-to-frame phase step (frame_agreement) is unambiguous only to
         # +-30 Hz (a frame lasts 1/60 s), and within a frame's probes an offset of 50 Hz turns them by
@@ -692,31 +813,35 @@ def check(a, x, sr, work):
         # by whole periods: try each from the found preamble's start on, keep the one the
         # decoded bytes agree with best; the control is scored at that same start.
         period = int(np.lcm(160, p)) * SPS
-        level = probe_level(bb, d0, u, k, nframes // blocks)
+        level = probe_level(bb, d0, u, k, fpb)
         best = None
         for m in range(-((d0 - start) // period), 2):
             d = d0 + m * period
             nf = min(nframes, (len(bb) - d) // (p * SPS) - 1)
-            if nf < nframes // blocks:
+            if nf < fpb // 2:  # less than half a block: too little to choose a start by
                 continue
-            if m != 0 and not carries_probes(bb, d, u, k, level, nframes // blocks):
+            if m != 0 and not carries_probes(bb, d, u, k, level, fpb):
                 continue  # the probe floor: no data start where the frames carry no probes
             off = track(bb, d, u, k, nf)
             tb, t0 = tbs['decoded']
             nf = min(nf, (len(tb) - t0) // (p * SPS) - 1)
-            rows = agreement(bb, d, tb, t0, rate, nf, blocks, off, nframes // blocks)
-            score = np.mean([r[1] for r in rows])
+            rows = agreement(bb, d, tb, t0, rate, nf, blocks, off, fpb)
+            score = np.mean([r[1] for r in rows[:-(-nf // fpb)]])  # the blocks the signal reaches
             if best is None or score > best[0]:
                 best = (score, d, nf, off, rows)
+        if best is None:
+            print(f'{label}: not checked (the signal ends before half a block does)')
+            continue
         _, d, nf, off, rows = best
         tb, t0 = tbs['control']
-        ctl = agreement(bb, d, tb, t0, rate, min(nf, (len(tb) - t0) // (p * SPS) - 1), blocks, off, nframes // blocks)
+        ctl = agreement(bb, d, tb, t0, rate, min(nf, (len(tb) - t0) // (p * SPS) - 1), blocks, off, fpb)
+        keep = {}
         pok, dok, deep_p, deep_d, sep = frame_agreement(bb, d, tbs['decoded'][0], tbs['decoded'][1], rate, nf, off,
-                                                        soft=True, fpb=nframes // blocks)
+                                                        soft=True, fpb=fpb, keep=keep)
         if a.frames_json:
             dumps.append({'mode': mode, 'start_s': kv.get('start_s'), 'bytes': len(payload),
                           'sha256': hashlib.sha256(payload).hexdigest()[:12], 'blocks': blocks,
-                          'frames_per_block': nframes // blocks, 'u': u, 'k': k,
+                          'frames_per_block': fpb, 'u': u, 'k': k,
                           'probe_ok': pok.tolist(), 'data_ok': dok.tolist(), 'taus': list(TAUS),
                           'deep_probe': deep_p.tolist(), 'deep_data': deep_d.tolist(),
                           'sep': [round(float(v), 2) for v in sep]})
@@ -726,13 +851,17 @@ def check(a, x, sr, work):
         for b in range(blocks):
             (pa, da), ca = rows[b], ctl[b][1]
             verdict = 'fit the signal' if da >= pa - FIT else 'DO NOT FIT the signal (bit errors)'
+            if nf < (b + 1) * fpb - TAIL:
+                verdict = 'were not all compared (the signal ends before the block does)'
             print(f'  block {b + 1}: probe agreement {pa:.3f}, data agreement {da:.3f}, random-bytes control '
                   f'{ca:.3f} (chance {CHANCE[rate]:.3f}): the bytes {verdict}')
             # New lines (the block line above is unchanged): the window check of this block.
-            fpb = nf // blocks
             print_window_check(b, b * fpb, fpb, pok, dok, deep_p, deep_d, u, k, sep, rate)
-        if blocks:
-            tail(a, bb, kv, payload, mode, rate, label, start, coh, d0, d, tbs, dumps, blocks, fo)
+        compared = tail(a, bb, kv, payload, mode, rate, label, start, coh, d0, d, tbs, dumps, blocks, fo)
+        if not compared and 8 * len(payload) == blocks * bits:
+            verdict, odds = last_bits_check(mode, payload, blocks, keep)
+            print(f"  last bits check (block {blocks}): odds of another ending of the bytes "
+                  f"{'not measured' if odds is None else f'1e{odds:+.1f}'} (real at {ALPHA:g} or under); verdict {verdict}")
     if not found:
         print(f'{a.capture}: no message')
     if a.frames_json:
