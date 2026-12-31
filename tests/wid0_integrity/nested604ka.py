@@ -30,7 +30,7 @@ def ends(data, i):
     return q.cube.endpoints(np.where(mask, raw[i], base[i]), np.where(mask, full[i], base[i]))
 
 
-def access(truth, choices, data, solve):
+def access(truth, choices, data, solve, *, saved=None):
     base, _, raw, full, mask = data
     good = e.s.d.t.reach.extreme(q.cube.signs([truth])[0], raw, full, True)
     ids = e.s.eligible(truth, solve(None, good))
@@ -42,6 +42,8 @@ def access(truth, choices, data, solve):
     paths = tuple(sorted(i for i, t in checked.items() if t == 'unique'))
     if len(possible) != 48 or paths != PATHS:
         raise ValueError('unexpected path access')
+    if saved is not None:
+        saved.update(extreme=ids, possible=possible)
     return paths
 
 
@@ -75,9 +77,9 @@ def check(truth, data, groups, rows):
     return sorted(set(conflicts))
 
 
-def prepare(root, truth, choices, views):
+def prepare(root, truth, choices, views, *, saved=None):
     data = release(e.add23(next(e.s.masks(views))[1]))
-    paths = access(truth, choices, data, lambda _, x: e.s.d.c.vote.winners(root/'vote', x))
+    paths = access(truth, choices, data, lambda _, x: e.s.d.c.vote.winners(root/'vote', x), saved=saved)
     groups = proposals(w.SETS, paths)
     solve = solver(truth, choices, data, paths)
     conflicts = check(truth, data, groups, ((ids, *solve(ids)) for ids in groups))
