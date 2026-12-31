@@ -2,9 +2,9 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Active · Sindri · P0 I07 · [ARM64 #108](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/108) · December 31.** [Build and smoke](https://github.com/Alex-Pennington/greybeard-pi-cluster/actions/runs/53035467066) and [pin CI](https://github.com/Alex-Pennington/greybeard-pi-cluster/actions/runs/53035739900) passed. [Review started](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/108#issuecomment-8265078981) for 3c336da. No Pi queue confirmed. Require correct counts for all 32 true, 64 suffix-only and 160 prefix-changing challenges. [Scope](tests/sindri/90/credit1102q.md#arm64-scope).
+**Active · Sindri · P0 I28 · December 31 · [1200S QPSK, cycle 1](tests/sindri/90/qpsk1102r.md).** Paired supplied claims from [#99](https://github.com/Alex-Pennington/mARScom-modem/issues/99) at 8 dB, 9 dB and clean. Compare actual constellation points. Require a held-out prevention, no false approval remaining, no wrong partial credit and no exact loss. No receiver or production change.
 
-**Next offline · Sindri · I28 · 1200S.** Freeze a separate [#99](https://github.com/Alex-Pennington/mARScom-modem/issues/99) QPSK comparison at 8 dB, 9 dB and clean with fresh true twins, minimum and full visibility. Judge actual changed constellation points. Require held-out false approvals prevented with no new wrong, bad partial credit or exact loss.
+**December 31 · Sindri · I07 · [ARM64 #108 complete](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/108#issuecomment-8265593658) · [posted on #100](https://github.com/Alex-Pennington/mARScom-modem/issues/100#issuecomment-8265931647).** 33/33 tasks. Excluding smoke, 32 true and 64 suffix-only counts preserved. Excess prefix credit 160→0/160 claims under an imposed 359-byte prior. Checked scorer identity and boundary arithmetic. Worker receipts unavailable here. [Scope](tests/sindri/90/credit1102q.md#arm64-scope) excludes stock rates and live decoding. No repeat.
 
 **December 31 · Sindri · I07 cycle 2 · [1102q preliminary pass](tests/sindri/90/credit1102q.md#decision).** Wrong prefix credit 2→0/112 altered clips, both on held-out 5 dB signals. All 9,346 correct leading bytes retained across 176 pairs. No whole-message gain, loss or new wrong. Supplied claims only.
 
