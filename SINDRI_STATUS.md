@@ -2,7 +2,9 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Active · Sindri · R06 · December 31 · [noise trace](tests/wid0_integrity/cw01-results.md#stock-receiver-decision) · cycle 2.** Test whether 26124336 reaches a valid down-count and a supported payload path. Pair plain and toned noise on that seed and four fresh controls. Report failed preamble, checksum, unsupported mode and payload attempts separately. Preserve the failed gate.
+**Integrity regression · Sindri · P0 R06 / I01 · December 31 · [CW01](tests/wid0_integrity/cw01-results.md#stock-receiver-decision).** On four new paired tone-noise inputs, cancellation introduced one checksum-valid WID 2 LONG payload attempt (0→1/4). The same event occurred on plain noise in both arms. Zero blocks, bytes or EOM. The earlier WID 12 stopped at unsupported K=9. Reject unrestricted use. Hold publication.
+
+**Active · Sindri · R06 · WID 2 cycle 2.** Extend 26124703 by 12 s of contiguous noise and compare 26124704 as a disjoint control. Preserve the input prefix, rescan from scratch and distinguish a changed lock from evidence of a decoded block. No further seed search.
 
 **Hold CW01 · Sindri · P0 I01 / R06 · December 31 · [verification](tests/wid0_integrity/cw01-results.md#stock-receiver-decision).** All 121 input hashes matched the [reported digest](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/105#issuecomment-8257437685). The unmodified receiver reproduced one wrong repair and six miss recoveries, zero losses in 17 selected signal pairs. Both arms returned checksum-valid WID 12 on 1/8 plain noise inputs, with no attempt, payload or EOM. No added failure. The ARM64 ID field only checks WID 0 SHORT. Broader noise gate failed on x86_64. No promotion or breakthrough claim.
 

@@ -57,6 +57,12 @@ int main(int argc, char** argv) {
         auto r = AppDRx(RxOptions{}).run(input, kSampleRate);
         const auto elapsed = thread_ns()-before;
         if (!fit && input != audio) return 4;
+        // Additional diagnostic fields only. All decisions above are native.
+        std::fprintf(stderr, "%c %d %d %d %d %d %d %d %s %s\n", arm, r.wid.raw,
+                     r.wid.constraint, r.wid_votes, int(r.count_parity_ok),
+                     int(r.data_start_sample >= 0), r.superframes_seen, int(r.eq_used),
+                     r.preamble_shape.empty() ? "-" : r.preamble_shape.c_str(),
+                     r.payload_skip_reason.empty() ? "-" : r.payload_skip_reason.c_str());
         rusage u{};
         if (getrusage(RUSAGE_SELF, &u)) return 5;
         std::printf("%c %d %d %d %d %d %d %d %ld %d %lld %ld ", arm, fit,

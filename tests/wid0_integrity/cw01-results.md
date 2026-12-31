@@ -259,3 +259,23 @@ diagnostic fields only. Pair the noise with and without a stationary
 tone on 26124336 and four new seeds 26124700–703. Log count parity,
 votes, constraint length, skip reason and actual attempts, without
 changing the receiver. No retuning. Preserve the original gate.
+
+The [paired trace](cw01_noise_trace.py) accepts a plain-noise header on
+26124336 with one parity-valid superframe, WID 12, long interleaver
+and unsupported K=9. Adding the tone prevents that lock and subtracting
+it restores it. The four disjoint controls produced a more serious
+failure. On 26124703 a single parity-valid vote passed as WID 2 LONG
+with K=7. The stock tone input had no lock. Trial attempted payload
+decoding. The same event was present on plain noise in both arms.
+No decoded blocks, bytes or EOM.
+
+### WID 2 length check
+
+Cycle 2 on this new failure. Extend the same noise process before
+filtering, preserving the original prefix. Append 12 seconds because
+one WID 2 LONG data block needs 256 × (48+48) symbols at 2,400/s,
+or 10.24 seconds. Test 26124703 and one new seed 26124704 with and
+without the tone. Measure acquisition location, header identity,
+payload attempts, blocks, bytes and EOM. A changed lock cannot
+establish what happened to the original attempt. No release change,
+no forced lock, no tuning or further case search.
