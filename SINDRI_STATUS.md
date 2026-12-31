@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604jd](tests/wid0_integrity/assign604jd-results.md) preliminary.** At the 25-digit crossing 680 paths reach only 61 stored alternatives, leaving a proven deficit of 314. Maximum assignment is 1,215 of 1,529 with a six-vote cap. This excludes only the stored choices.
+**December 30 · Sindri · P0 I01 / R03 · [604je](tests/wid0_integrity/expand604je-results.md) preliminary.** A verified hindsight assignment at 40126412/8 wins 7–6 after 25 strict choices are released. Earlier prefixes cannot win. This closes the independent-bit feasibility question only. No usable receiver selector.
 
-**Active · Sindri · P0 I01 / R03.** [604je](tests/wid0_integrity/assign604jd-results.md#next-check-604je) Keep the same seven reserved paths. Add deterministic binary view choices only on deficient paths for up to 12 rounds. Verify each selected winner and capacity before accepting any hindsight assignment. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604jf](tests/wid0_integrity/expand604je-results.md#next-check-604jf) Hold the same prefix and couple the two bits of each digit. Verify truth access or exclusion on each of the seven possible paths, then update the necessary vote cap and diversity. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604jd](tests/wid0_integrity/assign604jd-results.md) preliminary.** At the 25-digit crossing 680 paths reach only 61 stored alternatives, leaving a proven deficit of 314. Maximum assignment is 1,215 of 1,529 with a six-vote cap. This excludes only the stored choices.
 
 **December 30 · Sindri · P0 I01 / R03 · [604jc](tests/wid0_integrity/forced604jc-results.md) preliminary.** At the 25-digit crossing just four of 1,536 votes are individually forced, at most two per word. A unique win for truth needs at least 255 distinct wrong words, with at least 197 votes outside the original 222. Joint feasibility remains open.
 
