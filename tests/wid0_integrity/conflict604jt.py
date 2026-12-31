@@ -139,6 +139,8 @@ def reduce_log(data, truth, paths, rows, history):
     prior = [ids for ids, w in rows if w is None]
     if len(prior) != 65:
         raise ValueError('missing earlier exclusions')
+    if census(paths, short+prior, 8) != {9: 653, 10: 135, 11: 11}:
+        raise ValueError('different nine-path entry count')
     results = [census(paths, k, 9) for k in (proofs, proofs+prior, short, short+prior)]
     print('Conflicts', Counter(map(len, proofs)), 'restricted', Counter(map(len, short)))
     print('Remaining', results)

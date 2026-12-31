@@ -66,12 +66,13 @@ def audit(truth, choices, data, paths, conflicts, leader, vote, rank, record=Non
                 raise ValueError('inspect new tally')
     print('Beyond the known set', counts)
     verify(paths, final, counts)
+    return final
 
 
 def verify(paths, final, counts):
     if counts != {'pruned': 59, 'excluded': 20, 'witness': 1}:
         raise ValueError('changed outcomes')
-    if (m.c.census(paths, final, 8) != {9: 2}
+    if (m.c.census(paths, final, 7) != {8: 84, 9: 2}
             or any(set(k) <= set(ids) for k in final for ids in (KNOWN, OTHER))):
         raise ValueError('inconsistent final census')
 

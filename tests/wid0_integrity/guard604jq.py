@@ -10,31 +10,31 @@ q = s.q
 WATCH = (366, 288, 279, 819, 845)
 
 
-def probe(truth, choices, data, sets, targets=WATCH):
+def probe(truth, choices, data, sets, targets=WATCH, *, endpoints=s.ends):
     """Reuse an exclusion only for the same challenge and a superset of its truth terms."""
-    leader, found = s.n.m.challengers(choices, data, endpoints=s.ends, indices=targets)
+    leader, found = s.n.m.challengers(choices, data, endpoints=endpoints, indices=targets)
     ids_all = set().union(*sets)
     if (not sets or len(sets) != len(set(sets)) or any(tuple(sorted(set(k))) != k for k in sets)
             or not ids_all or ids_all.intersection(targets) or leader == truth):
         raise ValueError('wrong path sets')
     pool = sorted(set().union(*(v.keys() for v in choices.values()))-{truth})
-    correct = {i: q.build(data, i, truth, pool, s.ends) for i in ids_all}
+    correct = {i: q.build(data, i, truth, pool, endpoints) for i in ids_all}
     yield leader, found
     for i in targets:
         for v in found[i]:
-            extra = q.build(data, i, v, [leader], s.ends)
+            extra = q.build(data, i, v, [leader], endpoints)
             known = []
             for ids in sorted(sets):
                 proof = next((p for used, p in known if used.issubset(ids)), None)
                 if proof is None:
                     tag, proof = q.strict(data, [correct[j] for j in ids]+[extra], truth, ids,
-                                          endpoints=s.ends)
+                                          endpoints=endpoints)
                     if tag == 'excluded':
                         known.append(({path for _, path, _, _ in proof if path != i}, proof))
                 else:
                     tag = 'reused'
                 if tag in ('excluded', 'reused'):
-                    q.confirm(data, truth, ids, v, leader, proof, s.ends, i)
+                    q.confirm(data, truth, ids, v, leader, proof, endpoints, i)
                 yield (ids, i, v), tag, proof
 
 
@@ -54,9 +54,9 @@ def survivors(sets, found, rows, targets=WATCH):
     return kept
 
 
-def joint(truth, choices, data, leader, keys):
+def joint(truth, choices, data, leader, keys, *, endpoints=s.ends):
     pool = sorted(set().union(*(v.keys() for v in choices.values()))-{truth})
-    correct = {i: q.build(data, i, truth, pool, s.ends) for i in set().union(*(k[0] for k in keys))}
+    correct = {i: q.build(data, i, truth, pool, endpoints) for i in set().union(*(k[0] for k in keys))}
     cache = {}
     for key in keys:
         ids, i, v, j, w = key
@@ -65,14 +65,14 @@ def joint(truth, choices, data, leader, keys):
         terms = cache.setdefault((i, v, j, w), [])
         proof = next((p for used, p in terms if used.issubset(ids)), None)
         if proof is None:
-            extra = [q.build(data, path, word, [leader], s.ends) for path, word in [(i, v), (j, w)]]
-            tag, proof = q.strict(data, [correct[k] for k in ids]+extra, truth, ids, endpoints=s.ends)
+            extra = [q.build(data, path, word, [leader], endpoints) for path, word in [(i, v), (j, w)]]
+            tag, proof = q.strict(data, [correct[k] for k in ids]+extra, truth, ids, endpoints=endpoints)
             if tag == 'excluded':
                 terms.append(({p for _, p, _, _ in proof if p not in (i, j)}, proof))
         else:
             tag = 'reused'
         if tag in ('excluded', 'reused'):
-            q.confirm(data, truth, ids, v, leader, proof, s.ends, i, extra=(j, w))
+            q.confirm(data, truth, ids, v, leader, proof, endpoints, i, extra=(j, w))
         yield key, tag, proof
 
 
