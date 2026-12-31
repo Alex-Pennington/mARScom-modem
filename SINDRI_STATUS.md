@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604jf](tests/wid0_integrity/pair604jf-results.md) preliminary.** Coupling the two bits per digit cuts the correct vote ceiling from seven to six on 40126412/8. One rival blocks path 118 for every permitted blend. Six distinct paths have verified truth witnesses. At least 306 rival words are needed.
+**December 30 · Sindri · P0 I01 / R03 · [604jg](tests/wid0_integrity/paired604jg-results.md) preliminary.** With paired digits, 12 rounds cover 1,499 of 1,530 required wrong votes. A 506-path subset with 95 choices proves the 31-path deficit for these alternatives only. Six truth votes remain reserved.
 
-**Active · Sindri · P0 I01 / R03.** [604jg](tests/wid0_integrity/pair604jf-results.md#next-check-604jg) Reserve the six verified blends and seek a paired-digit assignment for the other 1,530 paths. Cap each rival at five and check each selected witness independently. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604jh](tests/wid0_integrity/paired604jg-results.md#next-check-604jh) On deficient paths use shared digit choices to minimize each original winner’s signed sum. Try up to four distinct targets per path. Recheck matching, all selected winners and the remaining shortfall. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604jf](tests/wid0_integrity/pair604jf-results.md) preliminary.** Coupling the two bits per digit cuts the correct vote ceiling from seven to six on 40126412/8. One rival blocks path 118 for every permitted blend. Six distinct paths have verified truth witnesses. At least 306 rival words are needed.
 
 **December 30 · Sindri · P0 I01 / R03 · [604je](tests/wid0_integrity/expand604je-results.md) preliminary.** A verified hindsight assignment at 40126412/8 wins 7–6 after 25 strict choices are released. Earlier prefixes cannot win. This closes the independent-bit feasibility question only. No usable receiver selector.
 

@@ -37,7 +37,9 @@ path and solve again. Stop at full coverage or twelve rounds.
 The 3,042 new choices reuse one signal and involve no new receiver
 runs. The final assignment used 576 wrong words, with a maximum of
 six votes. A separate exact suffix search verified every one of
-the 1,536 winners with no ties. Each vector was checked against
+the 1,536 winners with no ties. The two searches share the branch
+score definitions from [604im](depth604im.cpp). This checks the
+search and assignment, with no independent receiver reproduction. Each vector was checked against
 its own training path, both endpoints and the frozen coordinates.
 Another valid matching may use different words. The capacity and
 unique correct plurality must hold.
