@@ -99,16 +99,22 @@ def wire(word):
     return out
 
 
-def confirm(views, truth, ids, challenger, leader, proof, endpoints=joint.j.endpoints, challenged=279):
+def confirm(views, truth, ids, challenger, leader, proof, endpoints=joint.j.endpoints, challenged=279, *, extra=None):
     """Recompute signed differences in wire order without solver matrices."""
     if not proof or len(set(ids)) != len(ids) or not ids or challenged in ids or leader == challenger:
         raise ValueError('invalid condition')
+    requires = {challenged: challenger}
+    if extra is not None:
+        path, other = extra
+        if path in ids or path == challenged or other == leader:
+            raise ValueError('duplicate or invalid challenge')
+        requires[path] = other
     lo, hi = [0]*40, [0]*40
     for weight, i, preferred, rival in proof:
         if type(weight) is not int or weight <= 0 or preferred == rival:
             raise ValueError('invalid proof term')
-        if i == challenged:
-            if (preferred, rival) != (challenger, leader):
+        if i in requires:
+            if (preferred, rival) != (requires[i], leader):
                 raise ValueError('reversed challenger')
         elif i not in ids or preferred != truth:
             raise ValueError('different triple')

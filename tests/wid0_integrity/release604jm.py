@@ -33,8 +33,8 @@ def ends(views, i):
                             np.where(exposed, full[i], base[i]))
 
 
-def bounds(truth, choices, views, solve):
-    digit, data = release(views)
+def bounds(truth, choices, views, solve, *, expand=release, endpoints=ends):
+    digit, data = expand(views)
     base, _, raw, full, exposed = data
     rows = [(next(iter(choices[i])), 1) for i in range(1536)]
     counts, _, leader = d.c.vote.tally(rows)
@@ -50,15 +50,15 @@ def bounds(truth, choices, views, solve):
         raise ValueError('non-nested truth access')
     checks = {}
     for i, (v, _) in zip(positions, results[1536:], strict=True):
-        checks[i] = q.f.classify(leader, *ends(data, i), v)
+        checks[i] = q.f.classify(leader, *endpoints(data, i), v)
     return digit, data, possible, checks
 
 
-def paired(truth, choices, views, possible):
+def paired(truth, choices, views, possible, *, endpoints=ends):
     pool = sorted(set().union(*(v.keys() for v in choices.values()))-{truth})
     access = {}
     for i in sorted(possible):
-        a, b = ends(views, i)
+        a, b = endpoints(views, i)
         proof = q.cube.solve(truth, pool, a, b)
         access[i] = q.cube.verify(truth, a, b, proof)
     if not {i for i, tag in j.EXPECTED if tag == 'unique'} <= {i for i in access if access[i] == 'unique'}:
@@ -86,15 +86,15 @@ def common(truth, choices, views, access, full_digit=None):
     raise ValueError('no simultaneous win')
 
 
-def challengers(choices, views):
+def challengers(choices, views, *, endpoints=ends, indices=(279, 280, 1500)):
     rows = [(next(iter(choices[i])), 1) for i in range(1536)]
     _, _, leader = d.c.vote.tally(rows)
     ref = q.cube.signs([leader])[0]
     found = {}
-    for i in (279, 280, 1500):
+    for i in indices:
         if rows[i][0] != leader:
             raise ValueError('not an original vote')
-        a, b = ends(views, i)
+        a, b = endpoints(views, i)
         worst = [-v for v in q.cube.favorable(leader, [-x for x in a], [-y for y in b])]
         score = sum(int(s)*x for s, x in zip(ref, worst, strict=True))
         hits, done = q.f.e.above(worst, score)
