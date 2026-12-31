@@ -2,11 +2,13 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
+**Preliminary · Sindri · December 31 · P0 I02 / D07 · [CW03](tests/wid0_integrity/cw03.md#decision) held.** At +8 dB, exact sweeps rose 5→8/8 and 7→8/8. Four misses recovered. No wrong delivery to repair, no new wrong or exact loss across 76 pairs. CPU +8.6%. No sensitivity estimate or production change. Park cycle 1 pending independent wrong-bearing sweep evidence. WID 1 sweep 26125415 remained missing and excluded.
+
+**Active · December 31 · Sindri · P0 I26 / I27 · [1102l](tests/sindri/90/marked1102k-results.md#next-check-1102l).** Test the merged checker against four marked pairs with matched probe controls, then aligned 600S/L last bits. Require no false real, unsupported credit or supported exact loss.
+
 **Preliminary · Sindri · P0 I01 / R06 · December 31 · [CW02](tests/wid0_integrity/cw02.md#pilot-result).** Stationary exact 3→8/8 and 6→8/8 at +8 dB. One wrong repaired, six misses recovered. Across 76 pairs no introduced wrong, loss or noise delivery. All eight tone-noise and four WID 1 tone controls fell back before filtered payload. CPU 44.83→50.59 s. No dB, production or field claim. Locally, the [known failure](tests/wid0_integrity/cw02.md#challenge-and-arm64-validation) still produced a provisional WID 2 header. The guard stopped it before payload and returned an empty stock result. See the Pi hold below. Field validation remains open.
 
 **December 31 · Sindri · P0 I01 / R06 · [CW02 ARM64 #106](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/106#issuecomment-8260424720) · held.** 128/128 accepted. Stationary 27→32/32, five misses recovered, no fresh wrong repaired. One shared valid plain-noise ID without payload. No new wrong or exact loss on 124 fresh pairs. [Decision and controls](tests/wid0_integrity/cw02.md#arm64-decision). Keep the stock noise issue open. No repeat.
-
-**Active · December 31 · Sindri · P0 I02 / D07 · [CW03](tests/wid0_integrity/cw03.md).** Blind linear sweep cancellation with unchanged CW02 admission. New matched whole messages and exclusions. Require a wrong repaired at the same marker, exact ordinary twins, gains on both slopes and all safety checks.
 
 **December 31 · Sindri · I26 / I27.** [#103](https://github.com/Alex-Pennington/mARScom-modem/pull/103) merged at [72a898d](https://github.com/Alex-Pennington/mARScom-modem/commit/72a898d52a8a1a57498c37c11ad4fbe145e53480). Reported synthetic false real cases from #96/#97 cleared. Long 150S/300S real 26→34 of 64 with three losses, whole blocks without EOM 123→202 of 280 with two losses. Six of 110 faded signals at a 42–51 symbol cutoff reportedly lose real. Overlap unknown. Run 1102l on this pin with exact and clipped neighbors. Require no unsupported credit or supported loss. Recording, live and #99–102 risks remain open.
 

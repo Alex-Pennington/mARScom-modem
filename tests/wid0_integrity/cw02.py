@@ -19,7 +19,7 @@ def replace(s, a, b):
     return s.replace(a, b)
 
 
-def build(out):
+def build(out, *, transform=None, sources=SOURCES):
     for path, sha in PINS.items():
         def git(*args):
             return subprocess.check_output(['git', '-C', ROOT, *args], text=True).strip()
@@ -44,19 +44,20 @@ def build(out):
     main = (HERE/'cw01_stock.cpp').read_text().split('        auto input = audio;')[0]
     main = replace(main, 'burst(truth, 0)', 'burst(truth, mode == "other" || mode == "othercw")')
     main = replace(main, 'mode == "cw" ||', 'mode == "cw" || mode == "othercw" ||')
-    (out/'main.cpp').write_text(tx+'\n'+main+(HERE/'cw02_pair.inc').read_text())
+    source = tx+'\n'+main+(HERE/'cw02_pair.inc').read_text()
+    (out/'main.cpp').write_text(transform(source) if transform else source)
     subprocess.run(['g++', '-O2', '-ffp-contract=off', '-std=c++17', '-static', '-pthread',
                     '-I'+str(out), '-I'+str(tree/'src'), '-I'+str(HERE), out/'main.cpp',
                     '-o', out/'pair'], check=True, timeout=90)
-    (out/'pin').write_text(pin(out))
+    (out/'pin').write_text(pin(out, sources))
 
 
 def digest(p):
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
 
-def pin(out):
-    return ' '.join([digest(out/'pair')] + [digest(HERE/f) for f in SOURCES])
+def pin(out, sources=SOURCES):
+    return ' '.join([digest(out/'pair')] + [digest(HERE/f) for f in sources])
 
 
 def roster(base):
@@ -68,9 +69,9 @@ def roster(base):
             yield base+i, mode, '10' if (i+int(mode in ('dual', 'nullcw', 'othercw'))) % 2 else '01'
 
 
-def collect(out, base):
-    check((out/'pin').read_text() == pin(out), 'build changed')
-    for seed, mode, order in roster(base):
+def collect(out, base, *, schedule=roster, sources=SOURCES):
+    check((out/'pin').read_text() == pin(out, sources), 'build changed')
+    for seed, mode, order in schedule(base):
         path = out/f'{seed}-{mode}.json'
         if path.exists():
             check(json.loads(path.read_text())[:3] == [seed, mode, order], 'receipt')
@@ -118,10 +119,10 @@ def classify(x, truth, wid):
                    x[8] > 0 and x[9] == truth) else 'W'
 
 
-def audit(rows, base):
+def audit(rows, base, *, schedule=roster, target='cw'):
     counts, costs, reasons, changes = Counter(), Counter(), [], []
     masks, twins, digests, ordinary = Counter(), {}, set(), {}
-    for row, key in zip(rows, roster(base), strict=True):
+    for row, key in zip(rows, schedule(base), strict=True):
         seed, mode, order, sha, lines = row
         check((seed, mode, order) == key and len(lines) == 3, 'row identity')
         check(len(sha) == 64 and len(bytes.fromhex(sha)) == 32 and sha not in digests, 'audio')
@@ -136,7 +137,7 @@ def audit(rows, base):
         costs['stock_ns'] += arms['0'][3]
         costs['trial_ns'] += cpu
         costs['peak_kib'] = max(costs['peak_kib'], peak, arms['0'][4])
-        tone = mode in ('cw', 'nullcw', 'othercw')
+        tone = mode in (target, 'null'+target, 'other'+target)
         noise = mode.startswith('null')
         other = mode.startswith('other')
         def reject(condition, reason):
@@ -166,10 +167,10 @@ def audit(rows, base):
         reject(b == 'W' and (a != 'W' or old[9] != new[9]), 'new or changed wrong')
         reject(a == b == 'M' and old[9] != new[9], 'fragment changed')
         reject(mode == 'clean' and a+b != 'EE', 'clean failure')
-    repairs = [s for s, m, pair, *_ in changes if m == 'cw' and pair == 'WE' and ordinary[s] == 'EE']
+    repairs = [s for s, m, pair, *_ in changes if m == target and pair == 'WE' and ordinary[s] == 'EE']
     return dict(base=base, pairs=len(digests), transitions=counts, changes=changes, errors=reasons,
                 repairs=repairs, masks=masks, costs=costs,
-                net=sum(counts['cw_'+p] for p in ['WE', 'ME'])-sum(counts['cw_'+p] for p in ['EW', 'EM']))
+                net=sum(counts[target+'_'+p] for p in ['WE', 'ME'])-sum(counts[target+'_'+p] for p in ['EW', 'EM']))
 
 
 def report(out, base):
