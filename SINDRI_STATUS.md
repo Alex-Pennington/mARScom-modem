@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604jc](tests/wid0_integrity/forced604jc-results.md) preliminary.** At the 25-digit crossing just four of 1,536 votes are individually forced, at most two per word. A unique win for truth needs at least 255 distinct wrong words, with at least 197 votes outside the original 222. Joint feasibility remains open.
+**December 30 · Sindri · P0 I01 / R03 · [604jd](tests/wid0_integrity/assign604jd-results.md) preliminary.** At the 25-digit crossing 680 paths reach only 61 stored alternatives, leaving a proven deficit of 314. Maximum assignment is 1,215 of 1,529 with a six-vote cap. This excludes only the stored choices.
 
-**Active · Sindri · P0 I01 / R03.** [604jd](tests/wid0_integrity/forced604jc-results.md#next-check-604jd) Reserve the seven truth paths. Test whether stored legal choices assign the other 1,529 paths with a limit of six per wrong word. Verify the assignment or isolate a deficiency for these choices only. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604je](tests/wid0_integrity/assign604jd-results.md#next-check-604je) Keep the same seven reserved paths. Add deterministic binary view choices only on deficient paths for up to 12 rounds. Verify each selected winner and capacity before accepting any hindsight assignment. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604jc](tests/wid0_integrity/forced604jc-results.md) preliminary.** At the 25-digit crossing just four of 1,536 votes are individually forced, at most two per word. A unique win for truth needs at least 255 distinct wrong words, with at least 197 votes outside the original 222. Joint feasibility remains open.
 
 **December 30 · Sindri · P0 I01 / R03 · [604jb](tests/wid0_integrity/prefix604jb-results.md) preliminary.** The original wrong leaders exclude a unique correct plurality until 25 and 27 strict decisions are released in order. At those boundaries one hindsight assignment still loses 7 to 112 on 40126412/8 and wins 155 to 152 on 40126433/5. No receiver gain.
 
