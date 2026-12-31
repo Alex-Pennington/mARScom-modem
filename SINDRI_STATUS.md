@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I26 / I27 · [1102d](tests/sindri/90/cancel1102d-results.md) preliminary.** Eight constructed 300S and 600S multi-bit errors left zero or one counted discrepancy and received full credit. The same frame budgets on physical blocks rejected all eight. All eight exact controls passed. Only the last bit alone can leave two or fewer mismatches in an aligned final 600L or 600S block. Natural exposure remains unknown.
+**December 30 · Sindri · P0 I01 / R03 · [604jy](tests/wid0_integrity/seven604jy-results.md) preliminary.** At release 29 on 40126412/8, all 113 feasible seven-path conditions force seven or more votes for one wrong payload. In three regions 1052 replaces 280 if lost. This leaves only one through six votes for a possible outright win with unique trellis winners. No delivery change.
 
-**Active · Sindri · P0 I01 / R03 and I26 / I27.** [604jy](tests/wid0_integrity/eight604jx-results.md#next-check-604jy) Classify 129 possible seven-path sets and test the rival votes. [1102e](tests/sindri/90/cancel1102d-results.md#next-check-1102e) Locate the partial-block exposure limits and confirm the transition with paired controls. R05 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03 and I26 / I27.** [604jz](tests/wid0_integrity/seven604jy-results.md#next-check-604jz) Cover the remaining tallies together using verified subset exclusions and distinct replacement votes. [1102e](tests/sindri/90/cancel1102d-results.md#next-check-1102e) Locate the partial-block exposure limits and confirm the transition with paired controls. R05 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I26 / I27 · [1102d](tests/sindri/90/cancel1102d-results.md) preliminary.** Eight constructed 300S and 600S multi-bit errors left zero or one counted discrepancy and received full credit. The same frame budgets on physical blocks rejected all eight. All eight exact controls passed. Only the last bit alone can leave two or fewer mismatches in an aligned final 600L or 600S block. Natural exposure remains unknown.
 
 **December 30 · Sindri · P0 I01 / R03 · [604jx](tests/wid0_integrity/eight604jx-results.md) preliminary.** At release 29 on 40126412/8, exactly 24 eight-path requirements are feasible. The original wrong word keeps at least eight votes in every region. Among 744 challenges one can succeed but 904 then replaces 1448. An outright correct win would require seven or fewer votes.
 

@@ -33,10 +33,10 @@ def earlier(truth, data, paths, accepted, vote):
     return start
 
 
-def classify(groups, start, solve):
+def classify(groups, start, solve, *, size=8):
     if (not start <= set(groups) or len(set(groups)) != len(groups)
-            or any(len(ids) != 8 or tuple(sorted(set(ids))) != ids for ids in groups)):
-        raise ValueError('bad eight-path census')
+            or any(len(ids) != size or tuple(sorted(set(ids))) != ids for ids in groups)):
+        raise ValueError('bad path census')
     accepted, exclusions = set(start), []
     for ids in groups:
         if ids in start or any(set(k) <= set(ids) for k in exclusions):
@@ -53,9 +53,8 @@ def classify(groups, start, solve):
     return sorted(accepted), exclusions
 
 
-def inventory(truth, choices, data, paths, leader, final, accepted, vote, rank, replay=None):
-    groups = sorted(k for k in m.remaining(paths, final, 7) if len(k) == 8)
-    start = earlier(truth, data, paths, accepted, vote)
+def complete(truth, choices, data, paths, leader, groups, start, size, vote, rank, replay):
+    """Check additional conditions against the entire rival pool."""
     pool = sorted(set().union(*(v.keys() for v in choices.values()))-{truth})
     terms = {p: q.build(data, p, truth, pool, e.ends) for p in paths}
     counts = Counter()
@@ -71,14 +70,24 @@ def inventory(truth, choices, data, paths, leader, final, accepted, vote, rank, 
         if tag == 'excluded':
             return m.c.restrict(data, truth, ids, z)
         if tag != 'witness':
-            raise ValueError('open eight-path condition')
+            raise ValueError('unsettled condition')
         scores = e.tally(truth, leader, data, ids, z, vote, rank)
-        if scores[0] != 8 or scores[2] <= 8:
+        if scores[0] != size or scores[2] <= size:
             raise ValueError('inspect unexpected tally')
         print(ids, scores)
         return None
 
-    sets, extra = classify(groups, start, solve)
+    sets, extra = classify(groups, start, solve, size=size)
+    if replay is not None and next(replay, None) is not None:
+        raise ValueError('unused condition')
+    return sets, extra, counts
+
+
+def inventory(truth, choices, data, paths, leader, final, accepted, vote, rank, replay=None):
+    groups = sorted(k for k in m.remaining(paths, final, 7) if len(k) == 8)
+    start = earlier(truth, data, paths, accepted, vote)
+    sets, extra, counts = complete(truth, choices, data, paths, leader, groups, start, 8,
+                                   vote, rank, replay)
     if (len(groups) != 36 or counts != {'excluded': 9, 'witness': 5} or len(sets) != 24
             or m.c.census(paths, final+extra, 6) != {7: 129, 8: 24, 9: 2}):
         raise ValueError('different census')
