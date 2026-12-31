@@ -58,3 +58,64 @@ Test whether any previous stage held a fully correct word. An earlier
 exact word bounds rollback potential, it does not validate a selector.
 No new panel, tuning or credit for delivery. After this check park
 these cases absent measured receiver progress.
+
+### Decision after stage attribution
+
+**Park all three failures at cycle 2.** No first-pass or refined word
+was exact on any of them. A choice among the three observed stages
+could restore 0/3 deliveries even with truth. This is an upper bound
+for these choices alone. All six [stock traces](stages606.py) reproduced
+the original waveform hashes, reference payloads, returned bytes, WID,
+markers, block counts, search counters and exposure fields. Timing and
+memory fields were excluded from parity. The six traces add no trials.
+
+| Seed | Dip quality | Delay returned, samples | Errors, first → refined → selected | Undipped quality | Undipped errors |
+|---|---:|---:|---:|---:|---:|
+| 26123201 | 0.303297 | 0 | 12 → 17 → 17 | 0.888550 | 0 → 0 → 0 |
+| 26123202 | 0.264767 | 0 | 18 → 19 → 19 | 0.854630 | 0 → 0 → 0 |
+| 26123213 | 0.277253 | 19 | 30 → 6 → 26 | 0.852087 | 0 → 0 → 0 |
+
+All three faded words passed the boundary test and fell in the
+[0.25, 0.32) recovery window. The first two requested a delay but
+received zero, so neither reached the two-path search. The nominal
+0.5 ms spacing is 4.8 samples at 9600 Hz, below the
+[receiver's eight-sample minimum](../../third_party/m110-modem/src/m110d/appd_rx.h).
+This does not establish which peaks were present. The undipped
+controls were above the search window. On 26123213 recovery added
+20 errors net to an already wrong word. Undoing that replacement
+would still deliver six errors. Preserve all gates. Reopen these
+cases only to regression-test an independently useful new word
+generator. No stage rollback or release change.
+
+With the private 606 results from the commands above, require the
+table exactly, allowing 0.000001 for displayed quality.
+
+~~~sh
+python3 -B "$PYTHONPATH/stages606.py" order523 run606/results trace606
+python3 -B -m unittest test_stages606
+~~~
+
+## 607 · Fresh short-delay test
+
+Sindri owns I01 / R04. The next question is whether two separately
+decoded neighboring words can supply a reliable signed delay when
+the preamble estimator returns zero. Do not repeat the
+[relaxed threshold](delay-results.md) or [preamble-only search](fit524-results.md).
+Freeze the implementation before scoring. In a buffered diagnostic,
+fit one and two paths on the re-encoded preceding and following words
+separately. Require matching first and refined bits on each neighbor,
+the same unique signed lag of magnitude 4–7 samples on both and
+lower held-out error than the single path on both. Abstain on ties.
+Use neither truth nor the middle word for selecting delay. Permit
+one extra stock word search only at an identified byte-aligned
+stock endpoint, strictly inside the payload. Keep the original
+marker and all incomplete outputs unchanged.
+
+Use disjoint seeds 26123300–307 with paired 0.5 ms and single-path
+channels, each with and without the second-word dip. Add four new
+clean and four noise cases 26123308–315. Keep 606's waveform settings,
+lengths, fade depth and paired arm order. Compare 40 shared-audio pairs.
+Reject any single-path activation, new or changed wrong, exact loss,
+fragment or marker change or noise delivery. Require at least one
+fresh exact gain, exposed exact controls and a CPU comparison before
+advancing. Report an unexposed pilot as inconclusive.
