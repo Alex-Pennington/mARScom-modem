@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604iv](tests/wid0_integrity/companion604iv-results.md) preliminary.** Reject choosing a view by the companion bit. Three of five correct leaders match simple averaging. At 40126412/8 and 40126433/5 respectively 101 and two wrong words beat truth on all four totals. Neither damaged message is repaired.
+**December 30 · Sindri · P0 I01 / R03 · [604iw](tests/wid0_integrity/omit604iw-results.md) preliminary.** Reject a single omitted interval. Of 819 spans none selects truth alone at 40126412/8. Best untied rank is six. Fourteen spans work on the other four lists with hindsight. The earlier 278-vote witness used separate bit choices.
 
-**Active · Sindri · P0 I01 / R03.** [604iw](tests/wid0_integrity/companion604iv-results.md#next-check-604iw) Test all single contiguous omissions of 1–39 transmitted digits from these scores. Require the same span to give five unique correct leaders, then check separate oracle limits. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604ix](tests/wid0_integrity/omit604iw-results.md#next-check-604ix) Check if one wrong word at 40126412/8 can win more than 254 paths when the two bits of each digit must share a view. Verify a constructive bound against exact scores. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604iv](tests/wid0_integrity/companion604iv-results.md) preliminary.** Reject choosing a view by the companion bit. Three of five correct leaders match simple averaging. At 40126412/8 and 40126433/5 respectively 101 and two wrong words beat truth on all four totals. Neither damaged message is repaired.
 
 **December 30 · Sindri · P0 I01 / R03 · [604iu](tests/wid0_integrity/reach604iu-results.md) preliminary.** Maximum possible support fails on 40126412/8 (truth at most 254 votes, one wrong word at least 278 possible) and 40126433/5 (338 versus 374). Known truth can produce a plurality on all five by changing only successful paths. No receiver gain.
 

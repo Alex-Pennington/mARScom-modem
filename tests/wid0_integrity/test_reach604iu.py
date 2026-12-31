@@ -30,3 +30,14 @@ class Reach(TestCase):
             witnesses(1, a, b[:3]+[(2, 2)])
         with self.assertRaises(ValueError):
             witnesses(4, a, b)
+
+
+class Encoder(TestCase):
+    def test_checked(self):
+        import reach604iu as r
+        from unittest.mock import patch
+        values = [int(x) for x in r.signs([0x63982ab1b1])[0]]
+        self.assertEqual(r.checked(values), (0x63982ab1b1, 1))
+        with patch.object(r.vote, 'closed', return_value=(79, 0x63982ab1b1, 1)):
+            with self.assertRaises(ValueError):
+                r.checked(values)

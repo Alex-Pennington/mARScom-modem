@@ -9,6 +9,18 @@ truth can win at most 338 and a wrong word already won 374 in
 [604iq](plurality604iq-results.md). No ranking by that maximum
 can uniquely favor truth on either word. There is no new delivery.
 
+## Scope clarification · December 30
+
+The 278 witness for 40126412/8 uses **independent bit choices**.
+It does not by itself settle the smaller family in which the two
+bits of a transmitted digit must share a blend. The cut-24 wrong
+leader has only 204 votes there. For 40126433/5 the 374 witness
+already uses one choice per digit, so the rejection extends to
+that smaller family containing cut 24. Both arguments assume no
+weights outside the original per-bit family. The reproduction
+now also checks the encoded score of each selected extremal
+winner against its exact closed trellis score on 30 anchors.
+
 ## Frozen bounds
 
 [Plan](cube604it-results.md#next-check-604iu) ·

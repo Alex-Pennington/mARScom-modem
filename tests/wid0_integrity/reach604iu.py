@@ -41,6 +41,13 @@ def evaluate(exe, truth, raw, full, rows):
     return leader, possible, forced, results
 
 
+def checked(values):
+    best, winner, count = vote.closed(values)
+    if sum(int(s)*v for s, v in zip(signs([winner])[0], values, strict=True)) != best:
+        raise ValueError('encoder and trellis scores disagree')
+    return winner, count
+
+
 def measure(exe, seed, out, log, fetch):
     for word, truth, pool, delta, cw, full, rw, raw in vote.paired(seed, out, log):
         rows = fetch(word, vote.switched(full, raw))
@@ -54,11 +61,11 @@ def measure(exe, seed, out, log, fetch):
         original = [i for i, (w, _) in enumerate(rows) if w == leader]
         for i in fixed:
             a, b = cube.endpoints(raw[i], full[i])
-            if vote.closed(cube.favorable(truth, a, b))[1:] != tuple(results[i]):
+            if checked(cube.favorable(truth, a, b)) != tuple(results[i]):
                 raise ValueError('optimistic maximum mismatch')
             if i in original:
                 v = [-s for s in cube.favorable(leader, [-x for x in a], [-x for x in b])]
-                if vote.closed(v)[1:] != tuple(results[len(rows)+original.index(i)]):
+                if checked(v) != tuple(results[len(rows)+original.index(i)]):
                     raise ValueError('pessimistic maximum mismatch')
         spread = witnesses(truth, rows, results[:len(rows)])
         yield word, (len(possible), len({i//24 for i in possible}), len(original), len(forced),
