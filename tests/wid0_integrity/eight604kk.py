@@ -12,12 +12,8 @@ b, g, h = j.ceiling.b, j.g, j.h
 TARGETS = j.WATCH[:8]
 
 
-def classify(data, truth, cuts, solve, score):
-    paths = h.k.PATHS
-    groups = sorted(a for a in b.survivors(paths, cuts, 8) if len(a) == 8)
-    inherited = {a for old in j.NINES for a in combinations(old, 8)}
-    if len(groups) != 120 or len(inherited) != 18 or not inherited <= set(groups):
-        raise ValueError('different initial coverage')
+def partition(data, truth, groups, inherited, solve, score):
+    """Skip inherited witnesses and supersets of already verified exclusions."""
     extra, scores, direct = [], {}, 0
     for a in groups:
         if a in inherited or any(set(c) <= set(a) for c in extra):
@@ -30,6 +26,16 @@ def classify(data, truth, cuts, solve, score):
             scores[a] = score(a, z)
         else:
             raise ValueError('unresolved group')
+    return extra, scores, direct
+
+
+def classify(data, truth, cuts, solve, score):
+    paths = h.k.PATHS
+    groups = sorted(a for a in b.survivors(paths, cuts, 8) if len(a) == 8)
+    inherited = {a for old in j.NINES for a in combinations(old, 8)}
+    if len(groups) != 120 or len(inherited) != 18 or not inherited <= set(groups):
+        raise ValueError('different initial coverage')
+    extra, scores, direct = partition(data, truth, groups, inherited, solve, score)
     final = cuts + extra
     sets = sorted(inherited | set(scores))
     remaining = list(b.survivors(paths, final, 7))
@@ -123,7 +129,7 @@ def prepare(root, truth, choices, views):
     if left or stages != [(819, 4632, 1, 1), (1052, 235, 0, 0)]:
         raise ValueError('unprotected eight or different replacement coverage')
     print('Spare paths, checks, remaining sets and deficits', stages)
-    return data, final, solve, leader, history, sets
+    return data, final, solve, leader, nine + history, sets
 
 
 def report(root, truth, choices, views):
