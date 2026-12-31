@@ -2,7 +2,9 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Active · Sindri · December 31 · R34 / [#102](https://github.com/Alex-Pennington/mARScom-modem/issues/102).** [1102o](tests/sindri/90/edge1102o.md) checks block-edge gain with exact and wrong controls, independent of the rejected power change.
+**Next · Sindri · P0 I28.** Test local evidence at all three six-symbol positions on fresh 600S messages. Include the eight-symbol edge control. Require fewer false approvals without wrong partial credit or lost exacts. Leave WID 0 vetoes intact.
+
+**December 31 · Sindri · R34 · [1102o](tests/sindri/90/edge1102o.md#decision) held.** Soft separation rose at all 21 edges. Both arms still approved one wrong claim in 28 and retained 7/7 true. No receiver gain.
 
 **December 31 · Sindri · P0 I28 · [1102n](tests/sindri/90/visible1102n.md#decision) rejected.** At 5 dB the six-symbol check took false real from 1→0/32 but correct approvals from 3→0/4. No gains at 6 dB. Supplied claims, no enabled change. Keep #99 open.
 
