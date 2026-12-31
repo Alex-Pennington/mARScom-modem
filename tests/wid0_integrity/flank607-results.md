@@ -83,3 +83,37 @@ with fresh seeds 26123400–26123415, no tuning or expansion. Score the
 40 new pairs separately. Require a fresh exact gain and exposure on
 an exact message. Park the original cases after this check absent
 measured progress.
+
+### Decision at the timing check
+
+**Reject and park both delay rules.** [Cycle 2](fractional607.py)
+matched all three archived waveforms, truths and normalized stock
+records. Choosing timing separately preserved the spurious search.
+On 26123304 the single-path trial returned exactly the same changed
+wrong payload as before. The held-out improvement on each side still
+exceeded the 0.02 cutoff. Delay agreement is not explained solely by
+the fixed nominal timing in this test.
+
+| Input | Left and right winning lags | Best normalized improvements | Trial vs stock |
+|---|---|---|---|
+| 26123301 dual | −4, −4 | 0.144508, 0.432804 | Exact retained |
+| 26123304 single | −4, −4 | 0.049374, 0.044784 | Wrong changed |
+| 26123307 dual | +5, −7 | 0.324880, 0.534121 | Same wrong |
+
+These are three selected diagnostics. No additional gains, loss of
+exact deliveries or new wrong deliveries. Total instrumented CPU
+1.081 vs 2.603 s. No fresh cycle 2 holdout was opened. Leave
+26123400–26123415 unused. Reopen only for an independently supported
+way to distinguish a real echo from a single-path fit. Keep the
+native eight-sample exclusion.
+
+From a checkout containing the [timing tests](test_fractional607.py),
+after the reproduction above, expect True, False, True and a stop
+before the holdout. Profile fields show best signed lag, direct and
+dual time offsets in half samples, nominal gain for that lag and best
+gain in millionths. Allow 0.000001 for normalized quantities.
+
+~~~sh
+python3 -B "$PYTHONPATH/fractional607.py" order523 fixed/results profiled
+python3 -B -m unittest test_fractional607
+~~~
