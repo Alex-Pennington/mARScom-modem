@@ -99,7 +99,8 @@ python3 -B -m unittest test_six604kf test_seven604ke test_eight604kd test_nine60
 python3 -B six604kf.py
 ~~~
 
-Require 22 tests, the census above, all ten rankings, every row of
+Require 23 tests including the last-spare guard added in 604kg,
+the census above, all ten rankings, every row of
 the two tables and no open joint condition in the proof. The public
 driver builds the earlier evidence. Local work used retained inputs
 and proof records. Solver choice may affect representative scores

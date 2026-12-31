@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 from collections import Counter
 from unittest import TestCase
+from unittest.mock import patch
 
 import six604kf as s
 
@@ -44,6 +45,11 @@ class Coverage(TestCase):
         need, _, _ = s.protect(self.groups, self.targets, (6,), check)
         self.assertEqual(need, {self.a: 1})
         self.assertFalse(s.protect(self.groups, self.targets, (6, 7), check)[0])
+
+    def test_last_spare_must_be_fresh(self):
+        for name in ('FIRST', 'SPARES'):
+            with patch.object(s, name, (748,)), self.assertRaisesRegex(ValueError, 'last spare'):
+                s.settle([], None)
 
     def test_joint_cartesian(self):
         history = self.rows + [((self.a, 6, i), 'unprotected', ()) for i in (12, 13)]

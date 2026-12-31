@@ -145,6 +145,8 @@ def joint_keys(need, history, plan):
 
 
 def settle(sets, check):
+    if 748 in FIRST + SPARES:
+        raise ValueError('last spare already counted')
     need, history, stages = protect(sets, FIRST, SPARES, check)
     if ([x[2] for x in stages] != [25418, 2100, 1128, 318, 348]
             or {sets.index(a): n for a, n in need.items()} != {106: 1, 109: 1, 244: 1,
