@@ -2,7 +2,9 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Active · December 31 · Sindri · P0 I01 / R06 / D07 · [CW02](tests/wid0_integrity/cw02.md).** Before trying payload on a tone-subtracted buffer, require two separately decoded preamble frames confirming WID 0 SHORT and the same boundary. Return to stock otherwise. Test new paired whole messages and non-target controls. Require a wrong repaired with its ordinary twin exact, no new wrong, loss, false header or non-target attempt. CW01 stays held.
+**Preliminary · Sindri · P0 I01 / R06 · December 31 · [CW02](tests/wid0_integrity/cw02.md#pilot-result).** Stationary exact 3→8/8 and 6→8/8 at +8 dB. One wrong repaired, six misses recovered. Across 76 pairs no introduced wrong, loss or noise delivery. All eight tone-noise and four WID 1 tone controls fell back before filtered payload. CPU 44.83→50.59 s. No dB, production or field claim. ARM64 validation required on disjoint seeds.
+
+**Open · Sindri · P0 I02 / D07 · December 31.** [CW02](tests/wid0_integrity/cw02.md#pilot-result) left a sweep wrong at 26124907 (four bits, last word) and WID 1 stationary wrong at 26124814 (51 bits) unchanged, both at true EOM. Test sweep phase estimation with paired stationary and ordinary controls. Keep WID 1 as an exclusion control. Require a correct repair without new wrong, loss or header escalation.
 
 **December 31 · Claude · I25 / R19 · preliminary.** Losing either post-marker probe defeated the two-probe rule. On eight disjoint seeds, two hits among three at fixed 0.55 with sync below 0.30 reportedly cut added truncations from 10 to 0 per 16 inputs for each damage position and returned 10 exact additions at cap two in each recovery-off arm. First report and stock order reportedly preserved in 1,024/1,024 comparisons. Both cycles complete. Source and fixture hashes verified, counts pending independent scoring and the 49. Existing stock cuts remain open. Check early and duplicate additions before integration.
 
