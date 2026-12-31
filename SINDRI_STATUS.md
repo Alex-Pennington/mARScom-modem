@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I26 / I27 · [1102f](tests/sindri/90/carry1102f-results.md) preliminary.** In clipped 600S the checker credited a change beginning seven bits before the partial block. Two lines counted one discrepancy each. Physical windows rejected all ten altered controls at equal budgets. Five exact controls passed. This is a supplied claim with zero far probes. Natural incidence remains unknown.
+**December 30 · Sindri · P0 I01 / R03 · [604ka](tests/wid0_integrity/nested604ka-results.md) preliminary.** On 40126412/8, freeing digit 39 raised paired access from 19 to 26. Integer exclusions rule out all 34 one-path extensions of the two prior nine-vote maxima. A different set could still reach ten. No qualifying witness or delivery gain.
 
-**Active · Sindri · P0 I01 / R03 and I26 / I27.** [604ka](tests/wid0_integrity/lower604jz-results.md#next-check-604ka) Free digit 39 in the nested mask and test extensions of both nine-vote maxima with full tallies. [1102g](tests/sindri/90/carry1102f-results.md#next-check-1102g) Test the 34 to 35 frame width transition at fixed payload and changed positions. R05 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03 and I26 / I27.** [604kb](tests/wid0_integrity/nested604ka-results.md#next-check-604kb) Bound all 26 paths using fresh conflicts, count surviving sets and rank any stronger witness. [1102g](tests/sindri/90/carry1102f-results.md#next-check-1102g) Test the 34 to 35 frame width transition at fixed payload and changed positions. R05 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I26 / I27 · [1102f](tests/sindri/90/carry1102f-results.md) preliminary.** In clipped 600S the checker credited a change beginning seven bits before the partial block. Two lines counted one discrepancy each. Physical windows rejected all ten altered controls at equal budgets. Five exact controls passed. This is a supplied claim with zero far probes. Natural incidence remains unknown.
 
 **December 30 · Sindri · P0 I01 / R03 · [604jz](tests/wid0_integrity/lower604jz-results.md) preliminary.** On 40126412/8 an outright correct win is impossible through release 29 with one common paired blend and unique trellis winners. For two through six votes, 100 of 22,983 challenges needed replacements. All 473 joint exclusions passed. The wrong payload remains open. No receiver gain.
 
