@@ -46,17 +46,17 @@ def access(old, new, checked):
     return tuple(sorted(new-set(k.PATHS)))
 
 
-def solver(data, truth, choices, indices):
+def solver(data, truth, choices, indices, *, endpoints=ends):
     pool = sorted(set().union(*(v.keys() for v in choices.values()))-{truth})
-    terms = {i: q.build(data, i, truth, pool, ends) for i in indices}
+    terms = {i: q.build(data, i, truth, pool, endpoints) for i in indices}
 
     def solve(ids):
-        return q.strict(data, [terms[i] for i in ids], truth, ids, endpoints=ends)
+        return q.strict(data, [terms[i] for i in ids], truth, ids, endpoints=endpoints)
     return solve
 
 
-def check(data, truth, blocked, solve):
-    if len(blocked) != 31 or len(set(blocked)) != 31 or set(blocked) & set(k.PATHS):
+def check(data, truth, blocked, solve, *, endpoints=ends, count=31):
+    if len(blocked) != count or len(set(blocked)) != count or set(blocked) & set(k.PATHS):
         raise ValueError('bad individual exclusions')
     groups = k.proposals(k.w.SETS, k.PATHS)
     supports = []
@@ -64,7 +64,7 @@ def check(data, truth, blocked, solve):
         tag, z = solve(ids)
         if tag != 'excluded':
             raise ValueError('open or new witness requiring a full tally')
-        used = k.c.conflict(data, truth, ids, z, endpoints=ends)
+        used = k.c.conflict(data, truth, ids, z, endpoints=endpoints)
         if len(ids) > 1:
             if any(set(used) <= set(old) for old in k.w.SETS):
                 raise ValueError('lost a known witness')

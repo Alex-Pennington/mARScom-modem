@@ -67,7 +67,11 @@ def obligations(n, groups, rivals, rows, all_rivals):
     if n == 3:
         a = groups[439]
         event = a, 1500, rivals[1500][3]
-        if a != (547, 1049, 1315) or plan.get(event) != 288:
+        allocation = {(i, rivals[i].index(v)): j for (b, i, v), j in plan.items() if a == b}
+        # This also requires that path 279 needs no reserve in this group.
+        if a != (547, 1049, 1315) or allocation != {
+            (366, 0): 845, (1500, 2): 296, (1500, 3): 288, (1500, 4): 288,
+        }:
             raise ValueError('different conditional group')
         keys = conditional(targets, kept, plan, all_rivals, event, 296)
         controls = [(*event, i, all_rivals[i][pos]) for i, pos in ((288, 4), (296, 411))]

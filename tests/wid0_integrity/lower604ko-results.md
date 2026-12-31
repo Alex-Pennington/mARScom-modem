@@ -45,7 +45,7 @@ weighted score differences were recomputed independently in wire
 order on the release-31 endpoints. At least one of the two reserves
 must therefore retain the original wrong word.
 
-Path 279 is already protected. If 366 loses, path 845 covers it.
+The driver checks that path 279 is already protected. If 366 loses, path 845 covers it.
 The other threats on 1500, indices 2 and 4, have complete coverage
 on 296 and 288 respectively. Neither allocation uses 845. Different
 challengers on 1500 represent the loss of a single vote. This gives
