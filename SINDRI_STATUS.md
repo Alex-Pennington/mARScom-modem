@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604ja](tests/wid0_integrity/ties604ja-results.md) preliminary.** Tie handling cannot overturn either wrong leader. Freeing both bits on every tied digit gives truth ceilings of 0 and 72 versus forced wrong floors of 175 and 298. All 18,432 exposed values actually differed.
+**December 30 · Sindri · P0 I01 / R03 · [604jb](tests/wid0_integrity/prefix604jb-results.md) preliminary.** The original wrong leaders exclude a unique correct plurality until 25 and 27 strict decisions are released in order. At those boundaries one hindsight assignment still loses 7 to 112 on 40126412/8 and wins 155 to 152 on 40126433/5. No receiver gain.
 
-**Active · Sindri · P0 I01 / R03.** [604jb](tests/wid0_integrity/ties604ja-results.md#next-check-604jb) Release the least decisive strict comparisons in order. Find the adjacent prefixes at which the forced wrong floor first falls below the truth ceiling. Treat a crossing only as an unresolved bound. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03.** [604jc](tests/wid0_integrity/prefix604jb-results.md#next-check-604jc) At the first crossing on 40126412/8 check every original rival for forced votes on its own paths. Seven suffice to exclude unique truth plurality. Otherwise check joint allocation. I07 / [#94](https://github.com/Alex-Pennington/mARScom-modem/issues/94) awaits prefix accounting evidence. R05 / 637 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604ja](tests/wid0_integrity/ties604ja-results.md) preliminary.** Tie handling cannot overturn either wrong leader. Freeing both bits on every tied digit gives truth ceilings of 0 and 72 versus forced wrong floors of 175 and 298. All 18,432 exposed values actually differed.
 
 **December 30 · Sindri · P0 I01 / R03 · [604iz](tests/wid0_integrity/coherence604iz-results.md) preliminary.** Reject selection by normalized sign agreement. Three of five correct pluralities preserve both exact controls. The same 28- and 20-bit errors lead on the damaged messages. No actual delivery changed.
 
