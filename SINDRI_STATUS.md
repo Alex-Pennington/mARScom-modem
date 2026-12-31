@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 30 · Sindri · P0 I01 / R03 · [604jx](tests/wid0_integrity/eight604jx-results.md) preliminary.** At release 29 on 40126412/8, exactly 24 eight-path requirements are feasible. The original wrong word keeps at least eight votes in every region. Among 744 challenges one can succeed but 904 then replaces 1448. An outright correct win would require seven or fewer votes.
+**December 30 · Sindri · P0 I26 / I27 · [1102d](tests/sindri/90/cancel1102d-results.md) preliminary.** Eight constructed 300S and 600S multi-bit errors left zero or one counted discrepancy and received full credit. The same frame budgets on physical blocks rejected all eight. All eight exact controls passed. Only the last bit alone can leave two or fewer mismatches in an aligned final 600L or 600S block. Natural exposure remains unknown.
 
-**Active · Sindri · P0 I01 / R03 and I26 / I27.** [604jy](tests/wid0_integrity/eight604jx-results.md#next-check-604jy) Check 129 possible seven-path sets using the earlier feasible sets, integer exclusions and mandatory rival votes. [1102d](tests/sindri/90/edge1102c-results.md#next-check-1102d) Bound multi-bit cancellation at the partial and aligned edges with matched controls. R05 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+**Active · Sindri · P0 I01 / R03 and I26 / I27.** [604jy](tests/wid0_integrity/eight604jx-results.md#next-check-604jy) Classify 129 possible seven-path sets and test the rival votes. [1102e](tests/sindri/90/cancel1102d-results.md#next-check-1102e) Locate the partial-block exposure limits and confirm the transition with paired controls. R05 needs an independent legal K=9 negative, I22 independent failures and I20 independent successful partial repairs.
+
+**December 30 · Sindri · P0 I01 / R03 · [604jx](tests/wid0_integrity/eight604jx-results.md) preliminary.** At release 29 on 40126412/8, exactly 24 eight-path requirements are feasible. The original wrong word keeps at least eight votes in every region. Among 744 challenges one can succeed but 904 then replaces 1448. An outright correct win would require seven or fewer votes.
 
 **December 30 · Sindri · P0 I01 / R03 · [604jw](tests/wid0_integrity/rival604jw-results.md) preliminary.** At release 29 on 40126412/8, both nine-vote regions force at least nine votes for the original wrong leader. Only 748 can fall among the nine watched paths and 904 then stays. Thirteen fresh integer exclusions confirm both regions independently of the earlier 65 exclusions and narrow the eight-path list from 84 to 36. Smaller tallies remain open.
 
