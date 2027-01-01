@@ -4,7 +4,9 @@
 
 **Preliminary · December 31 · Sindri · P0 I28 / I07 · [1102v](tests/sindri/90/tail1102v.md#decision).** Reducing noise only after the altered block turned two selected wrong prefixes into 360-byte approvals. Both vetoes missed them. On eight fresh signals, 0/32 false approvals, all 24 true controls retained. Supplied claims without EOM, no measured receiver regression, gain or dB change. Keep open. Park these two examples at cycle two pending independent improvement.
 
-**Active · December 31 · Sindri · P0 D07 / I02 · [CW06](tests/wid0_integrity/cw06.md#frozen-test).** Cycle two on 26125705/07 continuous. Trace the last word against ordinary and early twins. Test local spectral excision behind the original header, two-frame confirmation and unchanged prefix. Require actual EOM recovery on a retained and both fresh groups, no new wrong, loss or false end.
+**Active · December 31 · Sindri · P0 I01 / R06 · ID02.** New supported false ID on 26125800 plain noise reached the stock payload path. Check signal extent and native streaming admission against file decode and disjoint ordinary WID 0, WID 1 and noise controls 26125900–03. Require matching source and input, separate an attempt from actual payload progress, and retain every true header. No veto tuning.
+
+**Preliminary · December 31 · Sindri · P0 D07 / I02 · [CW06](tests/wid0_integrity/cw06.md#decision) stopped.** Selected exact 4→6/6 including both continuous misses, zero new wrongs or exact losses. CPU +0.71%. Fresh 4→4/4 exact, cut unchanged. Stock tried payload on plain noise without bytes or EOM, halting the pilot at input 6/22. No sensitivity estimate or qualified change. Park 26125705/07 at cycle two pending independent whole-message evidence.
 
 **December 31 · Sindri · P0 I28 · [1102w](tests/sindri/90/wide1102w.md#decision) held.** All 104 fresh alterations failed before the wider veto. Both arms retained 31/40 complete truths and five correct prefixes. No wrong prevented, new wrong, loss or gain. CPU +0.75%. Require a disjoint baseline false approval before reconsidering.
 
