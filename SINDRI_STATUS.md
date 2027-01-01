@@ -2,7 +2,9 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Active · Sindri · P0 I03 / I01 / I04 · [CW57](tests/wid0_integrity/cw57.md#frozen-test).** Check whether four filtered views corroborate the intermediate word behind the veto on 26141904, then on fresh 26142004 and 26142104. No delivery change.
+**Active · Sindri · P0 I01 / I02 / I04 / R06 · [CW49 qualification](tests/wid0_integrity/cw49.md#independent-qualification).** Track the existing [ARM64 workload](https://github.com/Alex-Pennington/greybeard-pi-cluster/blob/2a14bc6428752605ca806872622fda6f30d345a3/workloads/marscom-modem/sindri-wid0-cw49-qualification-arm64/README.md) through review. Check the approved tree and request before scoring. Keep the copied-prefix hold and test parity-passing noise separately. No repeat of #112.
+
+**January 1 · Sindri · [CW57](tests/wid0_integrity/cw57.md#decision) inconclusive.** Four views corroborated one selected exact rescore behind the veto. No fresh veto. Native 6 → CW40 8/8 exact on two draws, no new wrong, prevention or loss. No CW57 delivery change. Park 26141904.
 
 **Preliminary · January 1 · Sindri · [CW56](tests/wid0_integrity/cw56.md#decision).** Fresh exact 12 → 13 → 14/16 native, CW40 and CW46. One wrong withheld, zero new wrongs or losses. On one draw the final recovery replaced an exact intermediate word with 20 wrong bits. The veto held.
 
