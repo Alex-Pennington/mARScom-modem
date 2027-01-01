@@ -2,7 +2,9 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Next · Sindri · P0 I02 / D07 · [CW30](tests/wid0_integrity/cw29.md#next-test).** Test the frozen CW28 receiver with continuous interference through the marker and matched shorter sweeps. Require a newly exact combined delivery with three exact twins in each disjoint group and zero unsafe changes. Keep short cases separate and all gates unchanged.
+**Next · Sindri · P0 I04 / I02 / D07 · [CW31](tests/wid0_integrity/cw30.md#next-test).** Check accepted-word stability before local filtering on 27 retained records. Block both wrong observations, retain the one added exact and all controls. Keep the 12-bit shared wrong separate under I01 / I03.
+
+**Preliminary · January 1, 2027 · Sindri · P0 I02 / D07 / I04 / I01 / I03 · [CW30](tests/wid0_integrity/cw30.md#decision) stopped.** Group 0 exact 6→7/8, one shared 12-bit wrong, no new wrong, prevention or loss. CPU +2.39%. Group 1 stopped on pair 3/24. Both views inherited 28 bad bits at a true end. Both receivers withheld. No continuation or promotion.
 
 **Preliminary · January 1, 2027 · Sindri · P0 I01 / I03 / D07 · [CW29](tests/wid0_integrity/cw29.md#decision) held.** One selected wrong withheld, four exact controls preserved. Fresh 8/8 primary exact, no stock wrong, prevention, new wrong or loss. All ten controls passed. CPU +2.07%. Park 26131404 interference alone. Group 2 closed. Require independent corruption to reopen.
 
