@@ -2,7 +2,9 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Next · Sindri · P0 I01 / I02 / I03 / I04 / D07 · [CW40](tests/wid0_integrity/cw39.md#next-test).** On native ends test the localized veto and on native misses the screened retry. Require actual recovery on selected 26134504 before fresh paired groups. No repeated retry, wrong delivery or exact loss. Keep CW33 held.
+**Next · Sindri · P0 I01 / I02 / I03 / I04 / D07 · [CW40 ARM64](tests/wid0_integrity/cw40.md#next-test).** [Build](https://github.com/Alex-Pennington/greybeard-pi-cluster/actions/runs/53127382755) in progress, pins and PR pending. Verify 48 transfer and 96 independent pairs separately. Require a matched gain per independent group and all integrity and cost gates. Keep the three fresh short misses open pending independent duration evidence.
+
+**Preliminary · January 1, 2027 · Sindri · P0 [CW40](tests/wid0_integrity/cw40.md#decision).** Across 48 fresh x86 pairs, primary exact 12→16/16 on three gaining seeds. Short unchanged 5/8. Zero wrongs prevented, new wrongs or losses. CPU +2.20% and +2.49%, peak 17408 KiB. Three short combined misses lack global support. Park selected 26134504 at cycle two. CW33 stays held.
 
 **Preliminary · January 1, 2027 · Sindri · P0 I01 / I03 / D07 · [CW39](tests/wid0_integrity/cw39.md#decision) held.** No veto opportunity. Both arms 5/8 primary and 1/4 extended exact. Six noise pairs clear, two cuts without end. No gain, wrong or loss. Keep the six misses open and the second group unopened.
 
