@@ -2,7 +2,7 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Active · Sindri · P0 I01 / I02 / I04 · [CW53](tests/wid0_integrity/cw53.md).** On fresh inputs compare identical interference on words two and three. Stop on a shared wrong, loss or failed control. Keep the veto. **January 1 · Sindri · [CW52](tests/wid0_integrity/cw52.md#decision) rejected.** Both first passes shared 16 bad bits despite disjoint training. One miss stayed missing. No fresh draw opened. Park combined-26140904.
+**Active · Sindri · P0 I01 / I03 / I04 · [CW54](tests/wid0_integrity/cw54.md).** Under sustained interference move only the dip to word two. Test for a shared wrong and two-view conflict. No release. **January 1 · Sindri · [CW53](tests/wid0_integrity/cw53.md#decision).** Both arms exact 14/14 stressed signals. Preserve the two rescored controls on 26141204. No gain, wrong or loss. **January 1 · Sindri · [CW52](tests/wid0_integrity/cw52.md#decision) rejected.** Both first passes shared 16 bad bits despite disjoint training. One miss stayed missing. No fresh draw opened. Park combined-26140904.
 
 **Preliminary · January 1 · Sindri · [CW51](tests/wid0_integrity/cw51.md#decision).** Two wider views repaired 26 inherited bits behind the veto. No fresh prefix recurrence. Native 7 → CW40 8/12 exact, two wrongs withheld, no new wrong or loss. CW51 added no deliveries. Park third-26136604. Keep the hold.
 
