@@ -2,7 +2,9 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Next · Sindri · P0 I02 / I04 / D07 · [CW37](tests/wid0_integrity/cw36.md#next-test).** Test whether backward extension of interference allows a whole-message gain with identical marker samples, stable prefix and every CW33 gate intact. Require matched controls. Keep CW33 held.
+**Next · Sindri · P0 I01 / I03 / D07 · [CW38](tests/wid0_integrity/cw37.md#next-test).** On six selected twins test whether the unchanged localized veto withholds only the wrong payload and preserves every exact message. No copy delivery or resumed controls.
+
+**Preliminary · January 1, 2027 · Sindri · P0 I01 / I03 / D07 · [CW37](tests/wid0_integrity/cw37.md#decision) stopped.** Both arms 8/8 primary exact and 3/4 short exact. Shared 18-bit wrong at the correct end on 26134404 short combined despite an exact extended twin with identical marker samples. No new wrong, gain or loss. Stop 18/24.
 
 **Preliminary · January 1, 2027 · Sindri · P0 R06 / D07 · [CW36](tests/wid0_integrity/cw36.md#decision) held.** Blocked the selected raw 205 noise ID at support 0.19744. No independent prevention on 8 fresh noise pairs. Both arms 8/8 full exact and 4/4 correct cut IDs. Zero wrongs, gains or losses. Park the selected case at cycle two.
 
