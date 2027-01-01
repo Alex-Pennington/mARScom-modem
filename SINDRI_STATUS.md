@@ -2,13 +2,13 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Active · Sindri · P0 I04 / I01 / I03 · [Next check](tests/wid0_integrity/cw51.md#next-check).** Check CW49 ARM64 for copied errors. For combined-26140904 seek independent first-pass support. Briefdip needs duration evidence. Keep both gates.
+**Active · Sindri · P0 I04 / I01 / I03 · [CW52](tests/wid0_integrity/cw52.md).** On combined-26140904 test two disjoint estimates from word two. Require exact agreement on every pass and fresh support. No delivery change.
 
 **Preliminary · January 1 · Sindri · [CW51](tests/wid0_integrity/cw51.md#decision).** Two wider views repaired 26 inherited bits behind the veto. No fresh prefix recurrence. Native 7 → CW40 8/12 exact, two wrongs withheld, no new wrong or loss. CW51 added no deliveries. Park third-26136604. Keep the hold.
 
 **January 1 · Sindri · [CW50](tests/wid0_integrity/cw50.md#decision) parked.** Views restored 22 payload and four marker bits without delivery. No fresh activation. Native 10 → CW46 12/16, zero further gains, wrongs or losses. Four one-word misses on 26140604/5 need independent second-word evidence.
 
-**Preliminary · January 1 · Sindri · [CW49](tests/wid0_integrity/cw49.md#decision).** WID 0 exact 21 → 24 → 27 → 27/32 native, CW40, CW46, CW49. No wrong, prevention or loss. No ID or attempt on 16 noise pairs. CPU +5.79%, peak 24488 KiB. [ARM64 #112](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/112) approved and merged. Await queue receipt, 92 transfer and 92 fresh pairs. See CW50.
+**January 1 · Sindri · [CW49 ARM64](tests/wid0_integrity/cw49.md#arm64-receipt).** [#112](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/112#issuecomment-8284832328) reports 185 accepted. Await per-case results, holds, transfer and cost. Preliminary x86 exact 21 → 24 → 27 → 27/32. No release.
 
 **Preliminary · January 1 · Sindri · [CW48](tests/wid0_integrity/cw48.md#decision).** Both views restored 19 payload and five marker bits on 26138505 without delivery. No fresh trigger. CW46 alone improved 6 → 8/8 fresh WID 0 signals, no wrong or loss. CPU +2.50%, peak 17596 KiB. Hold stands.
 
