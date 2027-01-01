@@ -2,7 +2,9 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Next · Sindri · P0 I02 / I01 / I04 · [CW46](tests/wid0_integrity/cw45.md#next-test).** Verify symbol timing and both marker words for 26138205 and 26138305, cycle two. Require both selected exact, then fresh paired gains against CW40, intact controls and zero harm.
+**Next · Sindri · P0 R06 / D07 · [CW47](tests/wid0_integrity/cw46.md#next-test).** Check the frozen single-frame count guard on 26138504 plain noise, cycle two. Require no replacement ID or attempt, preserved LONG WID 0 and SHORT WID 1 controls, and fresh prevention.
+
+**Preliminary · January 1 · Sindri · [CW46](tests/wid0_integrity/cw46.md#decision) held at 35/40.** Fresh WID 0 exact 12 → 13 → 14/16 for native, CW40 and CW46. CW40 withheld one wrong. No new wrong or loss. Shared raw 50 on plain noise 26138504 triggered an empty attempt. CPU +2.23%, 19400 KiB peak.
 
 **Preliminary · January 1 · Sindri · [CW45](tests/wid0_integrity/cw45.md#decision).** 36 pairs, 12 → 14/16 WID 0 signals exact. Two aligned recoveries, no wrong or loss. Both 112-bit combined cases stayed missing despite exact local views. Four bytes fail the five-byte check. CPU +2.55%, 19704 KiB peak.
 
