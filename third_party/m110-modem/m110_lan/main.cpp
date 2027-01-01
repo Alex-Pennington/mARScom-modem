@@ -15,6 +15,8 @@
 #include "dsp/fir_filter.h"
 #include "m110_lan/appa_proto.h"
 #include "m110_lan/async_serial.h"
+#include "m110_lan/log_line.h"
+#include "m110_lan/turbo_hold.h"
 #include "m110a/brain_preamble.h"
 #include "m110a/m75_rx.h"
 #include "m110d/appd_stream.h"
@@ -46,6 +48,7 @@
 #include <cstring>
 #include <deque>
 #include <fstream>
+#include <limits>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -91,6 +94,26 @@ struct Config {
     // 2026-12-21): MIL-STD-188-110D A.5.1.2.8.2.2, "The data is sent directly to the DTE as it is
     // decoded from the waveform". --rx-strict-quality withholds them.
     bool rx_low_quality = true;
+    // The MMSE turbo equaliser reads the short-interleaver coded modes too (RxConfig::mmse_short,
+    // mmse_repeat). --rx-short-dfe and --rx-repeat-dfe give them back to the DFE.
+    bool rx_mmse_short = true;   // 600S, 1200S, 2400S
+    bool rx_mmse_repeat = true;  // 150S, 300S, and the 48-step guard of 150L and 300L
+    bool rx_mmse_cheaper = true; // those modes take the equaliser's cheaper form (RxConfig::mmse_cheaper)
+    // 600S, 1200S and 2400S take six equalise and decode passes (RxConfig::mmse_short_six), four where
+    // six are over the budget below. --rx-short-four: always four.
+    bool rx_mmse_six = true;
+    // The whole-record decode a burst falls back to, of those modes, keeps the block form's least
+    // span (RxConfig::mmse_short_wide). Off, as in RxConfig: the screen that chose the six passes
+    // measured the live receiver without it, and the gate accepts more wrong messages with it in
+    // white noise. --rx-short-wide turns it on. A streamed block has that span either way.
+    bool rx_mmse_wide = false;
+    // A burst is read with the turbo equaliser only where this host can keep up with it: its measured
+    // cost, in seconds of computing per second of signal, at most this (RxConfig::mmse_budget). The
+    // rest of the receiver took 0.39 of a Raspberry Pi 4 core in the four-core study. 0: always
+    // (--rx-mmse-always). Negative: never (--rx-mmse-never). With a budget, a burst that fell behind
+    // the input gives the next ones to the DFE (turbo_hold.h).
+    double rx_mmse_budget = 0.5;
+    bool rx_trace = false;       // --rx-trace: one line per receive event on stderr, for a test harness
     bool rx_110d = false;       // also run the 110D receiver
     int rx_verdict_fd = -1;     // private socket to the local receive process
     bool rx_realtime = true;   // pace delivery at the over-the-air rate
@@ -114,12 +137,11 @@ bool live_audio_sink() {
     return cfg.tx_out == "-" && cfg.tx_format == "raw" && !g_tx_d110.load();
 }
 
+// One write per line (log_line.h): the receive threads log at the same time
 void logf(const char* fmt, ...) {
     va_list ap;
     va_start(ap, fmt);
-    fprintf(stderr, "m110_lan: ");
-    vfprintf(stderr, fmt, ap);
-    fprintf(stderr, "\n");
+    m110_lan::write_line(stderr, "m110_lan: ", fmt, ap);
     va_end(ap);
 }
 
@@ -756,13 +778,15 @@ public:
         deliver_tick();
     }
     // The burst id is over on the air and its decode is done: whatever is not yet complete
-    // ends here, and NO CARRIER can follow the last packet
-    void rx_end(uint64_t id, bool ok) {
+    // ends here, and NO CARRIER can follow the last packet. A decode that passes the quality
+    // gate and found no EOM is a transmission that stopped before its end (MIL-STD-188-110A
+    // 5.3.2.3.7.1: the EOM ends the message): its bytes are delivered, with the no-EOM verdict.
+    void rx_end(uint64_t id, bool ok, bool no_eom) {
         Reception* r = held(id);
         if (!r) return;
         if (cfg.serial_framed() && !r->serial_reader.complete()) ok = false;
         if (!r->cut)
-            r->verdict = ok ? RxVerdict::ACCEPTED
+            r->verdict = ok ? (no_eom ? RxVerdict::NO_EOM : RxVerdict::ACCEPTED)
                             : r->below_gate ? RxVerdict::QUALITY_REJECTED : RxVerdict::DECODE_FAILED;
         if (r->st == Reception::DECODING)
             r->st = r->data.empty() && !r->data_started ? Reception::FAILED : Reception::READY;
@@ -1868,6 +1892,12 @@ struct AudioQueue {
     }
 };
 AudioQueue g_audio;
+// Input samples read so far, for --rx-trace: the position of the source when a block is decoded
+std::atomic<uint64_t> g_rx_read{0};
+// The input is coming faster than its own sample rate (a file, an unpaced pipe): within the last
+// 10 s it ran more than 2 s ahead of the clock. The decoder is then behind the input by
+// construction, not by its speed.
+std::atomic<bool> g_rx_unpaced{false};
 AudioQueue g_audio_d;                    // the same audio for the 110D receiver
 std::atomic<uint64_t> g_rx_ids{0};       // burst numbers, shared by the 110A scanner and the 110D receiver
 
@@ -1906,6 +1936,14 @@ bool mode_from_d1d2(int d1, int d2, Mode& m) {
     return true;
 }
 
+// The bits the decoder doubts in a record, where the gate reads them (BlockRecord::bit_doubt)
+std::string doubt_note(const BlockRecord& b) {
+    if (b.bit_doubt_threshold <= 0.0f) return "";
+    char buf[96];
+    snprintf(buf, sizeof buf, ", %.2f bits in doubt (at most %.2f)", b.bit_doubt, b.bit_doubt_threshold);
+    return buf;
+}
+
 // A whole-burst decode (a 75 bps finder burst)
 void log_rx_blocks(uint64_t burst, const DecodeResult& result) {
     for (size_t b = 0; b < result.block_fec_mismatches.size(); ++b) {
@@ -1926,14 +1964,20 @@ void rx_decode_whole(DecodeJob& j) {
     rc.sample_rate = 48000;
     rc.mode = j.forced ? j.mode : Mode::AUTO;
     rc.equalizer = Equalizer::DFE;
+    rc.trace = cfg.rx_trace;
     auto t = Clock::now();
     DecodeResult r = decode(x, rc);
+    if (cfg.rx_trace)
+        std::fprintf(stderr, "observer end %llu %zu %d %d\n", (unsigned long long)j.id, x.size(),
+                     r.eom_sequence ? 1 : 0, r.success ? 1 : 0);
     log_rx_blocks(j.id, r);
     double took = std::chrono::duration<double>(Clock::now() - t).count();
     double len = double(x.size()) / kFs;
     // below the gate: bytes decoded, quality scored under the mode's threshold
+    // (or the decoder doubts more bits than the gate allows: DecodeResult::bit_doubt_max)
     bool below = !r.success && !r.data.empty() && r.quality_threshold_db > 0.0f &&
-                 r.quality_db < r.quality_threshold_db;
+                 (r.quality_db < r.quality_threshold_db ||
+                  (r.block_quality_min_db >= r.block_quality_threshold_db && r.bit_doubt_max > r.bit_doubt_threshold));
     const bool no_eom = is_75(r.mode) && !r.eom_sequence;
     bool ok = r.success || (below && cfg.rx_low_quality && !no_eom);
     const bool advisory = ok && !r.success;
@@ -1958,6 +2002,14 @@ void rx_decode_whole(DecodeJob& j) {
     M.rx_result(j.id, ok, ok ? std::move(r.data) : std::vector<uint8_t>(), r.quality_db, no_eom, advisory);
 }
 
+// A burst whose decode fell more than kBehindLimit seconds behind a paced input, after it had come
+// within kCaughtUp of it, was late (TurboHold). The decode thread's own.
+m110_lan::TurboHold g_turbo_hold;
+const double kBehindLimit = 1.0;
+const double kCaughtUp = 0.25;
+Mode g_mmse_again = Mode::AUTO;   // a burst of this mode was over the budget by the measurement alone
+int g_mmse_measured = 0;          // measurements of the turbo equaliser's cost after the first
+
 // A streaming decode: the burst's audio pushed as the scanner hands it over, each interleaver
 // block handed to the modem as it decodes. A block below the quality gate ends the delivery
 // (with --rx-low-quality it is delivered, and logged as below the gate): Appendix A has no
@@ -1969,33 +2021,57 @@ void rx_decode_stream(DecodeJob& j) {
     rc.mode = Mode::AUTO;
     rc.heard = j.heard;
     // The file decoder's equaliser. ModemRX chooses by the mode the preamble names, as decode() does:
-    // the MMSE turbo equaliser for the long-interleaver modes from 150 to 2400 bps, the probe-fitted MMSE
-    // for uncoded 4800 bps, the DFE for the rest. The DFE loses the former in a 2-path fade (#47; 150L and
-    // 300L, #33; 4800, #34). All of them decode block by block, an interleaver block and the channel fit's
-    // lookahead behind the audio.
+    // the MMSE turbo equaliser for the coded modes from 150 to 2400 bps, short and long interleaver, the
+    // probe-fitted MMSE for uncoded 4800 bps, the DFE for the rest. The DFE loses the former in a 2-path
+    // fade (#47; 150L and 300L, #33; 4800, #34; the short interleaver, docs/m110a-poor-channel.md). All of
+    // them decode block by block, an interleaver block and the channel fit's lookahead behind the audio.
     rc.equalizer = Equalizer::MMSE;
+    rc.mmse_short = cfg.rx_mmse_short;
+    rc.mmse_repeat = cfg.rx_mmse_repeat;
+    rc.mmse_cheaper = cfg.rx_mmse_cheaper;
+    rc.mmse_short_six = cfg.rx_mmse_six;
+    rc.mmse_short_wide = cfg.rx_mmse_wide;
+    rc.mmse_2400s_wide = cfg.rx_mmse_wide;  // the fallback was not in the measurement that turned it on for decode()
+    // A held burst (TurboHold): the least budget there is, which no cost is within. It leaves the
+    // long-interleaver modes with the turbo equaliser, as every positive budget does.
+    const bool held = cfg.rx_mmse_budget > 0 && g_turbo_hold.held();
+    rc.mmse_budget = held ? std::numeric_limits<double>::min() : cfg.rx_mmse_budget;
+    rc.trace = cfg.rx_trace;
     ModemRX rx(rc);
     rx.start();
-    double busy = 0;
+    // How far the decoder is behind the audio clock, seconds: the input read less the input it has
+    // taken. A burst is handed over when its preamble has been found, so the decoder starts behind;
+    // `behind` is the most after it first caught up (within kCaughtUp), or where it never did, the last.
+    double busy = 0, behind = 0, lag = 0;
+    bool caught = false;
+    bool turbo = false;            // a mode the budget concerns, and the turbo equaliser reads the burst
+    bool shed = false;             // such a mode, read with the DFE
+    Mode fewer_mode = Mode::AUTO;  // such a mode, read with four passes where six were over the budget
     size_t blocks = 0, delivered = 0;
     bool cut = false, last_seen = false;
     Mode synced = Mode::AUTO;
+    long fed = 0;
     auto handle = [&](std::vector<BlockRecord> recs) {
         for (auto& b : recs) {
             blocks++;
+            if (cfg.rx_trace)
+                std::fprintf(stderr, "observer block %llu %zu %ld %llu %d %d %zu\n",
+                             (unsigned long long)j.id, b.index, j.a0 + fed,
+                             (unsigned long long)g_rx_read.load(std::memory_order_relaxed),
+                             b.last ? 1 : 0, b.passes ? 1 : 0, b.data.size());
             if (cut || last_seen) continue;
             if (!b.passes) {
                 if (b.below_quality && cfg.rx_low_quality) {
                     logf("rx: burst %llu block %zu BELOW THE QUALITY GATE, delivered (the gate is advisory): %zu bytes, "
-                         "block quality %.1f dB (threshold %.2f dB), quality %.1f dB (threshold %.1f dB)",
+                         "block quality %.1f dB (threshold %.2f dB), quality %.1f dB (threshold %.1f dB)%s",
                          (unsigned long long)j.id, b.index, b.data.size(), b.block_quality_db,
-                         b.block_quality_threshold_db, b.quality_db, b.quality_threshold_db);
+                         b.block_quality_threshold_db, b.quality_db, b.quality_threshold_db, doubt_note(b).c_str());
                 } else {
                     cut = true;
                     logf("rx: burst %llu block %zu below the quality gate (block quality %.1f dB, threshold %.2f dB; "
-                         "quality %.1f dB, threshold %.1f dB): delivery ends after %zu bytes",
+                         "quality %.1f dB, threshold %.1f dB%s): delivery ends after %zu bytes",
                          (unsigned long long)j.id, b.index, b.block_quality_db, b.block_quality_threshold_db,
-                         b.quality_db, b.quality_threshold_db, delivered);
+                         b.quality_db, b.quality_threshold_db, doubt_note(b).c_str(), delivered);
                     std::lock_guard<std::mutex> lk(M.mu);
                     M.rx_cut(j.id, b.below_quality);
                     continue;
@@ -2017,8 +2093,30 @@ void rx_decode_stream(DecodeJob& j) {
         if (!rx.take_sync(sy)) return;
         synced = sy.mode;
         take_mode(synced);
+        if (sy.mmse_over_budget) {
+            shed = cfg.rx_mmse_budget > 0;
+            if (cfg.rx_mmse_budget < 0)
+                logf("rx: burst %llu %s read with the DFE (--rx-mmse-never)", (unsigned long long)j.id,
+                     mode_name(sy.mode).c_str());
+            else if (held)
+                logf("rx: burst %llu %s read with the DFE: the decoder fell behind the input with the turbo "
+                     "equaliser; %d more to go before it is tried again", (unsigned long long)j.id,
+                     mode_name(sy.mode).c_str(), g_turbo_hold.left - 1);
+            else
+                logf("rx: burst %llu %s read with the DFE: the turbo equaliser costs %.2f s per second of signal "
+                     "on this host, over the budget of %.2f (--rx-mmse-budget)",
+                     (unsigned long long)j.id, mode_name(sy.mode).c_str(), sy.mmse_cost, cfg.rx_mmse_budget);
+        } else if (sy.mmse_cost > 0) {
+            turbo = true;
+            // six passes asked and four taken: six cost this host more than the budget
+            const bool fewer = sy.mmse_passes == 4 && cfg.rx_mmse_six &&
+                               (sy.mode == Mode::M600_SHORT || sy.mode == Mode::M1200_SHORT || sy.mode == Mode::M2400_SHORT);
+            logf("rx: burst %llu %s read with the turbo equaliser, %d passes%s: %.2f s per second of signal on "
+                 "this host, budget %.2f", (unsigned long long)j.id, mode_name(sy.mode).c_str(), sy.mmse_passes,
+                 fewer ? " (six are over the budget)" : "", sy.mmse_cost, cfg.rx_mmse_budget);
+            if (fewer) fewer_mode = sy.mode;
+        }
     };
-    long fed = 0;
     bool eom_told = false;
     for (;;) {
         std::deque<std::vector<float>> got;
@@ -2033,14 +2131,18 @@ void rx_decode_stream(DecodeJob& j) {
         for (auto& c : got) {
             rx.push_samples(c);
             fed += long(c.size());
+            lag = (double(g_rx_read.load(std::memory_order_relaxed)) - double(j.a0 + fed)) / kFs;
+            caught = caught || lag < kCaughtUp;
+            if (caught) behind = std::max(behind, lag);
             take_sync();
             handle(rx.take_blocks());
-            if (!eom_told && (rx.state() == RxState::COMPLETE || rx.state() == RxState::DECODE_ERROR) &&
-                rx.get_result().eom_sequence) {
+            if (!eom_told && rx.eom_heard()) {
                 // The message has ended at its EOM: the burst may close --rx-gap after the
                 // audio that decided it, as a level end comes --rx-gap after the signal. A
                 // level end needs the noise before the burst, which a modem that has just
-                // transmitted did not hear.
+                // transmitted did not hear. A 75 bps burst is judged whole when it closes, and
+                // its EOM is heard before that (ModemRX::eom_heard); by level alone it closed
+                // 2 s after the signal, and its bytes went to the DTE then.
                 eom_told = true;
                 std::lock_guard<std::mutex> lk(g_dec_mu);
                 j.eom_end_a = j.a0 + fed + long(cfg.rx_gap * kFs);
@@ -2051,6 +2153,9 @@ void rx_decode_stream(DecodeJob& j) {
     }
     auto t = Clock::now();
     DecodeResult r = rx.finish();
+    if (cfg.rx_trace)
+        std::fprintf(stderr, "observer end %llu %ld %d %d\n", (unsigned long long)j.id, fed,
+                     r.eom_sequence ? 1 : 0, r.success ? 1 : 0);
     take_sync();
     // a burst decode() took over at the end reports no sync: its result names the mode
     if (synced == Mode::AUTO && !r.data.empty() && r.mode != Mode::AUTO) take_mode(r.mode);
@@ -2068,12 +2173,25 @@ void rx_decode_stream(DecodeJob& j) {
              r.error ? r.error->message.c_str() : "quality below threshold", busy, blocks, delivered,
              delivered > 0 && !cut ? " (the quality gate is advisory: the bytes went out with verdict 2)" : "");
     }
+    // A paced input: a decoder that fell behind it could not keep up (TurboHold). An unpaced input
+    // is ahead of the decoder whatever its speed.
+    if (!caught) behind = lag;
+    if ((turbo || shed) && !g_rx_unpaced.load(std::memory_order_relaxed)) {
+        const bool late = behind > kBehindLimit;
+        g_turbo_hold.ended(turbo, turbo && late);
+        if (turbo)
+            logf("rx: burst %llu decoder at most %.2f s behind the input%s", (unsigned long long)j.id, behind,
+                 late ? (std::string(": the next ") + std::to_string(g_turbo_hold.left) +
+                         " short-interleaver burst(s) are read with the DFE").c_str() : "");
+    }
+    if (shed && !held) g_mmse_again = synced;
+    else if (fewer_mode != Mode::AUTO) g_mmse_again = fewer_mode;
     const Mode got_mode = synced != Mode::AUTO ? synced : r.mode;
     if (delivered > 0 && got_mode != j.mode)
         logf("rx: burst %llu decoded as %s, its preamble read %s", (unsigned long long)j.id,
              mode_name(got_mode).c_str(), mode_name(j.mode).c_str());
     std::lock_guard<std::mutex> lk(M.mu);
-    M.rx_end(j.id, r.success);
+    M.rx_end(j.id, r.success, !r.eom_sequence);
 }
 
 void rx_decode() {
@@ -2085,10 +2203,31 @@ void rx_decode() {
             j = g_dec_q.front();
             if (j->forced) g_dec_cv.wait(lk, [&] { return j->ended; });
         }
+        // --rx-trace: every line the decoder writes from here to this burst's `observer end` is this
+        // burst's (one burst is decoded at a time)
+        if (cfg.rx_trace && j->forced) std::fprintf(stderr, "observer forced %llu\n", (unsigned long long)j->id);
+        if (cfg.rx_trace)
+            std::fprintf(stderr, "observer burst %llu %s %s\n", (unsigned long long)j->id,
+                         j->forced ? "whole" : "stream", mode_name(j->mode).c_str());
         if (j->forced) rx_decode_whole(*j);
         else rx_decode_stream(*j);
-        std::lock_guard<std::mutex> lk(g_dec_mu);
-        g_dec_q.pop_front();
+        {
+            std::lock_guard<std::mutex> lk(g_dec_mu);
+            g_dec_q.pop_front();
+        }
+        // Over the budget by the measurement alone: measured again now that the burst is delivered,
+        // at most three times, and the lower value kept. A measurement that shared its core or came
+        // before the processor reached its speed reads slow.
+        if (g_mmse_again != Mode::AUTO && g_mmse_measured < 3) {
+            g_mmse_measured++;
+            // what the budget was held against: the mode's passes, and four where it has six
+            const int p = cfg.rx_mmse_six ? 6 : 4;
+            const double c = ModemRX::mmse_stream_cost(g_mmse_again, true, p);
+            const double c4 = p == 4 ? c : ModemRX::mmse_stream_cost(g_mmse_again, true, 4);
+            logf("rx: the turbo equaliser measured again: %.2f s per second of signal for %s on this host "
+                 "(%.2f with four passes)", c, mode_name(g_mmse_again).c_str(), c4);
+        }
+        g_mmse_again = Mode::AUTO;
     }
 }
 
@@ -2719,6 +2858,9 @@ void rx_reader() {
     const size_t blk = 480;  // 10 ms
     std::vector<uint8_t> raw(blk * 2);
     uint64_t total = 0;
+    auto began = Clock::now();   // of the 10 s the pace is judged over
+    uint64_t began_at = 0;
+    bool ahead = false;
     for (;;) {
         size_t have = std::min(carry.size(), raw.size());
         std::memcpy(raw.data(), carry.data(), have);
@@ -2728,9 +2870,24 @@ void rx_reader() {
         std::vector<float> x(ns);
         for (size_t i = 0; i < ns; i++) x[i] = float(int16_t(raw[2 * i] | raw[2 * i + 1] << 8)) / 32768.0f;
         total += ns;
+        g_rx_read.store(total, std::memory_order_relaxed);
+        {
+            const double took = std::chrono::duration<double>(Clock::now() - began).count();
+            if (double(total - began_at) / kFs - took > 2.0) {
+                ahead = true;
+                g_rx_unpaced.store(true, std::memory_order_relaxed);
+            }
+            if (took >= 10.0) {
+                if (!ahead) g_rx_unpaced.store(false, std::memory_order_relaxed);
+                began = Clock::now();
+                began_at = total;
+                ahead = false;
+            }
+        }
         g_audio.push(std::move(x), false);
         if (ns < blk) break;
     }
+    if (cfg.rx_trace) std::fprintf(stderr, "observer read %llu\n", (unsigned long long)total);
     logf("rx: input ended after %.2f s of audio", double(total) / kFs);
     if (fd > 0) ::close(fd);
 }
@@ -2763,6 +2920,23 @@ void rx_reader() {
             "               gate are delivered by default (the gate is advisory); the log and the\n"
             "               private verdict (2, with the quality) say so\n"
             "  --rx-strict-quality  withhold the bytes the decoder scores below its quality gate\n"
+            "  --rx-short-dfe   600S, 1200S and 2400S read with the DFE, not the MMSE turbo equaliser\n"
+            "  --rx-repeat-dfe  150S and 300S read with the DFE, and 150L and 300L with the shorter\n"
+            "               guard between blocks\n"
+            "  --rx-short-four  600S, 1200S and 2400S read with four passes of the turbo equaliser, not six\n"
+            "               (six cost about a third more computing; with a budget, four are taken where six are over it)\n"
+            "  --rx-short-wide  the whole-record decode a 600S, 1200S or 2400S burst falls back to keeps at least\n"
+            "               14 equaliser taps either side, as a streamed block does (default off)\n"
+            "  --rx-mmse-budget F  a 150S to 2400S burst is read with the turbo equaliser only if it costs this host at most F\n"
+            "               seconds of computing per second of signal, else with the DFE; decided at the start\n"
+            "               of the burst from a measurement of this host, and logged (default 0.5; 0 as\n"
+            "               --rx-mmse-always, negative as --rx-mmse-never)\n"
+            "  --rx-mmse-always  no budget: every burst the turbo equaliser reads takes it\n"
+            "  --rx-mmse-never   no burst takes the turbo equaliser\n"
+            "  --rx-mmse-earlier 150S to 2400S are read with the turbo equaliser's earlier form, about three times\n"
+            "               the computing (for comparing the two)\n"
+            "  --rx-trace   one line per receive event on stderr (observer ..., study ...): each burst's\n"
+            "               path and equaliser, blocks, fallbacks and why; no decision changes\n"
             "  --rx-110d    also receive Appendix D (automatic WID and interleaver).\n"
             "  --rx-verdict-fd FD   send decode verdicts to a private local datagram socket\n"
             "  --rx-squelch is accepted and has no effect: bursts are found by their preamble\n");
@@ -2829,6 +3003,21 @@ int main(int argc, char** argv) {
         else if (a == "--rx-threshold") cfg.rx_threshold = atof(val().c_str());
         else if (a == "--rx-low-quality") cfg.rx_low_quality = true;
         else if (a == "--rx-strict-quality") cfg.rx_low_quality = false;
+        else if (a == "--rx-short-dfe") cfg.rx_mmse_short = false;
+        else if (a == "--rx-repeat-dfe") cfg.rx_mmse_repeat = false;
+        else if (a == "--rx-short-four") cfg.rx_mmse_six = false;
+        else if (a == "--rx-short-wide") cfg.rx_mmse_wide = true;
+        else if (a == "--rx-mmse-budget") {
+            // 0 and a negative number keep RxConfig::mmse_budget's meaning; anything not a number is refused
+            const std::string v = val();
+            char* end = nullptr;
+            cfg.rx_mmse_budget = std::strtod(v.c_str(), &end);
+            if (v.empty() || *end || !std::isfinite(cfg.rx_mmse_budget)) usage("--rx-mmse-budget takes a number");
+        }
+        else if (a == "--rx-mmse-always") cfg.rx_mmse_budget = 0.0;
+        else if (a == "--rx-mmse-earlier") cfg.rx_mmse_cheaper = false;
+        else if (a == "--rx-mmse-never") cfg.rx_mmse_budget = -1.0;
+        else if (a == "--rx-trace") cfg.rx_trace = true;
         else if (a == "--tx-lead") cfg.tx_lead = atof(val().c_str());
         else if (a == "--tx-tail") cfg.tx_tail = atof(val().c_str());
         else if (a == "--tx-queue") cfg.tx_queue = size_t(atol(val().c_str()));
@@ -2907,6 +3096,20 @@ int main(int argc, char** argv) {
     if (!cfg.mode_file.empty()) std::thread(mode_reload_loop, reload_signals).detach();
     std::thread(tx_loop).detach();
     std::thread(rx_decode).detach();
+    // The turbo equaliser's cost on this host, measured now and not when the first burst is decoded
+    // (a burst that syncs before this has ended waits for it)
+    if (cfg.rx_mmse_budget > 0 && (cfg.rx_mmse_short || cfg.rx_mmse_repeat) && !cfg.rx_in.empty())
+        std::thread([] {
+            const double c24 = ModemRX::mmse_stream_cost(Mode::M2400_SHORT, false, 4), c6 = ModemRX::mmse_stream_cost(Mode::M600_SHORT, false, 4);
+            if (cfg.rx_mmse_six && cfg.rx_mmse_short) {
+                const double s24 = ModemRX::mmse_stream_cost(Mode::M2400_SHORT, false, 6), s6 = ModemRX::mmse_stream_cost(Mode::M600_SHORT, false, 6);
+                logf("rx: the turbo equaliser costs %.2f s per second of signal at 2400 bps and %.2f at 600 and 1200 bps "
+                     "with six passes, %.2f and %.2f with four (150 and 300 bps: four) on this host; budget %.2f "
+                     "(--rx-mmse-budget)", s24, s6, c24, c6, cfg.rx_mmse_budget);
+            } else
+                logf("rx: the turbo equaliser costs %.2f s per second of signal at 2400 bps and %.2f at 150 to 1200 bps "
+                     "on this host; budget %.2f (--rx-mmse-budget)", c24, c6, cfg.rx_mmse_budget);
+        }).detach();
     std::thread(rx_scan).detach();
     std::thread(rx_d110).detach();
     std::thread rx(rx_reader);

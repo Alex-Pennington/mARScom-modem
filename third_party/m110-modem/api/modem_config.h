@@ -59,6 +59,11 @@ struct TxConfig {
     /// Soft ramp-up duration in milliseconds (0 = disabled)
     /// Note: Brain TX uses calibration burst instead of soft ramp, so default is 0
     float soft_ramp_ms = 0.0f;
+
+    /// 600S, 1200S and 2400S: send the coded bits without interleaving (zero interleave, 110C
+    /// 5.3.2.3.4), under the short interleaver's D1/D2 and block. The receiver tells the two apart
+    /// from the first block (M110ACodec::select_zero_interleave).
+    bool zero_interleave = false;
     
     /**
      * Validate configuration
@@ -150,6 +155,61 @@ struct RxConfig {
     
     /// Equalizer algorithm
     Equalizer equalizer = Equalizer::DFE;
+
+    /// With Equalizer::MMSE: 600S, 1200S and 2400S take the MMSE turbo equaliser, as the long
+    /// interleaver modes do. false: they take the DFE
+    bool mmse_short = true;
+
+    /// With Equalizer::MMSE: 150S and 300S take the MMSE turbo equaliser, and the block form's
+    /// guard of a mode with symbol repetition (150 and 300 bps) is 48 trellis steps after the
+    /// repeats are combined. false: 150S and 300S take the DFE, and the guard is 96 coded-bit
+    /// LLRs before combining (m110a::mmse::Options::repeat_guard)
+    bool mmse_repeat = true;
+
+    /// The short-interleaver modes the MMSE turbo equaliser reads take its cheaper form
+    /// (m110a::mmse::Options::cheaper; docs/m110a-mmse-stream.md, Cost). false: the earlier form,
+    /// which the long-interleaver modes keep either way
+    bool mmse_cheaper = true;
+
+    /// 600S, 1200S and 2400S under the MMSE turbo equaliser, decode() only: the span the start of the
+    /// record gives holds at least the 14 taps either side of the cursor that the streaming
+    /// receiver's block form always keeps (m110a::mmse::Options::whole_min_span). false, the
+    /// default: 600S and 1200S take the span as the start of the record gives it, and 2400S
+    /// follows mmse_2400s_wide. The streaming receiver's blocks are the same either way; its
+    /// whole-record fallback follows this. Off for 600S and 1200S: on the 2-path 2 ms 1 Hz channel
+    /// of the standard's performance table their bit error rate is the same with it, and the gate
+    /// then accepts more messages with wrong bytes (docs/m110a-poor-channel.md, Span and passes
+    /// of 600S, 1200S and 2400S)
+    bool mmse_short_wide = false;
+
+    /// 2400S under the MMSE turbo equaliser, decode() only: the wide span of mmse_short_wide for
+    /// this mode alone. On by default: on the 2-path 2 ms 1 Hz channel at 18 dB and over, 2400S
+    /// decoded whole has fewer bit errors with it and the gate accepts fewer wrong messages
+    /// (docs/m110a-poor-channel.md, The standard's channel). false: 2400S follows mmse_short_wide
+    bool mmse_2400s_wide = true;
+
+    /// 600S, 1200S and 2400S under the MMSE turbo equaliser, decode() and the stream: six equalise
+    /// and decode passes. false: four, as every other mode takes. With RxConfig::mmse_budget the
+    /// streaming receiver takes four where six cost this host more than the budget
+    /// (StreamSync::mmse_passes)
+    bool mmse_short_six = true;
+
+    /// The streaming receiver with Equalizer::MMSE, on a host that cannot keep up with the turbo
+    /// equaliser: the most it may cost, in seconds of computing per second of signal, for a burst
+    /// to be read with it. The cost is this host's own, measured (ModemRX::mmse_stream_cost). A
+    /// short-interleaver burst whose mode costs more is read with the DFE from its first symbol
+    /// to its last (600S, 1200S and 2400S with mmse_short_six: with four passes where those are
+    /// within the budget, else with the DFE): the choice is made once, when the preamble has named
+    /// the mode, and StreamSync reports it (docs/m110a-mmse-stream.md, Budget). With a positive budget the
+    /// equaliser that reads a burst follows the host's speed, so two hosts either side of it
+    /// deliver differently.
+    /// 0: no limit, the default. Negative: no burst takes the turbo equaliser. decode() has no
+    /// limit, and no positive budget takes a long-interleaver mode from the turbo equaliser.
+    double mmse_budget = 0.0;
+
+    /// One line per event on stderr for a test harness (docs/m110a-mmse-stream.md, Trace). It
+    /// changes no decision.
+    bool trace = false;
     
     /// Use Normalized LMS (NLMS) for DFE adaptation
     /// NLMS normalizes step size by input power for faster convergence
@@ -252,6 +312,10 @@ public:
     RxConfigBuilder& carrier_freq(float cf) { cfg_.carrier_freq = cf; return *this; }
     RxConfigBuilder& freq_search(float range) { cfg_.freq_search_range = range; return *this; }
     RxConfigBuilder& equalizer(Equalizer eq) { cfg_.equalizer = eq; return *this; }
+    RxConfigBuilder& mmse_short(bool on) { cfg_.mmse_short = on; return *this; }
+    RxConfigBuilder& mmse_repeat(bool on) { cfg_.mmse_repeat = on; return *this; }
+    RxConfigBuilder& mmse_cheaper(bool on) { cfg_.mmse_cheaper = on; return *this; }
+    RxConfigBuilder& mmse_budget(double cost) { cfg_.mmse_budget = cost; return *this; }
     RxConfigBuilder& agc(bool enabled) { cfg_.agc_enabled = enabled; return *this; }
     RxConfigBuilder& min_snr(float db) { cfg_.min_snr_db = db; return *this; }
     RxConfigBuilder& timeout(float seconds) { cfg_.timeout_seconds = seconds; return *this; }

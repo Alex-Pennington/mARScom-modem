@@ -39,12 +39,20 @@ build/bin/m110_lan --mode 600S --tx-out tx_%d.wav --rx-in -      # receive audio
 | `--rci-port P` / `--udp-port P` | Control connection and UDP data socket ports. The defaults are 3001 and 3002. |
 | `--duplex full\|half-tx\|half-rx` | Full duplex, or half duplex as transmitter master or receiver master (A.5.1.2.7). |
 | `--rx-fast` | Deliver received data as soon as it is decoded, without the air-rate pacing (see "The modem behind the interface"). |
-| `--rx-verdict-fd FD` | Report each completed TCP reception's decode verdict to a private inherited local datagram socket. The record starts with the last data packet's 12-byte ID and one verdict byte (1 accepted, 2 quality rejected, 3 decode failed, 4 aborted). An available quality score follows as ASCII dB, for an accepted burst and for a burst delivered below the quality gate (verdict 2 with the bytes already delivered). The modem sends it before NO CARRIER. |
+| `--rx-verdict-fd FD` | Report each completed TCP reception's decode verdict to a private inherited local datagram socket. The record starts with the last data packet's 12-byte ID and one verdict byte (1 accepted, 2 quality rejected, 3 decode failed, 4 aborted, 5 no EOM: the decode passed the quality gate and the transmission ended without its EOM). An available quality score follows as ASCII dB, for an accepted burst and for a burst delivered below the quality gate (verdict 2 with the bytes already delivered). The modem sends it before NO CARRIER. |
 | `--rx-gap S` | A burst ends after S seconds (default 0.5) below its own end level, never sooner than 4 s or 8 times its longest fade (see "The modem behind the interface"). |
 | `--rx-max S` | The longest burst in seconds (default 120). Zero removes the serial receive cap and keeps Appendix D at its 120 s default. |
 | `--rx-threshold X` | Preamble correlation metric, 0 to 1, that starts a burst (default 0.45). |
 | `--rx-strict-quality` | Withhold the bytes of a block the decoder scores below its quality gate. Default off: the gate is advisory and every decoded byte is delivered (110D A.5.1.2.8.2.2, "The data is sent directly to the DTE as it is decoded from the waveform"). See below. |
 | `--rx-low-quality` | Accepted and has no effect (delivery below the gate is the default). |
+| `--rx-short-dfe` | Read 600S, 1200S and 2400S with the DFE. Default off: the MMSE turbo equaliser reads them, which delivers them in a 2-path fade and costs more CPU (`m110a-poor-channel.md`, "Short interleaver under the MMSE equaliser"). |
+| `--rx-repeat-dfe` | Read 150S and 300S with the DFE, and 150L and 300L with the shorter guard between blocks. Default off. |
+| `--rx-short-four` | Read 600S, 1200S and 2400S with four passes of the MMSE turbo equaliser. Default off: they take six, which costs about half as much computing again and delivered more in fading in the screening run (`m110a-poor-channel.md`, "Span and passes of 600S, 1200S and 2400S"). With a budget (`--rx-mmse-budget`) a burst takes four passes where six are over it, before it is given to the DFE. |
+| `--rx-short-wide` | The whole-record decode that a 600S, 1200S or 2400S burst falls back to keeps at least 14 equaliser taps either side of the cursor. Default off: the screening run measured the live receiver without it, and with it the gate accepts more wrong messages in white noise at the edge of decoding. A streamed block has that span either way. |
+| `--rx-mmse-budget F` | A short-interleaver burst (150S to 2400S) is read with the MMSE turbo equaliser only where it costs this host at most F seconds of computing per second of signal (default 0.5); a dearer one is read with the DFE. The cost is measured on this host when the receiver starts, the choice is made at the start of the burst and logged. A burst that the turbo equaliser read while the decoder fell more than 1 s behind the input gives the next short-interleaver bursts to the DFE (`m110a-mmse-stream.md`, Budget). 0 is `--rx-mmse-always`, a negative number `--rx-mmse-never`. |
+| `--rx-mmse-earlier` | 150S to 2400S are read with the turbo equaliser's earlier form (`RxConfig::mmse_cheaper` off): about three times the computing, and at the edge of decoding a message can come out differently (`m110a-mmse-stream.md`, Cost). For comparing the two. |
+| `--rx-mmse-always`, `--rx-mmse-never` | No budget: every burst the turbo equaliser reads takes it. Or none does, the long-interleaver modes included. |
+| `--rx-trace` | One line per receive event on stderr for a test harness (`m110a-mmse-stream.md`, Trace). No decision changes. |
 | `--rx-squelch X` | Accepted and has no effect: bursts are found by their preamble, not by level. |
 | `--tx-lead S`, `--tx-tail S` | Silence before and after each transmission (default 0.5 s and 1.0 s). |
 | `--tx-queue BYTES` | Transmit queue size (default 1 MiB). |
@@ -359,6 +367,20 @@ Enhanced/Encoded Data packets whose every codeword the test's own RS encoder con
     docs/m110a-streaming-rx.md says how often that changes a byte). One burst is decoded at a
     time. A 75 bps burst from the 75 bps finder is decoded whole when it ends, as the mode its
     preamble read (forced, so ModemRX refuses it if the preamble contradicts it).
+    A 75 bps burst the correlator found (the modem configured for another rate) is streamed
+    too, and its bytes go when it ends: 75 bps is judged over the whole message. It ends
+    `--rx-gap` after the audio in which the decoder heard its EOM (`ModemRX::eom_heard`,
+    docs/m110a-streaming-rx.md), as a burst of any other rate does. Before, only the level
+    ended it, "signal gone" 2 s after the signal, and the DTE had the message 2.05 s after
+    the last sample of a 512-byte 75S or 75L transmission (measured at 1x, 10 dB). Now:
+    1.28 s before the last sample for 75S, whose flush blocks follow the EOM, and 0.53 s
+    after it for 75L. The same with four busy processes beside the modem (2.05 and 2.06 s
+    before, -1.27 and 0.53 s now), and with the modem held to one core at 1/3.5 of its speed,
+    about a Raspberry Pi 4 core (2.06 and 2.08 s before, -1.26 and 0.55 s now): the receiver
+    kept up with its input in every run (times are the input position at the last data
+    packet). A burst whose EOM is not heard ends by level as before, and so does one fed
+    faster than the air (a file): the scanner has then read past the end before the decoder
+    reaches the EOM, as for any rate.
 - **Carrier.** CARRIER DETECTED stays up from preamble sync through the decode and the delivery
   (Table A-VI: "synchronized on a preamble or is processing data from the air"). The data goes
   one blocking factor at a time as it decodes. NO CARRIER follows the last packet once the
@@ -447,6 +469,22 @@ Enhanced/Encoded Data packets whose every codeword the test's own RS encoder con
   Without `--rx-strict-quality` a block below the gate is delivered like any other. Bytes refused for
   another reason are not delivered even then: no bytes, or a forced 75 bps decode whose
   preamble names another mode.
+- **A transmission that stops before its EOM.** The EOM ends a 110A message (MIL-STD-188-110A
+  5.3.2.3.7.1). When the signal stops without one (the far transmitter was cut off), the receiver
+  decodes the whole interleaver blocks the signal covers, and those bytes are right as far as they go.
+  They are delivered as decoded (110D A.5.1.2.8.2.2), and the delivery ends with LAST, then NO
+  CARRIER, as every delivery must (A.5.1.2.6 steps 6 and 7). Appendix A cannot say the message is
+  not whole, so the private verdict record does: verdict 5 (no EOM) where the same decode with its
+  EOM gives 1. The log line reads "no EOM". A burst whose quality fails keeps verdict 2 or 3. Until
+  this change the streaming decode gave verdict 1 without the EOM: in the M110A four-core study
+  the live receiver accepted 140 of 240 transmissions cut at half their data as complete (the 150
+  to 2400 bps short modes and 150L/300L; nothing is delivered for a 75 bps or 600L to 2400L
+  transmission cut that early). `appa_rx_cutoff` cuts 600S, 1200S, 2400S (MMSE turbo equaliser and
+  `--rx-short-dfe`) and 600L halfway through a block, on a block boundary and in the EOM's block:
+  21 of 21 cuts had verdict 1 before, 21 of 21 have verdict 5 now, with the same bytes; the whole
+  transmissions keep verdict 1. A fade is still not the end of a message: the verdict is set from
+  the decode of the whole burst, and where a burst ends is unchanged. On UDP the delivered bytes
+  are framed with an EOM as before; the UDP interface has no private verdict.
 - **Blocking factor** (Transmit Setup, Carrier Detect, status): the data rate times the 110A
   interleaver span, 0.6 s short and 4.8 s long. For 600S that is 360 bits, and 45 bytes per TCP
   data packet. Inferred: MIL-STD-188-110 gives the interleaver spans, and Appendix A says only

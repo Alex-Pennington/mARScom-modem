@@ -175,6 +175,11 @@ Notes:
   low.
 - **4800S** is uncoded and keeps its `quality_db` threshold; no block threshold makes its
   success mean bit-exact (see `quality_threshold_db`).
+- These are the DFE's thresholds. The modes the MMSE turbo equaliser reads are judged on its
+  frame noise, and 600L, 300L, 150L, 2400L (block), 600S and 1200S have their own values under
+  it (`m110a-poor-channel.md`: "Quality gate of the MMSE equaliser", "Quality gate of 300L and
+  150L", "Quality gate of the short interleaver"). 600S, 1200S and 2400S under it have a third
+  condition, the bits the decoder itself doubts in a block (`block_bit_doubt`, at most 0.1).
 - The sample is small at the knee: 1-13 wrong successes per mode. The thresholds are
   set on these sets and checked on held-out seeds 6-8 (below).
 

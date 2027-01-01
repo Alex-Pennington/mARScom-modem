@@ -46,6 +46,18 @@
  *                    grid's drift tracking (docs/m110a-timing-steps.md), not by --ppm.
  *   --format F       cs16 | cf32 (default: by extension, else cs16)
  *   --eq E           NONE DFE DFE_RLS MLSE_L2 MLSE_L3 MLSE_ADAPTIVE TURBO MMSE (MMSE)
+ *   --short-dfe      with --eq MMSE: 600S, 1200S and 2400S read with the DFE
+ *   --repeat-dfe     with --eq MMSE: 150S and 300S read with the DFE
+ *   --short-four     with --eq MMSE: 600S, 1200S and 2400S with four equalise and decode passes.
+ *                    Default: six
+ *   --short-wide     with --eq MMSE: 600S and 1200S too with an equaliser span of at least 14
+ *                    taps either side of the cursor. Default: 2400S only; 600S and 1200S take
+ *                    the span the start of the message gives (the same bit error rate on the
+ *                    standard's fading channel, and fewer wrong messages pass the gate:
+ *                    docs/m110a-poor-channel.md)
+ *   --short-narrow   with --eq MMSE: 2400S too with the span the start of the message gives
+ *   --trace          harness lines on stderr: the equaliser of each decode (observer eq file EQ MODE
+ *                    FRAMES) and each turbo decode of a short mode (study file BPS FRAMES)
  *   --threshold T    preamble detection metric, 0..1 (default 0.45)
  *   --max-secs S     longest message to decode, seconds (default 120)
  *   --expect TEXT    exit 0 only if a message decodes to exactly TEXT with EOM
@@ -135,13 +147,17 @@ struct Options {
     double rate = 0, offset = NAN, dial = NAN, ppm = 0;
     double threshold = 0.45, max_secs = 120;
     bool have_expect = false, verbose = false, single_decode = true;
+    bool mmse_short = true, mmse_repeat = true, trace = false;
+    bool mmse_wide = false, mmse_wide_2400 = true, mmse_six = true;   // RxConfig::mmse_short_wide, mmse_2400s_wide, mmse_short_six
 };
 
 [[noreturn]] void usage(const char* msg) {
     if (msg) fprintf(stderr, "m110a_rx: %s\n", msg);
     fprintf(stderr,
         "usage: m110a_rx [--mode AUTO|M] [--rate HZ] [--offset HZ] [--dial HZ] [--ppm P]\n"
-        "                [--format cs16|cf32] [--eq E] [--threshold T] [--max-secs S]\n"
+        "                [--format cs16|cf32] [--eq E] [--short-dfe] [--repeat-dfe] [--trace]\n"
+        "                [--short-four] [--short-wide] [--short-narrow]\n"
+        "                [--threshold T] [--max-secs S]\n"
         "                [--expect TEXT] [--dump-audio FILE] [--all-chains] [-v] INPUT|-\n");
     exit(2);
 }
@@ -937,6 +953,12 @@ private:
         cfg.sample_rate = static_cast<float>(FS);
         cfg.mode = m.m75 ? m.m75_mode : mode_;
         cfg.equalizer = eq_;
+        cfg.mmse_short = opt_.mmse_short;
+        cfg.mmse_repeat = opt_.mmse_repeat;
+        cfg.mmse_short_wide = opt_.mmse_wide;
+        cfg.mmse_2400s_wide = opt_.mmse_wide_2400;
+        cfg.mmse_short_six = opt_.mmse_six;
+        cfg.trace = opt_.trace;
 
         std::stringstream sink;
         std::streambuf* old_out = std::cout.rdbuf();
@@ -1066,6 +1088,12 @@ int main(int argc, char** argv) {
         else if (a == "--max-secs") o.max_secs = atof(val().c_str());
         else if (a == "--expect") { o.expect = val(); o.have_expect = true; }
         else if (a == "--dump-audio") o.dump_audio = val();
+        else if (a == "--short-dfe") o.mmse_short = false;
+        else if (a == "--repeat-dfe") o.mmse_repeat = false;
+        else if (a == "--short-four") o.mmse_six = false;
+        else if (a == "--short-wide") o.mmse_wide = true;
+        else if (a == "--short-narrow") o.mmse_wide = o.mmse_wide_2400 = false;
+        else if (a == "--trace") o.trace = true;
         else if (a == "-v") o.verbose = true;
         else if (a == "--all-chains") o.single_decode = false;
         else if (a == "-h" || a == "--help") usage(nullptr);

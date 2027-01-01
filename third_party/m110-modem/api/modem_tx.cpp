@@ -35,6 +35,15 @@ public:
         
         // Initialize RRC pulse shaping filter
         init_pulse_shaping();
+        zero_interleave();
+    }
+
+    /// TxConfig::zero_interleave, for the three rates that have it
+    void zero_interleave() {
+        const auto& m = codec_.config();
+        if (config_.zero_interleave && m.interleave_type == InterleaveType::SHORT &&
+            (m.bps == 600 || m.bps == 1200 || m.bps == 2400))
+            codec_.set_zero_interleave();
     }
     
     const TxConfig& config() const { return config_; }
@@ -46,6 +55,7 @@ public:
         if (!result.ok()) return result;
         config_ = config;
         codec_.set_mode(api_to_internal_mode(config.mode));
+        zero_interleave();
         nco_ = NCO(config.sample_rate, config.carrier_freq);
         init_pulse_shaping();
         return Result<void>();
@@ -59,6 +69,7 @@ public:
         }
         config_.mode = mode;
         codec_.set_mode(api_to_internal_mode(mode));
+        zero_interleave();
         return Result<void>();
     }
     

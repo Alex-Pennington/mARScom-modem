@@ -321,7 +321,8 @@ enum class Equalizer {
     MLSE_ADAPTIVE,  // Adaptive MLSE with continuous tracking (100x better on fast fading)
     TURBO,      // Full turbo equalization (best performance, highest complexity)
     MMSE        // Probe-fitted channel, MMSE equalizer, BCJR turbo loop (src/equalizer/mmse_turbo.h);
-                // long-interleaver coded modes, the others take the DFE
+                // the coded modes from 150 to 2400 bps (RxConfig::mmse_short and mmse_repeat
+                // for the short interleaver); 75 bps and other equalisers' modes take the DFE
 };
 
 // ============================================================

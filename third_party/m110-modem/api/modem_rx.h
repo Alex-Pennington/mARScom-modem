@@ -99,6 +99,19 @@ struct DecodeResult {
     /// off (its probes still line up) scores as well as a right one.
     float block_quality_threshold_db = 0.0f;
 
+    /// Bits in doubt per interleaver block of the message, where the gate reads them (600S,
+    /// 1200S and 2400S under the MMSE turbo equaliser; empty otherwise): the wrong info bits the
+    /// decoder itself expects in the block, the sum over the block's bits of 1 / (1 + exp |LLR|)
+    /// of the equaliser's last a-posteriori LLRs. An error event of a few bits near the SNR the
+    /// mode decodes at leaves the noise readings (quality_db, block_quality_db) where an exact
+    /// decode has them, and LLRs near 0 where it happened.
+    std::vector<float> block_bit_doubt;
+
+    /// Largest of block_bit_doubt (0 when empty) and the most success allows (0 when not read):
+    /// success also needs bit_doubt_max <= bit_doubt_threshold (docs/m110a-poor-channel.md).
+    float bit_doubt_max = 0.0f;
+    float bit_doubt_threshold = 0.0f;
+
     /// Preamble as read in AUTO mode (-1 when not read): D1, D2 (0-7) and
     /// the countdown of the frame the receiver locked onto. countdown_raw is
     /// the three count digits as read, even when ambiguous or out of range.
@@ -134,6 +147,18 @@ struct StreamSync {
     float freq_offset_hz = 0.0f;
     /// Input sample (from start()) where the preamble frame found begins
     size_t preamble_sample = 0;
+    /// RxConfig::mmse_budget: the turbo equaliser reads this mode and costs more than the budget
+    /// on this host, so this burst is read with the DFE
+    bool mmse_over_budget = false;
+    /// The cost held against the budget, seconds of computing per second of signal, as measured
+    /// on this host, with the passes the burst is read with (mmse_passes; over budget: with four,
+    /// the least there is). 0 with no budget, a negative one, or a mode the turbo
+    /// equaliser does not read.
+    double mmse_cost = 0.0;
+    /// Equalise and decode passes of the turbo equaliser on this burst: 6 for 600S, 1200S and 2400S
+    /// (RxConfig::mmse_short_six), 4 for those where the budget did not allow six or the switch is
+    /// off, 4 for the other modes it reads. 0 for a burst it does not read.
+    int mmse_passes = 0;
 };
 
 /**
@@ -157,8 +182,12 @@ struct BlockRecord {
     /// DecodeResult::quality_db (the first 1440 data symbols) and its threshold
     float quality_db = 0.0f;
     float quality_threshold_db = 0.0f;
-    /// The block clears both thresholds (and, when the stream fell back to a whole-burst
-    /// decode, that decode succeeded)
+    /// Bits in doubt among this record's bytes (and the EOM word after the last of them), as
+    /// DecodeResult::block_bit_doubt, and the most `passes` allows; both 0 where it is not read
+    float bit_doubt = 0.0f;
+    float bit_doubt_threshold = 0.0f;
+    /// The block clears both thresholds and its bit doubt (and, when the stream fell back to a
+    /// whole-burst decode, that decode succeeded)
     bool passes = false;
     /// When !passes: true when the bytes fail on quality alone (a receiver may still choose
     /// to deliver them); false when they are refused for another reason
@@ -318,9 +347,33 @@ public:
     bool take_sync(StreamSync& sync);
 
     /**
+     * What the MMSE turbo equaliser's block form costs on this host for the mode, in seconds of
+     * computing per second of signal: four interleaver blocks of the transmitter's own symbols are
+     * decoded and the fastest of the last three timed, in the calling thread's computing time. It
+     * is measured once per frame format (2400 bps; 150 to 1200 bps) and number of passes, and kept
+     * for the life of the process; with `again` it is measured anew and the lower value kept.
+     * passes: 6 or 4 for 600S, 1200S and 2400S (0: six, the default of RxConfig::mmse_short_six);
+     * 150S and 300S take four whatever is asked. The first call for a
+     * format takes about 0.15 s of a desktop core, so a caller with a deadline makes it before the
+     * signal comes or on another thread. 0 for a mode the budget does not concern: the long-interleaver modes and
+     * those the turbo equaliser does not read. The streaming receiver holds it against
+     * RxConfig::mmse_budget.
+     */
+    static double mmse_stream_cost(Mode mode, bool again = false, int passes = 0);
+
+    /**
      * Blocks decoded since the last call, in order.
      */
     std::vector<BlockRecord> take_blocks();
+
+    /**
+     * The stream has decoded the message's EOM, so the caller may end the burst. At 75 bps this
+     * comes before the blocks: the EOM is read from each interleaver block as it completes, and
+     * finish() still judges the message over all of it and releases the blocks. At other rates
+     * it is true once the decode has ended at the EOM (is_complete(), or the same with the
+     * quality gate failed).
+     */
+    bool eom_heard();
 
     /**
      * End of the burst's samples: decode the rest, report the remaining blocks (take_blocks())

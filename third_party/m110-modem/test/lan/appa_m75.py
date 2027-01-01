@@ -14,7 +14,9 @@ Phases
            on the noise before it; CARRIER DETECTED with rate 75 and the blocking factor, timed
            from the end of the preamble; the same bytes to the DTE, one packet per blocking
            factor under the chunk rule below; NO CARRIER; no receive audio dropped. Then, with
-           the modem configured for 600S (75 bps finder off), a clean 75S burst still received
+           the modem configured for 600S (75 bps finder off), a clean 75S burst still received;
+           and fed in real time at 10 dB, that burst ends at its EOM and the DTE has the message
+           within 1 s of the signal's end
   framing  one packet per blocking factor of bf bits, carrying bytes floor(bf*i/8) to
            floor(bf*(i+1)/8) (docs/110d-appa-lan.md, "Blocking factor"). 150S (90 bits) and
            300S (180 bits) both ways exact with that pacing, delivery rate measured against the
@@ -212,6 +214,7 @@ def phase_rx75(a, wavs):
     print(f"INFO  carrier detect after the end of the preamble (s): {lats}")
     if "75S" in wavs:
         other_config(a, wavs["75S"])
+        other_config_end(a, wavs["75S"])
 
 
 def other_config(a, wav):
@@ -229,6 +232,40 @@ def other_config(a, wav):
         A.check(got == msg_for("75S") and (1, 75, 45) in rb, "A.5.1.2.6",
                 f"configured 600S: a clean 75S burst delivered exact ({len(got)} bytes), carrier {rb}; "
                 f"75 bps finder off: {'75 bps acquisition' not in log}")
+    finally:
+        d.close()
+        srv.stop()
+
+
+def other_config_end(a, wav):
+    """Configured for 600S and fed in real time at 10 dB: the streaming decoder hears the 75S
+    burst's EOM and the burst ends there (ModemRX::eom_heard), so the DTE has the message within
+    1 s of the signal's end. By level alone the burst ended 2 s after the signal ("signal gone"),
+    and the bytes went then."""
+    srv, d = R.start(a, "m75rx_cfg600S_rt")
+    try:
+        w = np.frombuffer(open(wav, "rb").read()[44:], dtype="<i2").astype(np.float64) / 32768.0
+        lead, tail = 4.0, 4.0
+        x = np.concatenate([np.zeros(int(lead * FS)), w, np.zeros(int(tail * FS))])
+        x = x + R.band_noise(len(x), 10.0, 33)
+        col = R.Collector(d)
+        fd = R.Feeder(srv.p, R.to_pcm(x), {"end": int(lead * FS) + len(w) - FS})
+        fd.done.wait(len(x) / FS + 60)
+        end = time.time() + 30
+        while time.time() < end and not any(r[4] for r in col.receptions()):
+            time.sleep(0.2)
+        col.stop = True
+        rx = col.receptions()
+        why = re.findall(r"rx: burst \d+ ends at .*", R.log_text(srv))
+        why = why[-1] if why else "no burst end logged"
+        times = [e[0] for e in col.events() if e[1] == "data"]
+        late = times[-1] - fd.at["end"] if times else None
+        A.check(len(rx) == 1 and rx[0][2] == msg_for("75S"), "A.5.1.2.6",
+                f"configured 600S, real time, 10 dB: the 75S burst delivered exact ({len(rx)} reception(s))")
+        A.check("(EOM)" in why, "A.5.1.2.6 step 7", f"configured 600S, real time: the 75S burst ends at its EOM ({why})")
+        A.check(late is not None and late <= 1.0, "A.5.1.2.8.2.2",
+                f"configured 600S, real time: last data packet {0.0 if late is None else late:+.2f} s from the signal's end "
+                f"(limit +1.00 s)")
     finally:
         d.close()
         srv.stop()

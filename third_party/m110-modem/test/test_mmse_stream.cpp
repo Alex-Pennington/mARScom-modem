@@ -2,7 +2,9 @@
  * @file test_mmse_stream.cpp
  * @brief The MMSE turbo equaliser decodes block by block in the streaming receiver (#47).
  *
- * ModemRX with Equalizer::MMSE reads 600L, 1200L and 2400L as the whole-record decode does, but
+ * ModemRX with Equalizer::MMSE reads the coded modes from 150 to 2400 bps (600L, 1200L, 2400L, and of
+ * the short interleaver 2400S and 150S here; test_mmse_short has them all in a fade the DFE loses)
+ * as the whole-record decode does, but
  * decodes interleaver block n once its frames and the channel fit's lookahead have arrived, and
  * hands each block on as it is decoded (MIL-STD-188-110D A.5.1.2.8.2.2: "sent directly to the DTE
  * as it is decoded"; STANAG 4539 Annex B 4.5.5.1). For each mode, a message of several blocks goes
@@ -115,6 +117,9 @@ int main() {
                           {Mode::M2400_LONG, "2400L5", 4800, 4.8, 30.0, 5.0, true},
                           {Mode::M600_LONG, "600L5", 1200, 4.8, 20.0, 5.0, true},
                           {Mode::M4800_SHORT, "4800S", 3600, 0.6, 30.0, 2.0, false, 0.6, 1.0},
+                          // the short interleaver: a block of 0.6 s after a preamble of 0.6 s
+                          {Mode::M2400_SHORT, "2400S", 1800, 0.6, 18.0, 2.0, false, 0.6},
+                          {Mode::M150_SHORT, "150S", 120, 0.6, 6.0, 2.0, false, 0.6},
                           {Mode::M2400_LONG, "2400Lsw", 4800, 4.8, 30.0, 2.0, false, 4.8, 0, true}};
     int failed = 0;
     for (const auto& c : cases) {
