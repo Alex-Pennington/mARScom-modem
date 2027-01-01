@@ -8,7 +8,9 @@
 
 **December 31 · Sindri · P0 I01 / R06 · [ID03](tests/wid0_integrity/id03.md#decision).** Tracking on 16 first-probe cuts fell from 16 to 4 calls. 20/20 full and 4/4 restored messages exact on each arm, 0/4 noise attempts, zero new exact, wrongs prevented, introduced or exact losses. CPU +2.01%. Retain controls. No receiver gain. Reopen on independent in-bounds noise progress or detector admission.
 
-**Active · December 31 · Sindri · P0 D07 / I02 · [CW07](tests/wid0_integrity/cw07.md#frozen-test).** Test spectral recovery of missing ends on disjoint upper-band early, late and continuous sweeps, 26126104–07 and 26126204–07. Keep ten bytes and two frame confirmations mandatory. Require fresh paired exact gains in both groups, no wrong or loss introduced, and no noise or cut admission. CW06 remains stopped.
+**Preliminary · December 31 · Sindri · P0 I01 / I02 / D07 · [CW07](tests/wid0_integrity/cw07.md#decision) held.** No gain or loss on 26 pairs. Both arms delivered 15/17 WID 0 exactly. Late and continuous 26126104 shared 13 wrong bits in word three at the true 120-bit end. Ordinary and early exact. No noise ID or payload attempt in four controls. No filtered decode. Leave 26126204–07 unopened.
+
+**Active · December 31 · Sindri · P0 I01 / I02 / D07 · [CW08](tests/wid0_integrity/cw08.md#frozen-test).** Test whether two spectral paths independently reproduce the correct third word at the same end in a read-only comparison. Cycle two on 26126104 plus disjoint groups 26126304–07 and 26126404–07 only on progress. No delivery override. Require paired prevention and zero exact losses.
 
 **December 31 · Sindri · P0 I28 · [1102w](tests/sindri/90/wide1102w.md#decision) held.** All 104 fresh alterations failed before the wider veto. Both arms retained 31/40 complete truths and five correct prefixes. No wrong prevented, new wrong, loss or gain. CPU +0.75%. Require a disjoint baseline false approval before reconsidering.
 
