@@ -2,7 +2,9 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Next · Sindri · P0 I02 / I04 · [CW48](tests/wid0_integrity/cw47.md#next-test).** Test whether two local views restore the entire damaged third word on 26138505 combined, cycle two. Observe only. Require a full unique marker, preserved prefix, stable fourth word, matched timing and disjoint controls.
+**Next · Sindri · P0 I02 / I01 / R06 · [CW49](tests/wid0_integrity/cw48.md#next-test).** Test CW36 admission with CW46 recovery on disjoint whole messages against native, CW40 and CW46. Require fresh split gains, no false ID, attempt on noise, changed exact or wrong. Keep CW48 observation only.
+
+**Preliminary · January 1 · Sindri · [CW48](tests/wid0_integrity/cw48.md#decision).** Both views restored 19 payload and five marker bits on 26138505 without delivery. No fresh trigger. CW46 alone improved 6 → 8/8 fresh WID 0 signals, no wrong or loss. CPU +2.50%, peak 17596 KiB. Hold stands.
 
 **January 1 · Sindri · [CW47](tests/wid0_integrity/cw47.md#decision) inconclusive.** Count 25, support 0.161724. CW36 prevented the selected noise ID and attempt. Fresh 8/8 exact both, four cuts safe, neither arm admitted any of eight noise inputs. No fresh prevention. Park 26138504 noise.
 
