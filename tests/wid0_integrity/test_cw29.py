@@ -45,3 +45,12 @@ class CW29(unittest.TestCase):
             v = local.copy()
             v[i] = v[i].replace(str(b), str(b+2), 1)
             self.assertFalse(d.veto(x, 2, arms, v))
+
+    def test_prior_pin_only_for_selected(self):
+        key = 'binary unchanged source'
+        old = ('5c7e8af536d0d51ffa180f6df1d30c57d29913da1929ac132c82f1641da7c437 unchanged '
+               'daaa3bafef90010ba5b2ca48f58e4b0946583452c7ffd1a5394e9565b7519f4a')
+        self.assertTrue(d.valid_pin(key, key, False))
+        self.assertTrue(d.valid_pin(old, key, True))
+        self.assertFalse(d.valid_pin(old, key, False))
+        self.assertFalse(d.valid_pin(old.replace('unchanged', 'edited'), key, True))

@@ -53,6 +53,8 @@ def build(out, driver, observer, source):
     header = replace(header, '!(w.quality >= .25 && w.quality < .32)', '!(w.quality >= .25)')
     (out/'m110d/appd_rx.h').write_text(header)
     # Channel only. Neither the exposure nor the group reaches the veto.
+    main = replace(main, 'order != "01" && order != "10" && order != "-"',
+                   'order != "01" && order != "04"')
     main = replace(main, 'argc != 5 || order != "01"', 'argc != 5 || (order != "01" && order != "04")')
     main = replace(main, 'std::pow(10., -.4)', 'std::pow(10., order == "04" ? -.2 : -.4)')
     anchor = 'using namespace m110d;'
@@ -169,6 +171,16 @@ def assess(n, m, lines, records, sha, selected):
     return counts
 
 
+def valid_pin(actual, current, selected):
+    if actual == current:
+        return True
+    # The first freeze admitted order 01 only. Never accept those pins on fresh cases.
+    prior = current.split()
+    prior[0] = '5c7e8af536d0d51ffa180f6df1d30c57d29913da1929ac132c82f1641da7c437'
+    prior[-1] = 'daaa3bafef90010ba5b2ca48f58e4b0946583452c7ffd1a5394e9565b7519f4a'
+    return selected and actual == ' '.join(prior)
+
+
 def group_run(out, build, group, key, seen, messages, verify):
     totals, signals = Counter(), {}
     for n, m in roster(group):
@@ -184,7 +196,7 @@ def group_run(out, build, group, key, seen, messages, verify):
                 (stage/'row.json').write_text(json.dumps(row))
                 os.rename(stage, folder)
         k, seed, exposure, sha, lines, records = json.loads((folder/'row.json').read_text())
-        check((k, seed, exposure) == (key, n, m) and sha not in seen
+        check(valid_pin(k, key, group == 0) and (seed, exposure) == (n, m) and sha not in seen
               and digest(folder/'wave') == sha, 'identity')
         seen.add(sha)
         msg = lines[0].split()[0]
