@@ -2,7 +2,9 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Next · Sindri · P0 I02 / D07 · [CW27](tests/wid0_integrity/cw26.md#next-test).** Only 26130904 of five ten-byte misses passed both global activity gates. Check its four primary twins with the frozen local observer. Require stable exact new word, preserved prefix, matching native ends, no exact control activation. No release. Other four misses blocked on global activity.
+**Next · Sindri · P0 I02 / D07 · [CW28](tests/wid0_integrity/cw27.md#next-test).** Freeze a missing-end-only trial with the full CW27 conditions on fresh 26131304/26131404 and, only after a safe gain, 26131504/26131604. Require a paired exact gain in each group, unchanged stock ends and prefixes, zero new wrongs, losses or control failures.
+
+**Preliminary · January 1, 2027 · Sindri · P0 I02 / D07 · [CW27](tests/wid0_integrity/cw27.md#decision).** Both local copies recovered the selected 26130904 combined miss at bit 120 with both global activity gates satisfied. Stable word in both, no activation on three exact controls. CPU +4.13%. Stock delivery unchanged at 3/4. Park at cycle two. Four other misses still lack global activity.
 
 **Preliminary · January 1, 2027 · Sindri · P0 I01 / I02 / I03 / D07 · [CW26](tests/wid0_integrity/cw26.md#decision) held.** One selected wrong withheld, three exact preserved. Fresh 6/8 primary exact, two combined misses, no stock wrong or prevention. All ten controls passed. CPU +2.00%. Park 26130504 at cycle two. Leave group 2 closed. Reopen only on independent wrongs.
 
