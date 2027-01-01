@@ -2,7 +2,9 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Next · Sindri · P0 I02 / I01 / R06 · [CW49](tests/wid0_integrity/cw48.md#next-test).** Test CW36 admission with CW46 recovery on disjoint whole messages against native, CW40 and CW46. Require fresh split gains, no false ID, attempt on noise, changed exact or wrong. Keep CW48 observation only.
+**Next · Sindri · P0 I02 / I01 / R06 · [CW50](tests/wid0_integrity/cw49.md#next-test).** Check ARM64 pins first. Cycle two on 26139505 third, test suffix agreement in shadow only. Require full payload and marker in both views, fresh support and zero harm.
+
+**Preliminary · January 1 · Sindri · [CW49](tests/wid0_integrity/cw49.md#decision).** WID 0 exact 21 → 24 → 27 → 27/32 native, CW40, CW46, CW49. No wrong, prevention or loss. No ID or attempt on 16 noise pairs. CPU +5.79%, peak 24488 KiB. [ARM64 build](https://github.com/Alex-Pennington/greybeard-pi-cluster/actions/runs/53153949148) pending pins and PR. Four one-word misses parked. One four-word miss open.
 
 **Preliminary · January 1 · Sindri · [CW48](tests/wid0_integrity/cw48.md#decision).** Both views restored 19 payload and five marker bits on 26138505 without delivery. No fresh trigger. CW46 alone improved 6 → 8/8 fresh WID 0 signals, no wrong or loss. CPU +2.50%, peak 17596 KiB. Hold stands.
 
