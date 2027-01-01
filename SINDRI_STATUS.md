@@ -2,7 +2,9 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Next · Sindri · P0 I01 / I03 / D07 · [CW39](tests/wid0_integrity/cw38.md#next-test).** Freeze a prospective short-sweep test of the unchanged veto with marker-matched extended controls. Require independent prevention with zero wrongs or losses and all prior safety gates. Keep CW33 held.
+**Next · Sindri · P0 I01 / I02 / I03 / I04 / D07 · [CW40](tests/wid0_integrity/cw39.md#next-test).** On native ends test the localized veto and on native misses the screened retry. Require actual recovery on selected 26134504 before fresh paired groups. No repeated retry, wrong delivery or exact loss. Keep CW33 held.
+
+**Preliminary · January 1, 2027 · Sindri · P0 I01 / I03 / D07 · [CW39](tests/wid0_integrity/cw39.md#decision) held.** No veto opportunity. Both arms 5/8 primary and 1/4 extended exact. Six noise pairs clear, two cuts without end. No gain, wrong or loss. Keep the six misses open and the second group unopened.
 
 **Preliminary · January 1, 2027 · Sindri · P0 I01 / I03 / D07 · [CW38](tests/wid0_integrity/cw38.md#decision).** One selected wrong became a miss, 5/5 exact controls retained. No added exact, new wrong or loss. CPU +4.30%, peak 16000 KiB. Park 26134404 at cycle two. Independent prevention and noise gates still open. No ARM qualification.
 
