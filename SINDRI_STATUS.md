@@ -2,7 +2,9 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Active · Sindri · P0 I02 / D07 · [CW21](tests/wid0_integrity/cw20.md#next-test).** Check both filtered copies of the first rejected word on 26129504, 26129704 and 26129804. Require both exact messages and native ends for all three, unchanged twins and five controls. No release.
+**Active · Sindri · P0 I02 / D07 · [CW22](tests/wid0_integrity/cw21.md#next-test).** Test only the rejected word on 26130104 and 26130204. Require dual exact observation on a fresh combined miss, all paired safety checks and zero overrides.
+
+**Preliminary · January 1, 2027 · Sindri · P0 I02 / D07 · [CW21](tests/wid0_integrity/cw21.md#decision).** Both diagnostic copies reconstructed all three selected misses. No dual global eligibility. Actual primary exact 9/12, no delivery change on 17 pairs. Park these three at cycle two pending independent evidence.
 
 **Preliminary · January 1, 2027 · Sindri · P0 I01 / I02 / D07 · [CW20](tests/wid0_integrity/cw20.md#decision) held.** Withheld one selected wrong at unchanged 3/4 exact. Fresh 6/8 exact, two ten-byte misses, no eligible wrong, gain or exact loss. Park 26129604 at cycle two. Keep 26129904 and 26130004 closed. Require disjoint prevention.
 
