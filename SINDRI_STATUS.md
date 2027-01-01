@@ -2,7 +2,9 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Active · Sindri · P0 R06 / D07 · [CW44](tests/wid0_integrity/cw43.md#next-test).** Test CW36 on 26137804 swept noise, cycle two. Require no substitute, fresh independent prevention and impaired positive controls on 26138004 and 26138104.
+**Active · Sindri · P0 I01 / I02 / I04 · [CW45](tests/wid0_integrity/cw44.md#next-test).** Test split versus aligned markers on 26138204 and 26138304, common channel and prefix, native versus CW40. Keep every control and stop on unsafe delivery.
+
+**January 1 · Sindri · [CW44](tests/wid0_integrity/cw44.md#decision) inconclusive.** Blocked selected raw 926 with no substitute or delivery change. Park 26137804 at cycle two. Fresh 8/8 exact on both, four cuts safe, no IDs on eight noise controls. No independent prevention. Hold.
 
 **Preliminary · January 1 · Sindri · [CW43](tests/wid0_integrity/cw43.md#decision) stopped 13/30.** One seed, 5 → 6/8 WID 0 signals exact. No wrong or loss. Intermediate sweep 87/175, one hit short. Keep both gates. Both arms admitted WID 14 raw 926 on swept noise, no payload attempt.
 
