@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Preliminary · December 31 · Sindri · P0 I01 / I02 / D07 · [CW13](tests/wid0_integrity/cw13.md#decision).** Both views proposed exact third-word repairs for 20 and 21 wrong bits at the true 120-bit end on 26128004. Ordinary and early stayed exact. One selected seed, 2/4 stock exact, no actual delivery change. CPU +1.54%. Park at cycle two pending fresh transfer.
+**Active · Sindri · P0 I01 / I02 / D07 · [CW15](tests/wid0_integrity/cw14.md#next-test).** Test matched third-word and marker-only interference on fresh 26128704 and 26128804. Require isolated payload corruption at bit 120 with an exact ordinary twin and clean controls before opening 26128904 and 26129004. Score only.
 
-**Next · Sindri · P0 I01 / I02 / D07 · [CW14](tests/wid0_integrity/cw13.md#next-test).** Freeze the same shadow rule before fresh 26128304 and 26128404. Require an exact proposed correction with clean ordinary twin before opening 26128504 and 26128604. Zero false proposals, losses, noise or control failures. No overrides.
+**Preliminary · December 31 · Sindri · P0 I01 / I02 / D07 / R06 · [CW14](tests/wid0_integrity/cw14.md#decision) held.** 8/8 WID 0 exact on 18 pairs. Zero eligible wrongs, proposals or delivery changes. Single 512 view active on 4/4 ordinary and early twins. Swept WID 1 failed checksum on 26128404. Keep both views mandatory and failed positive IDs excluded. Leave 26128504 and 26128604 closed.
+
+**Preliminary · December 31 · Sindri · P0 I01 / I02 / D07 · [CW13](tests/wid0_integrity/cw13.md#decision).** Both views proposed exact third-word repairs for 20 and 21 wrong bits at the true 120-bit end on 26128004. Ordinary and early stayed exact. One selected seed, 2/4 stock exact, no actual delivery change. CPU +1.54%. Park at cycle two pending fresh transfer.
 
 **Preliminary · December 31 · Sindri · P0 I01 / I02 / R06 / D07 · [CW12](tests/wid0_integrity/cw12.md#decision) stopped.** Selected 26127604 2→4/4 exact. Park at cycle two. Fresh 6/8 WID 0 exact, two shared wrongs and no gains or losses. Stop 17/18 on stock WID 3 noise attempt beyond input, zero bytes. Preserve swept WID 1 header failures. Do not resume.
 
