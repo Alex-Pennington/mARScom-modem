@@ -23,6 +23,13 @@ CONTROLS = ('lsingle', 'lnine', 'lcut', 'ssingle', 'snine', 'scut')
 GROUPS = ((26139604, 26139704), (26139204, 26139304), (26139404, 26139504))
 
 
+def trace_header(text):
+    # The 40-bit observer cannot pack a 576-bit LONG control. Record
+    # unavailable stages on LONG only. Never truncate to a short word.
+    anchor = '    if (v.size() != 40) std::abort();'
+    return replace(text, anchor, '    if (v.size() == 576) return -1;\n'+anchor)
+
+
 def build(out, base, observer, source):
     check(not out.exists() and not out.is_relative_to(ROOT), 'external build')
     for folder, files, hashes in [
@@ -69,6 +76,8 @@ def build(out, base, observer, source):
     out.mkdir(mode=0o700)
     (out/'m110d').mkdir()
     (out/rx).write_text(header)
+    walsh = 'm110d/appd_walsh.h'
+    (out/walsh).write_text(trace_header((source/walsh).read_text()))
     (out/'main.cpp').write_text(main)
     tree = ROOT/'third_party/m110-modem/src'
     subprocess.run(['g++', '-O2', '-ffp-contract=off', '-std=c++17', '-static', '-pthread',

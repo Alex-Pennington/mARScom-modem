@@ -44,3 +44,9 @@ class Joint(unittest.TestCase):
             bad[field] += 1
             with self.assertRaises(ValueError):
                 c.qualify(bad, 2)
+
+    def test_trace_extent(self):
+        anchor = '    if (v.size() != 40) std::abort();'
+        self.assertEqual(c.trace_header(anchor), '    if (v.size() == 576) return -1;\n'+anchor)
+        with self.assertRaises(ValueError):
+            c.trace_header(anchor+anchor)
