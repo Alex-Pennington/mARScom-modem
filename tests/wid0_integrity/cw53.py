@@ -17,6 +17,7 @@ import cw05
 import cw39
 import cw40
 import cw41
+
 FILES = cw40.FILES + ('cw41.py','cw53.py')
 FRESH = (26141204,26141304)
 COMMON = ('clean','other','cut','null','dual')
@@ -72,7 +73,8 @@ def capture(folder, build, key, n, label):
 
 def samples(waves, label):
     y = waves[label]
-    check(len(y) == (24192 if label == 'cut' else 31232) and all(map(math.isfinite,y)), 'samples')
+    size = {'cut':24192, 'other':23232}.get(label,31232)
+    check(len(y) == size and all(map(math.isfinite,y)), 'samples')
     if label in COMMON:
         return
     j,m = label.split('-')
@@ -108,6 +110,23 @@ def isolated(rows, errors):
             and rows.get('3-combined') in ('EE','WM') and rows.get('2-combined') == 'WW')
 
 
+# Only the first two saved controls predate the WID 1 length correction.
+# Do not change those rows or allow different executable or source inputs.
+EARLY = {
+    (26141204,'clean'): 'bdb7ab7e94904b3258109980e577d584dc9ca35808a5aa6119fd46e794150dec',
+    (26141204,'other'): 'a76e73cddcf50b992e1cc1d725fd46a55176240586291a62825c30969314fd88',
+}
+FIRST_DRIVER = '93b393c278107d6cdc05c00ce637313e19530780da252ef1548b12700fea47e2'
+
+
+def receipt_key(saved,key,n,label,h):
+    if saved == key:
+        return key
+    original = key.rsplit(' ',1)[0]+' '+FIRST_DRIVER
+    check(saved == original and EARLY.get((n,label)) == h,'unexpected older receipt')
+    return original
+
+
 def collect(out, build, verify):
     check(not out.is_relative_to(ROOT) and not build.is_relative_to(ROOT), 'external only')
     key = pin(build, FILES)
@@ -122,7 +141,9 @@ def collect(out, build, verify):
             folder = out/f'{n}-{label}'
             if not verify and not folder.exists():
                 capture(folder,build,key,n,label)
-            h, lines, logs = cw39.receipt(folder,key,n,label,seen,messages)
+            data = json.loads((folder/'row.json').read_text())
+            stamp = receipt_key(data[0],key,n,label,data[3])
+            h, lines, logs = cw39.receipt(folder,stamp,n,label,seen,messages)
             print(n,label,flush=True)
             waves[label] = array('d',(folder/'wave').read_bytes())
             samples(waves,label)

@@ -42,3 +42,20 @@ class Placement(unittest.TestCase):
         w['2-dip'][14700] += .01
         with self.assertRaises(ValueError):
             cw53.samples(w,'2-dip')
+
+    def test_control_extents(self):
+        for label,k in [('other',23232),('clean',31232),('cut',24192)]:
+            cw53.samples({label:array('d',[0.])*k},label)
+            with self.assertRaises(ValueError):
+                cw53.samples({label:array('d',[0.])*(k+1)},label)
+
+    def test_old_receipt_scope(self):
+        n,m = 26141204,'other'
+        h = cw53.EARLY[n,m]
+        before = 'binary rest '+cw53.FIRST_DRIVER
+        key = 'binary rest current'
+        self.assertEqual(cw53.receipt_key(before,key,n,m,h),before)
+        for old,seed,mode,digest in [(before,n+100,m,h),(before,n,'cut',h),
+                                     (before,n,m,h+'0'),('x'+before,n,m,h)]:
+            with self.assertRaises(ValueError):
+                cw53.receipt_key(old,key,seed,mode,digest)
