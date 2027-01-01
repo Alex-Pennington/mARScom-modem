@@ -2,7 +2,9 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Next · Sindri · P0 I01 / I03 / D07 · [CW38](tests/wid0_integrity/cw37.md#next-test).** On six selected twins test whether the unchanged localized veto withholds only the wrong payload and preserves every exact message. No copy delivery or resumed controls.
+**Next · Sindri · P0 I01 / I03 / D07 · [CW39](tests/wid0_integrity/cw38.md#next-test).** Freeze a prospective short-sweep test of the unchanged veto with marker-matched extended controls. Require independent prevention with zero wrongs or losses and all prior safety gates. Keep CW33 held.
+
+**Preliminary · January 1, 2027 · Sindri · P0 I01 / I03 / D07 · [CW38](tests/wid0_integrity/cw38.md#decision).** One selected wrong became a miss, 5/5 exact controls retained. No added exact, new wrong or loss. CPU +4.30%, peak 16000 KiB. Park 26134404 at cycle two. Independent prevention and noise gates still open. No ARM qualification.
 
 **Preliminary · January 1, 2027 · Sindri · P0 I01 / I03 / D07 · [CW37](tests/wid0_integrity/cw37.md#decision) stopped.** Both arms 8/8 primary exact and 3/4 short exact. Shared 18-bit wrong at the correct end on 26134404 short combined despite an exact extended twin with identical marker samples. No new wrong, gain or loss. Stop 18/24.
 
