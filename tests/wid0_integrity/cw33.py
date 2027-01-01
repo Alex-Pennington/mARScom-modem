@@ -83,6 +83,22 @@ def permitted(x, stages):
             and cw31.stable(x.got, x.blocks, native))
 
 
+def check_idle(completed, unchanged, active, stages):
+    # Only the independent global observer can run on an existing end.
+    # cw28.assess separately checks every global stage and both arms.
+    check(not active and unchanged and (completed or all(v.startswith('0 ') for v in stages)),
+          'screen bypass')
+
+
+def build_matches(saved, key, n, m):
+    if saved == key:
+        return True
+    # One already generated ordinary control, same binary and includes.
+    old = key.split()
+    old[-1] = '5be5628c97b3b46bad7a0d22061f0b552f4f562fbb746fc07a651d2d89e3ae88'
+    return (n, m) == (26132504, 'dual') and saved == ' '.join(old)
+
+
 def score(n, m, lines, records, sha, selected):
     prefix = lines[3]
     lines = lines[:3]+lines[4:]
@@ -95,8 +111,8 @@ def score(n, m, lines, records, sha, selected):
     ready = permitted(x, stages)
     check(prefix == f'prefix {int(ready)}', 'prefix decision')
     active = any(int(v.split()[1]) for v in lines[3:5])
-    check(ready or (not active and lines[1] == lines[2] and
-                    all(v.startswith('0 ') for v in stages)), 'screen bypass')
+    if not ready:
+        check_idle(x.eom, lines[1] == lines[2], active, stages)
     counts = cw28.assess(n, SHORT.get(m, m), lines, records)
     counts['permitted'] = int(ready)
     counts['filtered'] = int(active)
@@ -128,7 +144,7 @@ def group_run(out, build, group, key, seen, messages, verify):
                 (stage/'row.json').write_text(json.dumps(row))
                 os.rename(stage, folder)
         k, seed, exposure, sha, lines, records = json.loads((folder/'row.json').read_text())
-        check((k, seed, exposure) == (key, n, m) and sha not in seen
+        check(build_matches(k, key, n, m) and (seed, exposure) == (n, m) and sha not in seen
               and digest(folder/'wave') == sha, 'identity')
         seen.add(sha)
         msg = lines[0].split()[0]

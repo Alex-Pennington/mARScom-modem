@@ -75,3 +75,17 @@ int main() {
             subprocess.run(['g++', '-std=c++17', '-I'+str(d.HERE), '-x', 'c++', '-', '-o', exe],
                            input=fixture, text=True, check=True, timeout=15)
             subprocess.run([exe], cwd=tmp, check=True, timeout=5)
+
+    def test_idle(self):
+        stages = ['0 native', '2 global']
+        d.check_idle(True, True, False, stages)
+        d.check_idle(False, True, False, stages[:1])
+        for flags in [(False, True, False), (True, True, True), (True, False, False)]:
+            with self.assertRaises(ValueError):
+                d.check_idle(*flags, stages)
+        key = 'binary headers scorer'
+        old = 'binary headers 5be5628c97b3b46bad7a0d22061f0b552f4f562fbb746fc07a651d2d89e3ae88'
+        self.assertTrue(d.build_matches(old, key, 26132504, 'dual'))
+        self.assertFalse(d.build_matches(old, key, 26132504, 'dip'))
+        self.assertFalse(d.build_matches(old, key, 26132904, 'dual'))
+        self.assertFalse(d.build_matches('x'+old, key, 26132504, 'dual'))
