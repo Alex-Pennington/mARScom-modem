@@ -2,7 +2,13 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Active · Sindri · P0 I01 / I03 / I04 · [CW54](tests/wid0_integrity/cw54.md).** Under sustained interference move only the dip to word two. Test for a shared wrong and two-view conflict. No release. **January 1 · Sindri · [CW53](tests/wid0_integrity/cw53.md#decision).** Both arms exact 14/14 stressed signals. Preserve the two rescored controls on 26141204. No gain, wrong or loss. **January 1 · Sindri · [CW52](tests/wid0_integrity/cw52.md#decision) rejected.** Both first passes shared 16 bad bits despite disjoint training. One miss stayed missing. No fresh draw opened. Park combined-26140904.
+**Active · Sindri · P0 I01 / I03 / I04 · [Next check](tests/wid0_integrity/cw54.md#next-check).** Compare the two five-byte stops to their sweep-only and dip-only controls before any observation. Keep the ten-byte gate. Await CW49 ARM64 detail.
+
+**Preliminary · January 1 · Sindri · [CW54](tests/wid0_integrity/cw54.md#decision).** Native 7 → CW40 9/12 exact. Two draws, no wrong, prevention or loss. CPU +2.58%, peak 18188 KiB. Word-two dips on 26141404 and 26141504 stopped after five correct bytes. Word three on 26141404 failed first-pass agreement. No new candidate.
+
+**January 1 · Sindri · [CW53](tests/wid0_integrity/cw53.md#decision).** Both arms exact 14/14 stressed signals. Preserve the two rescored controls on 26141204. No gain, wrong or loss.
+
+**January 1 · Sindri · [CW52](tests/wid0_integrity/cw52.md#decision) rejected.** Both first passes shared 16 bad bits despite disjoint training. One miss stayed missing. No fresh draw opened. Park combined-26140904.
 
 **Preliminary · January 1 · Sindri · [CW51](tests/wid0_integrity/cw51.md#decision).** Two wider views repaired 26 inherited bits behind the veto. No fresh prefix recurrence. Native 7 → CW40 8/12 exact, two wrongs withheld, no new wrong or loss. CW51 added no deliveries. Park third-26136604. Keep the hold.
 
