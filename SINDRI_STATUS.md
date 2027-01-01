@@ -2,7 +2,9 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Next · Sindri · P0 I02 / I04 / D07 · [CW33](tests/wid0_integrity/cw32.md#next-test).** Screen accepted words before CW28 retries. Test the new 26132504 combined miss with matched twins. Require a whole-message gain and safe transfer to two disjoint groups. Keep all CW32 stops.
+**Next · Sindri · P0 R06 / D07 · [CW34](tests/wid0_integrity/cw33.md#next-test).** Test the one-frame transmitter constraint against both saved single-fixed noise IDs, fresh valid WID 0/1 controls and parity-valid malformed counts. Reject an exclusion that drops any valid ID. No replay of noise stops.
+
+**Preliminary · January 1, 2027 · Sindri · P0 I02 / I04 / D07 / R06 · [CW33](tests/wid0_integrity/cw33.md#decision) stopped.** Fresh primary 13→16/16 exact across four seeds, 3 missing→exact, no wrongs or exact losses. Group 2 stopped at 22/24 on a shared plain-noise WID 10 ID, no attempt. No ARM qualification. Three short misses stay open. Park selected 26132504.
 
 **Preliminary · January 1, 2027 · Sindri · P0 I01 / I03 / I02 / D07 / R06 · [CW32](tests/wid0_integrity/cw32.md#decision) stopped.** One selected 12-bit wrong withheld at both durations, four exact twins retained. Fresh primary 3/4 exact, zero gains, preventions, new wrongs or losses. Both arms attempted WID 1 on swept noise 15,717 samples beyond input, zero bytes. Stop 11/24. Park 26132204 after cycle two. Reopen R06 on in-bounds progress.
 
