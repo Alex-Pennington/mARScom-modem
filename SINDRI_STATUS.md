@@ -2,13 +2,15 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**December 31 · Sindri · P0 WID 0 · [CW04 first-word comparison](tests/wid0_integrity/cw04.md#state-comparison-result).** All six native controls matched. On 26125607 only continuous acquisition with its own buffer corrupted the first word (23 bits). Neither swap recovered the end marker. Keep 26125606/07 parked after cycle two pending independent whole-message evidence. No receiver change or dB gain.
+**Preliminary · December 31 · Sindri · P0 I28 / I07 · [1102v](tests/sindri/90/tail1102v.md#decision).** Reducing noise only after the altered block turned two selected wrong prefixes into 360-byte approvals. Both vetoes missed them. On eight fresh signals, 0/32 false approvals, all 24 true controls retained. Supplied claims without EOM, no measured receiver regression, gain or dB change. Keep open. Park these two examples at cycle two pending independent improvement.
 
-**Next · December 31 · Sindri · P0 I07 / I28 · 1102v.** Check if the two [wrong prefixes](tests/sindri/90/twins1102u.md#decision) can receive whole approval. Keep the entire affected block unchanged. Halve noise amplitude only after that block, ramp over one frame. Compare both parsers, single and paired gates, truth and altered claims. Match on 11036000–03 then 11036010–13 with both changes tested separately and flat controls. Require no false credit, preserve all truths. No tuning or receiver change.
+**Next offline · Sindri · P0 I28.** Test a blind veto covering all within-block pairs separated by 1–6 bits in the 714-bit remerged region. Freeze the score and threshold before fresh initial 11037000–03 and held-out 11037010–13. Compare [1102v](tests/sindri/90/tail1102v.md) baseline on paired correct, altered and refusal controls. Require a fresh wrong stopped in each group, all correct wholes and supported prefixes retained, no new wrong or false credit. If no wrong is exposed, hold and pivot to D07 last-word evidence on 26125705/07.
 
 **December 31 · Sindri · P0 D07 · [CW05](tests/wid0_integrity/cw05.md#decision) rejected.** Zero recoveries from three retained checksum failures. In 42 fresh pairs both arms delivered 20/26 WID 0 messages exactly, with zero wrongs, gains, losses or noise deliveries. WID 1 shared one five-bit wrong at the true end on 26125703. No retry admitted a payload. CPU +0.56%. No production or sensitivity change.
 
 **December 31 · Sindri · P0 I28 / I07 · [1102u](tests/sindri/90/twins1102u.md#decision).** Undipped controls passed 1/4 retained and 6/8 fresh versus 0/4 and 0/8 dipped. No receiver gain. Park retained power failures at cycle two. Flat 11034012 and 11035002 credited wrong bytes in 89 and 269 reported bytes. Whole false approvals 0/84 per condition.
+
+**December 31 · Sindri · P0 WID 0 · [CW04 first-word comparison](tests/wid0_integrity/cw04.md#state-comparison-result).** All six native controls matched. On 26125607 only continuous acquisition with its own buffer corrupted the first word (23 bits). Neither swap recovered the end marker. Keep 26125606/07 parked after cycle two pending independent whole-message evidence. No receiver change or dB gain.
 
 **December 31 · Sindri · WID 0 · [CW04 stock](tests/wid0_integrity/cw04.md#decision).** Exact 8/8 ordinary, 5/8 continuous, 6/8 early, 5/8 late and 2/2 clean. Zero wrong EOMs. Keep cancellation parked. At 26125607 the two missing deliveries differ by 23 first-word errors.
 

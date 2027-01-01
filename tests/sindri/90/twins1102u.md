@@ -33,7 +33,7 @@ independent support for every block and the end.
 **Separate prefix failure.** On flat 11034012 the altered claim
 with block 0 bits 0/3 changed got 89 bytes including wrong byte 0.
 On flat 11035002 the altered claim with block 1 bits 342/345
-changed got 269 bytes including wrong byte 132 and 133. Both
+changed got 269 bytes including wrong bytes 132 and 133. Both
 affected blocks passed with one far data symbol. Their powers were
 0.998195 and 0.995014. Both complete verdicts were unverified.
 Partial counts bypass the whole-only vetoes. These are synthetic

@@ -33,12 +33,12 @@ def twins(rc, exe, seed):
     return truth, pair
 
 
-def measure(cc, rc, exe, truth, wave):
+def measure(cc, rc, exe, truth, wave, *, cases=t.CASES):
     @lru_cache(24)
     def encode(data):
         return q.symbols(exe, q.MODE, data)
 
-    for block, bits in t.CASES:
+    for block, bits in cases:
         data = bytearray(truth)
         for bit in bits:
             data[90*block+bit//8] ^= 1 << (bit % 8)
