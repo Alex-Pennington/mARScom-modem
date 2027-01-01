@@ -12,7 +12,9 @@
 
 **December 31 · Sindri · P0 I01 / I02 / D07 · [CW08](tests/wid0_integrity/cw08.md#decision) held.** Both spectral views corrected the selected third word offline on two exposures of 26126104. No fresh wrong among 17 WID 0 messages, 14 exact. Zero delivery changes. Park at cycle two pending independent correction. Keep 26126304 false activation and 26126306 acquisition failures open. No single-window override.
 
-**Active · December 31 · Sindri · P0 D07 / I02 · [CW09](tests/wid0_integrity/cw09.md#frozen-test).** Check the 26126306 late-only miss with the fixed CW07 receiver and fresh 2132 Hz controls. Require an actual end, intact prefix, zero damage and independent gains. Preserve failed acquisitions as exclusions.
+**Preliminary · December 31 · Sindri · P0 D07 / I02 · [CW09](tests/wid0_integrity/cw09.md#decision) held.** Selected late 26126306 recovered exactly at bit 120, parked at cycle two. Fresh WID 0 stayed 9/10 exact, WID 1 stayed 4/4. No new wrong, wrong prevented, gain or loss. No fresh active retry. Preserve earlier safety stop and require a disjoint active recovery.
+
+**Active · December 31 · Sindri · P0 R06 / D07 · [ID04](tests/wid0_integrity/id04.md).** Trace the three-vote undefined header on 26126606 early against the exact two-vote continuous twin. Cycle two. Require unchanged stock reads. No header remapping.
 
 **December 31 · Sindri · P0 I28 · [1102w](tests/sindri/90/wide1102w.md#decision) held.** All 104 fresh alterations failed before the wider veto. Both arms retained 31/40 complete truths and five correct prefixes. No wrong prevented, new wrong, loss or gain. CPU +0.75%. Require a disjoint baseline false approval before reconsidering.
 
