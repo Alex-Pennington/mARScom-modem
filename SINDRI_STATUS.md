@@ -4,7 +4,9 @@
 
 **Preliminary · December 31 · Sindri · P0 I28 / I07 · [1102v](tests/sindri/90/tail1102v.md#decision).** Reducing noise only after the altered block turned two selected wrong prefixes into 360-byte approvals. Both vetoes missed them. On eight fresh signals, 0/32 false approvals, all 24 true controls retained. Supplied claims without EOM, no measured receiver regression, gain or dB change. Keep open. Park these two examples at cycle two pending independent improvement.
 
-**Active · December 31 · Sindri · P0 I28 · [1102w](tests/sindri/90/wide1102w.md#frozen-comparison).** Search 4,263 pairs per block after whole approval. Initial 11037000–03, independent 11037010–13. Require a fresh wrong blocked in both groups, all exact and supported prefix controls retained and zero wrong credit. Otherwise hold and pivot to D07.
+**Active · December 31 · Sindri · P0 D07 / I02 · [CW06](tests/wid0_integrity/cw06.md#frozen-test).** Cycle two on 26125705/07 continuous. Trace the last word against ordinary and early twins. Test local spectral excision behind the original header, two-frame confirmation and unchanged prefix. Require actual EOM recovery on a retained and both fresh groups, no new wrong, loss or false end.
+
+**December 31 · Sindri · P0 I28 · [1102w](tests/sindri/90/wide1102w.md#decision) held.** All 104 fresh alterations failed before the wider veto. Both arms retained 31/40 complete truths and five correct prefixes. No wrong prevented, new wrong, loss or gain. CPU +0.75%. Require a disjoint baseline false approval before reconsidering.
 
 **December 31 · Sindri · P0 D07 · [CW05](tests/wid0_integrity/cw05.md#decision) rejected.** Zero recoveries from three retained checksum failures. In 42 fresh pairs both arms delivered 20/26 WID 0 messages exactly, with zero wrongs, gains, losses or noise deliveries. WID 1 shared one five-bit wrong at the true end on 26125703. No retry admitted a payload. CPU +0.56%. No production or sensitivity change.
 

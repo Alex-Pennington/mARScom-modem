@@ -69,3 +69,32 @@ python3 -B "$p/wide1102w.py" "$d" "$d/control" "$d" 1 --verify
 [Runner](wide1102w.py) · [tests](test_wide1102w.py). Expect 20
 records per group. The read-only check regenerates input hashes
 and audits the paired decisions without repeating comparisons.
+
+## Decision
+
+**Hold.** The [frozen test](https://github.com/Alex-Pennington/mARScom-modem/commit/46cdae418464fb3f19ccd40d2023e1e068b310b7)
+had no baseline false approvals to stop. The earlier gates already
+rejected all 104 altered claims with zero credit. Among 40 correct
+claims, both arms approved 31 and kept the same five 269-byte
+prefixes and four zero-credit refusals. Zero gains, prevented
+wrongs, new wrongs, incorrect partials or exact losses.
+
+| Group | Altered approvals | Correct whole approvals | Correct positive partials |
+|---|---:|---:|---:|
+| Initial | 0 → 0 / 52 | 16 → 16 / 20 | 2 → 2 |
+| Held out | 0 → 0 / 52 | 15 → 15 / 20 | 3 → 3 |
+
+Only 31 correct claims exercised the new veto. The largest score
+was −49.5353, below 23.5595. All eight clean and 16 reduced-noise
+truths passed. One flat truth and all eight dipped truths remained
+incomplete. There are eight independent seeds. With no affected
+seed the common-rate two-sided exact 95% upper bound is 36.9%.
+This gives no estimate of how many wrong approvals would be stopped.
+
+Process CPU 8.587 → 8.652 s (+0.75%), peak RSS 132,072 KiB.
+The baseline generated one shared decision per comparison.
+The check read back all 40 input hashes and decisions. No
+sensitivity, natural decode, fresh-clone or ARM claim. Leave I28
+open pending an independent false approval or receiver-generated
+case. Do not replay the two previously selected errors. Continue
+with [WID 0 final words](../../wid0_integrity/cw06.md).
