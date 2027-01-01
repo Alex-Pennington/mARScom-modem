@@ -2,7 +2,9 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Active · Sindri · P0 I01 / I02 / I04 · [CW45](tests/wid0_integrity/cw44.md#next-test).** Test split versus aligned markers on 26138204 and 26138304, common channel and prefix, native versus CW40. Keep every control and stop on unsafe delivery.
+**Next · Sindri · P0 I02 / I01 / I04 · [CW46](tests/wid0_integrity/cw45.md#next-test).** Verify symbol timing and both marker words for 26138205 and 26138305, cycle two. Require both selected exact, then fresh paired gains against CW40, intact controls and zero harm.
+
+**Preliminary · January 1 · Sindri · [CW45](tests/wid0_integrity/cw45.md#decision).** 36 pairs, 12 → 14/16 WID 0 signals exact. Two aligned recoveries, no wrong or loss. Both 112-bit combined cases stayed missing despite exact local views. Four bytes fail the five-byte check. CPU +2.55%, 19704 KiB peak.
 
 **January 1 · Sindri · [CW44](tests/wid0_integrity/cw44.md#decision) inconclusive.** Blocked selected raw 926 with no substitute or delivery change. Park 26137804 at cycle two. Fresh 8/8 exact on both, four cuts safe, no IDs on eight noise controls. No independent prevention. Hold.
 
