@@ -2,7 +2,9 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Active · Sindri · P0 I01 / I02 / D07 · [CW15](tests/wid0_integrity/cw14.md#next-test).** Test matched third-word and marker-only interference on fresh 26128704 and 26128804. Require isolated payload corruption at bit 120 with an exact ordinary twin and clean controls before opening 26128904 and 26129004. Score only.
+**Active · Sindri · P0 I02 / D07 · [CW16](tests/wid0_integrity/cw15.md#next-test).** Require both 26128804 missing ends recovered exactly under unchanged CW07 and all nine matched controls passing before fresh 26129104 and 26129204. No partial release.
+
+**Preliminary · December 31 · Sindri · P0 I01 / I02 / D07 · [CW15](tests/wid0_integrity/cw15.md#decision) held.** Third-only 2/2 exact. Moving the identical burst to the marker erased the end on 26128804 with and without third-word interference. Two marker errors and three pad errors, 15 payload bytes intact. 6/8 primary exact, zero wrongs or delivery changes over 18 pairs. Keep 26128904 and 26129004 closed.
 
 **Preliminary · December 31 · Sindri · P0 I01 / I02 / D07 / R06 · [CW14](tests/wid0_integrity/cw14.md#decision) held.** 8/8 WID 0 exact on 18 pairs. Zero eligible wrongs, proposals or delivery changes. Single 512 view active on 4/4 ordinary and early twins. Swept WID 1 failed checksum on 26128404. Keep both views mandatory and failed positive IDs excluded. Leave 26128504 and 26128604 closed.
 
