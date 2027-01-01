@@ -2,7 +2,9 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Next · Sindri · P0 R06 / D07 · [CW47](tests/wid0_integrity/cw46.md#next-test).** Check the frozen single-frame count guard on 26138504 plain noise, cycle two. Require no replacement ID or attempt, preserved LONG WID 0 and SHORT WID 1 controls, and fresh prevention.
+**Next · Sindri · P0 I02 / I04 · [CW48](tests/wid0_integrity/cw47.md#next-test).** Test whether two local views restore the entire damaged third word on 26138505 combined, cycle two. Observe only. Require a full unique marker, preserved prefix, stable fourth word, matched timing and disjoint controls.
+
+**January 1 · Sindri · [CW47](tests/wid0_integrity/cw47.md#decision) inconclusive.** Count 25, support 0.161724. CW36 prevented the selected noise ID and attempt. Fresh 8/8 exact both, four cuts safe, neither arm admitted any of eight noise inputs. No fresh prevention. Park 26138504 noise.
 
 **Preliminary · January 1 · Sindri · [CW46](tests/wid0_integrity/cw46.md#decision) held at 35/40.** Fresh WID 0 exact 12 → 13 → 14/16 for native, CW40 and CW46. CW40 withheld one wrong. No new wrong or loss. Shared raw 50 on plain noise 26138504 triggered an empty attempt. CPU +2.23%, 19400 KiB peak.
 
