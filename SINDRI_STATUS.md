@@ -2,7 +2,9 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Active · Sindri · P0 I01 / I02 / I04 · [CW56](tests/wid0_integrity/cw56.md#frozen-test).** Check the two newly reported WID 0 wrong ends and their split-marker partners for common third-word damage and copied prefix errors. Keep the veto and ten-byte rule.
+**Active · Sindri · P0 I03 / I01 / I04 · [CW57](tests/wid0_integrity/cw57.md#frozen-test).** Check whether four filtered views corroborate the intermediate word behind the veto on 26141904, then on fresh 26142004 and 26142104. No delivery change.
+
+**Preliminary · January 1 · Sindri · [CW56](tests/wid0_integrity/cw56.md#decision).** Fresh exact 12 → 13 → 14/16 native, CW40 and CW46. One wrong withheld, zero new wrongs or losses. On one draw the final recovery replaced an exact intermediate word with 20 wrong bits. The veto held.
 
 **Preliminary · January 1 · Sindri · [CW55](tests/wid0_integrity/cw55.md#decision).** Both views reconstructed all four frames behind unchanged five-byte stops, including two fresh. Native and CW40 exact 8/12 each. CW40 withheld two wrongs. No new wrong, loss or CW55 delivery. Added CPU 3.52%, peak 18712 KiB.
 
