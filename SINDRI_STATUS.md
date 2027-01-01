@@ -2,7 +2,9 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Next · Sindri · P0 I01 / I03 / D07 · [CW29](tests/wid0_integrity/cw28.md#next-test).** Cycle two on 26131404 interference alone. Veto a complete message on native stage disagreement and two stable local decodes contradicting only that word, including above the recovery threshold. Require prevention in selection and each fresh group with no losses or control failures. Keep the combined miss open under I02.
+**Next · Sindri · P0 I02 / D07 · [CW30](tests/wid0_integrity/cw29.md#next-test).** Test the frozen CW28 receiver with continuous interference through the marker and matched shorter sweeps. Require a newly exact combined delivery with three exact twins in each disjoint group and zero unsafe changes. Keep short cases separate and all gates unchanged.
+
+**Preliminary · January 1, 2027 · Sindri · P0 I01 / I03 / D07 · [CW29](tests/wid0_integrity/cw29.md#decision) held.** One selected wrong withheld, four exact controls preserved. Fresh 8/8 primary exact, no stock wrong, prevention, new wrong or loss. All ten controls passed. CPU +2.07%. Park 26131404 interference alone. Group 2 closed. Require independent corruption to reopen.
 
 **Preliminary · January 1, 2027 · Sindri · P0 I01 / I02 / I03 / D07 · [CW28](tests/wid0_integrity/cw28.md#decision) held.** Fresh stock and trial 6/8 exact, one shared 24-bit wrong at bit 120 and one shared ten-byte miss. Global 256 activity was insufficient on the miss. Zero gains, preventions, new wrongs or losses. Ten controls passed. CPU +1.93%. Group 1 closed.
 
