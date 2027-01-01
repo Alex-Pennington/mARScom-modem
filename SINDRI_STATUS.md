@@ -2,7 +2,7 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Active · Sindri · P0 I04 / I01 / I03 · [CW52](tests/wid0_integrity/cw52.md).** On combined-26140904 test two disjoint estimates from word two. Require exact agreement on every pass and fresh support. No delivery change.
+**Active · Sindri · P0 I01 / I02 / I04 · [CW53](tests/wid0_integrity/cw53.md).** On fresh inputs compare identical interference on words two and three. Stop on a shared wrong, loss or failed control. Keep the veto. **January 1 · Sindri · [CW52](tests/wid0_integrity/cw52.md#decision) rejected.** Both first passes shared 16 bad bits despite disjoint training. One miss stayed missing. No fresh draw opened. Park combined-26140904.
 
 **Preliminary · January 1 · Sindri · [CW51](tests/wid0_integrity/cw51.md#decision).** Two wider views repaired 26 inherited bits behind the veto. No fresh prefix recurrence. Native 7 → CW40 8/12 exact, two wrongs withheld, no new wrong or loss. CW51 added no deliveries. Park third-26136604. Keep the hold.
 
