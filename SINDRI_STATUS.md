@@ -2,7 +2,9 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Active · Sindri · P0 I01 / I03 / I04 · [Next check](tests/wid0_integrity/cw54.md#next-check).** Compare the two five-byte stops to their sweep-only and dip-only controls before any observation. Keep the ten-byte gate. Await CW49 ARM64 detail.
+**Active · Sindri · P0 I01 / I03 / I04 · [CW55](tests/wid0_integrity/cw55.md#frozen-test).** Both CW54 five-byte stops have intact matched controls. Observe words two and three together on these two misses only. Keep the ten-byte gate. Reserve 26141604 and 26141704 for conditional fresh checks.
+
+**January 1 · Sindri · [CW49 ARM64 report](tests/wid0_integrity/cw49.md#arm64-decision).** [#112](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/112#issuecomment-8286321281) reports fresh exact 24 → 26 → 28 → 28/32, two wrongs withheld, zero new wrongs or losses. Two split gains in four draws, p = 0.5. No guard intervention. Pi receipts unavailable here. Keep the CW40 hold.
 
 **Preliminary · January 1 · Sindri · [CW54](tests/wid0_integrity/cw54.md#decision).** Native 7 → CW40 9/12 exact. Two draws, no wrong, prevention or loss. CPU +2.58%, peak 18188 KiB. Word-two dips on 26141404 and 26141504 stopped after five correct bytes. Word three on 26141404 failed first-pass agreement. No new candidate.
 
