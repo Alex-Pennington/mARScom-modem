@@ -10,7 +10,9 @@
 
 **Preliminary · December 31 · Sindri · P0 I01 / I02 / D07 · [CW07](tests/wid0_integrity/cw07.md#decision) held.** No gain or loss on 26 pairs. Both arms delivered 15/17 WID 0 exactly. Late and continuous 26126104 shared 13 wrong bits in word three at the true 120-bit end. Ordinary and early exact. No noise ID or payload attempt in four controls. No filtered decode. Leave 26126204–07 unopened.
 
-**Active · December 31 · Sindri · P0 I01 / I02 / D07 · [CW08](tests/wid0_integrity/cw08.md#frozen-test).** Test whether two spectral paths independently reproduce the correct third word at the same end in a read-only comparison. Cycle two on 26126104 plus disjoint groups 26126304–07 and 26126404–07 only on progress. No delivery override. Require paired prevention and zero exact losses.
+**December 31 · Sindri · P0 I01 / I02 / D07 · [CW08](tests/wid0_integrity/cw08.md#decision) held.** Both spectral views corrected the selected third word offline on two exposures of 26126104. No fresh wrong among 17 WID 0 messages, 14 exact. Zero delivery changes. Park at cycle two pending independent correction. Keep 26126304 false activation and 26126306 acquisition failures open. No single-window override.
+
+**Active · December 31 · Sindri · P0 D07 / I02 · [CW09](tests/wid0_integrity/cw09.md#frozen-test).** Check the 26126306 late-only miss with the fixed CW07 receiver and fresh 2132 Hz controls. Require an actual end, intact prefix, zero damage and independent gains. Preserve failed acquisitions as exclusions.
 
 **December 31 · Sindri · P0 I28 · [1102w](tests/sindri/90/wide1102w.md#decision) held.** All 104 fresh alterations failed before the wider veto. Both arms retained 31/40 complete truths and five correct prefixes. No wrong prevented, new wrong, loss or gain. CPU +0.75%. Require a disjoint baseline false approval before reconsidering.
 
