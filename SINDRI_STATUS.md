@@ -2,7 +2,9 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Next · Sindri · P0 I01 / I02 / I03 / I04 / D07 · CW41.** Can an unrelated, separated tone enable the unchanged CW40 retry on a short miss? Compare contiguous, short and separated exposures on 26137004 and 26137104. Require a matching rejected word, stable prefix, two exact local views, only global activity changing eligibility and all controls safe. No gate edits. Reserve 26137204 and 26137304 for independent confirmation only on success.
+**Next · Sindri · P0 I01 / I02 / I03 / I04 / D07 · CW42.** Test whether one dB of dip depth changes a native wrong into a miss at fixed interference. On fresh 26137404 and 26137504 require a paired withholding and exact recovery on the same seed with both dip-only controls and ordinary and sweep twins exact. Preserve all CW40 protections. No reuse of CW41 inputs.
+
+**Preliminary · January 1 · [CW41](tests/wid0_integrity/cw41.md#decision) stopped 4/30.** One native wrong at bit 120 withheld on 26137004, ten bad bits in word three. Three exact controls preserved. No new wrong, gain or exact loss. Separate-tone contrast not reached. Park the incomplete panel.
 
 **January 1, 2027 · Sindri · P0 [CW40 ARM64 #111](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/111).** [Hosted checks](https://github.com/Alex-Pennington/greybeard-pi-cluster/actions/runs/53127382755) passed on two tasks. Smoke matched local. Approved, merged and [registered](https://github.com/Alex-Pennington/greybeard-pi-cluster/blob/6b3951196bc5f2954482bab7bf1dfc29ed62a802/provision/tickets.json). Await verified queue ID and results. Separate 48 transfer from 96 independent pairs. Require [all gates](tests/wid0_integrity/cw40.md#next-test).
 
