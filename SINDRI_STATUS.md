@@ -2,7 +2,9 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Active · Sindri · P0 I01 / D07 · [CW17](tests/wid0_integrity/cw16.md#next-test).** Compare eight-hop spectral agreement on CW14 single-view activations and their positive twins. Require 4/4 detections and 0/4 false activations with unchanged outputs. Diagnostic only.
+**Preliminary · December 31 · Sindri · P0 I01 / D07 · [CW17](tests/wid0_integrity/cw17.md#decision).** Eight aligned spectral hits separated 4/4 sustained sweeps from 0/4 ordinary or early controls on two selected seeds. Longest runs 88 versus 1. All 8 exact, no delivery gain. Park these activations at cycle two pending disjoint short bursts.
+
+**Next · Sindri · P0 I01 / I02 / D07 · [CW18](tests/wid0_integrity/cw17.md#next-test).** Freeze the eight-hop diagnostic on fresh 26129304 and 26129404. Require 6/6 localized detections and 0/4 ordinary or clean hits with no control activation or delivery changes. Identify marker misses without both global triggers. Keep all gates.
 
 **Preliminary · December 31 · Sindri · P0 I02 / D07 · [CW16](tests/wid0_integrity/cw16.md#decision) held.** Selected 26128804 2→3/4 primary exact, one of two required recoveries. Marker only had 75/175 hits, short of 88 on the 256 path. No single-view release, wrong or loss in nine pairs. Park at cycle two pending disjoint transfer. Keep 26129104 and 26129204 closed.
 
