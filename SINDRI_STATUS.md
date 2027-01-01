@@ -2,13 +2,15 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Preliminary · December 31 · Sindri · P0 I28 / I07 · [1102v](tests/sindri/90/tail1102v.md#decision).** Reducing noise only after the altered block turned two selected wrong prefixes into 360-byte approvals. Both vetoes missed them. On eight fresh signals, 0/32 false approvals, all 24 true controls retained. Supplied claims without EOM, no measured receiver regression, gain or dB change. Keep open. Park these two examples at cycle two pending independent improvement.
-
-**Active · December 31 · Sindri · P0 I01 / R06 · ID02.** New supported false ID on 26125800 plain noise reached the stock payload path. Check signal extent and native streaming admission against file decode and disjoint ordinary WID 0, WID 1 and noise controls 26125900–03. Require matching source and input, separate an attempt from actual payload progress, and retain every true header. No veto tuning.
-
 **Preliminary · December 31 · Sindri · P0 D07 / I02 · [CW06](tests/wid0_integrity/cw06.md#decision) stopped.** Selected exact 4→6/6 including both continuous misses, zero new wrongs or exact losses. CPU +0.71%. Fresh 4→4/4 exact, cut unchanged. Stock tried payload on plain noise without bytes or EOM, halting the pilot at input 6/22. No sensitivity estimate or qualified change. Park 26125705/07 at cycle two pending independent whole-message evidence.
 
+**December 31 · Sindri · P0 I01 / R06 · [ID02](tests/wid0_integrity/id02.md#decision).** Stock file decode on 26125800 noise placed the first WID 3 probe 73.73 samples beyond the buffer. One empty probe record, no block, byte or EOM. The detector rejected it. All eight disjoint messages were exact, all four fresh noise controls rejected. No receiver gain. Park this input pending evidence of real progress into a block or streaming admission.
+
+**Next · December 31 · Sindri · P0 I01 / R06 and D07 · [ID03](tests/wid0_integrity/id02.md#next-test).** Test first-probe sample availability in a temporary file decoder on 26126000–03 before any new WID 0 trials. Require no attempt past input, unchanged full messages, preserved need-more-input behavior and no new wrong, loss or noise admission. Keep CW06 stopped. No marker repair.
+
 **December 31 · Sindri · P0 I28 · [1102w](tests/sindri/90/wide1102w.md#decision) held.** All 104 fresh alterations failed before the wider veto. Both arms retained 31/40 complete truths and five correct prefixes. No wrong prevented, new wrong, loss or gain. CPU +0.75%. Require a disjoint baseline false approval before reconsidering.
+
+**Preliminary · December 31 · Sindri · P0 I28 / I07 · [1102v](tests/sindri/90/tail1102v.md#decision).** Reducing noise only after the altered block turned two selected wrong prefixes into 360-byte approvals. Both vetoes missed them. On eight fresh signals, 0/32 false approvals, all 24 true controls retained. Supplied claims without EOM, no measured receiver regression, gain or dB change. Keep open. Park these two examples at cycle two pending independent improvement.
 
 **December 31 · Sindri · P0 D07 · [CW05](tests/wid0_integrity/cw05.md#decision) rejected.** Zero recoveries from three retained checksum failures. In 42 fresh pairs both arms delivered 20/26 WID 0 messages exactly, with zero wrongs, gains, losses or noise deliveries. WID 1 shared one five-bit wrong at the true end on 26125703. No retry admitted a payload. CPU +0.56%. No production or sensitivity change.
 
