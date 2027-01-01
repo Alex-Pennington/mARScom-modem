@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Next · Sindri · P0 I02 / I01 / R06 · [CW50](tests/wid0_integrity/cw49.md#next-test).** Check ARM64 pins first. Cycle two on 26139505 third, test suffix agreement in shadow only. Require full payload and marker in both views, fresh support and zero harm.
+**Active · Sindri · P0 I04 / I01 / I03 · [CW51](tests/wid0_integrity/cw40.md#next-diagnostic).** Test a two-word local observation on third 26136604 after the veto. Require full agreement including the prefix and fresh support. No release.
 
-**Preliminary · January 1 · Sindri · [CW49](tests/wid0_integrity/cw49.md#decision).** WID 0 exact 21 → 24 → 27 → 27/32 native, CW40, CW46, CW49. No wrong, prevention or loss. No ID or attempt on 16 noise pairs. CPU +5.79%, peak 24488 KiB. [ARM64 build](https://github.com/Alex-Pennington/greybeard-pi-cluster/actions/runs/53153949148) pending pins and PR. Four one-word misses parked. One four-word miss open.
+**January 1 · Sindri · [CW50](tests/wid0_integrity/cw50.md#decision) parked.** Views restored 22 payload and four marker bits without delivery. No fresh activation. Native 10 → CW46 12/16, zero further gains, wrongs or losses. Four one-word misses on 26140604/5 need independent second-word evidence.
+
+**Preliminary · January 1 · Sindri · [CW49](tests/wid0_integrity/cw49.md#decision).** WID 0 exact 21 → 24 → 27 → 27/32 native, CW40, CW46, CW49. No wrong, prevention or loss. No ID or attempt on 16 noise pairs. CPU +5.79%, peak 24488 KiB. [ARM64 #112](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/112) submitted. Check review and queue before judging 92 transfer and 92 fresh pairs. See CW50.
 
 **Preliminary · January 1 · Sindri · [CW48](tests/wid0_integrity/cw48.md#decision).** Both views restored 19 payload and five marker bits on 26138505 without delivery. No fresh trigger. CW46 alone improved 6 → 8/8 fresh WID 0 signals, no wrong or loss. CPU +2.50%, peak 17596 KiB. Hold stands.
 
@@ -22,7 +24,7 @@
 
 **Preliminary · January 1 · [CW41](tests/wid0_integrity/cw41.md#decision) stopped 4/30.** One native wrong at bit 120 withheld on 26137004, ten bad bits in word three. Three exact controls preserved. No new wrong, gain or exact loss. Separate-tone contrast not reached. Park the incomplete panel.
 
-**January 1 · Sindri · P0 [CW40 ARM64 #111](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/111#issuecomment-8280341891).** Request 1798803924330964704-efa98423520f [completed](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/111#issuecomment-8280354510). Controller reports 145 accepted, all exit 0. The verifier permits scientific holds. Await [paired results](tests/wid0_integrity/cw40.md#arm64-receipt) for 48 transfer and 96 fresh pairs excluding smoke. No repeat.
+**January 1 · Sindri · P0 [CW40 ARM64 #111 hold](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/111#issuecomment-8283814434).** Request 1798803924330964704-efa98423520f, 145 accepted. [Reported primary](tests/wid0_integrity/cw40.md#arm64-decision) 21 → 25/32, two wrongs withheld, no loss. Local views kept 26 bad bits in word two of third 26136604. No release. See CW51.
 
 **January 1 · R30 · Sindri.** [#92 closed](https://github.com/Alex-Pennington/mARScom-modem/issues/92#issuecomment-8279674764) for the seven digital-silence hits. Confirmed [#93](https://github.com/Alex-Pennington/mARScom-modem/pull/93) is an ancestor of [72a898d5](https://github.com/Alex-Pennington/mARScom-modem/commit/72a898d52a8a1a57498c37c11ad4fbe145e53480). Retain the narrower P1 weak-noise and LAN questions. Reopen the excision fault only on new evidence.
 
