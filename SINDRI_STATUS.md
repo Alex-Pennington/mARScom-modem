@@ -2,7 +2,9 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Active · Sindri · P0 I01 / I02 / D07 · [CW19](tests/wid0_integrity/cw18.md#next-test).** Isolate an 8 dB third-word dip and matched chirp on fresh 26129504 and 26129604. Require true-end payload damage unique to the combined exposure. Keep all delivery gates.
+**Active · Sindri · P0 I01 / I02 / D07 · [CW20](tests/wid0_integrity/cw19.md#next-test).** Test withholding on localized interference plus unstable low-quality word and failed alternate boundary. Require prevention on 26129604 and in each of two disjoint groups, no exact losses or new wrongs, no substitutions.
+
+**Preliminary · January 1, 2027 · Sindri · P0 I01 / I02 / D07 · [CW19](tests/wid0_integrity/cw19.md#decision).** 6/8 primary exact. The combined dip and chirp caused 22 wrong payload bits at the correct end on 26129604 and a ten-byte miss on 26129504. All six single-stress or ordinary twins exact. Shared stock failures, zero delivery changes in 18 pairs.
 
 **Preliminary · January 1, 2027 · Sindri · P0 I01 / I02 / D07 · [CW18](tests/wid0_integrity/cw18.md#decision).** Local agreement detected 6/6 fresh bursts versus 3/6 with both global triggers. Zero detections on 4 ordinary or clean and 8 other controls. All 8 primary deliveries exact, no wrong or missing end to repair. Keep both triggers.
 
