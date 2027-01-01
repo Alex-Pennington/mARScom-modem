@@ -14,6 +14,7 @@ from cw01_stock import ROOT, HERE, PINS, check
 from cw02 import digest, pin, replace
 import cw18
 import cw05
+import cw06
 import cw39
 import cw40
 import cw41
@@ -105,7 +106,7 @@ def flag(lines, logs):
     if (not cw05.target(x) or not x.eom or x.end != 120 or len(x.got) != 15
             or mask.bit_count() < 2 or longest < 8 or not active):
         return None
-    a,b = map(cw05.parse, lines[1:3])
+    a,b = [cw06.alternative(row)[2] for row in lines[1:3]]
     if (not a.eom or not b.eom or a.end != x.end or b.end != x.end or
             a.got != b.got or len(a.got) != 15 or a.got == x.got or
             a.got[:5]+a.got[10:] != x.got[:5]+x.got[10:]):
@@ -134,6 +135,16 @@ def isolated(rows,errors,hit):
             and all(v in ('EE','WM') for k,v in rows.items() if k != '2-combined'))
 
 
+def receipt_key(key, saved, seed, label):
+    if key == saved:
+        return key
+    # Same executable and dependencies before the scorer-only correction.
+    prior = key.rsplit(' ',1)[0]+' bed66ab2e3943c2e40adcfe4c7a2cfb476fd30ef451cbded09e1c1d6d4e8d5e4'
+    check(saved == prior and (seed == FRESH[0] or
+          (seed == FRESH[1] and label in COMMON)), 'earlier score scope')
+    return prior
+
+
 def collect(out, build, verify):
     check(not out.is_relative_to(ROOT) and not build.is_relative_to(ROOT), 'external only')
     key = pin(build, FILES)
@@ -148,7 +159,9 @@ def collect(out, build, verify):
             folder = out/f'{n}-{label}'
             if not verify and not folder.exists():
                 capture(folder,build,key,n,label)
-            h, lines, logs = cw39.receipt(folder,key,n,label,seen,messages)
+            stamp = json.loads((folder/'row.json').read_text())[0]
+            saved = receipt_key(key,stamp,n,label)
+            h, lines, logs = cw39.receipt(folder,saved,n,label,seen,messages)
             print(n,label,flush=True)
             waves[label] = array('d',(folder/'wave').read_bytes())
             samples(waves,label)

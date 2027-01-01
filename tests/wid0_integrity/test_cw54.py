@@ -21,14 +21,16 @@ class Sustained(unittest.TestCase):
         msg = bytes(15)
         bad = bytes(9)+bytes([1])+bytes(5)
         native = line+bad.hex()
-        alt = line+msg.hex()
+        alt = '98 175 0 0 1 0 1 7 17 1 1 120 4 0 0 -1 - '+msg.hex()
         lines = [native,alt,alt]
         for i in range(3):
             lines += [f'{i} .5 1 0 0 0 0',f'{i} .5 1 0 0 {int(i==0)} {int(i==0)}']
         with patch.object(cw54.cw18,'evidence',return_value=(7,8,True,1,[])):
             self.assertEqual(cw54.flag(lines,[]),msg)
             self.assertIsNone(cw54.flag(lines[:-1],[]))
-            self.assertIsNone(cw54.flag([native,native]+lines[2:],[]))
+            self.assertIsNone(cw54.flag([native,alt[:-30]+bad.hex()]+lines[2:],[]))
+            with self.assertRaises(ValueError):
+                cw54.flag([native,native]+lines[2:],[])
             self.assertIsNone(cw54.flag(lines[:-1]+['2 .5 1 0 1 0 0'],[]))
         with patch.object(cw54.cw18,'evidence',return_value=(7,7,True,1,[])):
             self.assertIsNone(cw54.flag(lines,[]))
