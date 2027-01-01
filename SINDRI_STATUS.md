@@ -2,7 +2,9 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Next · Sindri · P0 R06 / D07 · [CW34](tests/wid0_integrity/cw33.md#next-test).** Test the one-frame transmitter constraint against both saved single-fixed noise IDs, fresh valid WID 0/1 controls and parity-valid malformed counts. Reject an exclusion that drops any valid ID. No replay of noise stops.
+**Next · Sindri · P0 R06 / D07 · [CW35](tests/wid0_integrity/cw34.md#next-test).** Before ID admission test the single-fixed count constraint on fresh complete messages, valid cuts, malformed counts and noise. Preserve all correct IDs and deliveries. Require genuine prevention of unsupported attempts with no new harm. Keep CW33 held.
+
+**Preliminary · January 1, 2027 · Sindri · P0 R06 / D07 · [CW34](tests/wid0_integrity/cw34.md#decision).** Both saved noise IDs imply a nonzero single-fixed count. Flagged 4/4 malformed headers and 0/12 valid controls, including four genuine cuts with later starts. Stock 8/8 full exact. No delivery changes. Park both noise cases at cycle two pending independent receiver evidence.
 
 **Preliminary · January 1, 2027 · Sindri · P0 I02 / I04 / D07 / R06 · [CW33](tests/wid0_integrity/cw33.md#decision) stopped.** Fresh primary 13→16/16 exact across four seeds, 3 missing→exact, no wrongs or exact losses. Group 2 stopped at 22/24 on a shared plain-noise WID 10 ID, no attempt. No ARM qualification. Three short misses stay open. Park selected 26132504.
 
