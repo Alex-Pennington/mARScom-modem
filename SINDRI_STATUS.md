@@ -2,7 +2,9 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Active · Sindri · P0 I01 / I03 / I04 · [CW55](tests/wid0_integrity/cw55.md#frozen-test).** Both CW54 five-byte stops have intact matched controls. Observe words two and three together on these two misses only. Keep the ten-byte gate. Reserve 26141604 and 26141704 for conditional fresh checks.
+**Active · Sindri · P0 I01 / I02 / I04 · [CW56](tests/wid0_integrity/cw56.md#frozen-test).** Check the two newly reported WID 0 wrong ends and their split-marker partners for common third-word damage and copied prefix errors. Keep the veto and ten-byte rule.
+
+**Preliminary · January 1 · Sindri · [CW55](tests/wid0_integrity/cw55.md#decision).** Both views reconstructed all four frames behind unchanged five-byte stops, including two fresh. Native and CW40 exact 8/12 each. CW40 withheld two wrongs. No new wrong, loss or CW55 delivery. Added CPU 3.52%, peak 18712 KiB.
 
 **January 1 · Sindri · [CW49 ARM64 report](tests/wid0_integrity/cw49.md#arm64-decision).** [#112](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/112#issuecomment-8286321281) reports fresh exact 24 → 26 → 28 → 28/32, two wrongs withheld, zero new wrongs or losses. Two split gains in four draws, p = 0.5. No guard intervention. Pi receipts unavailable here. Keep the CW40 hold.
 
