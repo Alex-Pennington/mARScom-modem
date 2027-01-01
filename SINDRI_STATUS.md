@@ -2,7 +2,9 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Active · Sindri · P0 I02 / D07 · [CW16](tests/wid0_integrity/cw15.md#next-test).** Require both 26128804 missing ends recovered exactly under unchanged CW07 and all nine matched controls passing before fresh 26129104 and 26129204. No partial release.
+**Active · Sindri · P0 I01 / D07 · [CW17](tests/wid0_integrity/cw16.md#next-test).** Compare eight-hop spectral agreement on CW14 single-view activations and their positive twins. Require 4/4 detections and 0/4 false activations with unchanged outputs. Diagnostic only.
+
+**Preliminary · December 31 · Sindri · P0 I02 / D07 · [CW16](tests/wid0_integrity/cw16.md#decision) held.** Selected 26128804 2→3/4 primary exact, one of two required recoveries. Marker only had 75/175 hits, short of 88 on the 256 path. No single-view release, wrong or loss in nine pairs. Park at cycle two pending disjoint transfer. Keep 26129104 and 26129204 closed.
 
 **Preliminary · December 31 · Sindri · P0 I01 / I02 / D07 · [CW15](tests/wid0_integrity/cw15.md#decision) held.** Third-only 2/2 exact. Moving the identical burst to the marker erased the end on 26128804 with and without third-word interference. Two marker errors and three pad errors, 15 payload bytes intact. 6/8 primary exact, zero wrongs or delivery changes over 18 pairs. Keep 26128904 and 26129004 closed.
 
