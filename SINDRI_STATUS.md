@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Preliminary · January 1, 2027 · Sindri · P0 I01 / I02 / D07 / R06 · [CW22](tests/wid0_integrity/cw22.md#decision) stopped.** 8/18 reached. Stock WID 3 noise attempt beyond input, zero bytes. Keep R06 blocked on in-bounds progress. 3/4 primary exact, combined 26130104 shared 17 wrong bits at the true end despite winning the alternate boundary. No eligible miss, no delivery change. Do not resume.
+**Next · Sindri · P0 I01 / I02 / D07 · [CW24](tests/wid0_integrity/cw23.md#next-test).** Freeze a disjoint test of the unchanged observer on 26130304 and 26130404 with four primary twins and five controls each. Require an attributed combined wrong, two stable exact copies, no activation on exacts, unchanged delivery and all control and cost gates.
 
-**Next · Sindri · P0 I01 / I02 / D07 · [CW23](tests/wid0_integrity/cw22.md#next-test).** Cycle two on the 26130104 wrong. Compare two word-local views on four retained primary twins. Require stable exact words, preserved prefix and native end, zero activation on exact controls. No release or new draws.
+**Preliminary · January 1, 2027 · Sindri · P0 I01 / I02 / D07 · [CW23](tests/wid0_integrity/cw23.md#decision).** Both local copies recovered all 15 bytes at bit 120 on the selected 17-bit wrong. Stable at all three stages, 0/3 control activations. CPU +4.07%. No delivery change. Park 26130104 at cycle two. Transfer to fresh messages remains open.
+
+**Preliminary · January 1, 2027 · Sindri · P0 I01 / I02 / D07 / R06 · [CW22](tests/wid0_integrity/cw22.md#decision) stopped.** 8/18 reached. Stock WID 3 noise attempt beyond input, zero bytes. Keep R06 blocked on in-bounds progress. 3/4 primary exact, combined 26130104 shared 17 wrong bits at the true end despite winning the alternate boundary. No eligible miss, no delivery change. Do not resume.
 
 **Preliminary · January 1, 2027 · Sindri · P0 I02 / D07 · [CW21](tests/wid0_integrity/cw21.md#decision).** Both diagnostic copies reconstructed all three selected misses. No dual global eligibility. Actual primary exact 9/12, no delivery change on 17 pairs. Park these three at cycle two pending independent evidence.
 
