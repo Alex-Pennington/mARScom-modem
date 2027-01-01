@@ -2,7 +2,9 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Next · Sindri · P0 R06 / D07 · [CW35](tests/wid0_integrity/cw34.md#next-test).** Before ID admission test the single-fixed count constraint on fresh complete messages, valid cuts, malformed counts and noise. Preserve all correct IDs and deliveries. Require genuine prevention of unsupported attempts with no new harm. Keep CW33 held.
+**Next · Sindri · P0 R06 / D07 · [CW36](tests/wid0_integrity/cw35.md#next-test).** Test known zero-count chips on the selected noise ID and fresh paired signals, cuts and noise. Require independent prevention without losing IDs or deliveries. Keep CW33 held.
+
+**Preliminary · January 1, 2027 · Sindri · P0 R06 / D07 · [CW35](tests/wid0_integrity/cw35.md#decision) stopped.** Count validation avoided 8/8 empty malformed attempts. Both arms 8/8 full exact, 4/4 valid cut IDs, zero wrongs or losses. Shared zero-count WID 3 on plain noise at 26133604, no attempt. Stop 27/28. No ARM qualification.
 
 **Preliminary · January 1, 2027 · Sindri · P0 R06 / D07 · [CW34](tests/wid0_integrity/cw34.md#decision).** Both saved noise IDs imply a nonzero single-fixed count. Flagged 4/4 malformed headers and 0/12 valid controls, including four genuine cuts with later starts. Stock 8/8 full exact. No delivery changes. Park both noise cases at cycle two pending independent receiver evidence.
 
