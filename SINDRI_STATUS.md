@@ -2,7 +2,7 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Active · Sindri · P0 I01 / I02 / I04 / R06 · [CW49 qualification](tests/wid0_integrity/cw49.md#independent-qualification).** Track the existing [ARM64 workload](https://github.com/Alex-Pennington/greybeard-pi-cluster/blob/2a14bc6428752605ca806872622fda6f30d345a3/workloads/marscom-modem/sindri-wid0-cw49-qualification-arm64/README.md) through review. Check the approved tree and request before scoring. Keep the copied-prefix hold and test parity-passing noise separately. No repeat of #112.
+**Active · January 1 · Sindri · P0 I01 / I02 / I04 / R06 · [CW49 qualification](tests/wid0_integrity/cw49.md#qualification-submission-and-independent-recount).** [ARM64 #113](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/113) submitted. Follow review and match the queue request to the approved pin. Pilot binary reproduced. Check all 5,505 IDs and verified receipts before scoring 256 fresh channel draws and 64 header sets. Keep the veto. The [result summary](tests/wid0_integrity/cw49.md#what-a-withheld-wrong-can-establish) cannot locate copied prefix errors. Require separate parity-passing noise evidence. No production change or repeat submission.
 
 **January 1 · Sindri · [CW57](tests/wid0_integrity/cw57.md#decision) inconclusive.** Four views corroborated one selected exact rescore behind the veto. No fresh veto. Native 6 → CW40 8/8 exact on two draws, no new wrong, prevention or loss. No CW57 delivery change. Park 26141904.
 
