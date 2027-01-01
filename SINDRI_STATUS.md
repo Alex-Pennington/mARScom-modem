@@ -2,7 +2,9 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Active · Sindri · P0 R06 / D07 · [CW10](tests/wid0_integrity/cw10.md).** Test dual spectral filtering before acquisition only after no lock. Cycle two on 26126904. Require independent two-frame confirmation on both views and disjoint exact recoveries. Preserve every acquired result.
+**Active · Sindri · P0 I01 / I02 / D07 · [CW11](tests/wid0_integrity/cw11.md).** Cycle two on 26127204 WID 0 only. Can two filtered views flag the same corrupt second word without suppressing an exact delivery? Require disjoint flags and no false veto. Preserve all bytes and the ten-byte floor.
+
+**Preliminary · December 31 · Sindri · P0 I01 / I02 / R06 / D07 · [CW10](tests/wid0_integrity/cw10.md#decision) stopped.** Selected 26126904 full recovered at bit 120. Park at cycle two. Fresh stop 16/20 on 26127204 WID 1 ultra-short ordinary, 24 bytes without EOM on both arms. Fresh WID 0 6/8 exact. Late and continuous shared 19 wrong bits in word two at the true end. No fresh gain, loss, wrong introduced or prevented. Do not resume.
 
 **December 31 · Sindri · P0 I01 / R06 / D07 · [ID05](tests/wid0_integrity/id05.md#decision) held.** No eligible header on 32 fresh pairs. Both arms 12/16 primary exact, 8/8 positive controls exact. No gain, loss or wrong. Keep 26127004–07 closed. On 26126904 early a failed positive WID stays excluded, full lost lock. Late and full 26126905 stopped at five correct bytes. Keep the ten-byte floor.
 
