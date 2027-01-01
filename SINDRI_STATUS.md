@@ -2,9 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Preliminary · December 31 · Sindri · P0 R06 / D07 · [ID04](tests/wid0_integrity/id04.md#decision).** Same lock and data start on 26126606 early and continuous. Three votes gave unsupported raw 0 and stopped retries on early. Continuous failed checksum, then two RAKE votes gave raw 17 and all 15 bytes at bit 120. Stock matched 4/4, three exact, one miss. No gain or loss. Park at cycle two pending independent evidence.
+**Active · Sindri · P0 R06 / D07 · [CW10](tests/wid0_integrity/cw10.md).** Test dual spectral filtering before acquisition only after no lock. Cycle two on 26126904. Require independent two-frame confirmation on both views and disjoint exact recoveries. Preserve every acquired result.
 
-**Next · Sindri · P0 I01 / R06 / D07 · [ID05](tests/wid0_integrity/id04.md#next-test).** Freeze a file-only RAKE comparison at the same lock on checksum-valid undefined WID 0 ultra-short. Require consistent counts, matching supported fields and exact recovery on fresh 26126904–07 before 26127004–07. No new wrong, loss, false activation or protected change.
+**December 31 · Sindri · P0 I01 / R06 / D07 · [ID05](tests/wid0_integrity/id05.md#decision) held.** No eligible header on 32 fresh pairs. Both arms 12/16 primary exact, 8/8 positive controls exact. No gain, loss or wrong. Keep 26127004–07 closed. On 26126904 early a failed positive WID stays excluded, full lost lock. Late and full 26126905 stopped at five correct bytes. Keep the ten-byte floor.
+
+**Preliminary · December 31 · Sindri · P0 R06 / D07 · [ID04](tests/wid0_integrity/id04.md#decision).** Same lock and data start on 26126606 early and continuous. Three votes gave unsupported raw 0 and stopped retries on early. Continuous failed checksum, then two RAKE votes gave raw 17 and all 15 bytes at bit 120. Stock matched 4/4, three exact, one miss. No gain or loss. Park at cycle two pending independent evidence.
 
 **Preliminary · December 31 · Sindri · P0 D07 / I02 · [CW09](tests/wid0_integrity/cw09.md#decision) held.** Selected late 26126306 recovered exactly at bit 120, parked at cycle two. Fresh WID 0 stayed 9/10 exact, WID 1 stayed 4/4. No new wrong, wrong prevented, gain or loss. No fresh active retry. Preserve earlier safety stop and require a disjoint active recovery.
 
