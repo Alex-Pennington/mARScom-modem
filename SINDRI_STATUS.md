@@ -2,7 +2,11 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Next · Sindri · P0 I01 / I02 / I03 / I04 / D07 · [CW40 ARM64](tests/wid0_integrity/cw40.md#next-test).** [Build](https://github.com/Alex-Pennington/greybeard-pi-cluster/actions/runs/53127382755) in progress, pins and PR pending. Verify 48 transfer and 96 independent pairs separately. Require a matched gain per independent group and all integrity and cost gates. Keep the three fresh short misses open pending independent duration evidence.
+**Next · Sindri · P0 I01 / I02 / I03 / I04 / D07 · CW41.** Can an unrelated, separated tone enable the unchanged CW40 retry on a short miss? Compare contiguous, short and separated exposures on 26137004 and 26137104. Require a matching rejected word, stable prefix, two exact local views, only global activity changing eligibility and all controls safe. No gate edits. Reserve 26137204 and 26137304 for independent confirmation only on success.
+
+**January 1, 2027 · Sindri · P0 [CW40 ARM64 #111](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/111) in review.** [Hosted checks](https://github.com/Alex-Pennington/greybeard-pi-cluster/actions/runs/53127382755) passed on two tasks. Both builds matched. Smoke matched local. No Pi claim. Exclude smoke and separate 48 transfer from 96 independent pairs. Require a matched recovery per independent group with [all gates](tests/wid0_integrity/cw40.md#next-test).
+
+**January 1 · R30 · Sindri.** [#92 closed](https://github.com/Alex-Pennington/mARScom-modem/issues/92#issuecomment-8279674764) for the seven digital-silence hits. Confirmed [#93](https://github.com/Alex-Pennington/mARScom-modem/pull/93) is an ancestor of [72a898d5](https://github.com/Alex-Pennington/mARScom-modem/commit/72a898d52a8a1a57498c37c11ad4fbe145e53480). Retain the narrower P1 weak-noise and LAN questions. Reopen the excision fault only on new evidence.
 
 **Preliminary · January 1, 2027 · Sindri · P0 [CW40](tests/wid0_integrity/cw40.md#decision).** Across 48 fresh x86 pairs, primary exact 12→16/16 on three gaining seeds. Short unchanged 5/8. Zero wrongs prevented, new wrongs or losses. CPU +2.20% and +2.49%, peak 17408 KiB. Three short combined misses lack global support. Park selected 26134504 at cycle two. CW33 stays held.
 
