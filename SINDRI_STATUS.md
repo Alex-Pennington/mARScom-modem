@@ -2,7 +2,9 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Next · Sindri · P0 I01 / I02 / D07 · [CW24](tests/wid0_integrity/cw23.md#next-test).** Freeze a disjoint test of the unchanged observer on 26130304 and 26130404 with four primary twins and five controls each. Require an attributed combined wrong, two stable exact copies, no activation on exacts, unchanged delivery and all control and cost gates.
+**Next · Sindri · P0 I01 / I03 / D07 · [CW25](tests/wid0_integrity/cw24.md#next-test).** Cycle two on the interference-only wrong. Withhold only when both stable local views match a discarded rescore. Require one prevention on the selection and in each disjoint group, zero losses, new wrongs or control failures. Keep both combined misses open for a separate check.
+
+**Preliminary · January 1, 2027 · Sindri · P0 I01 / I02 / I03 / D07 · [CW24](tests/wid0_integrity/cw24.md#decision) held.** 5/8 primary exact, two misses under combined stress. Interference alone on 26130304 produced one shared wrong at 120 bits. Word errors went 1 → 0 → 10. Both local copies matched the exact rescore. No combined wrong or delivery change. All ten controls passed. CPU +1.77%.
 
 **Preliminary · January 1, 2027 · Sindri · P0 I01 / I02 / D07 · [CW23](tests/wid0_integrity/cw23.md#decision).** Both local copies recovered all 15 bytes at bit 120 on the selected 17-bit wrong. Stable at all three stages, 0/3 control activations. CPU +4.07%. No delivery change. Park 26130104 at cycle two. Transfer to fresh messages remains open.
 
