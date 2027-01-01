@@ -2,7 +2,9 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Next · Sindri · P0 R06 / D07 · [CW36](tests/wid0_integrity/cw35.md#next-test).** Test known zero-count chips on the selected noise ID and fresh paired signals, cuts and noise. Require independent prevention without losing IDs or deliveries. Keep CW33 held.
+**Next · Sindri · P0 I02 / I04 / D07 · [CW37](tests/wid0_integrity/cw36.md#next-test).** Test whether backward extension of interference allows a whole-message gain with identical marker samples, stable prefix and every CW33 gate intact. Require matched controls. Keep CW33 held.
+
+**Preliminary · January 1, 2027 · Sindri · P0 R06 / D07 · [CW36](tests/wid0_integrity/cw36.md#decision) held.** Blocked the selected raw 205 noise ID at support 0.19744. No independent prevention on 8 fresh noise pairs. Both arms 8/8 full exact and 4/4 correct cut IDs. Zero wrongs, gains or losses. Park the selected case at cycle two.
 
 **Preliminary · January 1, 2027 · Sindri · P0 R06 / D07 · [CW35](tests/wid0_integrity/cw35.md#decision) stopped.** Count validation avoided 8/8 empty malformed attempts. Both arms 8/8 full exact, 4/4 valid cut IDs, zero wrongs or losses. Shared zero-count WID 3 on plain noise at 26133604, no attempt. Stop 27/28. No ARM qualification.
 
