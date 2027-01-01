@@ -2,7 +2,9 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Next · Sindri · P0 I04 / I02 / D07 · [CW31](tests/wid0_integrity/cw30.md#next-test).** Check accepted-word stability before local filtering on 27 retained records. Block both wrong observations, retain the one added exact and all controls. Keep the 12-bit shared wrong separate under I01 / I03.
+**Next · Sindri · P0 I01 / I03 / D07 · [CW32](tests/wid0_integrity/cw31.md#next-test).** Test the fixed CW29 veto on the 26132204 short and long combined wrong with matched exact twins. Require both withheld and zero collateral changes, then independent paired whole messages. Keep CW31 validation separate under I04 / I02.
+
+**Preliminary · January 1, 2027 · Sindri · P0 I04 / I02 / D07 · [CW31](tests/wid0_integrity/cw31.md#decision).** Selected screen would skip one of three local retries, excluding 2/2 wrong copies and retaining 4/4 exact copies. Unchanged outputs on 27/27, zero additional deliveries or preventions. Park 26132304 at cycle two. Require disjoint evidence before integration.
 
 **Preliminary · January 1, 2027 · Sindri · P0 I02 / D07 / I04 / I01 / I03 · [CW30](tests/wid0_integrity/cw30.md#decision) stopped.** Group 0 exact 6→7/8, one shared 12-bit wrong, no new wrong, prevention or loss. CPU +2.39%. Group 1 stopped on pair 3/24. Both views inherited 28 bad bits at a true end. Both receivers withheld. No continuation or promotion.
 
