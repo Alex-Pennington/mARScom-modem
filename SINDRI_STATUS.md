@@ -2,7 +2,9 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Next · Sindri · P0 I01 / I03 / D07 · [CW32](tests/wid0_integrity/cw31.md#next-test).** Test the fixed CW29 veto on the 26132204 short and long combined wrong with matched exact twins. Require both withheld and zero collateral changes, then independent paired whole messages. Keep CW31 validation separate under I04 / I02.
+**Next · Sindri · P0 I02 / I04 / D07 · [CW33](tests/wid0_integrity/cw32.md#next-test).** Screen accepted words before CW28 retries. Test the new 26132504 combined miss with matched twins. Require a whole-message gain and safe transfer to two disjoint groups. Keep all CW32 stops.
+
+**Preliminary · January 1, 2027 · Sindri · P0 I01 / I03 / I02 / D07 / R06 · [CW32](tests/wid0_integrity/cw32.md#decision) stopped.** One selected 12-bit wrong withheld at both durations, four exact twins retained. Fresh primary 3/4 exact, zero gains, preventions, new wrongs or losses. Both arms attempted WID 1 on swept noise 15,717 samples beyond input, zero bytes. Stop 11/24. Park 26132204 after cycle two. Reopen R06 on in-bounds progress.
 
 **Preliminary · January 1, 2027 · Sindri · P0 I04 / I02 / D07 · [CW31](tests/wid0_integrity/cw31.md#decision).** Selected screen would skip one of three local retries, excluding 2/2 wrong copies and retaining 4/4 exact copies. Unchanged outputs on 27/27, zero additional deliveries or preventions. Park 26132304 at cycle two. Require disjoint evidence before integration.
 
