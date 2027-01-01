@@ -2,7 +2,9 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Active · Sindri · P0 I01 / I02 / D07 · [CW11](tests/wid0_integrity/cw11.md).** Cycle two on 26127204 WID 0 only. Can two filtered views flag the same corrupt second word without suppressing an exact delivery? Require disjoint flags and no false veto. Preserve all bytes and the ten-byte floor.
+**Active · Sindri · P0 I02 / D07 · [CW12](tests/wid0_integrity/cw12.md).** Cycle two on 26127604 late and full. Test the intact ten-byte prefix against frozen two-view recovery at 1638 Hz. Require actual end, no new wrong or exact loss, then disjoint paired gains. No control repeats.
+
+**Preliminary · December 31 · Sindri · P0 I01 / I02 / D07 · [CW11](tests/wid0_integrity/cw11.md#decision) stopped.** Flagged both selected wrongs on 26127204, neither exact twin. No delivery change. Fresh 6/8 WID 0 exact, no wrong or flag. Stopped at 14/18 on ordinary WID 1 short 26127604, 12 correct bytes without EOM. Preserve the 26127504 ordinary single-view activation. Park the selected wrongs pending disjoint transfer.
 
 **Preliminary · December 31 · Sindri · P0 I01 / I02 / R06 / D07 · [CW10](tests/wid0_integrity/cw10.md#decision) stopped.** Selected 26126904 full recovered at bit 120. Park at cycle two. Fresh stop 16/20 on 26127204 WID 1 ultra-short ordinary, 24 bytes without EOM on both arms. Fresh WID 0 6/8 exact. Late and continuous shared 19 wrong bits in word two at the true end. No fresh gain, loss, wrong introduced or prevented. Do not resume.
 
