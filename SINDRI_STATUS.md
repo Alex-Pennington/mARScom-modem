@@ -2,7 +2,9 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Next · Sindri · P0 I01 / I03 / D07 · [CW25](tests/wid0_integrity/cw24.md#next-test).** Cycle two on the interference-only wrong. Withhold only when both stable local views match a discarded rescore. Require one prevention on the selection and in each disjoint group, zero losses, new wrongs or control failures. Keep both combined misses open for a separate check.
+**Next · Sindri · P0 I01 / I02 / I03 / D07 · [CW26](tests/wid0_integrity/cw25.md#next-test).** Cycle two on 26130504 combined. Test a veto when all three native stages differ and both stable local copies contradict the final word. Require prevention in selection and each disjoint group, zero exact losses and no substitutions. Keep combined misses 26130304, 26130404 and 26130604 open.
+
+**Preliminary · January 1, 2027 · Sindri · P0 I01 / I03 / D07 · [CW25](tests/wid0_integrity/cw25.md#decision) held.** Withheld one selected wrong, preserved two exacts. Fresh 6/8 exact, one shared wrong, one miss. Both copies exact on 26130504 combined, rescore wrong by 27 bits. Zero fresh prevention, new wrongs or losses. CPU +2.58%. Park 26130304 interference alone. Group 2 closed.
 
 **Preliminary · January 1, 2027 · Sindri · P0 I01 / I02 / I03 / D07 · [CW24](tests/wid0_integrity/cw24.md#decision) held.** 5/8 primary exact, two misses under combined stress. Interference alone on 26130304 produced one shared wrong at 120 bits. Word errors went 1 → 0 → 10. Both local copies matched the exact rescore. No combined wrong or delivery change. All ten controls passed. CPU +1.77%.
 
