@@ -2,19 +2,21 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Preliminary · December 31 · Sindri · P0 D07 / I02 · [CW06](tests/wid0_integrity/cw06.md#decision) stopped.** Selected exact 4→6/6 including both continuous misses, zero new wrongs or exact losses. CPU +0.71%. Fresh 4→4/4 exact, cut unchanged. Stock tried payload on plain noise without bytes or EOM, halting the pilot at input 6/22. No sensitivity estimate or qualified change. Park 26125705/07 at cycle two pending independent whole-message evidence.
+**Preliminary · December 31 · Sindri · P0 R06 / D07 · [ID04](tests/wid0_integrity/id04.md#decision).** Same lock and data start on 26126606 early and continuous. Three votes gave unsupported raw 0 and stopped retries on early. Continuous failed checksum, then two RAKE votes gave raw 17 and all 15 bytes at bit 120. Stock matched 4/4, three exact, one miss. No gain or loss. Park at cycle two pending independent evidence.
 
-**December 31 · Sindri · P0 I01 / R06 · [ID02](tests/wid0_integrity/id02.md#decision).** Stock file decode on 26125800 noise placed the first WID 3 probe 73.73 samples beyond the buffer. One empty probe record, no block, byte or EOM. The detector rejected it. All eight disjoint messages were exact, all four fresh noise controls rejected. No receiver gain. Park this input pending evidence of real progress into a block or streaming admission.
-
-**December 31 · Sindri · P0 I01 / R06 · [ID03](tests/wid0_integrity/id03.md#decision).** Tracking on 16 first-probe cuts fell from 16 to 4 calls. 20/20 full and 4/4 restored messages exact on each arm, 0/4 noise attempts, zero new exact, wrongs prevented, introduced or exact losses. CPU +2.01%. Retain controls. No receiver gain. Reopen on independent in-bounds noise progress or detector admission.
-
-**Preliminary · December 31 · Sindri · P0 I01 / I02 / D07 · [CW07](tests/wid0_integrity/cw07.md#decision) held.** No gain or loss on 26 pairs. Both arms delivered 15/17 WID 0 exactly. Late and continuous 26126104 shared 13 wrong bits in word three at the true 120-bit end. Ordinary and early exact. No noise ID or payload attempt in four controls. No filtered decode. Leave 26126204–07 unopened.
-
-**December 31 · Sindri · P0 I01 / I02 / D07 · [CW08](tests/wid0_integrity/cw08.md#decision) held.** Both spectral views corrected the selected third word offline on two exposures of 26126104. No fresh wrong among 17 WID 0 messages, 14 exact. Zero delivery changes. Park at cycle two pending independent correction. Keep 26126304 false activation and 26126306 acquisition failures open. No single-window override.
+**Next · Sindri · P0 I01 / R06 / D07 · [ID05](tests/wid0_integrity/id04.md#next-test).** Freeze a file-only RAKE comparison at the same lock on checksum-valid undefined WID 0 ultra-short. Require consistent counts, matching supported fields and exact recovery on fresh 26126904–07 before 26127004–07. No new wrong, loss, false activation or protected change.
 
 **Preliminary · December 31 · Sindri · P0 D07 / I02 · [CW09](tests/wid0_integrity/cw09.md#decision) held.** Selected late 26126306 recovered exactly at bit 120, parked at cycle two. Fresh WID 0 stayed 9/10 exact, WID 1 stayed 4/4. No new wrong, wrong prevented, gain or loss. No fresh active retry. Preserve earlier safety stop and require a disjoint active recovery.
 
-**Active · December 31 · Sindri · P0 R06 / D07 · [ID04](tests/wid0_integrity/id04.md).** Trace the three-vote undefined header on 26126606 early against the exact two-vote continuous twin. Cycle two. Require unchanged stock reads. No header remapping.
+**December 31 · Sindri · P0 I01 / I02 / D07 · [CW08](tests/wid0_integrity/cw08.md#decision) held.** Both spectral views corrected the selected third word offline on two exposures of 26126104. No fresh wrong among 17 WID 0 messages, 14 exact. Zero delivery changes. Park at cycle two pending independent correction. Keep 26126304 false activation and 26126306 acquisition failures open. No single-window override.
+
+**Preliminary · December 31 · Sindri · P0 I01 / I02 / D07 · [CW07](tests/wid0_integrity/cw07.md#decision) held.** No gain or loss on 26 pairs. Both arms delivered 15/17 WID 0 exactly. Late and continuous 26126104 shared 13 wrong bits in word three at the true 120-bit end. Ordinary and early exact. No noise ID or payload attempt in four controls. No filtered decode. Leave 26126204–07 unopened.
+
+**December 31 · Sindri · P0 I01 / R06 · [ID03](tests/wid0_integrity/id03.md#decision).** Tracking on 16 first-probe cuts fell from 16 to 4 calls. 20/20 full and 4/4 restored messages exact on each arm, 0/4 noise attempts, zero new exact, wrongs prevented, introduced or exact losses. CPU +2.01%. Retain controls. No receiver gain. Reopen on independent in-bounds noise progress or detector admission.
+
+**December 31 · Sindri · P0 I01 / R06 · [ID02](tests/wid0_integrity/id02.md#decision).** Stock file decode on 26125800 noise placed the first WID 3 probe 73.73 samples beyond the buffer. One empty probe record, no block, byte or EOM. The detector rejected it. All eight disjoint messages were exact, all four fresh noise controls rejected. No receiver gain. Park this input pending evidence of real progress into a block or streaming admission.
+
+**Preliminary · December 31 · Sindri · P0 D07 / I02 · [CW06](tests/wid0_integrity/cw06.md#decision) stopped.** Selected exact 4→6/6 including both continuous misses, zero new wrongs or exact losses. CPU +0.71%. Fresh 4→4/4 exact, cut unchanged. Stock tried payload on plain noise without bytes or EOM, halting the pilot at input 6/22. No sensitivity estimate or qualified change. Park 26125705/07 at cycle two pending independent whole-message evidence.
 
 **December 31 · Sindri · P0 I28 · [1102w](tests/sindri/90/wide1102w.md#decision) held.** All 104 fresh alterations failed before the wider veto. Both arms retained 31/40 complete truths and five correct prefixes. No wrong prevented, new wrong, loss or gain. CPU +0.75%. Require a disjoint baseline false approval before reconsidering.
 
