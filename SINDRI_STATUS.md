@@ -2,7 +2,9 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Active · Sindri · P0 I01 / I02 / D07 · [CW20](tests/wid0_integrity/cw19.md#next-test).** Test withholding on localized interference plus unstable low-quality word and failed alternate boundary. Require prevention on 26129604 and in each of two disjoint groups, no exact losses or new wrongs, no substitutions.
+**Active · Sindri · P0 I02 / D07 · [CW21](tests/wid0_integrity/cw20.md#next-test).** Check both filtered copies of the first rejected word on 26129504, 26129704 and 26129804. Require both exact messages and native ends for all three, unchanged twins and five controls. No release.
+
+**Preliminary · January 1, 2027 · Sindri · P0 I01 / I02 / D07 · [CW20](tests/wid0_integrity/cw20.md#decision) held.** Withheld one selected wrong at unchanged 3/4 exact. Fresh 6/8 exact, two ten-byte misses, no eligible wrong, gain or exact loss. Park 26129604 at cycle two. Keep 26129904 and 26130004 closed. Require disjoint prevention.
 
 **Preliminary · January 1, 2027 · Sindri · P0 I01 / I02 / D07 · [CW19](tests/wid0_integrity/cw19.md#decision).** 6/8 primary exact. The combined dip and chirp caused 22 wrong payload bits at the correct end on 26129604 and a ten-byte miss on 26129504. All six single-stress or ordinary twins exact. Shared stock failures, zero delivery changes in 18 pairs.
 
