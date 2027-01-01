@@ -2,7 +2,9 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Active · Sindri · P0 I01 / I02 / I03 / I04 / D07 / R06 · [CW43](tests/wid0_integrity/cw42.md#next-test).** Test intermediate sweep onset on 26137804 and 26137904. Require stable-prefix recovery between unstable long and unsupported short twins with all controls intact.
+**Active · Sindri · P0 R06 / D07 · [CW44](tests/wid0_integrity/cw43.md#next-test).** Test CW36 on 26137804 swept noise, cycle two. Require no substitute, fresh independent prevention and impaired positive controls on 26138004 and 26138104.
+
+**Preliminary · January 1 · Sindri · [CW43](tests/wid0_integrity/cw43.md#decision) stopped 13/30.** One seed, 5 → 6/8 WID 0 signals exact. No wrong or loss. Intermediate sweep 87/175, one hit short. Keep both gates. Both arms admitted WID 14 raw 926 on swept noise, no payload attempt.
 
 **Preliminary · January 1 · Sindri · [CW42](tests/wid0_integrity/cw42.md#decision) stopped 13/22.** WID 1 correct ID but empty attempt on both arms, 26137504. WID 0 signals 3/6 exact each. All three swept misses on 26137404 changed 20 bits in word two before reaching a correct prefix. Retry blocked. No wrong, gain or loss. Keep gates. Both cycle one, park pending block or prefix evidence.
 
