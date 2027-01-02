@@ -350,12 +350,21 @@ def wait_file(path, timeout=20.0):
 
 
 def free_ports(n):
+    """n port numbers free for both TCP and UDP (m110_lan binds one UDP port; the TCP number
+    alone says nothing about it). Still a race: the sockets are closed before m110_lan binds."""
     socks, ports = [], []
-    for _ in range(n):
+    while len(ports) < n:
         s = socket.socket()
         s.bind(("127.0.0.1", 0))
+        u = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        try:
+            u.bind(("127.0.0.1", s.getsockname()[1]))
+        except OSError:
+            s.close()
+            u.close()
+            continue
         ports.append(s.getsockname()[1])
-        socks.append(s)
+        socks += [s, u]
     for s in socks:
         s.close()
     return ports
@@ -376,30 +385,42 @@ class Server:
                 os.remove(os.path.join(work, f))
         audio_sink = subprocess.PIPE if capture_audio else subprocess.DEVNULL
         # free_ports() only names ports that were free a moment ago; under parallel load another
-        # process can take one before m110_lan binds it. m110_lan then exits with "cannot listen",
-        # so start again on fresh ports rather than fail the phase.
+        # process can take one before m110_lan binds it. m110_lan then exits with "cannot listen"
+        # (TCP) or "cannot bind UDP ...: Address already in use", so start again on fresh ports
+        # rather than fail the phase. The log is appended across attempts so a failed one survives.
         while True:
             self.attempts += 1
             self.tcp, self.rci, self.udp = free_ports(3)
-            self.log = open(logpath, "wb")
+            self.log = open(logpath, "ab")
+            self.log.write(f"--- start attempt {self.attempts}\n".encode())
+            self.log.flush()
+            offset = os.path.getsize(logpath)  # judge this attempt by its own lines only
             args = [exe, "--mode", "600S", "--tx-out", self.wav, "--rx-in", "-", "--port", str(self.tcp),
                     "--rci-port", str(self.rci), "--udp-port", str(self.udp), "--bind", "127.0.0.1"] + list(extra)
             self.p = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=audio_sink, stderr=self.log)
             # ready once it logs its "ready:" line (a probe connection would take the DTE slot)
             end = time.time() + 10
             while time.time() < end:
-                if b"m110_lan: ready:" in open(logpath, "rb").read():
+                if b"m110_lan: ready:" in self._attempt_log(logpath, offset):
                     return
                 if self.p.poll() is not None:
                     break
                 time.sleep(0.05)
-            bind_lost = self.p.poll() is not None and b"cannot listen" in open(logpath, "rb").read()
+            text = self._attempt_log(logpath, offset)
+            bind_lost = self.p.poll() is not None and (
+                b"cannot listen" in text or b"cannot bind UDP" in text or b"Address already in use" in text)
             if self.p.poll() is None:
                 self.p.kill()
             self.p.wait()
             self.log.close()
             if not bind_lost or self.attempts >= self.START_ATTEMPTS:
                 raise RuntimeError("server did not start")
+
+    @staticmethod
+    def _attempt_log(logpath, offset):
+        with open(logpath, "rb") as f:
+            f.seek(offset)
+            return f.read()
 
     def wav_n(self, n):
         return self.wav.replace("%d", str(n))
@@ -1452,42 +1473,52 @@ def phase_reconfigure(a):
 
 
 def phase_port_retry(a):
-    """Server() survives a port taken between free_ports() and m110_lan's bind: the first
-    attempt is offered a port this test is already listening on, the real m110_lan fails to
-    bind it ("cannot listen"), and the retry starts on fresh ports."""
+    """Server() survives a port taken between free_ports() and m110_lan's bind. The first
+    attempt is offered a port this test already holds, once as the TCP data port ("cannot
+    listen") and once as the UDP port ("cannot bind UDP ...: Address already in use"); the real
+    m110_lan fails to bind it and the retry starts on fresh ports."""
     global free_ports
     real = free_ports
-    held = socket.socket()
-    held.bind(("127.0.0.1", 0))
-    held.listen(1)
-    taken = held.getsockname()[1]
-    calls = []
+    for what, index, kind, failure in (("TCP data", 0, socket.SOCK_STREAM, b"cannot listen"),
+                                       ("UDP", 2, socket.SOCK_DGRAM, b"cannot bind UDP")):
+        held = socket.socket(socket.AF_INET, kind)
+        held.bind(("127.0.0.1", 0))
+        if kind == socket.SOCK_STREAM:
+            held.listen(1)
+        taken = held.getsockname()[1]
+        calls = []
 
-    def contested(n):
-        calls.append(n)
-        ports = real(n)
-        if len(calls) == 1:
-            ports[0] = taken  # the TCP data port is the contested one
-        return ports
+        def contested(n, index=index, taken=taken, calls=calls):
+            calls.append(n)
+            ports = real(n)
+            if len(calls) == 1:
+                ports[index] = taken
+            return ports
 
-    free_ports = contested
-    srv = None
-    try:
-        srv = Server(a.server, a.work, "port-retry")
-        check(srv.attempts == 2 and len(calls) == 2, "test harness",
-              f"A port lost to another process is retried: {srv.attempts} start attempts")
-        check(srv.tcp != taken, "test harness", "The retry runs on fresh ports, not the contested one")
-        d = TcpDte(srv.tcp)
+        free_ports = contested
+        tag = f"port-retry-{what.split()[0].lower()}"
+        srv = None
         try:
-            c = d.get(3.5)
-            check(c == tcp_packet(0x01, bytes([12])), "A.5.1.2.1", "The restarted m110_lan serves a DTE on its new port")
+            srv = Server(a.server, a.work, tag)
+            check(srv.attempts == 2 and len(calls) == 2, "test harness",
+                  f"{what} port lost to another process is retried: {srv.attempts} start attempts")
+            check((srv.tcp, srv.rci, srv.udp)[index] != taken, "test harness",
+                  f"The retry runs on fresh ports, not the contested {what} one")
+            log = open(os.path.join(a.work, f"{tag}.log"), "rb").read()
+            check(failure in log and b"--- start attempt 2" in log, "test harness",
+                  "The failed attempt's log survives next to the retry's")
+            d = TcpDte(srv.tcp)
+            try:
+                c = d.get(3.5)
+                check(c == tcp_packet(0x01, bytes([12])), "A.5.1.2.1",
+                      "The restarted m110_lan serves a DTE on its new port")
+            finally:
+                d.close()
         finally:
-            d.close()
-    finally:
-        free_ports = real
-        held.close()
-        if srv is not None:
-            srv.stop()
+            free_ports = real
+            held.close()
+            if srv is not None:
+                srv.stop()
 
 
 def main():
