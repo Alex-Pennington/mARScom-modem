@@ -74,7 +74,8 @@ class LiveD(unittest.TestCase):
     def test_recorded_burst_journal(self):
         """The journal and the feed message over the real m110d_rx's own output (tests/recordings, made by
         make_recordings.py from m110d_tx audio of two bursts: one cut short, one whole). Every expected value
-        is read from the recorded fields; none is written here."""
+        is read from the recorded fields or counted in the recording file; none is written here."""
+        import math
         import recording
         from live_110d import Stream, burst, journal
 
@@ -83,17 +84,41 @@ class LiveD(unittest.TestCase):
         self.assertGreaterEqual(len(reports), 2, header)
         self.assertEqual({f.get("eom") for f, _, _ in reports if f.get("text")} - {None}, {"0", "1"},
                          "the recording holds a burst without EOM and one with")
-        for fields, lines, skipped in reports:
+
+        def number(fields, name):
+            v = float(fields[name]) if name in fields else None
+            return v if v is not None and math.isfinite(v) else None
+
+        # The log lines before each report, counted from the recording file itself: a line outside a
+        # report (which starts at message= or failed_burst= and ends at a blank line) and not blank.
+        from live_110d import MODEM_LINES
+        logs, count, inside = [], 0, False
+        for line in body.decode("ascii", "replace").split("\n"):
+            if inside:
+                if not line:
+                    inside = False
+            elif line.startswith(("message=", "failed_burst=")):
+                logs.append(count)
+                count, inside = 0, True
+            elif line:
+                count += 1
+        self.assertEqual(len(logs), len(reports))
+        for (fields, lines, skipped), logged in zip(reports, logs):
             with self.subTest(burst=fields.get("message")):
                 rec = journal(fields, skipped)
                 eom = fields.get("eom") == "1"
-                self.assertEqual((rec["burst"], rec["wid"], rec["interleaver"], rec["eom"], rec["bytes"],
-                                  rec["modem_lines_skipped"]),
+                self.assertEqual((rec["burst"], rec["wid"], rec["interleaver"], rec["eom"], rec["bytes"]),
                                  (int(fields["message"]), int(fields["wid"]) if "wid" in fields else None,
-                                  fields.get("interleaver"), eom, int(fields.get("bytes", 0)), skipped))
+                                  fields.get("interleaver"), eom, int(fields.get("bytes", 0))))
                 self.assertEqual(rec["end_reason"], fields.get("end_reason", "eom" if eom else "no-eom"))
-                evm, snr = fields.get("evm_db"), fields.get("eq_snr_db")
-                self.assertEqual(rec["quality_db"], float(evm) if evm is not None else float(snr) if snr is not None else None)
+                evm, snr = number(fields, "evm_db"), number(fields, "eq_snr_db")
+                self.assertEqual((rec["evm_db"], rec["snr_db"]), (evm, snr))
+                self.assertEqual(rec["quality_db"], evm if evm is not None else snr)
+                self.assertEqual(rec["input_level_dbfs"], number(fields, "input_level_dbfs"))
+                off = number(fields, "freq_offset_hz")
+                self.assertEqual(rec["carrier_offset_hz"], off if off is not None and abs(off) <= 300 else None)
+                self.assertEqual((len(lines), skipped), (min(logged, MODEM_LINES), max(0, logged - MODEM_LINES)))
+                self.assertEqual(rec["modem_lines_skipped"], max(0, logged - MODEM_LINES))
                 if fields.get("text"):
                     text = fields["text"]
                     self.assertNotIn(text[:32], json.dumps(rec), "the payload is not journaled")
@@ -102,6 +127,7 @@ class LiveD(unittest.TestCase):
                     self.assertEqual(base64.b64decode(msg["data_b64"]), unescape_110d(text))
                     self.assertEqual(msg["mode"], "D" + fields["wid"] + fields["interleaver"][0].upper())
                     self.assertIsNone(msg["quality_db"], "EVM stays diagnostic")
+                    self.assertEqual((msg["rate"], msg["bf"]), (int(fields["rate"]), int(fields["bf"])))
 
     def test_no_preamble(self):
         import numpy as np

@@ -5,7 +5,8 @@ A recording is the program's own output, written by tests/recordings/make_record
 has the build. It starts with a header of '# key: value' lines, ended by '# ---': program, commit (the
 repository HEAD the program was built from), date (UTC, when it was recorded) and command. Nothing in the
 body is added or edited by hand. A recording that is absent, or whose header lacks those three, is not
-used: the test skips with the reason.
+used. An absent recording skips the test with the reason; a header that is malformed, names another
+program, has a '-dirty' commit or lacks a date fails it.
 """
 import re
 import unittest
@@ -32,8 +33,8 @@ def load(name, program):
         header[m.group(1)] = m.group(2)
     if header.get("program") != program:
         raise AssertionError(f"{name}: recorded from {header.get('program')!r}, not {program!r}")
-    if not re.fullmatch(r"[0-9a-f]{40}(-dirty)?", header.get("commit", "")):
-        raise AssertionError(f"{name}: header has no commit")
+    if not re.fullmatch(r"[0-9a-f]{40}", header.get("commit", "")):
+        raise AssertionError(f"{name}: header has no clean 40-hex commit (a '-dirty' tree is rejected: record from a clean checkout)")
     if not re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", header.get("date", "")):
         raise AssertionError(f"{name}: header has no UTC date")
     return header, body
