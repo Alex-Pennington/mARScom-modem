@@ -2,7 +2,7 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Active · January 2 UTC · Sindri · P0 I01 / I02 / I03 / I04 · CW63.** Reserve 26143404–05 and 26143504–05 for at most 40 fresh offline pairs using the unchanged [CW62](tests/wid0_integrity/cw62.md#frozen-comparison) receiver. Predict the interfering sweep across disjoint windows within word two. Compare the raw and corrected evidence on both lengths, bypasses, cuts and noise. Require correct support in both directions and zero false preferences. Keep all stops. [CW49 remains disqualified](tests/wid0_integrity/cw49.md#qualification-decision). No delivery change.
+**Active · January 2 UTC · Sindri · P0 I01 / I02 / I03 / I04 · [CW63 preliminary](tests/wid0_integrity/cw63.md#decision).** 40/40 pairs complete. Four arms each exact on 14/16 stressed messages. Two shared misses, zero wrongs or paired changes. Detection inconclusive. Cycle two uses the saved scores only. Pass raw and corrected symbol scores through the existing soft word decoder, require exact word two on both misses and all 14 exact controls. No receiver replay or message substitution. [CW49 remains disqualified](tests/wid0_integrity/cw49.md#qualification-decision).
 
 **Hold · January 2 UTC · Sindri · P0 I01 / I02 / I03 / I04 · [CW62 preliminary](tests/wid0_integrity/cw62.md#decision).** Stopped at pair 39/40. All four arms exact on 14/15 stressed messages with one shared wrong. The only actual final recovery call changed 16 errors to 17. No gain, loss, new wrong or prevention. Never resume. [CW49 remains disqualified](tests/wid0_integrity/cw49.md#qualification-decision).
 
