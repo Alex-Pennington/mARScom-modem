@@ -3,6 +3,7 @@ import unittest
 
 import cw05
 import cw59
+import cw59_audit
 
 
 def example(size):
@@ -76,6 +77,27 @@ class SecondWord(unittest.TestCase):
                     fields[k] = str(int(fields[k]) ^ 1)
                     changed[i] = ' '.join(fields)
                     self.assertFalse(cw59.flag(x, times, views, changed))
+
+    def test_posthoc_masks(self):
+        for size in (14, 15):
+            _, _, views, rows = example(size)
+            msg = views[0].got
+            zero = [(0, 0, 0)]*4
+            self.assertEqual(cw59_audit.masks(rows, 1, msg), zero)
+            for j in (2, 3):
+                for k in (4, 5, 6):
+                    bad = rows[:]
+                    fields = bad[j].split()
+                    fields[k] = str(int(fields[k]) ^ 5)
+                    bad[j] = ' '.join(fields)
+                    actual = cw59_audit.masks(bad, 1, msg)
+                    self.assertEqual(actual[j][k-4], 5)
+                    self.assertEqual(sum(map(sum, cw59_audit.errors(actual))), 2)
+                    self.assertEqual(cw59_audit.masks(bad, 2, msg), zero)
+            for bad in [rows[1:], rows + rows[:1], ['1 .5 1 0 -1 0 0'] + rows[1:],
+                        ['1 .5 1 0 0 0 1099511627776'] + rows[1:]]:
+                with self.assertRaises(ValueError):
+                    cw59_audit.masks(bad, 1, msg)
 
     def test_wave_contrasts(self):
         n = 31232
