@@ -11,6 +11,7 @@
 #include "appc_tx.h"
 #include "chanest.h"
 #include "channel.h"
+#include "dsp.h"
 #include "fec.h"
 #include "paramchan.h"
 #include "tables.h"
@@ -686,6 +687,99 @@ static void test_header_against_probes() {
   CHECK(bursts[0].bytes == pay);
 }
 
+// Issue #65. The mini-probes 9..14 repeat the rate and interleaver, and the receiver starts the burst
+// again with the mode they name when the header disagrees in two or more of the six bits and the probes
+// read cleanly. A wrong header is spliced in front of good frames (the d symbols of the mode block, the
+// only place the header is read from; the reinserted mode blocks stay as sent): the receiver must end with
+// the sent mode and its payload, for every rate/interleaver pair against a header that differs from it in
+// at least two probe bits. With the header as sent, no pair is ever "corrected".
+static std::vector<cf> baseband_of(const TxConfig& tc, const std::vector<cf>& sym) {
+  const int sps = 4;
+  auto h = rrc_taps(sps, 0.35, 8);
+  const int lead = int(tc.lead_silence_s * kTxRate), tail = int(tc.tail_silence_s * kTxRate);
+  std::vector<cf> up(size_t(lead) + sym.size() * sps + h.size() + tail, cf(0));
+  for (size_t i = 0; i < sym.size(); ++i) up[size_t(lead) + i * sps] = sym[i] * float(sps);
+  auto bb = fir_same(up, h);
+  const float g = 1.f / std::sqrt(float(sps));
+  for (auto& v : bb) v *= g;
+  return bb;
+}
+
+static int code_distance(const Mode& a, const Mode& b) {
+  int c = 0;
+  for (int i = 9; i <= 14; ++i) c += probe_sign(a, i) != probe_sign(b, i);
+  return c;
+}
+
+static void test_misread_header_corrected() {
+  std::vector<Mode> modes;
+  for (int r = 1; r <= 6; ++r)
+    for (int i = 1; i <= 6; ++i) {
+      Mode m{Rate(r), Intlv(i)};
+      if (mode_valid(m)) modes.push_back(m);
+    }
+  int spliced = 0, corrected = 0, clear = 0, clear_kept = 0;
+  for (size_t n = 0; n < modes.size(); ++n) {
+    const Mode sent = modes[n];
+    // the wrong header: the next mode in the table that differs from the sent one in two or more bits
+    Mode wrong = sent;
+    bool found = false;
+    for (size_t k = 1; k < modes.size() && !found; ++k) {
+      wrong = modes[(n + k) % modes.size()];
+      found = code_distance(sent, wrong) >= 2;
+    }
+    TxConfig tc;
+    tc.mode = sent;
+    Rng rg(uint64_t(700 + n));
+    std::vector<uint8_t> pay(static_cast<size_t>(info_bits_per_block(sent) / 8 - 8));
+    for (auto& b : pay) b = uint8_t(rg.next_u32());
+    for (int variant = 0; variant < 2; ++variant) {  // 0: header as sent, 1: wrong header
+      if (variant == 1 && !found) continue;
+      auto sym = tx_symbols(tc, pay);
+      if (variant == 1) {
+        const auto mb = mode_block(wrong);
+        for (size_t i = 32; i < 32 + 39; ++i) sym[size_t(kSyncLen) + i] = psk8(mb[i]);
+      }
+      auto bb = baseband_of(tc, sym);
+      const size_t lead = size_t(tc.lead_silence_s * kTxRate);
+      ChannelConfig cc;
+      channel_preset("awgn", cc);
+      cc.snr_db = 16;
+      cc.seed = 5 + n;
+      auto pb = apply_channel(bb, kTxRate, cc, tc.level, lead, bb.size() - size_t(tc.tail_silence_s * kTxRate));
+      auto bursts = decode_audio(pb, kTxRate, RxConfig());
+      const bool one = bursts.size() == 1;
+      CHECK(one);
+      if (!one) continue;
+      const bool same = mode_name(bursts[0].mode) == mode_name(sent);
+      if (variant == 1) {
+        ++spliced;
+        const bool ok = same && bursts[0].bytes == pay && !bursts[0].mode_from_header;
+        if (ok) ++corrected;
+        else std::printf("header of %s spliced into %s: decoded as %s\n", mode_name(wrong).c_str(),
+                         mode_name(sent).c_str(), mode_name(bursts[0].mode).c_str());
+        CHECK(same);
+        CHECK(bursts[0].bytes == pay);
+        CHECK(!bursts[0].mode_from_header);
+      } else {
+        ++clear;
+        const bool ok = same && bursts[0].mode_from_header && bursts[0].bytes == pay;
+        if (ok) ++clear_kept;
+        else std::printf("header as sent for %s: decoded as %s, from header %d\n", mode_name(sent).c_str(),
+                         mode_name(bursts[0].mode).c_str(), int(bursts[0].mode_from_header));
+        CHECK(same);
+        CHECK(bursts[0].mode_from_header);
+        CHECK(bursts[0].bytes == pay);
+      }
+    }
+  }
+  std::printf("misread header: %d of %d spliced headers corrected; %d of %d correct headers kept\n", corrected,
+              spliced, clear_kept, clear);
+  CHECK(spliced > 0);
+  CHECK(corrected == spliced);
+  CHECK(clear_kept == clear);
+}
+
 static void test_fec() {
   Rng r(5);
   for (int v = 0; v < 4; ++v) {
@@ -1297,6 +1391,10 @@ int main(int argc, char** argv) {
     test_header_against_probes();
     return g_fail ? 1 : 0;
   }
+  if (argc > 1 && std::string(argv[1]) == "--misread-header") {
+    test_misread_header_corrected();
+    return g_fail ? 1 : 0;
+  }
   bool quick = argc > 1 && std::string(argv[1]) == "--quick";
   test_tables();
   test_real_air_readings();
@@ -1312,6 +1410,7 @@ int main(int argc, char** argv) {
   test_param_channel();
   test_fade_is_not_end_or_gap();
   test_header_against_probes();
+  if (!quick) test_misread_header_corrected();
   test_long_bad_stretch_is_not_end();
   test_sweep_reversal();
   test_carrier_offset_and_sweep();
