@@ -4,6 +4,7 @@ import unittest
 import cw70
 import cw70_transfer as fresh
 from cw70_shadow import deletions
+from cw70_transfer_audit import ordered
 
 
 class FixedScore(unittest.TestCase):
@@ -16,6 +17,15 @@ class FixedScore(unittest.TestCase):
             if m.endswith('6'):
                 self.assertEqual(v[j-2], (n, m[:-1]+'4', 1-arm))
         self.assertLess(fresh.ORDER.index('combined6'), fresh.ORDER.index('second4'))
+
+    def test_audit_prefix(self):
+        rows = list(fresh.roster())
+        names = [f'{n}-{name}' for n, name, _ in rows]
+        for size in range(1, len(rows)+1):
+            self.assertEqual(ordered(set(names[:size])), rows[:size])
+        for incomplete in (set(), set(names[1:]), set(names) | {'extra'}):
+            with self.assertRaises(ValueError):
+                ordered(incomplete)
 
     def test_transfer_depth(self):
         a, z = [1.25]*31232, [.25]*31232
