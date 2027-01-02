@@ -202,31 +202,32 @@ class ArchiveCheck(unittest.TestCase):
 
     def test_count_stops_before_a_byte_coded_into_an_unjudged_block(self):
         # Data bit b changes coded bits at encoder steps b..b+6, so byte i needs
-        # steps 8i..8i+13 inside the judged blocks. A block holds `bits` data bits.
+        # steps 8i..8i+13 inside the judged blocks. A block holds `bits` data bits. An error path still
+        # open at the judged blocks' end may start check.EDGE_BITS (48) bits back and shows under 10 coded
+        # bits there (#100), so a byte counts only if it ends more than 48 bits before that end.
         ok, unsure = "real", "NOT VERIFIABLE: stand-in"
         unverifiable = check.CONTENT_UNVERIFIABLE
         for name, mode, n, words, sent, verdict, verified in (
-                # 600L, 2880 bits: block 1 ends on byte 359's last bit.
-                ("600L", "600L", 1080, (ok, unsure, ok), None, unverifiable, 359),
-                ("600L, two judged", "600L", 1080, (ok, ok, unsure), None, unverifiable, 719),
-                # 600S, 360 bits: 45 bytes a block.
-                ("short", "600S", 135, (ok, unsure, ok), None, unverifiable, 44),
-                # 150S, 90 bits (11.25 bytes): two judged blocks are steps 0..179.
-                # Byte 21 (bits 168..175) reaches step 181, so rounding to 22 bytes is not enough.
-                ("150S, two judged", "150S", 45, (ok, ok, unsure, ok), None, unverifiable, 21),
-                # 90 bits: byte 10 (bits 80..87) is coded into step 93.
-                ("150S, one block", "150S", 45, (ok, unsure, ok, ok), None, unverifiable, 10),
-                # 8 blocks are 720 bits, 90 bytes, and byte 89 is coded into step 725.
-                ("150S, eight judged", "150S", 102, (ok,) * 8 + (unsure,), None, unverifiable, 89),
-                # 300S, 180 bits (22.5 bytes): 360 bits end byte 44.
-                ("300S", "300S", 68, (ok, ok, unsure), None, unverifiable, 44),
+                # 600L, 2880 bits: (2880 - 48) // 8 bytes (359 before #100).
+                ("600L", "600L", 1080, (ok, unsure, ok), None, unverifiable, 354),
+                ("600L, two judged", "600L", 1080, (ok, ok, unsure), None, unverifiable, 714),
+                # 600S, 360 bits: 45 bytes a block; (360 - 48) // 8 (44 before).
+                ("short", "600S", 135, (ok, unsure, ok), None, unverifiable, 39),
+                # 150S, 90 bits (11.25 bytes): two judged blocks are steps 0..179, (180 - 48) // 8 (21 before).
+                ("150S, two judged", "150S", 45, (ok, ok, unsure, ok), None, unverifiable, 16),
+                # 90 bits: (90 - 48) // 8 (10 before).
+                ("150S, one block", "150S", 45, (ok, unsure, ok, ok), None, unverifiable, 5),
+                # 8 blocks are 720 bits: (720 - 48) // 8 (89 before).
+                ("150S, eight judged", "150S", 102, (ok,) * 8 + (unsure,), None, unverifiable, 84),
+                # 300S, 180 bits (22.5 bytes): (360 - 48) // 8 (44 before).
+                ("300S", "300S", 68, (ok, ok, unsure), None, unverifiable, 39),
                 ("first block", "600L", 720, (unsure, ok), None, unverifiable, 0),
                 ("first block, 150S", "150S", 23, (unsure, ok), None, unverifiable, 0),
                 # Whole blocks pass; the block after the last one was never compared.
-                ("part", "600L", 800, (ok, ok), None, check.CONTENT_PART, 719),
-                ("part, 150S", "150S", 26, (ok, ok), None, check.CONTENT_PART, 21),
-                ("prefix", "600L", 720, (ok, ok), 1080, check.CONTENT_PREFIX, 719),
-                ("prefix, part block", "600S", 100, (ok, ok), 135, check.CONTENT_PREFIX, 89),
+                ("part", "600L", 800, (ok, ok), None, check.CONTENT_PART, 714),
+                ("part, 150S", "150S", 26, (ok, ok), None, check.CONTENT_PART, 16),
+                ("prefix", "600L", 720, (ok, ok), 1080, check.CONTENT_PREFIX, 714),
+                ("prefix, part block", "600S", 100, (ok, ok), 135, check.CONTENT_PREFIX, 84),
                 ("ok", "600L", 720, (ok, ok), None, "content ok", 720),
                 ("ok, 600S", "600S", 45, (ok,), None, "content ok", 45),
                 ("wrong", "600L", 1080, ("NOT REAL: stand-in", unsure, ok), None, "content wrong", 0),
@@ -239,11 +240,12 @@ class ArchiveCheck(unittest.TestCase):
     def test_the_last_bits_verdict_decides_the_last_bytes(self):
         ok, unsure = "real", "NOT VERIFIABLE: the last %d data bits: stand-in"
         for name, mode, n, words, end, verdict, verified in (
-                ("last byte", "600L", 720, (ok, ok), unsure % 3, check.CONTENT_UNVERIFIABLE, 719),
-                # An open error path may start before the last 6 bits: 17 bits reach into byte 717.
-                ("three bytes", "600L", 720, (ok, ok), unsure % 17, check.CONTENT_UNVERIFIABLE, 717),
+                # 3 open bits leave the last byte out (719 before), but the 48-bit edge of the judged blocks is tighter (714).
+                ("last byte", "600L", 720, (ok, ok), unsure % 3, check.CONTENT_UNVERIFIABLE, 714),
+                # 17 open bits reach into byte 717, and the 48-bit edge is still the tighter (714).
+                ("three bytes", "600L", 720, (ok, ok), unsure % 17, check.CONTENT_UNVERIFIABLE, 714),
                 ("one block, all open", "150S", 45, (ok,) * 4, unsure % 48, check.CONTENT_UNVERIFIABLE, 39),
-                ("block before it", "600L", 720, (ok, unsure % 9), unsure % 48, check.CONTENT_UNVERIFIABLE, 359),
+                ("block before it", "600L", 720, (ok, unsure % 9), unsure % 48, check.CONTENT_UNVERIFIABLE, 354),
                 ("wrong", "600L", 720, (ok, ok), "NOT REAL: stand-in", "content wrong", 0),
                 ("wrong, block unsure", "600L", 720, (unsure % 9, ok), "NOT REAL: stand-in", "content wrong", 0)):
             for strict in (True, False):
@@ -255,12 +257,53 @@ class ArchiveCheck(unittest.TestCase):
 
     def test_count_uses_judged_tail_blocks(self):
         # 600S, 89 bytes: one block line, then tail blocks 2 and 3 (EOM and flush).
-        for words, verified in ((("real", "NOT VERIFIABLE: x", "real"), 44),
-                                # Byte 88's bits end at step 717, inside block 2.
-                                (("real", "real", "NOT VERIFIABLE: x"), 89)):
+        for words, verified in ((("real", "NOT VERIFIABLE: x", "real"), 39),
+                                # Byte 88's bits end at step 717, inside block 2, but an error path open at
+                                # the end of block 2 may start 48 bits back: (720 - 48) // 8.
+                                (("real", "real", "NOT VERIFIABLE: x"), 84)):
             with self.subTest(words=words):
                 result = self.counted("600S", 89, words, tail=True, eom=1)
                 self.assertEqual(result["verified_bytes"], verified, result)
+
+    @staticmethod
+    def longest_open_path():
+        """The most steps back from a block's end an error path can start, stay open at it (some bit of the
+        encoder register still to come) and have changed under 10 coded bits by then: the lightest path's
+        weight after t steps, over the K=7 code's generators 133 and 171 (octal), for each t."""
+        best, longest = {0x40: 2}, 1           # the first wrong bit alone: register 0x40, 2 coded bits changed
+        for t in range(2, 200):
+            grown = {}
+            for reg, weight in best.items():
+                for b in (0, 1):
+                    r = reg >> 1 | b << 6
+                    w = weight + sum(bin(r & g).count("1") & 1 for g in (0x5B, 0x79))
+                    if r >> 1 and w < grown.get(r, 99):
+                        grown[r] = w
+            best = grown
+            if min(best.values()) < 10:
+                longest = t
+        return longest
+
+    def test_count_keeps_clear_of_a_path_still_open_at_the_judged_edge(self):
+        # An error that starts t bits before the end of the last judged block and is still open there has
+        # changed under 10 coded bits in it, as few as 6 at t = 14 (#100: the window check's power counts on
+        # 10; 2400S at 14 dB counted byte 718 of 719 although it was wrong). Whatever t is that long, the
+        # first wrong byte must lie outside the counted bytes, for every mode and number of judged blocks.
+        longest = self.longest_open_path()
+        self.assertGreaterEqual(longest, 14)             # light_path() leaves 6 coded bits at 14 (#100 names up to 25)
+        self.assertGreaterEqual(check.EDGE_BITS, longest)
+        for mode in MODES:
+            bits = check.block_bits(mode)
+            for blocks in (1, 2, 3, 7):
+                end, counted = blocks * bits, check.covered_bytes(mode, blocks)
+                with self.subTest(mode=mode, blocks=blocks):
+                    for t in range(1, longest + 1):
+                        self.assertGreaterEqual((end - t) // 8, counted, t)
+                    # not trimmed by more than a byte past the edge, and the old 6 bits are still kept
+                    self.assertLess(8 * counted, end - check.EDGE_BITS + 8)
+                    self.assertLessEqual(8 * counted + 6, end)
+        self.assertEqual(check.covered_bytes("600L", 0), 0)
+        self.assertEqual(check.covered_bytes("150S", 1), (90 - check.EDGE_BITS) // 8)
 
     def on_air(self, mode, sent, frames, claims, eom=0, silence=0, symbols=0, late=None):
         """The real check over a clean signal of `sent` that holds `frames` frames, `symbols` symbols more and
@@ -307,7 +350,7 @@ class ArchiveCheck(unittest.TestCase):
         short, = self.on_air("600S", sent, 103, (sent,))
         self.assertEqual((short["verdict"], short["why"]),
                          (check.CONTENT_UNVERIFIABLE, "window check NOT VERIFIABLE in block 3"), short)
-        self.assertEqual(short["verified_bytes"], 89)
+        self.assertEqual(short["verified_bytes"], 84)  # (720 - 48) // 8; 89 before #100
 
     def test_a_block_is_judged_once_the_audio_holds_the_frames_it_reads(self):
         # The window check reads all but a block's last 2 frames, and a symbol 10 symbols of audio after it

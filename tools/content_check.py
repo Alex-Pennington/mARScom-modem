@@ -117,11 +117,21 @@ def eom_blocks(mode, size):
     return (size * 8 + 32 + 144 + bits - 1) // bits
 
 
+# Data bits before a judged block's end that an error path still open there may start in: the last bits
+# check's LAST_BITS (reencode_check.py). Such a path leaves under 10 coded bits in the block, and the window
+# check's power estimate counts on 10, so the block does not vouch for the bytes it starts in.
+EDGE_BITS = 48
+
+
 def covered_bytes(mode, blocks):
-    """Bytes, from the first, whose coded bits all lie in the first `blocks` interleaver blocks.
-    The K=7 code carries data bit b into the coded bits of steps b to b + 6, so byte i, bits 8i to
-    8i + 7, reaches step 8i + 13: the last 6 bits of a block are also coded into the next one."""
-    return max(0, (blocks * block_bits(mode) - 6) // 8)
+    """Bytes, from the first, that the first `blocks` interleaver blocks vouch for, where the block
+    after them was not judged. The K=7 code carries data bit b into the coded bits of steps b to b + 6,
+    so byte i, bits 8i to 8i + 7, reaches step 8i + 13: its coded bits must all lie in those blocks. More
+    than that: an error that starts before the last judged block's end and is still open there shows
+    fewer than 10 coded bits in it, too few for the window check to be sure of, and such a path may start
+    EDGE_BITS bits back (#100: a wrong byte 16 bits from the edge was counted). A byte counts only when
+    its last bit lies more than EDGE_BITS bits before the end of the judged blocks."""
+    return max(0, (blocks * block_bits(mode) - EDGE_BITS) // 8)
 
 
 def _lower_priority(n):
@@ -309,7 +319,7 @@ def content_check(conf, x, rec, payload, a0, end, cache=None, sr=8000, nice=0, w
     know fails the message; "tail not
     checked" leaves the tail unchecked. verified_bytes is how many bytes from the first the check
     vouches for: all on "content ok" and 0 on "content wrong". On the other three verdicts a byte
-    counts only if every block that carries its coded bits was judged (covered_bytes): the blocks
+    counts only if every block that carries its coded bits was judged and it ends EDGE_BITS before the last judged block's end (covered_bytes): the blocks
     before the first NOT VERIFIABLE one on CONTENT_UNVERIFIABLE (or all but the last bytes, where only
     the last data bits are NOT VERIFIABLE), the blocks compared on CONTENT_PART and CONTENT_PREFIX, and
     never more than checked_bytes. Only lengths and hashes
