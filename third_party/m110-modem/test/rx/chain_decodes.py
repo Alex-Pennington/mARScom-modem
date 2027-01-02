@@ -1,7 +1,7 @@
 """One message, few full decodes, the same bytes (issue 22; ctest rx_chain_decodes).
 
-ModemTX (modem_tx_wav, 300L or 2400L) -> hfchansim (Watterson poor, a fade that splits the
-preamble into many chains) -> I/Q (test/harris/modem.py) -> m110a_rx -v, once as shipped and once
+ModemTX (modem_tx_wav, 300L or 2400L) -> m110d_chan (two paths 5 ms apart, 5 Hz two-sigma fading: the
+conformance row 2f-5ms-5hz, which splits the preamble into many chains) -> I/Q (test/harris/modem.py) -> m110a_rx -v, once as shipped and once
 with --all-chains, the reference that decodes every chain of the preamble in full.
 
 Asserts, per row:
@@ -9,12 +9,12 @@ Asserts, per row:
   - at least MIN_CHAINS preamble chains, so the row is one the repair is for;
   - "full decodes" from the -v line "msg at S s: N full decodes" at most MAX_DECODES per message
     (front chain: step test, first window, whole window; plus --extra-chains 3 chains of the same),
-    and fewer than the reference's, which decodes every chain.
+    and at most half the reference's, which decodes every chain.
 stdout fields chains_agreeing (and the quality fields, when an undecoded chain would have been the
 best decode of the same bytes) may differ from the reference; the bytes may not.
 
-Usage: python3 -I -B test/rx/chain_decodes.py --tool MODEM_TX_WAV --rx M110A_RX --chan HFCHANSIM --work DIR
-           [--rows 300L:18:1,2400L:24:1]     mode:snr dB:seed
+Usage: python3 -I -B test/rx/chain_decodes.py --tool MODEM_TX_WAV --rx M110A_RX --chan M110D_CHAN --work DIR
+           [--rows 300L:18:102,2400L:24:102]     mode:snr dB:seed
 """
 import argparse
 import os
@@ -29,9 +29,8 @@ from scipy.io import wavfile
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "harris"))
 import modem  # noqa: E402
 
-MIN_CHAINS = 4
-MAX_DECODES = 12            # 4 chains (front + 3) of at most 3 window decodes each
-PRESET = "poor"
+MIN_CHAINS = 5
+MAX_DECODES = 24            # front chain's 3, then chains decoded until six agree, 3 each at most
 NBYTES = {"300L": 300, "2400L": 1500}
 
 
@@ -47,16 +46,15 @@ def make_iq(a, mode, snr, seed):
         f.write(payload(mode, seed))
     subprocess.run([a.tool, "--mode", mode, "--lead", "0", "--tail", "0", binf, wav], check=True, capture_output=True)
     sr, x = wavfile.read(wav)
-    pin, pout = (os.path.join(a.work, tag + e) for e in (".in.pcm", ".out.pcm"))
-    np.concatenate([np.zeros(3 * sr), x.astype(float), np.zeros(8 * sr)]).clip(-32768, 32767).round() \
-        .astype("<i2").tofile(pin)
-    subprocess.run([a.chan, pin, pout, "--preset", PRESET, "--snr", str(snr), "--seed", str(seed)],
+    out = os.path.join(a.work, tag + ".out.wav")
+    wavfile.write(wav, sr, np.concatenate([np.zeros(3 * sr), x.astype(float), np.zeros(8 * sr)])
+                  .clip(-32768, 32767).round().astype("<i2"))
+    subprocess.run([a.chan, "--seed", str(seed), "--snr", str(snr), "--path", "0:0:5", "--path", "5:0:5", wav, out],
                    check=True, capture_output=True)
-    y = np.fromfile(pout, "<i2")
-    wavfile.write(wav, sr, y)
+    wav, out = out, wav
     iq = os.path.join(a.work, tag + ".cf32")
     modem.to_iq(wav, iq)
-    for f in (binf, wav, pin, pout):
+    for f in (binf, wav, out):
         os.remove(f)
     return iq
 
@@ -85,7 +83,7 @@ def row(a, mode, snr, seed):
     chains = [int(m.get("preamble_chains", 0)) for m in msgs]
     ok = (bool(msgs) and same and len(dec) == len(msgs) and len(rdec) == len(ref)
           and all(c >= MIN_CHAINS for c in chains)
-          and all(d <= MAX_DECODES for d in dec) and all(d < r for d, r in zip(dec, rdec)))
+          and all(d <= MAX_DECODES for d in dec) and all(2 * d <= r for d, r in zip(dec, rdec)))
     print(f"{mode} {snr:g} dB seed {seed}: messages {len(msgs)} (reference {len(ref)}), same output {same}, "
           f"chains {chains}, full decodes {dec} (reference {rdec}, bound {MAX_DECODES}) -> "
           f"{'PASS' if ok else 'FAIL'}", flush=True)
@@ -98,7 +96,7 @@ def main():
     ap.add_argument("--rx", required=True)
     ap.add_argument("--chan", required=True)
     ap.add_argument("--work", required=True)
-    ap.add_argument("--rows", default="300L:18:1,2400L:24:1")
+    ap.add_argument("--rows", default="300L:18:102,2400L:24:102")
     a = ap.parse_args()
     os.makedirs(a.work, exist_ok=True)
     ok = True

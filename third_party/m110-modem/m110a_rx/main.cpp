@@ -690,43 +690,55 @@ private:
                o.r.block_quality_min_db >= o.r.block_quality_threshold_db + CORROBORATE_DB;
     }
 
-    // The front chain did not settle the message, but the chains decoded after it agree: at
-    // least opt_.extra_chains of them are decoded, at least three chains with an EOM carry the
-    // same bytes, no other bytes have a second vote, and one decode of those bytes cleared the
-    // gate with CORROBORATE_DB to spare (so the corroboration rule below cannot ask for more
-    // votes). The chains still to come are not decoded; --all-chains decodes them all.
+    // The front chain did not settle the message, but the chains decoded after it agree, and
+    // the final vote (process_messages, below) cannot come out differently for the chains left
+    // undecoded. Only the chains inside the vote's window count (at most P - 1 frames after
+    // the front chain, P as in the vote; an undecoded chain is taken at the front chain's P,
+    // the widest window, so the chain count N is an upper bound on the vote's). Stop when at
+    // least opt_.extra_chains extra chains are decoded, and the chains with an EOM carrying
+    // the same bytes number V >= 3, no other bytes have a second vote, and one of the V
+    // cleared the gate (success), with V >= the corroboration need max(2, (N + 2) / 3) for N
+    // chains, or the decode clears CORROBORATE_DB (no corroboration asked). The vote's need
+    // is computed on at most N chains, so it is at most ours: the bytes that lead now lead at
+    // the end, and the corroboration rule passes whichever chains are decoded.
     // upto: the pending index of the chain about to be decoded.
     bool chains_agree(const std::vector<size_t>& cand, size_t upto) const {
-        int extra = 0;
+        const Message& m = pending_[0];
+        const int pm = preamble_frames_of(m.out);
+        int extra = 0, n = 0;
         std::vector<const Decoded*> eom;
         for (size_t j : cand) {
-            if (j >= upto) break;
             const Message& c = pending_[j];
-            if (!c.done) continue;
+            const int p = c.done ? std::min(pm, preamble_frames_of(c.out)) : pm;
+            if (j > 0 && c.first_hit > m.first_hit + (p - 1) * FRAME_SCAN + GRID_TOL) continue;
+            n++;
+            if (j >= upto || !c.done) continue;
             if (j > 0) extra++;
             if (c.out.ran && c.out.eom) eom.push_back(&c.out);
         }
         if (extra < opt_.extra_chains) return false;
         int lead = 0, rival = 0;
         const Decoded* ld = nullptr;
-        for (const Decoded* a : eom) {
+        auto votes = [&](const Decoded* a) {
             int v = 0;
             for (const Decoded* b : eom) v += b->d == a->d;
-            if (v > lead) { lead = v; ld = a; }
-        }
+            return v;
+        };
+        for (const Decoded* a : eom)
+            if (int v = votes(a); v > lead) { lead = v; ld = a; }
         if (lead < 3) return false;
-        bool cleared = false;
+        bool success = false, cleared = false;
         for (const Decoded* a : eom) {
             if (a->d == ld->d) {
-                if (a->r.success && a->r.block_quality_min_db >= a->r.block_quality_threshold_db + CORROBORATE_DB)
-                    cleared = true;
+                if (a->r.success) {
+                    success = true;
+                    if (a->r.block_quality_min_db >= a->r.block_quality_threshold_db + CORROBORATE_DB) cleared = true;
+                }
             } else {
-                int v = 0;
-                for (const Decoded* b : eom) v += b->d == a->d;
-                rival = std::max(rival, v);
+                rival = std::max(rival, votes(a));
             }
         }
-        return cleared && rival <= 1;
+        return success && rival <= 1 && (cleared || lead >= std::max(2, (n + 2) / 3));
     }
 
     // One transmission, one message. A fade, or multipath moving the correlation peak by

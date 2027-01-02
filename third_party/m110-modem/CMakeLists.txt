@@ -338,7 +338,7 @@ if(M110A_HAVE_SCIPY)
   add_test(NAME rx_chain_decodes
            COMMAND ${Python3_EXECUTABLE} -I -B ${CMAKE_SOURCE_DIR}/test/rx/chain_decodes.py
                    --tool $<TARGET_FILE:modem_tx_wav> --rx $<TARGET_FILE:m110a_rx>
-                   --chan $<TARGET_FILE:hfchansim>
+                   --chan $<TARGET_FILE:m110d_chan>
                    --work ${CMAKE_BINARY_DIR}/rx_work/rx_chain_decodes)
   set_tests_properties(rx_chain_decodes PROPERTIES LABELS "iq;tx" TIMEOUT 3600)
 
