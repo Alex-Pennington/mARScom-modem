@@ -3,6 +3,10 @@ import unittest
 from unittest.mock import patch
 
 import cw67_hold as hold
+from cw67_audit import shadow
+from cw67_shared import construct, neighbors
+from cw60_logic import example
+from cw60_audit import blind
 
 
 class Shadow(unittest.TestCase):
@@ -31,3 +35,32 @@ class Shadow(unittest.TestCase):
                 self.assertEqual(hold.decide((['', '', native], []), None, None, None),
                                  (False, None))
                 proposal.assert_not_called()
+
+    def test_shared_change(self):
+        for size in (14, 15):
+            initial = example(size, 0, False, 0)
+            saved = initial.copy()
+            original = bytes(range(size))
+            options = neighbors(original)
+            self.assertEqual(len(set(options)), 40)
+            for changed in options:
+                fields, _ = construct((initial, []), changed)
+                self.assertTrue(blind(fields))
+                self.assertEqual(fields[:8], saved[:8])
+            self.assertEqual(initial, saved)
+            for bad in (original, b'Z'+original[1:], bytes(size)):
+                with self.assertRaises(ValueError):
+                    construct((initial, []), bad)
+
+    def test_conditional_receipt(self):
+        # Fast path on an unchanged final row with full observer evidence.
+        lines = example(14, 2, False, 3)
+        lines.insert(3, lines[2])
+        lines.append('recovery62')
+        record = [['tag', 'hash'], True, [.1, .1], 4]
+        self.assertEqual(shadow(lines, record, 'tag', 'hash'), (True, 4))
+        for corrupt in ([['tag', 'wrong'], *record[1:]], [record[0], False, [.1, .1], 4],
+                        [record[0], True, [float('nan'), .1], 4], [*record[:3], 0],
+                        [record[0], True, [1e-12, .2], 4], [record[0], False, None, 1]):
+            with self.assertRaises(ValueError):
+                shadow(lines, corrupt, 'tag', 'hash')
