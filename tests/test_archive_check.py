@@ -444,6 +444,65 @@ class ArchiveCheck(unittest.TestCase):
         assert weight < 10, weight
         return [end - steps + t for t in path]
 
+    @staticmethod
+    def sent_indices(mode):
+        """Per position a block of mode sends, the index its coded bit had before the interleaver: the
+        matrix of points() above, loaded by rows and read by columns."""
+        u, k, per, repeat, cols, step = MODES[mode]
+        matrix, row, col = {}, 0, 0
+        for i in range(40 * cols):
+            matrix[row, col] = i
+            row = (row + 9) % 40
+            col += row == 0
+        return [matrix[i % 40, (i // 40 + i % 40 * step) % cols] for i in range(40 * cols)]
+
+    def least_shown(self, mode):
+        """The fewest coded bits of one wrong data bit (copies included) that land in the frames the window
+        check reads, over every bit whose 7 steps all lie in the block: the encoder's response to one bit,
+        placed by the matrix above."""
+        u, k, per, repeat, cols, _ = MODES[mode]
+        frames = 40 * cols // per // u
+        read = {index for pos, index in enumerate(self.sent_indices(mode)) if pos // per // u < frames - script.TAIL}
+        steps = 40 * cols // (2 * repeat)
+        response, reg = [], 0
+        for t in range(7):
+            reg = reg >> 1 | (0x40 if t == 0 else 0)
+            response.append([bin(reg & g).count("1") & 1 for g in (0x5B, 0x79)])
+        least = None
+        for s in range(steps - 6):
+            changed = {(s + t) * 2 * repeat + 2 * r + g for t in range(7) for g in (0, 1) if response[t][g]
+                       for r in range(repeat)}
+            least = len(changed & read) if least is None else min(least, len(changed & read))
+        return least
+
+    def test_the_power_counts_only_the_coded_bits_the_window_check_reads(self):
+        # The window check leaves out a block's last 2 frames; one wrong data bit has 10 x repeat coded bits
+        # and the interleaver puts some of them there. The count is the fewest the window frames show.
+        for mode, (u, k, per, repeat, cols, _) in MODES.items():
+            with self.subTest(mode):
+                least = self.least_shown(mode)
+                self.assertEqual(script.visible_code_weight(mode), least)
+                self.assertTrue(0 < least <= script.CODE_WEIGHT * repeat, least)
+        # The short 600 and 1200 blocks lose coded bits there (#99 measured wrong bytes read real on both).
+        for mode in ("600S", "1200S"):
+            self.assertLess(script.visible_code_weight(mode), script.CODE_WEIGHT, mode)
+
+    def test_a_block_is_not_verifiable_when_the_seen_bits_could_not_fire_the_check(self):
+        # A 600S block at a noise level where the window check needs 2 far-off symbols and each symbol of a
+        # wrong bit is far off with probability pf (set by sep). With the count of all 10 coded bits the
+        # block reads real at some pf where the bits it can see do not fire the check: stricter with the mode
+        # in no case looser, and stricter in at least one.
+        block = dict(far_data=0, expected=896 * np.exp(-script.TAU), probe_ok=int(0.87 * 448), probes=448,
+                     data_ok=int(0.87 * 896), data=896)
+        full, seen = [], []
+        for sep in np.arange(1.0, 80.0, 0.05):
+            full.append(script.one_byte_power(block, [sep] * 28, "600")[0])
+            seen.append(script.one_byte_power(block, [sep] * 28, "600", "600S")[0])
+        self.assertFalse(any(s and not f for s, f in zip(seen, full)))
+        self.assertTrue(any(f and not s for s, f in zip(seen, full)))
+        self.assertTrue(full[-1] and seen[-1])    # a clean block stays verifiable
+        self.assertFalse(full[0] or seen[0])      # a noisy one never was
+
     def test_a_report_must_identify_the_decoded_bytes(self):
         def head(data, success=1):
             sha = hashlib.sha256(data).hexdigest()[:12]

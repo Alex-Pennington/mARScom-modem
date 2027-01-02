@@ -82,6 +82,7 @@ The payload is never printed, only its length and a sha256 prefix. 75 bps (no pr
 Harris modes are skipped by the check.
 """
 import argparse
+import functools
 import hashlib
 import os
 import re
@@ -584,7 +585,7 @@ def tail(a, bb, kv, payload, mode, rate, label, start, coh, d0, d, tbs, dumps, f
         verdict = 'fit the signal' if fits(pa, da, k * n, u * n) else 'DO NOT FIT the signal (bit errors)'
         print(f'  tail block {b + 1} (data end, EOM, flush, zero padding): probe agreement {pa:.3f}, data agreement '
               f'{da:.3f}, random-bytes control {ca:.3f} (chance {CHANCE[rate]:.3f}): the bytes {verdict}')
-        print_window_check(b, f0, fpb, pok, dok, deep_p, deep_d, u, k, sep, rate)
+        print_window_check(b, f0, fpb, pok, dok, deep_p, deep_d, u, k, sep, rate, mode)
     return True
 
 
@@ -607,11 +608,14 @@ REPEAT = {'150': 4, '300': 2, '600': 1, '1200': 1, '2400': 1}  # data symbols pe
 POWER = 0.99      # a one-byte error 'would show' when the window check catches it this often
 
 
-def one_byte_power(s, sep, rate):
+def one_byte_power(s, sep, rate, mode=None):
     """Whether the window check would have caught one wrong byte in this block, measured on the block.
     One wrong data bit changes CODE_WEIGHT coded bits, so CODE_WEIGHT x REPEAT data symbols of the
     re-encoded reference: d symbols on another point than the one sent (the nearest one, a Gray
-    neighbour or BPSK's other point). Two ways to see them:
+    neighbour or BPSK's other point). The window check does not read a block's last TAIL frames, and
+    the interleaver puts some of those symbols there: with mode, d is the fewest of them the window
+    frames show for any one wrong bit (visible_code_weight), not all CODE_WEIGHT x REPEAT; without it,
+    the full count (a caller that does not know the mode). Two ways to see them:
       - far off: a symbol on the sent point lies sep noise powers from the re-encoded one (sep, the
         frame's measured distance to the nearest other point), so it is far off when |s + n|^2 > TAU,
         noise of unit power: a non-central chi-square, 2 degrees of freedom. The test fires when the
@@ -622,7 +626,7 @@ def one_byte_power(s, sep, rate):
         fit_allowance().
     Returns (verifiable, summary)."""
     from scipy.stats import binom, ncx2
-    d = CODE_WEIGHT * REPEAT[rate]
+    d = CODE_WEIGHT * REPEAT[rate] if mode is None else visible_code_weight(mode)
     pf = float(np.mean(ncx2.sf(2 * TAU, 2, 2 * np.asarray(sep, float)))) if len(sep) else 0.0
     # Counted from none far off, not from the block's own count: in a block that holds a wrong byte the
     # far-off symbols it already shows are that byte's, and counting from them called the block real
@@ -640,7 +644,7 @@ def one_byte_power(s, sep, rate):
                 f'{far_power:.2f} with {need} more far off needed, gap shift {shift:.3f} against {allow:.3f})')
 
 
-def print_window_check(b, f0, fpb, pok, dok, deep_p, deep_d, u, k, sep, rate):
+def print_window_check(b, f0, fpb, pok, dok, deep_p, deep_d, u, k, sep, rate, mode=None):
     """The new lines after block b's line: its window rows and its window check verdict. The verdict's
     probe and data agreements come from the window frames (window_check: the block's last TAIL
     frames left out), not from the block line's figures over every frame. 'real' only where one wrong
@@ -662,7 +666,7 @@ def print_window_check(b, f0, fpb, pok, dok, deep_p, deep_d, u, k, sep, rate):
     elif s['verdict'] == 'not real':
         final = 'NOT REAL: data symbols far off where the probes are not (bit errors)'
     else:
-        ok, why = one_byte_power(s, sep[w], rate)
+        ok, why = one_byte_power(s, sep[w], rate, mode)
         final = 'real' if ok else f'NOT VERIFIABLE: {why}'
     print(f"  block {b + 1} window check: far off (over {TAU} noise powers) {s['far_probes']}/{s['probes']} "
           f"probes, {s['far_data']}/{s['data']} data, expected for right bytes {s['expected']:.2f}, "
@@ -688,6 +692,36 @@ def fetch_order(mode):
     return at[row, (i // ROWS + row * step) % cols]
 
 
+@functools.lru_cache(maxsize=None)
+def visible_code_weight(mode):
+    """The fewest coded bits of one wrong data bit that the window check can see in a block of mode.
+
+    One wrong data bit at step s changes the coded bits of steps s to s + 6 where the generators have a
+    tap (10 of them, REPEAT copies each). The window check reads all but the block's last TAIL frames, and
+    the interleaver puts some of those coded bits there. This counts, for every step whose 7 steps all lie
+    in the block, the copies that land in frames the window check reads, and returns the least. A bit
+    near the block's end, whose coded bits run on into the next block, shows fewer still: that is left to
+    the block after it, the last bits check and covered_bytes (content_check)."""
+    rate = mode[:-1]
+    bits, fpb = block_layout(mode)
+    u, _ = FRAME[rate]
+    rep = REPEAT[rate]
+    order = fetch_order(mode)
+    per = len(order) // (fpb * u)              # coded bits a data symbol carries
+    at = np.empty(len(order), int)
+    at[order] = np.arange(len(order))          # coded bit index before the interleaver -> position sent
+    seen = (at // per // u) < fpb - TAIL       # in a frame the window check reads
+    steps = len(order) // (2 * rep)
+    shown = seen.reshape(steps, rep, 2).sum(1)  # per step and generator: copies in the window frames
+    first = steps - 6
+    total = 0
+    for g, poly in enumerate(POLY):
+        for j in range(7):
+            if poly >> (6 - j) & 1:
+                total = total + shown[j:j + first, g]
+    return int(total.min())
+
+
 def last_bits_check(mode, payload, blocks, keep):
     """Judge the end of a payload that fills its blocks exactly and whose next block was not compared.
 
@@ -699,7 +733,7 @@ def last_bits_check(mode, payload, blocks, keep):
     bits and has not merged at the block's end, and one pass back over the steps takes in every such path.
     A path that merged is left to the window check. It changes 10 or more coded bits, all in the block, but the
     window check does not read them all: it leaves out the block's last TAIL frames, and by where the
-    interleaver puts them it can see as few as 6 of the 10. one_byte_power() counts on 10 there too.
+    interleaver puts them it can see as few as 6 of the 10. one_byte_power() counts the fewest it can see (visible_code_weight).
     The fit is a log likelihood: per coded bit the path changes, |r - g t'|^2 - |r - g t|^2 over the
     noise power, for each symbol that carries it, t the claimed point and t' the one the change gives. g
     and the noise come from the probes around the symbol; the noise is never taken below the block's
@@ -885,7 +919,7 @@ def check(a, x, sr, work):
             print(f'  block {b + 1}: probe agreement {pa:.3f}, data agreement {da:.3f}, random-bytes control '
                   f'{ca:.3f} (chance {CHANCE[rate]:.3f}): the bytes {verdict}')
             # New lines (the block line above is unchanged): the window check of this block.
-            print_window_check(b, b * fpb, fpb, pok, dok, deep_p, deep_d, u, k, sep, rate)
+            print_window_check(b, b * fpb, fpb, pok, dok, deep_p, deep_d, u, k, sep, rate, mode)
         compared = tail(a, bb, kv, payload, mode, rate, label, start, coh, d0, d, tbs, dumps, blocks, fo)
         if not compared and 8 * len(payload) == blocks * bits:
             verdict, odds = last_bits_check(mode, payload, blocks, keep)
