@@ -1,10 +1,12 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Strict archive checking with local, deterministic receiver and checker stand-ins."""
+"""Strict archive checking against the real m110a_rx and modem_tx_wav."""
 import argparse
 import contextlib
 import hashlib
 import importlib.util
 import io
+import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -12,6 +14,8 @@ import tempfile
 import unittest
 
 import numpy as np
+from scipy.io import wavfile
+from scipy.signal import hilbert
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -28,38 +32,55 @@ def end_line(block, word="real"):
     return f"  last bits check (block {block}): odds of another ending of the bytes 1e-8.1 (real at 1e-06 or under); verdict {word}"
 
 
-# A 110A transmitter of its own, so the check is not tested against its own tables. Per mode: data
-# and probe symbols a frame, coded bits a symbol, repeats, interleaver columns and column step.
-MODES = {"150S": (20, 20, 1, 4, 18, 1), "150L": (20, 20, 1, 4, 144, 127), "300S": (20, 20, 1, 2, 18, 1),
-         "300L": (20, 20, 1, 2, 144, 127), "600S": (20, 20, 1, 1, 18, 1), "600L": (20, 20, 1, 1, 144, 127),
-         "1200S": (20, 20, 2, 1, 36, 19), "1200L": (20, 20, 2, 1, 288, 271),
-         "2400S": (32, 16, 3, 1, 72, 55), "2400L": (32, 16, 3, 1, 576, 559)}
+# What the standard fixes per mode: coded bits a symbol and interleaver columns. The transmitter is the
+# real modem_tx_wav; these only state the block size independently of the check's own layout.
+SHAPE = {"150S": (1, 18), "150L": (1, 144), "300S": (1, 18), "300L": (1, 144), "600S": (1, 18), "600L": (1, 144),
+         "1200S": (2, 36), "1200L": (2, 288), "2400S": (3, 72), "2400L": (3, 576)}
+LEAD_S = 0.5  # silence modem_tx_wav puts before the signal, as reencode_check's tx_symbols asks for it
+
+BUILD = Path(os.environ.get("CONF_BUILD") or ROOT / "build")
+RX_BIN, TX_BIN = BUILD / "bM/bin/m110a_rx", BUILD / "bM/bin/modem_tx_wav"
+HAVE_BUILD = os.access(RX_BIN, os.X_OK) and os.access(TX_BIN, os.X_OK)
+NO_BUILD = "needs the real m110a_rx and modem_tx_wav (CONF_BUILD or build/bM/bin)"
 
 
-def points(mode, payload, eom=True):
-    """The 8PSK index of each symbol after the preamble, a row per frame: the bytes, EOM, flush, zeros."""
-    u, k, per, repeat, cols, step = MODES[mode]
-    bits = [b >> i & 1 for b in payload for i in range(8)]
-    if eom:
-        bits += [0x4B65A5B2 >> i & 1 for i in range(31, -1, -1)] + [0] * 144
-    coded, reg = [], 0
-    for b in bits:
-        reg = reg >> 1 | b << 6
-        coded += [bin(reg & 0x5B).count("1") & 1, bin(reg & 0x79).count("1") & 1] * repeat
-    size, sent = 40 * cols, []
-    coded += [0] * (-len(coded) % size)
-    for a in range(0, len(coded), size):
-        matrix, row, col = {}, 0, 0
-        for bit in coded[a:a + size]:
-            matrix[row, col] = bit
-            row = (row + 9) % 40
-            col += row == 0
-        for i in range(size):
-            sent.append(matrix[i % 40, (i // 40 + i % 40 * step) % cols])
-    gray = {1: (0, 4), 2: (0, 2, 6, 4), 3: (0, 1, 3, 2, 7, 6, 4, 5)}[per]
-    data = np.array([gray[int("".join(map(str, sent[i:i + per])), 2)] for i in range(0, len(sent), per)])
-    frames = np.hstack([data.reshape(-1, u), np.zeros((len(data) // u, k), int)])
-    return (frames + script.SCR[np.arange(frames.size) % 160].reshape(frames.shape)) % 8
+def transmit(mode, payload, work):
+    """modem_tx_wav's audio of payload at 48 kHz, floats of full scale: the real transmitter."""
+    src, wav = os.path.join(work, "payload.bin"), os.path.join(work, "tx.wav")
+    Path(src).write_bytes(payload)
+    subprocess.run([str(TX_BIN), "--mode", mode, "--lead", str(LEAD_S), "--tail", "0.5", src, wav],
+                   check=True, capture_output=True)
+    fs, x = wavfile.read(wav)
+    assert fs == script.FS, fs
+    return x.astype(float) / 32768.0
+
+
+def gap(x, at, symbols):
+    """A channel that holds the signal `symbols` symbols at sample `at`: the carrier runs on through the gap."""
+    z = hilbert(x)
+    turn = np.exp(2j * np.pi * script.FC * symbols * script.SPS / script.FS)
+    return np.real(np.concatenate([z[:at], np.zeros(symbols * script.SPS), z[at:] * turn]))
+
+
+def real_keep(work, mode, sent, blocks, claim=None):
+    """frame_agreement's symbols (what last_bits_check reads) for the real transmitter's audio of `sent` heard
+    clean, re-encoded as the real transmitter does `claim` (default: sent)."""
+    rate = mode[:-1]
+    u, k = script.FRAME[rate]
+    _, fpb = script.block_layout(mode)
+    tb = script.tx_symbols(str(TX_BIN), mode, sent, work)
+    t0 = script.find_data_start(tb, 0, len(tb) - 1, u, k)[1]
+    if claim is None or claim == sent:
+        tc, tc0 = tb, t0
+    else:
+        tc = script.tx_symbols(str(TX_BIN), mode, claim, work)
+        tc0 = script.find_data_start(tc, 0, len(tc) - 1, u, k)[1]
+    nf = blocks * fpb
+    off = script.track(tb, t0, u, k, nf)
+    assert len(off) >= nf, (mode, len(off), nf)
+    keep = {}
+    script.frame_agreement(tb, t0, tc, tc0, rate, nf, off[:nf], soft=True, fpb=fpb, keep=keep)
+    return keep
 
 
 def flipped(payload, *bits):
@@ -69,6 +90,7 @@ def flipped(payload, *bits):
     return bytes(out)
 
 
+@unittest.skipUnless(HAVE_BUILD, NO_BUILD)
 class ArchiveCheck(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -76,14 +98,13 @@ class ArchiveCheck(unittest.TestCase):
         self.work = Path(tmp.name)
         self.conf = {"bin-dir": tmp.name, "require-pass-reports": True}
         self.audio = np.zeros(8000, dtype="<i2")
-        for name in ("m110a_rx", "modem_tx_wav"):
-            path = self.work / name
-            path.write_text("#!/bin/sh\necho plausible\nexit 2\n")
-            path.chmod(0o700)
+        for src in (RX_BIN, TX_BIN):
+            (self.work / src.name).symlink_to(src)
 
     def test_child_exit_wins_over_stdout(self):
-        args = (str(self.work / "m110a_rx"), self.audio, 8000, 0, self.work)
-        self.assertEqual(script.decode(*args)[0], "plausible\n")
+        # The real receiver over silence decodes nothing and exits 1.
+        args = (str(RX_BIN), self.audio, 8000, 0, self.work)
+        self.assertIsInstance(script.decode(*args)[0], str)
         with self.assertRaises(subprocess.CalledProcessError):
             script.decode(*args, dump=True, require_success=True)
         # The flag also reaches the actual CLI and through it the nested call.
@@ -263,34 +284,32 @@ class ArchiveCheck(unittest.TestCase):
                 self.assertEqual(result["verified_bytes"], verified, result)
 
     def on_air(self, mode, sent, frames, claims, eom=0, silence=0, symbols=0, late=None):
-        """The real check over a clean signal of `sent` that holds `frames` frames, `symbols` symbols more and
-        then `silence` s, its receiver and transmitter replaced: content_check's result for each payload of
-        claims. late: (frame, symbols), the grid moves that many symbols later at that frame."""
-        lead = 240 * (48 if mode.endswith("L") else 6)  # symbols of silence, as long as the preamble
-
-        def audio(syms):
-            x = np.zeros((lead + len(syms) + 7) * script.SPS, complex)
-            x[lead * script.SPS:-7 * script.SPS:script.SPS] = script.PSK8[syms]
-            return np.real(np.convolve(x, script.rrc(), "same") * np.exp(2j * np.pi * script.FC * np.arange(len(x)) / script.FS))
-
-        syms = points(mode, sent)
-        end = frames * syms.shape[1] + symbols
+        """The real check over the real transmitter's signal of `sent`, cut after `frames` frames and `symbols`
+        symbols more and then `silence` s, decoded by the real m110a_rx: content_check's result for each payload
+        of claims (the check judges those bytes against the signal). late: (frame, symbols), the grid moves that
+        many symbols later at that frame (a gap in the channel)."""
+        rate = mode[:-1]
+        u, k = script.FRAME[rate]
+        data_at = int((LEAD_S + (4.8 if mode.endswith("L") else 0.6)) * script.FS)  # the first frame, as the check finds it
+        x = transmit(mode, sent, str(self.work))
         if late:
-            syms = np.insert(syms.ravel(), late[0] * syms.shape[1], np.zeros(late[1], int))
-        heard = np.append(audio(syms.ravel())[:(lead + end) * script.SPS], np.zeros(silence * script.FS))
-        saved = script.decode, script.tx_symbols
-        self.addCleanup(lambda: (setattr(script, "decode", saved[0]), setattr(script, "tx_symbols", saved[1])))
-        script.tx_symbols = lambda txp, m, payload, work: script.baseband(audio(points(m, payload).ravel()))
+            x = gap(x, data_at + late[0] * (u + k) * script.SPS, late[1])
+        heard = np.append(x[:data_at + (frames * (u + k) + symbols) * script.SPS], np.zeros(silence * script.FS))
         results = []
         for claim in claims:
-            script.decode = lambda *a, **k: (f"msg=1 mode={mode} start_s=0.0 success=1 eom={eom}\n  hex={claim.hex()}\n", heard)
+            (self.work / "claim.bin").write_bytes(claim)
             out = io.StringIO()
             with contextlib.redirect_stdout(out):
-                script.check(argparse.Namespace(rx="", tx="", offset_hz=0.0, bytes=None, capture="cut.wav", frames_json=None,
-                                                require_rx_success=False), None, script.FS, "")
+                script.check(argparse.Namespace(rx=str(RX_BIN), tx=str(TX_BIN), offset_hz=0.0, bytes=str(self.work / "claim.bin"),
+                                                capture="cut.wav", frames_json=None, require_rx_success=False),
+                             heard, script.FS, str(self.work))
+            start = re.search(r" start (\S+) s ", out.getvalue())
+            self.assertIsNotNone(start, out.getvalue())
             self.conf["require-pass-reports"] = True
+            # The report the real check printed, handed to content_check as the nested check's output.
             (self.work / "reencode_check.py").write_text("print(" + repr(out.getvalue()) + ")\n")
-            results.append(check.content_check(self.conf, self.audio, {"start_s": 0.0, "mode": mode, "eom": eom}, claim, 0, 1))
+            results.append(check.content_check(self.conf, self.audio, {"start_s": float(start.group(1)), "mode": mode, "eom": eom},
+                                               claim, 0, 1))
         return results
 
     def test_a_line_is_a_real_interleaver_block(self):
@@ -353,19 +372,22 @@ class ArchiveCheck(unittest.TestCase):
 
     def test_last_bits_in_every_mode(self):
         rng = np.random.default_rng(99)
-        for mode, (u, k, per, repeat, cols, _) in MODES.items():
+        for mode, (per, cols) in SHAPE.items():
+            u, k = script.FRAME[mode[:-1]]
+            repeat = script.REPEAT[mode[:-1]]
             bits, frames = script.block_layout(mode)
             self.assertEqual((bits, frames), (check.block_bits(mode), 40 * cols // per // u))
             blocks = 4 if mode == "150S" else 2
             sent = rng.bytes(blocks * bits // 8)
             end = 8 * len(sent)
-            clean = script.PSK8[points(mode, sent)[:blocks * frames]]
+            base = real_keep(str(self.work), mode, sent, blocks)
+            clean, tsym = base["r"], base["tsym"]
             # Endings: the last bit, bit 6 from the end, and an error over 14 bits that leaves 6 coded bits.
             wrongs = [flipped(sent, end - 1), flipped(sent, end - 6), flipped(sent, *self.light_path(end, 14))]
 
             def verdict(claim, level, seed=0):
                 noise = np.random.default_rng(seed).normal(0, level / 2 ** .5, (*clean.shape, 2)) @ (1, 1j)
-                keep = {"r": clean * np.exp(0.3j) + noise, "tsym": points(mode, claim)[:blocks * frames]}
+                keep = {"r": clean * np.exp(0.3j) + noise, "tsym": self.claimed(mode, sent, blocks, claim)}
                 return script.last_bits_check(mode, claim, blocks, keep)[0]
 
             with self.subTest(mode):
@@ -380,15 +402,15 @@ class ArchiveCheck(unittest.TestCase):
                     # Far under the code's reach a wrong path always fits better; right bytes are still not refused.
                     self.assertRegex(verdict(sent, 4 * loud, seed), r"^NOT VERIFIABLE: ")
                 # The last block cut 3 frames short, and a re-encoded block that is not the payload's.
-                short = {"r": clean[:-3], "tsym": points(mode, sent)[:blocks * frames - 3]}
+                short = {"r": clean[:-3], "tsym": tsym[:-3]}
                 self.assertIn("signal ends", script.last_bits_check(mode, sent, blocks, short)[0])
-                other = {"r": clean, "tsym": points(mode, wrongs[0])[:blocks * frames]}
+                other = {"r": clean, "tsym": self.claimed(mode, sent, blocks, wrongs[0])}
                 self.assertIn("not the one expected", script.last_bits_check(mode, sent, blocks, other)[0])
 
     def test_symbols_that_are_not_finite_are_not_verifiable(self):
         sent = np.random.default_rng(103).bytes(45)
-        tsym = points("600S", sent)[:36]
-        clean = script.PSK8[tsym]
+        base = real_keep(str(self.work), "600S", sent, 1)
+        tsym, clean = base["tsym"], base["r"]
         self.assertEqual(script.last_bits_check("600S", sent, 1, {"r": clean, "tsym": tsym})[0], "real")
         for bad in (np.nan, np.inf, -np.inf, complex(0, np.nan), 1e200):
             for where in (slice(None), 5, 33, (12, 3), (12, 25)):  # all, one frame, one data and one probe symbol
@@ -406,11 +428,13 @@ class ArchiveCheck(unittest.TestCase):
         # block or in the one before it (whose last frame comes before frame 0), the odds are the same.
         rng = np.random.default_rng(100)
         in_first, in_tail = set(), set()
-        for mode, (u, k, per, repeat, *_) in MODES.items():
+        for mode, (per, _) in SHAPE.items():
+            u, k = script.FRAME[mode[:-1]]
+            repeat = script.REPEAT[mode[:-1]]
             bits, frames = script.block_layout(mode)
             blocks = 4 if mode == "150S" else 2
             sent = rng.bytes(blocks * bits // 8)
-            tsym = points(mode, sent)[:blocks * frames]
+            tsym = real_keep(str(self.work), mode, sent, blocks)["tsym"]
             r = script.PSK8[tsym] + rng.normal(0, 0.1, (*tsym.shape, 2)) @ (1, 1j)
             other = r.copy()
             for b in range(1, blocks + 1):
@@ -425,6 +449,14 @@ class ArchiveCheck(unittest.TestCase):
         # The modes where those symbols do fall in frame 0, and in the two frames that are left out.
         self.assertEqual(in_first, {"150S", "150L", "300S", "300L", "600S", "600L", "1200S", "1200L", "2400S"})
         self.assertEqual(in_tail, {"150S", "150L", "2400S"})
+
+    def claimed(self, mode, sent, blocks, claim):
+        """The symbols the real transmitter gives for the claimed bytes (one transmission per claim)."""
+        cache = self.__dict__.setdefault("_claimed", {})
+        key = (mode, sent, claim)
+        if key not in cache:
+            cache[key] = real_keep(str(self.work), mode, sent, blocks, claim)["tsym"]
+        return cache[key]
 
     @staticmethod
     def light_path(end, steps):
