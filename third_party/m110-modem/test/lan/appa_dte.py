@@ -19,6 +19,7 @@ Phases
   tcp-limits delayed probe, FIFO backpressure and status cadence
   udp-limits timestamp jitter, FIFO accounting, holdoff and rejection, forced drain and ping lockout
   tcp-realtime sample delivery before LAST, FIFO critical values and forced-drain NACK
+  reload-reconnect a transmit-mode reload frees the TCP slot: an immediate reconnect is accepted
 
 Usage: python3 -I -B test/lan/appa_dte.py --server BUILD/bin/m110_lan --work DIR [--phases tcp,half,udp,tcp-limits,udp-limits]
 """
@@ -1436,11 +1437,45 @@ def phase_reconfigure(a):
         srv.stop()
 
 
+def phase_reload_reconnect(a):
+    """A transmit-mode reload frees the TCP slot at once: a DTE that reconnects the moment
+    it sees the old connection close is accepted, not refused as a second DTE (A.4.1)."""
+    path = os.path.join(a.work, "mode-reconnect")
+    modes = [("600S", 600, 360), ("1200S", 1200, 720)]
+    with open(path, "w") as config:
+        config.write(modes[0][0] + "\n")
+    srv = Server(a.server, a.work, "reload-reconnect", ("--mode-file", path))
+    try:
+        d = TcpDte(srv.tcp)
+        try:
+            handshake(d)
+            for i in range(1, 7):
+                name, rate, bf = modes[i % 2]
+                with open(path, "w") as config:
+                    config.write(name + "\n")
+                srv.p.send_signal(signal.SIGHUP)
+                if not d.closed.wait(3):
+                    check(False, "A.5.1.2.4", f"Reload {i} closes the active TCP connection")
+                    return
+                d.close()
+                d = TcpDte(srv.tcp)  # immediately, without waiting for the modem's session thread
+                try:
+                    setup = handshake(d)[1]
+                except OSError:
+                    setup = None
+                check(setup == tcp_packet(0, b"\x09" + struct.pack(">II", rate, bf)), "A.4.1, A.5.1.2.4",
+                      f"Reload {i} to {name}: a DTE reconnecting at once is accepted and sees the new mode")
+        finally:
+            d.close()
+    finally:
+        srv.stop()
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--server", required=True)
     ap.add_argument("--work", required=True)
-    ap.add_argument("--phases", default="reconfigure,socket-modes,live-socket-modes,tcp,half,udp,tcp-limits,udp-limits,tcp-realtime,udp-realtime,udp-rx-fifo")
+    ap.add_argument("--phases", default="reconfigure,socket-modes,live-socket-modes,tcp,half,udp,tcp-limits,udp-limits,tcp-realtime,udp-realtime,udp-rx-fifo,reload-reconnect")
     a = ap.parse_args()
     os.makedirs(a.work, exist_ok=True)
     for ph in a.phases.split(","):
@@ -1449,7 +1484,7 @@ def main():
          "tcp": phase_tcp, "half": phase_half, "udp": phase_udp,
          "tcp-limits": phase_tcp_limits, "udp-limits": phase_udp_limits,
          "tcp-realtime": phase_tcp_realtime, "udp-realtime": phase_udp_realtime,
-         "udp-rx-fifo": phase_udp_rx_fifo}[ph](a)
+         "udp-rx-fifo": phase_udp_rx_fifo, "reload-reconnect": phase_reload_reconnect}[ph](a)
     print(f"\n{PASSED}/{PASSED + FAILED} Appendix A DTE checks passed")
     return 0 if FAILED == 0 else 1
 

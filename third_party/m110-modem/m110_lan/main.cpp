@@ -464,8 +464,11 @@ public:
         g_tx_d110 = mode.d();
         tx_reset();
         if (tcp_established) {
-            tcp_established = false;
+            // Free the slot now. Leaving tcp_fd set until the session thread wakes made
+            // dte_busy() refuse a DTE that reconnected at once. The session thread sees
+            // tcp_fd != fd, skips tcp_closed() and only closes its own descriptor.
             ::shutdown(tcp_fd, SHUT_RDWR);
+            tcp_closed();
         }
         if (udp_have_dte) {
             previous_reload_session = session;
