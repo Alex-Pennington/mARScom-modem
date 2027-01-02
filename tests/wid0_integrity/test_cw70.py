@@ -5,6 +5,7 @@ import unittest
 import cw69
 import cw69_fade
 import cw70
+import cw70_audit
 
 
 class DepthControls(unittest.TestCase):
@@ -18,6 +19,16 @@ class DepthControls(unittest.TestCase):
         for i, (n, m, a) in enumerate(pairs):
             if m.endswith('7'):
                 self.assertEqual(pairs[i-2], (n, m[:-1]+'8', 1-a))
+
+    def test_recount_prefix(self):
+        names = [f'{n}-{m}' for n, m, _ in cw70.roster()]
+        for k in (1, 25, 32, 64):
+            self.assertEqual(cw70_audit.archive_order(set(names[:k])),
+                             list(cw70.roster())[:k])
+        with self.assertRaises(ValueError):
+            cw70_audit.archive_order(set(names[1:]))
+        with self.assertRaises(ValueError):
+            cw70_audit.archive_order(set())
 
     def test_native_event(self):
         for old, new, joint, expected in (('MMMM', 'WMMM', 1, 1), ('EEEE', 'WMMM', 1, 0),
@@ -50,6 +61,9 @@ class DepthControls(unittest.TestCase):
             w['combined'+d] = full
         for name in cw70.ORDER[6:]:
             cw70.samples(w, name)
+        cw70_audit.depth(w["combined8"], w["combined7"], a, z)
+        with self.assertRaises(ValueError):
+            cw70_audit.depth(w["combined7"], w["combined8"], a, z)
         for key, i in (('dip8', 14100), ('dip7', 20220), ('partial7', 19080),
                        ('third7', 18100), ('second7', 20100), ('combined7', 24192)):
             w[key][i] += .001
