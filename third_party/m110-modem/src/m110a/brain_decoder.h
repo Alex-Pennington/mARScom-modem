@@ -766,25 +766,48 @@ private:
         // A single-path lock that is not near-perfect may be one path of several. Which path
         // the first-peak stop above lands on moves with the buffer's first sample (#49: audio
         // 0.2 ms apart locked at 0.93 or 0.70 on the 2-path channel), so the lock would depend
-        // on where the buffer starts. Score the multipath search too and take its window of
-        // lags when it explains the preamble at least as well as the single path does. A clean
-        // preamble (single-path correlation at or above MP_SKIP_CORR) keeps the single-path
-        // lock untouched, and costs no multipath search.
+        // on where the buffer starts. Run the multipath search too, and take its lock only when
+        // the channel really has a second path: (1) the multipath metric m (energy share over
+        // 7 lags, same measure the search scores) beats the same measure at the single-path
+        // start with one lag by at least MP_GAIN, more than the lags' own noise floor, and (2)
+        // the channel estimate has a tap at least 2 symbols from its strongest whose energy is
+        // at least MP_SECOND_REL of it (pulse spill from a timing offset lands 1 symbol away,
+        // so one path cannot qualify). A lock at or above MP_SKIP_CORR keeps the single-path
+        // result with no multipath search; so does every lock the tests below reject.
         if (result.correlation >= MP_SKIP_CORR) return;
         BrainDecodeResult single = result;
-        find_preamble_multipath(filtered, result);
-        bool take = result.multipath && !result.gate_bypassed && result.correlation >= single.correlation;
-        if (take) {
-            // Only a channel with real energy away from the centre lag counts as multipath; on
-            // one path in noise the side taps are noise and the single-path lock stays
-            // (MP_SIDE_SHARE of the tap energy).
-            double tot = 0.0, side = 0.0;
-            for (size_t k = 0; k < result.mp_taps.size(); k++) {
-                const double e = std::norm(result.mp_taps[k]);
-                tot += e;
-                if (static_cast<int>(k) != MP_LAGS) side += e;
+        double m1 = 0.0;   // the multipath measure with the centre lag alone, at the single-path start
+        {
+            double p = 0.0;
+            const long n = static_cast<long>(filtered.size());
+            for (int i = 0; i < 288; i++) {
+                const long idx = single.start_sample + static_cast<long>(i) * sps_;
+                if (idx < n) p += std::norm(filtered[idx]);
             }
-            take = tot > 0.0 && side >= MP_SIDE_SHARE * tot;
+            for (int b = 0; b < 288 / MP_SEG && p > 0.0; b++) {
+                complex_t c(0, 0);
+                for (int i = 0; i < MP_SEG; i++) {
+                    const long idx = single.start_sample + static_cast<long>(b * MP_SEG + i) * sps_;
+                    if (idx >= n) continue;
+                    const uint8_t q = common_pattern_[b * MP_SEG + i];
+                    c += filtered[idx] * complex_t(brain::psk8_i[q], -brain::psk8_q[q]);
+                }
+                m1 += std::norm(c);
+            }
+            m1 = p > 0.0 ? m1 / (MP_SEG * p) : 0.0;
+        }
+        find_preamble_multipath(filtered, result);
+        bool take = result.multipath && !result.gate_bypassed && result.mp_metric >= m1 + MP_GAIN;
+        if (take) {
+            size_t k0 = 0;
+            for (size_t k = 1; k < result.mp_taps.size(); k++)
+                if (std::norm(result.mp_taps[k]) > std::norm(result.mp_taps[k0])) k0 = k;
+            double second = 0.0;
+            for (size_t k = 0; k < result.mp_taps.size(); k++) {
+                const long d = static_cast<long>(k) - static_cast<long>(k0);
+                if (d >= 2 || d <= -2) second = std::max<double>(second, std::norm(result.mp_taps[k]));
+            }
+            take = second >= MP_SECOND_REL * std::norm(result.mp_taps[k0]);
         }
         if (!take) result = single;
     }
@@ -795,9 +818,12 @@ public:
     /// Single-path correlation at or above which find_preamble keeps its lock without running
     /// the multipath search (a clean or near-clean single path; #49)
     static constexpr float MP_SKIP_CORR = 0.95f;
-    /// Share of the channel estimate's energy off the centre tap that makes a single-path
-    /// lock below MP_SKIP_CORR yield to the multipath lock
-    static constexpr double MP_SIDE_SHARE = 0.25;
+    /// Gain in the multipath metric over one lag at the single-path start that a second path must
+    /// bring (the 6 extra lags' noise floor alone is about 0.08). UNMEASURED: tune on the run.
+    static constexpr double MP_GAIN = 0.20;
+    /// Energy of the second tap (2 or more symbols from the strongest) relative to the strongest.
+    /// UNMEASURED: tune on the run.
+    static constexpr double MP_SECOND_REL = 0.25;
 private:
     /// Common-segment pieces the multipath search adds up without their phase, so a
     /// channel that changes over the 120 ms segment still counts in full

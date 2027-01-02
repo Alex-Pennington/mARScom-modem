@@ -189,6 +189,13 @@ target_link_libraries(test_multipath_acq PRIVATE m110a_modem)
 add_test(NAME test_multipath_acq COMMAND test_multipath_acq)
 set_tests_properties(test_multipath_acq PROPERTIES LABELS "rx" TIMEOUT 1800)
 
+# The preamble lock does not depend on the buffer's first sample (#49): single-path AWGN keeps its
+# lock; the 2-path fading burst mode is driven by tests/test_preamble_lock_offset.py
+add_executable(test_preamble_lock_offset test/test_preamble_lock_offset.cpp)
+target_link_libraries(test_preamble_lock_offset PRIVATE m110a_modem)
+add_test(NAME test_preamble_lock_offset COMMAND test_preamble_lock_offset)
+set_tests_properties(test_preamble_lock_offset PROPERTIES LABELS "rx" TIMEOUT 1800)
+
 # A long preamble whose first frames are faded: the preamble taken at a later frame
 # (docs/m110a-acq-fading.md)
 add_executable(test_preamble_frames test/test_preamble_frames.cpp)

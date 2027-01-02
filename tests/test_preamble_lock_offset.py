@@ -4,16 +4,18 @@
 
   CONF_BUILD=DIR python3 -I tests/test_preamble_lock_offset.py     (DIR from `sh build.sh DIR`)
 
+Needs the C++ test built in DIR/bM: `cmake --build DIR/bM --target test_preamble_lock_offset`.
 Row 110D-600L-2f-2ms-1hz (2 equal Rayleigh paths 2 ms apart, 1 Hz fading, 7 dB in 3 kHz): the real
-transmitter (modem_tx_wav, 600L) through m110d_chan with channel seeds 1-5, of which the decoder
-missed 3 when the lock took the first strong single-path peak. Each channel output is decoded
-with 0..8 samples cut from its front (9600 Hz: 0.104 ms each, 4 samples to a symbol, so the sweep
-spans two symbols) by m110a_rx, single chain, MMSE (the default). For every seed, at every offset:
-the decode succeeds with the EOM, the delivered bytes are the bytes sent, and the quality figure
-stays within QUALITY_SPREAD_DB of the offset-0 decode (the same lock, not a lucky one).
-Needs the build and skips without it. Nothing here weakens or replaces another test.
+transmitter (modem_tx_wav, 600L) through m110d_chan, channel seeds 1-5 (3 of 5 lock differently
+with the buffer's start on main), brought to 48 kHz. For each seed, test_preamble_lock_offset
+cuts 0..19 samples (a symbol is 20) off the front and, through ModemRX's own cut and BrainDecoder,
+requires the same lock (mode, multipath or not, start within half a symbol) at every offset and
+the bytes sent from decode() (MMSE, AUTO) every fourth. The m110a_rx file decoder is not used: it
+decodes several preamble chains and keeps the best, which is the workaround the issue names.
+Skips without the build. Nothing here weakens or replaces another test.
 """
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -24,22 +26,14 @@ sys.path.insert(0, str(ROOT / "conformance"))
 import runner_lib as R  # noqa: E402
 
 BUILD = Path(os.environ.get("CONF_BUILD") or ROOT / "build")
-HAVE_BUILD = (BUILD / "bM/bin/m110a_rx").exists() and (BUILD / "bM/bin/modem_tx_wav").exists()
+TEST_BIN = BUILD / "bM" / "test_preamble_lock_offset"
+HAVE_BUILD = TEST_BIN.exists() and (BUILD / "bM/bin/modem_tx_wav").exists()
 ROW = "110D-600L-2f-2ms-1hz"
 SEEDS = (1, 2, 3, 4, 5)
-OFFSETS = range(0, 9)          # samples at 9600 Hz cut from the front
 NBYTES = 720
-QUALITY_SPREAD_DB = 1.5
 
 
-def cut_front(src, dst, n):
-    w = R.Wav(src)
-    out = R.WavWriter(dst, w.fs)
-    out.write(w.read(n, w.n))
-    out.close()
-
-
-@unittest.skipUnless(HAVE_BUILD, "needs a build (CONF_BUILD or ./build) with m110a_rx and modem_tx_wav")
+@unittest.skipUnless(HAVE_BUILD, "needs a build (CONF_BUILD or ./build) with test_preamble_lock_offset and modem_tx_wav")
 class PreambleLockOffset(unittest.TestCase):
     def test_lock_and_bytes_invariant_to_start_offset(self):
         row = R.load_rows()[ROW]
@@ -54,25 +48,13 @@ class PreambleLockOffset(unittest.TestCase):
             R.convert_wav(tx, sig, 9600)
             spec, _ = R.channel_spec(row, row["snr_db"])
             for seed in SEEDS:
-                chan = work / f"chan{seed}.wav"
+                chan, wide = work / f"chan{seed}.wav", work / f"wide{seed}.wav"
                 R.run_m110d_chan(tools, spec, seed, sig, chan)
-                ref = None
-                for off in OFFSETS:
-                    cut = work / "cut.wav"
-                    cut_front(chan, cut, off)
-                    sub = work / f"rx{seed}_{off}"
-                    sub.mkdir()
-                    got, st, _ = R.receive(plan, tools, cut, sub, len(sent), {})
-                    tag = f"seed {seed}, {off} samples cut"
-                    self.assertTrue(st.get("acquired"), tag)
-                    self.assertTrue(st.get("success") and st.get("eom"), f"{tag}: {st}")
-                    self.assertEqual(Path(got).read_bytes(), sent, tag)
-                    q = float(st["quality_db"])
-                    if ref is None:
-                        ref = q
-                    self.assertLessEqual(abs(q - ref), QUALITY_SPREAD_DB,
-                                         f"{tag}: quality {q} dB against {ref} dB at offset 0")
-                    cut.unlink()
+                R.convert_wav(chan, wide, 48000, remove_src=True)
+                r = subprocess.run([str(TEST_BIN), "--wav", str(wide), "--expect", str(data)],
+                                   capture_output=True, text=True)
+                self.assertEqual(r.returncode, 0, f"seed {seed}:\n" + "\n".join(
+                    l for l in r.stdout.splitlines() if "FAIL" in l or "passed" in l))
 
 
 if __name__ == "__main__":
