@@ -500,24 +500,33 @@ class Repro101(unittest.TestCase):
                         bad.append((size, round(float(back), 2), result.get("why")))
         self.assertEqual(bad, [], "right bytes read content wrong at (payload bytes, seconds cut off the end, why)")
 
+    @unittest.skipUnless(all(p.exists() for p in TOOLS_101.values()), "needs a build (CONF_BUILD or ./build)")
     def test_track_keeps_the_grid_when_the_audio_ends_in_the_padding(self):
         """HYPOTHESIS, not established: the last, short window in script.track() (a few probes, a search of
-        +-50 symbols) locks a wrong offset. A clean signal on a known grid: track() over audio cut anywhere in
-        the last frames must give offset 0 for every frame it returns."""
-        u, k, lead = 20, 20, 1440
-        syms = points("600S", np.random.default_rng(101).bytes(90)).ravel()
-        nframes = len(syms) // (u + k)
-        x = np.zeros((lead + len(syms) + 7) * script.SPS, complex)
-        x[lead * script.SPS:-7 * script.SPS:script.SPS] = script.PSK8[syms]
-        audio = np.real(np.convolve(x, script.rrc(), "same")
-                        * np.exp(2j * np.pi * script.FC * np.arange(len(x)) / script.FS))
+        +-50 symbols) locks a wrong offset. Real modem_tx_wav audio (90 bytes, 600S, three blocks of 36
+        frames): track() over the whole signal gives the grid; over audio cut every 7 symbols through the last
+        6 frames it must give the same offsets (within 2 samples) for every frame it returns."""
+        from scipy.io import wavfile
+        from scipy.signal import resample_poly
+        u, k, nframes = 20, 20, 3 * 36
+        with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
+            work = Path(tmp)
+            (work / "in.bin").write_bytes(np.random.default_rng(101).bytes(90))
+            subprocess.run([str(TOOLS_101["modem_tx_wav"]), "--mode", "600S", "--lead", "0.5", "--tail", "0",
+                            str(work / "in.bin"), str(work / "tx.wav")], check=True, capture_output=True)
+            sr, x = wavfile.read(str(work / "tx.wav"))
+        audio = resample_poly(x.astype(float), script.FS, sr)
+        full = script.baseband(audio)
+        d0 = script.find_data_start(full, int(1.0 * script.FS), int(1.2 * script.FS), u, k)[1]  # preamble 0.6 s after the 0.5 s lead
+        ref = script.track(full, d0, u, k, nframes)
         bad = []
-        for cut in range(len(syms) - 6 * (u + k), len(syms) + 1, 7):  # symbols of the signal kept
-            bb = script.baseband(audio[:(lead + cut) * script.SPS])
-            off = script.track(bb, lead * script.SPS, u, k, nframes)
-            if np.any(np.abs(off) > 2):
-                bad.append((cut, len(off), sorted(set(off.tolist()))))
-        self.assertEqual(bad, [], "track() offsets (samples) that are not 0: (symbols kept, frames, offsets)")
+        for j in range(0, 6 * (u + k) // 7 + 1):
+            bb = script.baseband(audio[:len(audio) - j * 7 * script.SPS])
+            off = script.track(bb, d0, u, k, nframes)
+            n = min(len(off), len(ref))
+            if np.any(np.abs(off[:n] - ref[:n]) > 2):
+                bad.append((j * 7, len(off), sorted(set((off[:n] - ref[:n]).tolist()))))
+        self.assertEqual(bad, [], "track() offsets that differ from the whole signal's: (symbols cut, frames, differences)")
 
 
 if __name__ == "__main__":
