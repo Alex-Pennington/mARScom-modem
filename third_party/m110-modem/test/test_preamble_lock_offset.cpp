@@ -6,7 +6,9 @@
  *   test_preamble_lock_offset --wav W --expect F    a burst from tests/test_preamble_lock_offset.py
  *
  * AWGN (no arguments, self-contained): ModemTX of 300S, 600L, 1200L, 2400L and 2400S through white
- * noise at 0, 5, 10 and 15 dB in 3 kHz. The lock BrainDecoder takes on the buffer ModemRX cuts is
+ * noise at 0, 3, 5, 10 and 15 dB in 3 kHz, 5 noise seeds each; the count of cases that reach the
+ * multipath search (single-path correlation under 0.95) is printed. First, a 600L burst through two
+ * equal paths 1.5 symbols apart must decode to the bytes sent whichever lock is taken. The lock BrainDecoder takes on the buffer ModemRX cuts is
  * compared with the one it takes with multipath_acq off: where the single-path search finds the
  * preamble, the start, the correlation and the carrier phase must be the same and the lock not
  * multipath (one path must never switch to the rake).
@@ -96,6 +98,52 @@ static Lock lock_of(const Samples& buf, bool multipath_acq) {
     return l;
 }
 
+/// Two equal paths 0 and delay_samples apart (phase 0 and 70 degrees) on the real audio through its
+/// analytic signal, as test_multipath_acq does
+static Samples two_path(const Samples& x, int delay_samples) {
+    const int H = 127;
+    std::vector<float> h(2 * H + 1, 0.0f);
+    for (int k = -H; k <= H; k++)
+        if (k % 2) h[k + H] = static_cast<float>(2.0 / (M_PI * k) * (0.54 + 0.46 * std::cos(M_PI * k / H)));
+    Samples y(x.size() + delay_samples, 0.0f);
+    const float g = 1.0f / std::sqrt(2.0f), ph = 70.0f * static_cast<float>(M_PI) / 180.0f;
+    for (size_t n = 0; n < x.size(); n++) {
+        float q = 0.0f;
+        for (int k = -H; k <= H; k++) {
+            const long i = static_cast<long>(n) - k;
+            if (i >= 0 && i < static_cast<long>(x.size())) q += h[k + H] * x[static_cast<size_t>(i)];
+        }
+        const std::complex<float> a(x[n], q);
+        y[n] += g * a.real();
+        y[n + delay_samples] += g * (a * std::polar(1.0f, ph)).real();
+    }
+    return y;
+}
+
+/// A 1.5-symbol second path (30 samples) spills into the 2-symbol tap and may take the rake: the
+/// bytes must be right whichever lock is taken
+static int short_path() {
+    std::vector<uint8_t> data(96);
+    std::mt19937 g(5);
+    for (auto& b : data) b = static_cast<uint8_t>(g() & 0xff);
+    const Samples buf = noisy(two_path(tx(Mode::M600_LONG, data), 30), 20.0f, 3);
+    const Lock l = lock_of(buf, true);
+    RxConfig rc;
+    rc.sample_rate = FS;
+    rc.mode = Mode::AUTO;
+    rc.equalizer = Equalizer::MMSE;
+    std::ofstream sink;
+    std::streambuf* o = std::cout.rdbuf(sink.rdbuf());
+    std::streambuf* e = std::cerr.rdbuf(sink.rdbuf());
+    const DecodeResult d = decode(buf, rc);
+    std::cout.rdbuf(o);
+    std::cerr.rdbuf(e);
+    check(d.success && d.data.size() >= data.size() && std::equal(data.begin(), data.end(), d.data.begin()),
+          "1.5-symbol second path: lock multipath %d (corr %.3f), decode success %d, %zu bytes (sent %zu)",
+          l.r.multipath ? 1 : 0, l.r.correlation, d.success ? 1 : 0, d.data.size(), data.size());
+    return failed ? 1 : 0;
+}
+
 static int awgn() {
     const struct { Mode m; const char* tag; } modes[] = {{Mode::M300_SHORT, "300S"}, {Mode::M600_LONG, "600L"},
                                                         {Mode::M1200_LONG, "1200L"}, {Mode::M2400_LONG, "2400L"},
@@ -103,22 +151,27 @@ static int awgn() {
     std::vector<uint8_t> data(48);
     std::mt19937 g(7);
     for (auto& b : data) b = static_cast<uint8_t>(g() & 0xff);
+    int cases = 0, ran_mp = 0, no_base = 0;
     for (const auto& md : modes) {
         const Samples clean = tx(md.m, data);
-        for (float snr : {0.0f, 5.0f, 10.0f, 15.0f}) {
-            const Samples buf = noisy(clean, snr, 11);
-            const Lock base = lock_of(buf, false), now = lock_of(buf, true);
-            if (!base.r.preamble_found) {
-                printf("%s %.0f dB: no single-path lock on the baseline (multipath fallback, unchanged code path)\n",
-                       md.tag, snr);
-                continue;
+        for (float snr : {0.0f, 3.0f, 5.0f, 10.0f, 15.0f}) {
+            for (unsigned seed = 11; seed < 16; seed++) {
+                const Samples buf = noisy(clean, snr, seed);
+                const Lock base = lock_of(buf, false), now = lock_of(buf, true);
+                if (!base.r.preamble_found) { no_base++; continue; }
+                if (base.r.correlation < 0.95f) ran_mp++;   // the multipath search ran on this case
+                cases++;
+                check(now.r.preamble_found && !now.r.multipath && now.abs_start == base.abs_start &&
+                          now.r.correlation == base.r.correlation && now.r.phase_offset == base.r.phase_offset,
+                      "%s %4.1f dB seed %u: single-path lock kept (start %ld, corr %.3f, multipath %d)", md.tag,
+                      snr, seed, now.abs_start, now.r.correlation, now.r.multipath ? 1 : 0);
             }
-            check(now.r.preamble_found && !now.r.multipath && now.abs_start == base.abs_start &&
-                      now.r.correlation == base.r.correlation && now.r.phase_offset == base.r.phase_offset,
-                  "%s %4.0f dB: single-path lock kept (start %ld, corr %.3f, multipath %d)", md.tag, snr,
-                  now.abs_start, now.r.correlation, now.r.multipath ? 1 : 0);
         }
     }
+    printf("AWGN: %d cases with a single-path lock on the baseline, %d of them ran the multipath search "
+           "(correlation under 0.95), %d without a baseline lock (multipath fallback, unchanged)\n",
+           cases, ran_mp, no_base);
+    check(ran_mp > 0, "the identity check reached the multipath search in %d cases", ran_mp);
     return failed ? 1 : 0;
 }
 
@@ -166,7 +219,7 @@ int main(int argc, char** argv) {
         if (!strcmp(argv[i], "--wav")) wav = argv[i + 1];
         if (!strcmp(argv[i], "--expect")) expect = argv[i + 1];
     }
-    int rc = (wav && expect) ? fading(wav, expect) : awgn();
+    int rc = (wav && expect) ? fading(wav, expect) : (short_path() | awgn());
     if (!(wav && expect)) printf("%d passed, %d failed\n", passed, failed);
     return rc;
 }

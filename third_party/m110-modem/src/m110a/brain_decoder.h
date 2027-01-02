@@ -772,7 +772,8 @@ private:
         // start with one lag by at least MP_GAIN, more than the lags' own noise floor, and (2)
         // the channel estimate has a tap at least 2 symbols from its strongest whose energy is
         // at least MP_SECOND_REL of it (pulse spill from a timing offset lands 1 symbol away,
-        // so one path cannot qualify). A lock at or above MP_SKIP_CORR keeps the single-path
+        // so one path cannot qualify; a second path of about 1.3 to 2 symbols spills into the
+        // 2-symbol tap and can qualify: the rake is then the right read of that channel). A lock at or above MP_SKIP_CORR keeps the single-path
         // result with no multipath search; so does every lock the tests below reject.
         if (result.correlation >= MP_SKIP_CORR) return;
         BrainDecodeResult single = result;
