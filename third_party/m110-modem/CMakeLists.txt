@@ -14,7 +14,6 @@
 cmake_minimum_required(VERSION 3.16)
 project(m110a_modem CXX)
 
-option(M110_REPRO_TESTS "Add reproduction tests for open issues (expected to fail until fixed; label repro)" OFF)
 option(M110_SERIAL_TESTS "Run each modem sweep and interop test with one worker" OFF)
 set(_m75_jobs 3)
 set(_interop_jobs 4)
@@ -535,16 +534,21 @@ if(Python3_Interpreter_FOUND)
                    --server $<TARGET_FILE:m110_lan> --rx $<TARGET_FILE:m110a_rx>
                    --wav-rx $<TARGET_FILE:m75_wav_rx> --work ${CMAKE_BINARY_DIR}/lan_75_work)
   set_tests_properties(appa_lan_75 PROPERTIES LABELS "lan" TIMEOUT 1200 RUN_SERIAL TRUE SKIP_RETURN_CODE 77)
-  # mARScom-modem#3: a 24-byte 75S message, live stream vs file. Only with -DM110_REPRO_TESTS=ON;
-  # run with: ctest -L repro
-  if(M110_REPRO_TESTS)
-    add_test(NAME appa_lan_75_stream_repro
-             COMMAND ${Python3_EXECUTABLE} -I -B ${CMAKE_SOURCE_DIR}/test/lan/appa_m75.py
-                     --server $<TARGET_FILE:m110_lan> --rx $<TARGET_FILE:m110a_rx>
-                     --wav-rx $<TARGET_FILE:m75_wav_rx> --work ${CMAKE_BINARY_DIR}/lan_75_stream_work
-                     --phases stream24)
-    set_tests_properties(appa_lan_75_stream_repro PROPERTIES LABELS "repro" TIMEOUT 900 RUN_SERIAL TRUE SKIP_RETURN_CODE 77)
-  endif()
+  # mARScom-modem#3: short 75S messages. The burst used to be cut at the EOM's interleaver block,
+  # which left the 144 flush bits out of the receiver's score when the EOM ended near the block's
+  # edge. A 24-byte message live (stdin held open) and from a file, then message lengths from a file.
+  add_test(NAME appa_lan_75_short_stream
+           COMMAND ${Python3_EXECUTABLE} -I -B ${CMAKE_SOURCE_DIR}/test/lan/appa_m75.py
+                   --server $<TARGET_FILE:m110_lan> --rx $<TARGET_FILE:m110a_rx>
+                   --wav-rx $<TARGET_FILE:m75_wav_rx> --work ${CMAKE_BINARY_DIR}/lan_75_short_work
+                   --phases stream24)
+  set_tests_properties(appa_lan_75_short_stream PROPERTIES LABELS "lan" TIMEOUT 900 RUN_SERIAL TRUE SKIP_RETURN_CODE 77)
+  add_test(NAME appa_lan_75_length_sweep
+           COMMAND ${Python3_EXECUTABLE} -I -B ${CMAKE_SOURCE_DIR}/test/lan/appa_m75.py
+                   --server $<TARGET_FILE:m110_lan> --rx $<TARGET_FILE:m110a_rx>
+                   --wav-rx $<TARGET_FILE:m75_wav_rx> --work ${CMAKE_BINARY_DIR}/lan_75_sweep_work
+                   --phases sweep75)
+  set_tests_properties(appa_lan_75_length_sweep PROPERTIES LABELS "lan" TIMEOUT 3000 RUN_SERIAL TRUE SKIP_RETURN_CODE 77)
   # 110D Appendix D waveforms through two m110_lan: a DTE sends, the first modem writes a WAV, the
   # second reads it and delivers the message to a second DTE (every modulation, short and long)
   add_test(NAME appa_lan_110d

@@ -2317,7 +2317,13 @@ private:
             if (t.k % t.S == 0) {
                 t.blocks = t.k / t.S;
                 const auto info = m110a::m75::decode_soft(t.soft, t.mode);
-                if (m110a::m75::find_eom(info) >= 0 || m110a::m75::find_eom_tolerant(info) >= 0) {
+                // Close at the EOM once the 144 flush bits that follow it are in as well: the
+                // receiver's reliability score (m75_rx.h) reads the trellis as ended by them,
+                // and a burst cut at the EOM's own block leaves it without (the signal-gone
+                // path below still closes a burst whose carrier ends before the flush does).
+                long eom_at = m110a::m75::find_eom(info);
+                if (eom_at < 0) eom_at = m110a::m75::find_eom_tolerant(info);
+                if (eom_at >= 0 && info.size() >= size_t(eom_at) + 32 + size_t(m110a::m75::FLUSH_BITS)) {
                     close_burst(set_end + kPreroll, "EOM");
                     return;
                 }

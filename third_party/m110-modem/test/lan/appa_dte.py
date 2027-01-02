@@ -377,7 +377,7 @@ class Server:
         self.first_feed = True
         # ready once it logs its "ready:" line (a probe connection would take the DTE slot)
         logpath = os.path.join(work, f"{tag}.log")
-        end = time.time() + 10
+        end = time.time() + 30   # a loaded host starts slowly
         while time.time() < end:
             if b"m110_lan: ready:" in open(logpath, "rb").read():
                 return
