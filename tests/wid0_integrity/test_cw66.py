@@ -76,3 +76,40 @@ class SecondWord(unittest.TestCase):
         self.assertEqual(len({(n, m) for n, m, _ in rows}), 40)
         self.assertEqual({n for n, _, _ in rows}, {26144104, 26144105, 26144204, 26144205})
         self.assertEqual(sum(j for _, _, j in rows), 20)
+
+class Intervention(unittest.TestCase):
+    def test_held_out(self):
+        from cw66_intervention import extrapolate
+        a = np.random.default_rng(1).normal(size=5120)
+        for j in (0, 1):
+            z, indices, values = extrapolate(a, j)
+            changed = a.copy()
+            changed[indices] *= -4
+            b, target, result = extrapolate(changed, j)
+            self.assertEqual(z, b)
+            np.testing.assert_array_equal(indices, target)
+            np.testing.assert_array_equal(values, result)
+
+    def test_gate_and_scope(self):
+        from cw66_intervention import remove
+        fields = '0 0 1 1920 1 0 1 7 17 1 0 -1 1 2 1 100'.split()
+        x = np.zeros(11000)
+        self.assertIs(remove(x, fields)[0], x)
+        x[5220:10340] = np.sin(2*np.pi*1800*np.arange(5120)/9600)
+        y, strength = remove(x, fields)
+        self.assertGreater(min(strength), .99)
+        self.assertLess(abs(y[5320:10240]).max(), 1e-7)
+        np.testing.assert_array_equal(x[:5220], y[:5220])
+        np.testing.assert_array_equal(x[10340:], y[10340:])
+        fields[10:13] = ['1', '120', '4']
+        np.testing.assert_array_equal(remove(x, fields)[0], y)
+        fields[4] = '0'
+        self.assertIs(remove(x, fields)[0], x)
+
+    def test_stop(self):
+        from cw66_intervention import guard
+        for before, after, mode in [('EEEE', 'EEEM', 'third'), ('MMMM', 'EEWE', 'combined'),
+                                    ('MMMM', 'MEEE', 'partial')]:
+            with self.assertRaises(ValueError):
+                guard(before, after, mode)
+        guard('MMMM', 'EEEE', 'combined')
