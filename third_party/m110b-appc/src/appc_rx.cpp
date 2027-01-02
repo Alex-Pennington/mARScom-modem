@@ -2084,6 +2084,9 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
     std::vector<cd> u;
     std::vector<int> obs_sign(size_t(kFramesPerSuper + 1), 0);
     std::array<double, 15> probe_plus{}, probe_minus{};  // training errors of mini-probes 9..14 under each sign
+    // Mini-probes 9..14 are kept as read (obs_sign, probe_plus, probe_minus). The equalizer is left trained on
+    // the sign the header expects, so it is inverted for the next probe wherever the sent sign differed; the
+    // cross-check below gives each candidate mode the reading it would produce, instead of undoing it here.
     const double dd_gate2 = std::pow(0.35 * decision_dmin(m.rate), 2);
     bool dd_frozen = false;
     double last_perr = 0;
@@ -2270,9 +2273,19 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
         // mini-probes 9..14 of each 18-frame group). A header read in a fade can be wrong; if the
         // probes clearly name another mode, start the burst again with that mode.
         if (!cfg.force_mode && !have_override && bu.frames + 1 == 14) {
+          // The reading a probe gives if `mm` were the mode sent: the equalizer trained on the header's signs
+          // for the probe before, so it carries that probe's sent sign over the expected one as a gain of
+          // +-1 (probes 1..8 carry no mode bit and leave none). Probe 8 is sent as expected whatever the
+          // mode, so g = +1 at probe 9 holds unless probe 8 itself was received inverted; then every
+          // candidate mismatches at 9, best == 0 fails, and the burst keeps its header: a correction is
+          // missed, never a header overridden.
+          auto reading = [&](const Mode& mm, int i) {
+            const int g = (i - 1 >= 9) ? probe_sign(m, i - 1) * probe_sign(mm, i - 1) : +1;
+            return probe_sign(mm, i) * g;
+          };
           auto mism = [&](const Mode& mm) {
             int c = 0;
-            for (int i = 9; i <= 14; ++i) c += obs_sign[size_t(i)] != probe_sign(mm, i);
+            for (int i = 9; i <= 14; ++i) c += obs_sign[size_t(i)] != reading(mm, i);
             return c;
           };
           int cur = mism(m), best = 99, nbest = 0;
@@ -2301,15 +2314,20 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
             header_llr += (derr[b][dn[size_t(b)] / 2] - derr[b][dm[size_t(b)] / 2]) / std::max(noise, 1e-9);
           }
           for (int i = 9; i <= 14; ++i) {
-            if (probe_sign(m, i) == probe_sign(bm, i)) continue;
+            if (reading(m, i) == reading(bm, i)) continue;
             const double ep = probe_plus[size_t(i)], em = probe_minus[size_t(i)];
             const double noise = std::min(ep, em) / kProbeLen;
-            probe_llr += (probe_sign(bm, i) > 0 ? em - ep : ep - em) / std::max(noise, 1e-9);
+            probe_llr += (reading(bm, i) > 0 ? em - ep : ep - em) / std::max(noise, 1e-9);
           }
           if (dbg)
             std::fprintf(stderr, "probe mode check: header %s mism %d, best %s mism %d (%d) probe_llr %.1f header_llr %.1f\n",
                          mode_name(m).c_str(), cur, mode_name(bm).c_str(), best, nbest, probe_llr, header_llr);
-          if (cur >= 2 && best == 0 && nbest == 1 && probe_llr > header_llr) {
+          // The override needs the named mode to differ from the header in two or more mode bits, counted on
+          // the signs themselves. (mism() counts readings, and one inverted probe shows in two of them, as
+          // does a one-bit header error, so readings alone cannot tell the two apart.)
+          int bits = 0;
+          for (int i = 9; i <= 14; ++i) bits += probe_sign(m, i) != probe_sign(bm, i);
+          if (bits >= 2 && best == 0 && nbest == 1 && probe_llr > header_llr) {
             override_mode = bm;
             have_override = true;
             goto restart_burst;
