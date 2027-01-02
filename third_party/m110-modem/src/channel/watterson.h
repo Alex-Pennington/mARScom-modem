@@ -303,9 +303,15 @@ public:
     };
 
     explicit WattersonChannel(const Config& config) : config_(config) {
-        path1_gain_ = std::pow(10.0, config.path1_gain_db / 20.0);
-        path2_gain_ = std::pow(10.0, config.path2_gain_db / 20.0);
-        delay_samples_ = static_cast<int>(config.delay_ms * config.sample_rate / 1000.0f);
+        // E.5.4 k: the paths are scaled to unit total power, as appe::apply does; the gains
+        // set the relative power of the paths. The receiver SNR is set after the channel, on
+        // the measured output power, so the level does not change it.
+        const double p1 = std::pow(10.0, config.path1_gain_db / 10.0);
+        const double p2 = std::pow(10.0, config.path2_gain_db / 10.0);
+        path1_gain_ = std::sqrt(p1 / (p1 + p2));
+        path2_gain_ = std::sqrt(p2 / (p1 + p2));
+        // E.5.2: the delay is rounded to the nearest sample
+        delay_samples_ = static_cast<int>(std::lround(static_cast<double>(config.delay_ms) * 1e-3 * config.sample_rate));
     }
 
     /**
@@ -316,7 +322,8 @@ public:
      * the channel. Form the analytic signal x + jH{x} (appe::analytic), multiply each path by
      * its complex gain (appe::fading_gains: the Appendix E, E.5.4 fading model m110d_chan
      * uses, unit average power per path), delay path 2, sum and keep the real part.
-     * Path gains are the configured amplitudes; the fading itself has unit mean power.
+     * The paths are scaled to unit total power (Appendix E.5.4 k); the configured gains set
+     * their relative power.
      */
     std::vector<float> process(const std::vector<float>& input) {
         const size_t n = input.size();
@@ -324,21 +331,26 @@ public:
         if (n == 0) return output;
 
         const int fs = static_cast<int>(config_.sample_rate);
-        std::vector<double> x(input.begin(), input.end());
-        const std::vector<appe::cd> xa = appe::analytic(x);
-
-        appe::Rng rng1(config_.seed, 100), rng2(config_.seed, 101);
-        const std::vector<appe::cd> g1 = appe::fading_gains(n, fs, config_.doppler_spread_hz, 0.0, rng1);
-        const std::vector<appe::cd> g2 = appe::fading_gains(n, fs, config_.doppler_spread_hz, 0.0, rng2);
-
-        const size_t d = static_cast<size_t>(delay_samples_ > 0 ? delay_samples_ : 0);
-        for (size_t i = 0; i < n; i++) {
-            appe::cd y = path1_gain_ * g1[i] * xa[i];
-            if (i >= d) y += path2_gain_ * g2[i] * xa[i - d];
-            output[i] = static_cast<float>(y.real());
+        std::vector<appe::cd> xa;
+        {
+            std::vector<double> x(input.begin(), input.end());
+            xa = appe::analytic(x);
         }
-        last_tap1_ = complex_t(static_cast<float>(g1[n - 1].real()), static_cast<float>(g1[n - 1].imag()));
-        last_tap2_ = complex_t(static_cast<float>(g2[n - 1].real()), static_cast<float>(g2[n - 1].imag()));
+
+        // Whole block in memory, as appe::apply (m110d_chan) holds it. One path at a time so
+        // only one gain vector is live; the real part is linear, so paths add in a real sum.
+        std::vector<double> y(n, 0.0);
+        const size_t d = static_cast<size_t>(delay_samples_ > 0 ? delay_samples_ : 0);
+        for (int p = 0; p < 2; p++) {
+            appe::Rng rng(config_.seed, 100 + p);
+            const std::vector<appe::cd> g = appe::fading_gains(n, fs, config_.doppler_spread_hz, 0.0, rng);
+            const double amp = p == 0 ? path1_gain_ : path2_gain_;
+            const size_t L = p == 0 ? 0 : d;
+            for (size_t i = L; i < n; i++) y[i] += amp * (g[i] * xa[i - L]).real();
+            complex_t t(static_cast<float>(g[n - 1].real()), static_cast<float>(g[n - 1].imag()));
+            if (p == 0) last_tap1_ = t; else last_tap2_ = t;
+        }
+        for (size_t i = 0; i < n; i++) output[i] = static_cast<float>(y[i]);
         return output;
     }
 
@@ -373,7 +385,6 @@ private:
     int delay_samples_ = 0;
     complex_t last_tap1_{1, 0};
     complex_t last_tap2_{1, 0};
-};
 };
 
 // ============================================================================

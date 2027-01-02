@@ -14,7 +14,7 @@ GROUPS = {
         'test_appd_preamble', 'test_serial_acquisition', 'test_sample_source',
         'test_iq_file_source', 'test_iq_loopback', 'test_late_start', 'test_signal_end',
         'test_block_gate', 'test_grid_step', 'test_dfe_context', 'test_multipath_acq',
-        'test_preamble_frames', 'test_table_xi_modes', 'hfchansim_freq_tones',
+        'test_preamble_frames', 'test_table_xi_modes', 'test_watterson_complex', 'hfchansim_freq_tones',
         'hfchansim_freq_loopback',
     )),
     'tx': (3, (

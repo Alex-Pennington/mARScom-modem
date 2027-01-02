@@ -10,11 +10,13 @@
 // Demodulating the output against the tone gives back g(t): circular, so the quadrature
 // component carries as much power as the in-phase one (abs(tap) leaves none).
 //
-//   1. one fading path, 1 kHz tone at 8 kHz: mean output power = configured path gain
-//      (-3 dB), and the quadrature (phase) component has the same power as the in-phase one
+//   1. one fading path, 1 kHz tone at 8 kHz: mean output power = input power (paths scaled to unit total power)
+//      and the quadrature (phase) component has the same power as the in-phase one
 //   2. the demodulated gain is not constant (Doppler spread: most of its power is variation
 //      about its mean) and its phase wanders by more than 2 rad
-//   3. no fading (Doppler 0), two paths: output = gain1 x[n] + gain2 x[n - delay] exactly
+//   3. no fading (Doppler 0), two paths: output = (gain1 x[n] + gain2 x[n - delay]) scaled to
+//      unit total power
+//   4. a 2.8-sample delay is rounded to 3 (E.5.2)
 //
 // Exit status 1 when a check fails.
 
@@ -75,9 +77,10 @@ int main() {
         if (phase < pmin) pmin = phase;
         if (phase > pmax) pmax = phase;
     }
-    const double gain = std::pow(10.0, -3.0 / 10.0);  // -3 dB power
-    check(pout / pin > 0.7 * gain && pout / pin < 1.4 * gain,
-          "mean output power / input power within 0.7..1.4 of the -3 dB path gain", pout / pin, gain);
+    // Paths are scaled to unit total power (Appendix E): one live path carries all of it,
+    // whatever its configured dB; path 1 at -3 dB against path 2 at -300 dB is unit power.
+    check(pout / pin > 0.7 && pout / pin < 1.4,
+          "mean output power / input power within 0.7..1.4 of unit (unit total path power)", pout / pin, 1.0);
     // old abs(tap): pim == 0. Circular gain: pim ~ pre.
     check(pim / pre > 0.6 && pim / pre < 1.6,
           "quadrature power / in-phase power of the demodulated gain in 0.6..1.6", pim / pre, 1.0);
@@ -112,12 +115,24 @@ int main() {
     std::vector<float> xs(x.begin(), x.begin() + 8192);
     std::vector<float> ys = st.process(xs);
     const double g2 = std::pow(10.0, -6.0 / 20.0);
+    const double norm = 1.0 / std::sqrt(1.0 + g2 * g2);  // unit total power
     double worst = 0;
     for (size_t i = 200; i < 8192 - 200; i++) {
-        double e = xs[i] + g2 * xs[i - 8];
+        double e = norm * (xs[i] + g2 * xs[i - 8]);
         worst = std::fmax(worst, std::fabs(ys[i] - e));
     }
-    check(worst < 2e-3, "static two-path output = x[n] + g2 x[n-8] (max abs error)", worst, 2e-3);
+    check(worst < 2e-3, "static two-path output = (x[n] + g2 x[n-8]) / sqrt(1 + g2^2) (max abs error)", worst, 2e-3);
+
+    // ---- 4: E.5.2 rounds the delay to the nearest sample: 0.35 ms at 8 kHz is 2.8, so 3 ----
+    s.delay_ms = 0.35f;
+    m110a::WattersonChannel sr(s);
+    ys = sr.process(xs);
+    worst = 0;
+    for (size_t i = 200; i < 8192 - 200; i++) {
+        double e = norm * (xs[i] + g2 * xs[i - 3]);
+        worst = std::fmax(worst, std::fabs(ys[i] - e));
+    }
+    check(worst < 2e-3, "delay 2.8 samples rounds to 3 (max abs error against x[n-3])", worst, 2e-3);
 
     std::printf("%s\n", fails ? "FAILED" : "all passed");
     return fails ? 1 : 0;
