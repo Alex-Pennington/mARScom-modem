@@ -156,20 +156,10 @@ class Plans(unittest.TestCase):
 
 
 class ExitCodes(unittest.TestCase):
-    def call(self, **eff):
-        buf = io.StringIO()
-        with redirect_stdout(buf), redirect_stderr(buf), mock.patch.object(R, "run_line", **eff):
-            return run_line.main(["110B-600L-2f-2ms-1hz", "--out", tempfile.gettempdir()])
+    """The codes a real run ends with are in EndToEnd (0, 1, table exit) and test_command_line_exit_code
+    (2, a real memory guard); the two that need no build are here, and nothing here substitutes a run."""
 
-    rec = {"row_id": "x", "record_class": "conformance", "result": "pass", "bit_errors": 0, "bits_sent": 8,
-           "pass_line": {"max_errors": 0}, "duration": {"signal_s": 1}, "run_time": {"compute_s": {}},
-           "_path": "p"}
-
-    def test_codes(self):
-        self.assertEqual(self.call(return_value=(self.rec, R.EXIT_PASS)), 0)
-        self.assertEqual(self.call(return_value=(dict(self.rec, result="fail"), R.EXIT_FAIL)), 1)
-        self.assertEqual(self.call(side_effect=R.RunError("tool crashed")), 2)
-        self.assertEqual(self.call(side_effect=R.Gap("no path")), 3)
+    def test_four_distinct_codes(self):
         self.assertEqual(len({R.EXIT_PASS, R.EXIT_FAIL, R.EXIT_ERROR, R.EXIT_GAP}), 4)
 
     def test_real_gap_and_unknown_row(self):
@@ -177,15 +167,6 @@ class ExitCodes(unittest.TestCase):
             buf = io.StringIO()
             with redirect_stderr(buf):
                 self.assertEqual(run_line.main([rid, "--out", tempfile.gettempdir()]), want)
-
-    def test_table_exit_is_the_gate(self):
-        def fake(code):
-            return lambda rid, args, extra: (rid, code, "line", "", 0.1)
-        for codes, want in (([0, 0], 0), ([0, 1], 1), ([1, 2], 2), ([0, 3], 3), ([3, 1], 1)):
-            seq = iter(codes)
-            with tempfile.TemporaryDirectory() as d, mock.patch.object(run_table, "one", lambda *a: fake(next(seq))(*a)), \
-                    mock.patch.object(R.Tools, "require", return_value=Path("x")), redirect_stdout(io.StringIO()):
-                self.assertEqual(run_table.main(["--rows", "110A-75L-*,110A-150L-*", "--jobs", "1", "--out", d]), want)
 
 
 class KnownBadSteps(unittest.TestCase):
@@ -689,6 +670,28 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual(rec["result"], "fail")
         self.assertEqual((rec["precheck"]["snr_used_db"], rec["precheck"]["offset_db"]), (9 - 40, 40))
         self.assertEqual(len(rec["precheck"]["steps"]), 1)
+
+    def test_exit_codes_of_real_runs(self):
+        # 0: the real modem passes the line; 1: a known-bad control 30 dB above the row's SNR (39 dB) is
+        # passed by the real modem, so the control is unsatisfied and the run ends 1.
+        code, rec = self.run_row("110B-C-3200VL-awgn", "--precheck", "zero", "--seconds", "10")
+        self.assertEqual((code, rec["result"]), (R.EXIT_PASS, "pass"))
+        code, rec = self.run_row("110B-C-3200VL-awgn", "--precheck", "known-bad", "--seconds", "10",
+                                 "--snr-offset=-30")
+        self.assertEqual((rec["precheck"]["snr_used_db"], rec["precheck"]["satisfied"]), (39, False))
+        self.assertEqual((rec["result"], code), ("pass", R.EXIT_FAIL))
+
+    def test_table_exit_is_the_gate(self):
+        # run_table runs each row as a real run_line.py; the exit is 0 for a pass, 3 when the rest are
+        # gaps, and 2 when a row had a run error (a real 20 MB guard on a real row), error over gap.
+        rows = {"pass": "110B-C-3200VL-awgn", "gap": "110D-F-9600VL-awgn"}
+        cases = (([rows["pass"]], [], 0), ([rows["pass"], rows["gap"]], [], 3), ([rows["gap"]], [], 3),
+                 ([rows["pass"], rows["gap"]], ["--max-rss-mb", "20"], 2))
+        for ids, extra, want in cases:
+            with tempfile.TemporaryDirectory() as d, redirect_stdout(io.StringIO()):
+                got = run_table.main(["--rows", ",".join(ids), "--jobs", "1", "--seconds", "10", "--precheck", "zero",
+                                      "--build", str(BUILD), "--out", d, *extra])
+            self.assertEqual(got, want, (ids, extra))
 
     def test_modem_commit_and_no_git_metadata_run_without_git(self):
         sha = "ab" * 20

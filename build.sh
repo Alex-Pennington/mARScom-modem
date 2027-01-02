@@ -11,3 +11,4 @@ cmake --build "$out/bM" -j "$jobs" --target m110a_rx m110a_tx modem_tx_wav m110d
   m110_lan hfchansim test_appa_proto test_appd_preamble test_modem_tx
 ctest --test-dir "$out/dsp" --output-on-failure
 ctest --test-dir "$out/bM" --output-on-failure -R '^(test_appa_proto|test_appd_preamble|test_modem_tx)$'
+sh "$root/tests/recordings/stamp_build.sh" "$out"

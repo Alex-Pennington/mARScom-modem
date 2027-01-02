@@ -44,6 +44,8 @@ jobs:
           cmake --build build/dsp -j 4 --target appc_tx appc_rx
           cmake -S third_party/m110-modem -B build/bM -DCMAKE_BUILD_TYPE=Release
           cmake --build build/bM -j 4 --target m110d_tx m110d_rx m110a_rx modem_tx_wav
+      - name: Stamp the build with this commit
+        run: sh tests/recordings/stamp_build.sh build
       - name: Record the real programs' output for the parser tests
         run: python -I tests/recordings/make_recordings.py
       - name: 110A check tests

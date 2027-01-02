@@ -4,14 +4,18 @@
 
 usage: python3 -I tests/recordings/make_recordings.py [--build DIR] [--out DIR]
 
-DIR holds bM/bin/m110d_tx and bM/bin/m110d_rx (default: CONF_BUILD or build). Each file starts with
-'# program', '# commit' (git HEAD of this repository, '-dirty' when the tree has changes), '# date' (UTC)
-and '# command' lines and '# ---'. Run it on a host that has the build; commit nothing it did not write.
+DIR holds the programs (bM/bin/...) and the BUILD_STAMP that tests/recordings/stamp_build.sh wrote right after
+the build (default DIR: CONF_BUILD or build). Each file starts with '# program', '# commit' (the commit of the
+binary, from that stamp, refused unless it is this checkout's HEAD; '-dirty' when the build's tracked files had
+changes), '# date' (UTC), '# binaries' (SHA-256 of each program used, checked against the stamp) and
+'# command' lines and '# ---'. Build, stamp and record in one run, on the host that has the build; commit
+nothing it did not write.
 The recordings are never edited by hand.
 """
 import argparse
 import contextlib
 import datetime
+import hashlib
 import io
 import os
 import subprocess
@@ -24,14 +28,44 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "tools")]
 
 
-def header(program, command):
-    commit = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], check=True, capture_output=True,
-                            text=True).stdout.strip()
-    dirty = subprocess.run(["git", "-C", str(ROOT), "status", "--porcelain", "--untracked-files=no"],
-                           check=True, capture_output=True, text=True).stdout.strip()
+def stamp(build):
+    """The build's BUILD_STAMP (stamp_build.sh): commit, dirty flag and program hashes. The programs carry no
+    version, so this is what names the commit they came from. Refused (SystemExit) when it is missing or
+    names another commit than this checkout's HEAD, so a recording never claims a commit its binary is not."""
+    path = build / "BUILD_STAMP"
+    if not path.is_file():
+        raise SystemExit(f"{path} is missing: run `sh tests/recordings/stamp_build.sh {build}` right after the build")
+    commit, dirty, sums = None, None, {}
+    for line in path.read_text().splitlines():
+        key, _, rest = line.partition(" ")
+        if key == "commit":
+            commit = rest
+        elif key == "dirty":
+            dirty = rest == "yes"
+        elif len(key) == 64:
+            sums[rest.strip()] = key
+    head = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], check=True, capture_output=True,
+                          text=True).stdout.strip()
+    if commit != head:
+        raise SystemExit(f"{path}: the build was made at {commit}, this checkout is {head}: rebuild, then record")
+    return {"commit": commit, "dirty": dirty, "sums": sums}
+
+
+def header(program, command, build, used):
+    """Provenance header. 'commit' is the commit of the binary (from the build's stamp, checked against the
+    hash of each program in `used`, paths relative to the build dir); '-dirty' when the build's tracked files
+    had changes, which recording.py rejects."""
+    st = stamp(build)
+    bins = []
+    for rel in used:
+        got = hashlib.sha256((build / rel).read_bytes()).hexdigest()
+        if st["sums"].get(rel) != got:
+            raise SystemExit(f"{build / rel} is not the program the build stamp names (hash {got[:12]}, stamp "
+                             f"{(st['sums'].get(rel) or 'none')[:12]}): rebuild, stamp and record in one run")
+        bins.append(f"{Path(rel).name}={got}")
     now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    return (f"# program: {program}\n# commit: {commit}{'-dirty' if dirty else ''}\n# date: {now}\n"
-            f"# command: {command}\n# ---\n").encode()
+    return (f"# program: {program}\n# commit: {st['commit']}{'-dirty' if st['dirty'] else ''}\n# date: {now}\n"
+            f"# binaries: {' '.join(bins)}\n# command: {command}\n# ---\n").encode()
 
 
 def m110d_rx_stream(build, out):
@@ -57,7 +91,8 @@ def m110d_rx_stream(build, out):
                 feed.extend(piece)
     cmd = [str(rx), "--stream", "-v"]
     body = subprocess.run(cmd, input=bytes(feed), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=True).stdout
-    return header("m110d_rx", " ".join(("m110d_rx", "--stream", "-v")) + " < feed of m110d_tx D8S (cut at half) and D13S") + body
+    return header("m110d_rx", " ".join(("m110d_rx", "--stream", "-v")) + " < feed of m110d_tx D8S (cut at half) and D13S",
+                  build, ("bM/bin/m110d_tx", "bM/bin/m110d_rx")) + body
 
 
 # (mode, bytes, cut): the reports test_archive_check.ParserCheck reads. cut "full" keeps the whole signal (the
@@ -93,7 +128,8 @@ def reencode_report(build, mode, n, cut):
     if f"success=1 bytes={n} " not in body.splitlines()[0]:
         raise SystemExit(f"{mode} {n} {cut}: the receiver did not decode {n} bytes:\n{body}")
     return (header("reencode_check.py", f"reencode_check.py cut.wav --rx m110a_rx --tx modem_tx_wav; signal: "
-                   f"modem_tx_wav --mode {mode} of {n} bytes 'x', cut {cut}") + body.encode())
+                   f"modem_tx_wav --mode {mode} of {n} bytes 'x', cut {cut}",
+                   build, ("bM/bin/modem_tx_wav", "bM/bin/m110a_rx")) + body.encode())
 
 
 def reencode_reports(build, out):
