@@ -23,7 +23,7 @@ Phases
 
   stream24 (mARScom-modem#3; ctest appa_lan_75_short_stream) a 24-byte 75S message from the real transmitter, played
            into m110_lan's stdin at the real sample rate with the stream held open afterwards,
-           with no tail, a 0.5 s tail and a 4 s tail; the same audio from a file as control. Each
+           with no extra tail, a 0.5 s and a 4 s extra tail (each after the transmitter's own 1.0 s of trailing zeros); the same audio from a file as control. Each
            case must give exactly one reception of the exact 24 bytes
 
   sweep75  (ctest appa_lan_75_length_sweep) messages of 1 to 100 bytes (75S) and 1 to 90 bytes (75L, dense
@@ -330,7 +330,7 @@ def case24(a, wav, tail_s, stream, msg=MSG24, mode="75S", tagx=""):
     samples. Otherwise the same audio as a file (--rx-in FILE, read to its end). Passes when there
     is exactly one reception and it carries MSG24 exactly."""
     kind = "stream" if stream else "file"
-    label = f"{mode} {len(msg)} bytes, {kind}, tail {tail_s:g} s"
+    label = f"{mode} {len(msg)} bytes, {kind}, extra tail {tail_s:g} s"
     tag = f"m75s24{tagx}_{kind}_{str(tail_s).replace('.', 'p')}"
     w = np.frombuffer(open(wav, "rb").read()[44:], dtype="<i2").astype(np.float64) / 32768.0
     x = np.concatenate([np.zeros(int(STREAM_LEAD_S * FS)), w, np.zeros(int(tail_s * FS))])
@@ -382,10 +382,15 @@ def phase_stream24(a):
     if wav is None:
         return
     print(f"INFO  transmit WAV {(os.path.getsize(wav) - 44) / 2 / FS:.2f} s long (lead silence {LEAD_S} s included)")
+    # tail = zeros appended after the WAV, which already ends in the transmitter's own 1.0 s
+    # tail (cfg.tx_tail); "0" is therefore not a zero tail. A true zero-tail case (WAV trimmed
+    # to the last signal sample, stdin held open) is not added: with no sample past the signal
+    # end the close paths never run and the reception would sit in CARRIER DETECTED until the
+    # hold window expires (known, pre-existing; live feeds keep sending samples).
     for tail in (0.0, 0.5, 4.0):
         file_ok = case24(a, wav, tail, False)   # control: the file path must decode this audio
         stream_ok = case24(a, wav, tail, True)
-        print(f"INFO  tail {tail:g} s: file {'ok' if file_ok else 'FAIL'}, stream {'ok' if stream_ok else 'FAIL'}")
+        print(f"INFO  extra tail {tail:g} s: file {'ok' if file_ok else 'FAIL'}, stream {'ok' if stream_ok else 'FAIL'}")
 
 
 SWEEP = {"75S": list(range(1, 9)) + list(range(16, 41)) + [48, 64, 100],
@@ -399,6 +404,8 @@ def phase_sweep75(a):
     import random
     for mode, lengths in SWEEP.items():
         for n in lengths:
+            # seed n*7+len(mode): 75S and 75L share it, so equal n gives identical message bytes
+            # (no case hidden: the modes are different bursts and lengths are swept per mode)
             rng = random.Random(n * 7 + len(mode))
             msg = bytes(rng.randrange(32, 127) for _ in range(n))
             wav = tx_wav24(a, msg, mode, f"m75sw_{mode}_{n}_tx")

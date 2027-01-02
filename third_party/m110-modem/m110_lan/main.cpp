@@ -1819,6 +1819,7 @@ struct Track75 {
     std::vector<int8_t> soft;
     std::vector<double> ratio;
     long blocks = 0;
+    long close_at = -1;   // the EOM is decoded: close once the input reaches here (block end + preroll)
 
     Track75(m110a::ModeId m, long data_start, double carrier_hz)
         : mode(m), ds(data_start), S(m110a::m75::sets_per_block(m)) {
@@ -2286,6 +2287,10 @@ private:
     void track75() {
         Track75& t = *t75_;
         constexpr int sps = int(kFs / 2400);
+        if (t.close_at >= 0) {  // EOM already found: only wait for the audio past the last block
+            if (audio_end_ >= t.close_at) close_burst(t.close_at, "EOM");
+            return;             // (end of input closes it from the caller if the audio stops first)
+        }
         for (;;) {
             const long need = t.y_base + long(t.y.size());  // next matched filter output
             if (need + t.half >= audio_end_) break;
@@ -2324,7 +2329,21 @@ private:
                 long eom_at = m110a::m75::find_eom(info);
                 if (eom_at < 0) eom_at = m110a::m75::find_eom_tolerant(info);
                 if (eom_at >= 0 && info.size() >= size_t(eom_at) + 32 + size_t(m110a::m75::FLUSH_BITS)) {
-                    close_burst(set_end + kPreroll, "EOM");
+                    // Keep kPreroll of audio past the last block: the whole-burst decoder
+                    // (rx_decode_whole) re-acquires timing on its own and may land a few samples
+                    // later than this tracker; with the audio clamped to the block edge it would
+                    // lose the final block, and with it the flush bits (n=41 75L: all 144 sit in
+                    // the last block) -- the unterminated-trellis refusal. The input is only a
+                    // rake window + filter half + one reader chunk past the block when it is
+                    // demodulable, so wait (bounded by kPreroll, 0.25 s) until it is in.
+                    //
+                    // TX timing: the reception now ends after the EOM's flush -- up to 2.4 s
+                    // (75S) / 4.8 s (75L) later than at the EOM -- plus this wait. In
+                    // HALF_RX_MASTER an armed TX sits in ARMED_NOT_READY until rx_went_idle, so
+                    // it keys that much later; in HALF_TX_MASTER the window in which a DTE-started
+                    // TX aborts the reception grows by the same amount.
+                    t.close_at = set_end + kPreroll;
+                    if (audio_end_ >= t.close_at) close_burst(t.close_at, "EOM");
                     return;
                 }
             }
