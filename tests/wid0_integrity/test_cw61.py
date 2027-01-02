@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 import cw60_logic
 import cw61
+import cw61_audit
 
 
 class WordTwo(unittest.TestCase):
@@ -93,6 +94,51 @@ class WordTwo(unittest.TestCase):
                 t = cw61.exposure([(lines, [])], 'third', bytes(15) if wrong else bytes(range(15)))
                 for key in ('exposed', 'aligned_exposed', 'false_flags'):
                     self.assertEqual(t[key], int(not wrong))
+
+
+class Recount(unittest.TestCase):
+    @staticmethod
+    def receipt(size, competing, mask):
+        data = cw60_logic.example(size, 2, competing, mask)
+        return data[:3]+[data[2], 'local 2', '-', '-']+data[3:]
+
+    def test_independent_exposure(self):
+        for size in (14, 15):
+            for competing in (True, False):
+                for mask in range(4):
+                    rows = self.receipt(size, competing, mask)
+                    counts, stage = cw61_audit.observe(rows, bytes(range(size)), 'EEEE')
+                    self.assertEqual(counts['exposed'], int(competing))
+                    self.assertEqual(counts['false_flag'], int(mask == 3))
+                    self.assertEqual(stage['shared'], (int(mask == 3),)*3)
+                    self.assertEqual(stage['native'], (int(competing), 0, 0))
+
+    def test_end_only_is_insufficient(self):
+        lines = self.receipt(15, True, 0)
+        j = next(i for i, line in enumerate(lines) if line.startswith('observer '))
+        lines[j] = lines[j].replace('5696', '5695', 1)
+        t, _ = cw61_audit.observe(lines, bytes(range(15)), 'EEEE')
+        self.assertEqual((t['exposed'], t['aligned'], t['flag']), (1, 0, 0))
+        f = lines[j+1].split()
+        f[10] = '0'
+        lines[j+1] = ' '.join(f)
+        t, _ = cw61_audit.observe(lines, bytes(range(15)), 'EEEE')
+        self.assertEqual((t['exposed'], t['complete'], t['flag']), (0, 0, 0))
+
+    def test_recovery_boundary(self):
+        for q, alt, weak, expected in [(.28, 1, 0, True), (.31, 0, 0, False),
+                                      (.33, 1, 0, False), (.24, 1, 1, False)]:
+            row = f'0 {q} {alt} {weak} 9 1 1'
+            self.assertEqual(cw61_audit.recovery_scope([row, row]), (q, expected))
+        for q in ('.25', '.32', 'nan', '.22'):
+            with self.assertRaises(ValueError):
+                cw61_audit.recovery_scope([f'0 {q} 1 0 9 1 1']*2)
+
+    def test_stale_trace(self):
+        lines = self.receipt(14, True, 0)
+        lines[8] = lines[8].rsplit(' ', 1)[0]+' 999'
+        with self.assertRaises(ValueError):
+            cw61_audit.observe(lines, bytes(range(14)), 'EEEE')
 
 
 if __name__ == '__main__':
