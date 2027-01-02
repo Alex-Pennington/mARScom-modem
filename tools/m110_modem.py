@@ -19,7 +19,7 @@ GROUPS = {
     )),
     'tx': (3, (
         'test_modem_tx', 'harris_tx_loopback', 'tx_loopback_rrc', 'tx_loopback_rrc_4800S',
-        'tx_loopback_rect', 'tx_loopback_lengths', 'tx_loopback_drift', 'rx_end_fade',
+        'tx_loopback_rect', 'tx_loopback_lengths', 'tx_loopback_drift', 'rx_end_fade', 'rx_chain_decodes',
         'tx_noise_gate', 'server_output_dir', 'appd_interop_quick', 'harris_melpe_scorer',
         'test_melp_synth', 'melp_synth_cli', 'test_stanag4591_tables',
     )),
