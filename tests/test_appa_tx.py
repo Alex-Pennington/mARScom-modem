@@ -22,6 +22,7 @@ import os
 import random
 import select
 import shutil
+import signal
 import socket
 import struct
 import subprocess
@@ -67,13 +68,17 @@ class RealModem:
     """The real m110_lan, transmit-only as the unit starts it (A.modem_argv), behind a tap. The tap passes every
     byte both ways unchanged and notes what the DTE sends: its commands in order, and the Data Transfer
     orders, ids and data. kill_on="data": the tap ends the real modem on the first Data Transfer, before it
-    reaches it."""
+    reaches it. freeze_at_start=N: the tap stops the real modem (SIGSTOP) before it sees the Nth START;
+    thaw_at_start=M: it continues the modem (SIGCONT) at the Mth START, else never. The modem's own code
+    answers as it would: no bytes are invented."""
 
-    def __init__(self, spool, mode="600S", kill_on=None):
+    def __init__(self, spool, mode="600S", kill_on=None, freeze_at_start=None, thaw_at_start=None):
         self.bin = find_modem()
         if not self.bin:
             raise unittest.SkipTest("needs the real m110_lan (--modem-bin DIR, CONF_BUILD or build/bM/bin)")
         self.spool, self.kill_on = spool, kill_on
+        self.freeze_at_start, self.thaw_at_start = freeze_at_start, thaw_at_start
+        self.start_times = []
         self.events, self.data, self.orders, self.ids = [], b"", [], []
         self.spool_at_arm = None
         self.lan_port = free_base()
@@ -93,6 +98,7 @@ class RealModem:
         self.stop = True
         self.srv.close()
         self.t.join(5)
+        self.proc.send_signal(signal.SIGCONT)
         self.proc.terminate()
         try:
             self.proc.wait(5)
@@ -142,6 +148,13 @@ class RealModem:
         self.events.append(cmd)
         if cmd == A.C_ARM:
             self.spool_at_arm = os.path.exists(self.spool)
+        elif cmd == A.C_START:
+            self.start_times.append(time.monotonic())
+            n = len(self.start_times)
+            if n == self.freeze_at_start:
+                self.proc.send_signal(signal.SIGSTOP)
+            if n == self.thaw_at_start:
+                self.proc.send_signal(signal.SIGCONT)
         elif cmd == la.C_DATA_TRANSFER:
             self.orders.append(p[1])
             self.ids.append(p[2:14])
@@ -193,6 +206,23 @@ class DteTest(unittest.TestCase):
         tx = self.modem()
         tx.send(b"x" * 4073, self.wav, 10)
         self.assertEqual(self.m.orders, [la.ORDER_FIRST_ONLY, la.ORDER_LAST])
+
+    def test_start_repeated_every_half_second_until_started(self):
+        # The real modem is stopped before it sees the first START and continued at the third.
+        tx = self.modem(freeze_at_start=1, thaw_at_start=3)
+        tx.send(b"abc", self.wav, 10)
+        st = self.m.start_times
+        self.assertGreaterEqual(len(st), 3)
+        for a, b in zip(st, st[1:]):
+            self.assertGreaterEqual(b - a, 0.45)
+            self.assertLess(b - a, 1.0)
+
+    def test_no_flushed_times_out(self):
+        tx = self.modem(freeze_at_start=1)          # the real modem never sees a START: no FLUSHED
+        t0 = time.monotonic()
+        with self.assertRaisesRegex(A.AppaTxError, "timed out waiting for FLUSHED"):
+            tx.send(b"abc", self.wav, 1.5)
+        self.assertLess(time.monotonic() - t0, 3)
 
     def test_peak_scaled_to_gale_tx_level(self):
         tx = self.modem()
