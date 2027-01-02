@@ -2,6 +2,8 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
+**Active · January 2 UTC · Sindri · P0 I01 / I02 / I03 / I04 · CW64.** Reserve 26143604–05 and 26143704–05 for up to 40 fresh offline pairs. Shift the word-two sweep by +96 Hz. Keep the [CW63 estimator](tests/wid0_integrity/cw63.md#saved-word-result) fixed. Check actual decisions, payloads and bitwise end positions using the remaining sampled words, including both lengths, bypass, dip, clean, WID 1, cut and noise controls. Require correct support on both symbol groups, no false preferences and every existing safety stop. Observation only. [CW49 remains disqualified](tests/wid0_integrity/cw49.md#qualification-decision).
+
 **Hold · January 2 UTC · Sindri · P0 I01 / I02 / I03 / I04 · [CW63 preliminary](tests/wid0_integrity/cw63.md#saved-word-result).** Four arms each delivered 14/16 stressed messages exactly. Two shared misses, no wrongs or paired changes. On saved audio the corrected score decoded word two exactly on 16/16 versus 10/16 raw. Both misses came from one draw. Zero additional messages. [CW49 remains disqualified](tests/wid0_integrity/cw49.md#qualification-decision). Next check authenticated #113 cases first, otherwise freeze a fresh held-out test of the score against actual decisions and end markers with intact controls.
 
 **Hold · January 2 UTC · Sindri · P0 I01 / I02 / I03 / I04 · [CW62 preliminary](tests/wid0_integrity/cw62.md#decision).** Stopped at pair 39/40. All four arms exact on 14/15 stressed messages with one shared wrong. The only actual final recovery call changed 16 errors to 17. No gain, loss, new wrong or prevention. Never resume. [CW49 remains disqualified](tests/wid0_integrity/cw49.md#qualification-decision).
