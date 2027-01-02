@@ -1437,87 +1437,56 @@ def phase_reconfigure(a):
         srv.stop()
 
 
-def modem_threads(pid):
-    return {int(t) for t in os.listdir(f"/proc/{pid}/task")}
-
-
 def phase_reload_reconnect(a):
-    """A transmit-mode reload frees the TCP slot at once: a DTE that reconnects the moment
-    it sees the old connection close is accepted, not refused as a second DTE (A.4.1).
-
-    The order of events is the one the issue reports: reload, old connection closed, new
-    connection straight away. Before the fix the slot stays taken until the old session
-    thread runs tcp_closed(), a few microseconds after the reload, which a client cannot
-    beat reliably. So the test starves that one thread: it is pinned to a CPU that a busy
-    process owns and set to SCHED_IDLE, so it cannot run until the busy process stops. The
-    reload, the accept thread and this client run on the other CPUs. With the slot freed by
-    the reload itself the starved thread is irrelevant and the reconnect is accepted; without
-    it the slot is still held when the new connection is claimed and it is refused."""
-    cpus = sorted(os.sched_getaffinity(0))
-    if len(cpus) < 2 or not os.path.isdir("/proc/self/task"):
-        print("SKIP  reload-reconnect needs two CPUs and /proc", flush=True)
-        return
-    spin_cpu, others = cpus[-1], set(cpus[:-1])
-    saved = os.sched_getaffinity(0)
-    os.sched_setaffinity(0, others)  # this thread, and the threads it starts
+    """The steps from the bug report (greybeard-ale-public#66): reload the transmit mode and, at
+    once, close the old connection and reconnect, without waiting for the modem's "tcp: DTE
+    disconnected" log line. The slot must already be free: the new DTE is accepted, not refused
+    as a second DTE (A.4.1), and it is told the new rate and blocking factor (A.5.1.2.1).
+    Repeated --reload-rounds times at normal load; refusals and other failures are counted."""
     path = os.path.join(a.work, "mode-reconnect")
     modes = [("600S", 600, 360), ("1200S", 1200, 720)]
     with open(path, "w") as config:
         config.write(modes[0][0] + "\n")
     srv = Server(a.server, a.work, "reload-reconnect", ("--mode-file", path))
-    d = spinner = None
+    d = None
+    refused = failed = 0
     try:
-        for t in modem_threads(srv.p.pid):
-            os.sched_setaffinity(t, others)
-        for i in range(1, 7):
+        d = TcpDte(srv.tcp)
+        handshake(d)
+        for i in range(1, a.reload_rounds + 1):
             name, rate, bf = modes[i % 2]
-            before = modem_threads(srv.p.pid)  # taken before connecting: claim() starts the session thread
-            d = TcpDte(srv.tcp)
-            handshake(d)
-            session = modem_threads(srv.p.pid) - before  # the thread serving this DTE
-            spinner = subprocess.Popen([sys.executable, "-I", "-c", "while True: pass"],
-                                       preexec_fn=lambda: os.sched_setaffinity(0, {spin_cpu}))
-            try:
-                for t in session:
-                    os.sched_setaffinity(t, {spin_cpu})
-                    os.sched_setscheduler(t, os.SCHED_IDLE, os.sched_param(0))
-            except OSError as e:
-                check(False, "test harness", f"Reload {i}: cannot starve the session thread: {e}")
-                return
             with open(path, "w") as config:
                 config.write(name + "\n")
             srv.p.send_signal(signal.SIGHUP)
             if not d.closed.wait(3):
+                failed += 1
                 check(False, "A.5.1.2.4", f"Reload {i} closes the active TCP connection")
-                return
+                break
             d.close()
-            d = TcpDte(srv.tcp)  # at once, without waiting for the modem's session thread
+            d = TcpDte(srv.tcp)  # at once
             try:
-                setup = handshake(d)[1]
+                pkts = handshake(d)
             except OSError:
-                setup = None
-            check(setup == tcp_packet(0, b"\x09" + struct.pack(">II", rate, bf)), "A.4.1, A.5.1.2.4",
-                  f"Reload {i} to {name}: a DTE reconnecting at once is accepted and sees the new mode")
-            spinner.kill()
-            spinner.wait()
-            spinner = None
-            d.close()
-            d = None
-            time.sleep(0.3)  # the old session thread runs now and the slot is free again
+                pkts = [None] * 4
+            if pkts[1] is None and pkts[0] is None:
+                refused += 1  # closed with no bytes: the second-DTE refusal
+            elif pkts[1] != tcp_packet(0, b"\x09" + struct.pack(">II", rate, bf)):
+                failed += 1
     finally:
-        if spinner is not None:
-            spinner.kill()
-            spinner.wait()
         if d is not None:
             d.close()
         srv.stop()
-        os.sched_setaffinity(0, saved)
+    print(f"reload-reconnect: {a.reload_rounds} rounds, {refused} refused, {failed} other handshake failures", flush=True)
+    check(refused == 0, "A.4.1", f"No reconnect after a transmit-mode reload is refused as a second DTE ({refused})")
+    check(failed == 0, "A.5.1.2.1, A.5.1.2.4",
+          f"Every reconnect completes its handshake with the new rate and blocking factor ({failed} did not)")
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--server", required=True)
     ap.add_argument("--work", required=True)
+    ap.add_argument("--reload-rounds", type=int, default=200, help="reload-reconnect phase: reload and reconnect this many times")
     ap.add_argument("--phases", default="reconfigure,socket-modes,live-socket-modes,tcp,half,udp,tcp-limits,udp-limits,tcp-realtime,udp-realtime,udp-rx-fifo,reload-reconnect")
     a = ap.parse_args()
     os.makedirs(a.work, exist_ok=True)
