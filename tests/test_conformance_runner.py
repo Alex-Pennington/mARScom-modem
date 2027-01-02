@@ -1,6 +1,6 @@
 """Conformance runner: pass-line maths, data patterns, bit counting and alignment, plans, exit codes,
-and the record schema (plan Step 3). The end-to-end cases need a build (CONF_BUILD or ./build)
-and skip without one."""
+and the record schema (plan Step 3). The end-to-end cases run the real programs of a build
+(tests/modem_build.py builds it, or uses the stamped CONF_BUILD build); a build that fails fails the run."""
 import hashlib
 import io
 import json
@@ -17,12 +17,21 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "conformance"))
+sys.path.insert(0, str(ROOT / "tests"))
+import modem_build
 import run_line
 import run_table
 import runner_lib as R
 
-BUILD = Path(os.environ.get("CONF_BUILD") or ROOT / "build")
-HAVE_BUILD = (BUILD / "bM/bin/m110a_rx").exists() and (BUILD / "dsp/appc_rx").exists()
+BUILD = None   # set by setUpModule: the build of tests/modem_build.py
+
+
+def setUpModule():
+    """The real programs every end-to-end row runs, built from this checkout or taken from the stamped CONF_BUILD
+    build. A build that fails fails the run."""
+    global BUILD
+    BUILD = modem_build.ensure(["modem_tx_wav", "m110a_rx", "m110d_tx", "m110d_rx", "appc_tx", "appc_rx",
+                                "m110_lan"]).path
 
 NUMPY_OLD = int(np.__version__.split(".")[0]) < 2
 NUMPY_OLD_WHY = "runner qualification requires NumPy 2"
@@ -156,20 +165,10 @@ class Plans(unittest.TestCase):
 
 
 class ExitCodes(unittest.TestCase):
-    def call(self, **eff):
-        buf = io.StringIO()
-        with redirect_stdout(buf), redirect_stderr(buf), mock.patch.object(R, "run_line", **eff):
-            return run_line.main(["110B-600L-2f-2ms-1hz", "--out", tempfile.gettempdir()])
+    """The codes a real run ends with are in EndToEnd (0, 1, table exit) and test_command_line_exit_code
+    (2, a real memory guard); the two that need no build are here, and nothing here substitutes a run."""
 
-    rec = {"row_id": "x", "record_class": "conformance", "result": "pass", "bit_errors": 0, "bits_sent": 8,
-           "pass_line": {"max_errors": 0}, "duration": {"signal_s": 1}, "run_time": {"compute_s": {}},
-           "_path": "p"}
-
-    def test_codes(self):
-        self.assertEqual(self.call(return_value=(self.rec, R.EXIT_PASS)), 0)
-        self.assertEqual(self.call(return_value=(dict(self.rec, result="fail"), R.EXIT_FAIL)), 1)
-        self.assertEqual(self.call(side_effect=R.RunError("tool crashed")), 2)
-        self.assertEqual(self.call(side_effect=R.Gap("no path")), 3)
+    def test_four_distinct_codes(self):
         self.assertEqual(len({R.EXIT_PASS, R.EXIT_FAIL, R.EXIT_ERROR, R.EXIT_GAP}), 4)
 
     def test_real_gap_and_unknown_row(self):
@@ -177,15 +176,6 @@ class ExitCodes(unittest.TestCase):
             buf = io.StringIO()
             with redirect_stderr(buf):
                 self.assertEqual(run_line.main([rid, "--out", tempfile.gettempdir()]), want)
-
-    def test_table_exit_is_the_gate(self):
-        def fake(code):
-            return lambda rid, args, extra: (rid, code, "line", "", 0.1)
-        for codes, want in (([0, 0], 0), ([0, 1], 1), ([1, 2], 2), ([0, 3], 3), ([3, 1], 1)):
-            seq = iter(codes)
-            with tempfile.TemporaryDirectory() as d, mock.patch.object(run_table, "one", lambda *a: fake(next(seq))(*a)), \
-                    mock.patch.object(R.Tools, "require", return_value=Path("x")), redirect_stdout(io.StringIO()):
-                self.assertEqual(run_table.main(["--rows", "110A-75L-*,110A-150L-*", "--jobs", "1", "--out", d]), want)
 
 
 class KnownBadSteps(unittest.TestCase):
@@ -200,80 +190,6 @@ class KnownBadSteps(unittest.TestCase):
     def test_explicit_offset_is_one_step(self):
         self.assertEqual(R.known_bad_steps(9, False, 4), [5])
         self.assertEqual(R.known_bad_steps(50, False, 10), [40])
-
-
-class KnownBadRule(unittest.TestCase):
-    """The stepped rule through run_line, with the channel and receiver mocked: results by SNR."""
-
-    def run_with(self, fail_below, offset=None):
-        def fake_rx(plan, tools, y, work, expect_bytes, timing):
-            timing["rx_s"] = 0.0
-            got = work / "got.bin"
-            got.write_bytes(b"")
-            return got, {"acquired": True, "eom": False, "success": False, "messages": 1, "mode_decoded": "x"}, []
-
-        calls = []
-
-        def fake_chan(row, snr):
-            calls.append(snr)
-            return ["--snr", str(snr)], {"model": "mock", "snr_db": snr}
-
-        def fake_count(data, got, progress):
-            snr = calls[-1]
-            errs = 0 if snr >= fail_below else 100
-            return {"bits_sent": 8000, "bit_errors": errs, "method": "m", "delivered_bits": 8000,
-                    "missing_bits": 0, "extra_bits": 0, "slip_hint": None}
-
-        def fake_tx(plan, tools, row, nbits, seed, work, fs, timing):
-            import numpy as np
-            sig = work / "sig.wav"
-            wr = R.WavWriter(sig, fs)
-            wr.write(np.zeros(9600, dtype="int16"))
-            wr.close()
-            return sig, [], "mock"
-
-        def fake_channel(tools, args, seed, src, dst):
-            self.assertTrue(src.is_file())
-            dst.write_bytes(src.read_bytes())
-            return ["chan"], {}
-
-        with tempfile.TemporaryDirectory() as d, \
-                mock.patch.object(R, "channel_spec", fake_chan), mock.patch.object(R, "receive", fake_rx), \
-                mock.patch.object(R, "count_errors_stream", fake_count), \
-                mock.patch.object(R, "transmit", fake_tx), \
-                mock.patch.object(R, "run_m110d_chan", fake_channel), \
-                mock.patch.object(R, "build_flags", return_value={}), mock.patch.object(R.Tools, "require", return_value=Path("x")), \
-                mock.patch.object(R, "chan_version", return_value="v"):
-            rec, code = R.run_line("110A-2400L-2f-2ms-5hz", precheck="known-bad", out=d, work=d + "/w",
-                                   scratch=d, build=d, snr_offset=offset, seconds=10)
-        return rec, code, calls
-
-    def test_stops_at_first_failing_step(self):
-        rec, code, calls = self.run_with(fail_below=15)    # row SNR 30: passes at 10 dB under (20), fails at 20 dB under (10)
-        pc = rec["precheck"]
-        self.assertEqual(code, 0)
-        self.assertTrue(pc["satisfied"])
-        self.assertEqual(pc["offset_db"], 20)
-        self.assertEqual([s["offset_db"] for s in pc["steps"]], [10, 20])
-        self.assertEqual([s["result"] for s in pc["steps"]], ["pass", "fail"])
-        self.assertEqual(len(calls), 2)
-
-    def test_first_step_failing_runs_one_step(self):
-        rec, code, calls = self.run_with(fail_below=100)
-        self.assertEqual((code, rec["precheck"]["offset_db"], len(calls)), (0, 10, 1))
-
-    def test_no_step_fails_is_unsatisfied(self):
-        rec, code, calls = self.run_with(fail_below=-1000)
-        pc = rec["precheck"]
-        self.assertEqual(code, 1)
-        self.assertFalse(pc["satisfied"])
-        self.assertEqual(len(pc["steps"]), 3)
-        self.assertEqual(pc["offset_db"], 30)
-        self.assertIn("unsatisfied", pc["note"])
-
-    def test_explicit_offset_is_a_single_step(self):
-        rec, code, calls = self.run_with(fail_below=-1000, offset=10)
-        self.assertEqual((code, len(rec["precheck"]["steps"]), len(calls)), (1, 1, 1))
 
 
 class Streaming(unittest.TestCase):
@@ -708,15 +624,12 @@ class MemoryGuard(unittest.TestCase):
 
     def test_command_line_exit_code(self):
         with tempfile.TemporaryDirectory() as d, redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
-            if not HAVE_BUILD:
-                self.skipTest("needs a build")
             code = run_line.main(["110B-C-3200VL-awgn", "--build", str(BUILD), "--out", d, "--work", d + "/w",
                                   "--precheck", "zero", "--seconds", "10", "--max-rss-mb", "20"])
             self.assertEqual(code, R.EXIT_ERROR)
             self.assertEqual(list(Path(d).glob("*.json")), [])
 
 
-@unittest.skipUnless(HAVE_BUILD, "needs a build: JOBS=4 sh build.sh build")
 class EndToEnd(unittest.TestCase):
     def run_row(self, rid, *flags):
         with tempfile.TemporaryDirectory() as d:
@@ -755,6 +668,37 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual(rec["precheck"]["offset_db"], 10)
         self.assertEqual(len(rec["precheck"]["steps"]), 1)
 
+    def test_explicit_offset_is_a_single_step(self):
+        # 40 dB under the row's 9 dB is -31 dB: the real modem certainly fails the line, in one step.
+        code, rec = self.run_row("110B-C-3200VL-awgn", "--precheck", "known-bad", "--seconds", "10",
+                                 "--snr-offset", "40")
+        self.assertEqual(code, 0)
+        self.assertEqual(rec["result"], "fail")
+        self.assertEqual((rec["precheck"]["snr_used_db"], rec["precheck"]["offset_db"]), (9 - 40, 40))
+        self.assertEqual(len(rec["precheck"]["steps"]), 1)
+
+    def test_exit_codes_of_real_runs(self):
+        # 0: the real modem passes the line; 1: a known-bad control 30 dB above the row's SNR (39 dB) is
+        # passed by the real modem, so the control is unsatisfied and the run ends 1.
+        code, rec = self.run_row("110B-C-3200VL-awgn", "--precheck", "zero", "--seconds", "10")
+        self.assertEqual((code, rec["result"]), (R.EXIT_PASS, "pass"))
+        code, rec = self.run_row("110B-C-3200VL-awgn", "--precheck", "known-bad", "--seconds", "10",
+                                 "--snr-offset=-30")
+        self.assertEqual((rec["precheck"]["snr_used_db"], rec["precheck"]["satisfied"]), (39, False))
+        self.assertEqual((rec["result"], code), ("pass", R.EXIT_FAIL))
+
+    def test_table_exit_is_the_gate(self):
+        # run_table runs each row as a real run_line.py; the exit is 0 for a pass, 3 when the rest are
+        # gaps, and 2 when a row had a run error (a real 20 MB guard on a real row), error over gap.
+        rows = {"pass": "110B-C-3200VL-awgn", "gap": "110D-F-9600VL-awgn"}
+        cases = (([rows["pass"]], [], 0), ([rows["pass"], rows["gap"]], [], 3), ([rows["gap"]], [], 3),
+                 ([rows["pass"], rows["gap"]], ["--max-rss-mb", "20"], 2))
+        for ids, extra, want in cases:
+            with tempfile.TemporaryDirectory() as d, redirect_stdout(io.StringIO()):
+                got = run_table.main(["--rows", ",".join(ids), "--jobs", "1", "--seconds", "10", "--precheck", "zero",
+                                      "--build", str(BUILD), "--out", d, *extra])
+            self.assertEqual(got, want, (ids, extra))
+
     def test_modem_commit_and_no_git_metadata_run_without_git(self):
         sha = "ab" * 20
         calls = []
@@ -781,8 +725,6 @@ class EndToEnd(unittest.TestCase):
             out.append((rec["bit_errors"], rec["received_sha256"], rec["data"]["sha256"]))
         self.assertEqual(out[0], out[1])
 
-
-HAVE_LAN = HAVE_BUILD and (BUILD / "bM/bin/m110_lan").exists() and (BUILD / "bM/bin/m110d_rx").exists()
 
 # the keys a file record has always had, in order: --rx-path file adds none
 FILE_RECORD_KEYS = ["schema", "record_class", "conformance", "edition", "row_id", "table", "kind", "source",
@@ -877,7 +819,6 @@ class StreamAppDResampler(unittest.TestCase):
         self.assertEqual(got, b"".join(ref))
 
 
-@unittest.skipUnless(HAVE_LAN, "needs a build with m110_lan and m110d_rx: JOBS=4 sh build.sh build")
 class StreamEndToEnd(unittest.TestCase):
     """--rx-path stream, one short line per waveform family, scored by the same rules as the file path.
     Zero impairment: the live receivers must deliver every bit of 10 s of data."""

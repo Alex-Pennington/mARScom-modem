@@ -18,9 +18,16 @@ from unittest.mock import patch
 HERE = Path(__file__).resolve().parent
 TOOLS = HERE.parent / "tools"
 sys.path[:0] = [str(HERE), str(TOOLS)]
+import modem_build
 from test_live_110a import free_rtp_modem_base, rtp, sr
 from modem_payload import unescape_110d
 from live_110d import ModemOutput
+
+
+def setUpModule():
+    """The real m110d_tx and m110d_rx (tests/modem_build.py: built from this checkout, or the stamped CONF_BUILD
+    build) and the recordings made from them; GALE_M110D_TX and GALE_M110D_RX name programs of your own."""
+    modem_build.ensure(["m110d_tx", "m110d_rx"], recordings=True).export()
 
 
 class LiveD(unittest.TestCase):
@@ -71,56 +78,63 @@ class LiveD(unittest.TestCase):
         self.assertEqual(skipped, 0)
         self.assertEqual(fields, {"message": "3", "text": "x" * 4096 + "y"})
 
-    def test_burst_journal(self):
-        modem = self.work / "rx-stub"
-        modem.write_text(r"""#!/usr/bin/env python3
-import sys
-sys.stdin.buffer.read(45)
-print("failed_burst=1\nend_reason=wrong-wid\nwid=15\ninterleaver=long\ninput_level_dbfs=-32\nfreq_offset_hz=-3.5\n", file=sys.stderr)
-for i in range(100):
-    print("search", i, file=sys.stderr)
-for n, wid, size, eom in [(1, 8, 384, 0), (2, 13, 26, 1)]:
-    print("freq=12345678 Hz", file=sys.stderr)
-    print("sync WID", wid, file=sys.stderr)
-    print(f"message={n}\ndcd=1\nwid={wid}\ninterleaver=short\neom={eom}\nbytes={size}")
-    print("rate=4800\nbf=2304\nstream_start_s=0\nstream_end_s=1")
-    print("freq_offset_hz=12345678" if eom else "freq_offset_hz=4.75")
-    print("input_level_dbfs=-23.4\n" + ("eq_snr_db=22" if eom else "evm_db=-6.2\neq_snr_db=8"))
-    print("text=" + "X" * size + "\n", flush=True)
-sys.stdin.buffer.read()
-""")
-        modem.chmod(0o700)
-        self.start(modem)
-        self.wait_ready()
-        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
-            for i in range(20):
-                s.sendto(rtp(i, i * 480, bytes(960)), ("127.0.0.1", self.port))
-        for verdict in ("no-eom", "accepted"):
-            with self.feed.accept()[0] as conn:
-                msg = json.loads(conn.recv(65536))
-                self.assertEqual(msg["modem_verdict"], verdict)
-                self.assertEqual(msg["complete"], verdict == "accepted")
-                self.assertEqual((msg["snr_db"], msg["evm_db"]), (22, None) if msg["complete"] else (8, -6.2))
-                self.assertIsNone(msg["quality_db"])
-                conn.send(json.dumps({"ok": msg["complete"], "why": verdict}).encode())
-        records = self.events(2)
-        self.assertNotIn("12345678", str(records))
-        self.assertNotIn("XXXXXXXX", str(records))
-        lines = [r for r in records if r["event"] == "m110d_rx"]
-        self.assertEqual([r["burst"] for r in lines], [1] * 32 + [2] * 2)
-        self.assertEqual(lines[31]["line"], "sync WID 8")
-        self.assertEqual(lines[-1]["line"], "sync WID 13")
-        self.assertEqual([(r["burst"], r["wid"], r["interleaver"], r["eom"], r["bytes"],
-                           r["ok"], r["why"], r["modem_lines_skipped"])
-                          for r in records if r["event"] == "feed"],
-                         [(1, 8, "short", False, 384, False, "no-eom", 70),
-                          (2, 13, "short", True, 26, True, "accepted", 0)])
-        bursts = [r for r in records if r["event"] == "burst"]
-        self.assertEqual([(r["wid"], r["interleaver"], r["quality_db"], r["carrier_offset_hz"],
-                           r["input_level_dbfs"], r["eom"], r["end_reason"]) for r in bursts],
-                         [(15, "long", None, -3.5, -32, False, "wrong-wid"),
-                          (8, "short", -6.2, 4.75, -23.4, False, "no-eom"),
-                          (13, "short", 22, None, -23.4, True, "eom")])
+    def test_recorded_burst_journal(self):
+        """The journal and the feed message over the real m110d_rx's own output (tests/recordings, made by
+        make_recordings.py from m110d_tx audio of two bursts: one cut short, one whole). Every expected value
+        is read from the recorded fields or counted in the recording file; none is written here."""
+        import math
+        import recording
+        from live_110d import Stream, burst, journal
+
+        header, body = recording.load("m110d_rx_stream.txt", "m110d_rx")
+        reports = list(ModemOutput().read(body))
+        self.assertGreaterEqual(len(reports), 2, header)
+        self.assertEqual({f.get("eom") for f, _, _ in reports if f.get("text")} - {None}, {"0", "1"},
+                         "the recording holds a burst without EOM and one with")
+
+        def number(fields, name):
+            v = float(fields[name]) if name in fields else None
+            return v if v is not None and math.isfinite(v) else None
+
+        # The log lines before each report, counted from the recording file itself: a line outside a
+        # report (which starts at message= or failed_burst= and ends at a blank line) and not blank.
+        from live_110d import MODEM_LINES
+        logs, count, inside = [], 0, False
+        for line in body.decode("ascii", "replace").split("\n"):
+            if inside:
+                if not line:
+                    inside = False
+            elif line.startswith(("message=", "failed_burst=")):
+                logs.append(count)
+                count, inside = 0, True
+            elif line:
+                count += 1
+        self.assertEqual(len(logs), len(reports))
+        for (fields, lines, skipped), logged in zip(reports, logs):
+            with self.subTest(burst=fields.get("message")):
+                rec = journal(fields, skipped)
+                eom = fields.get("eom") == "1"
+                self.assertEqual((rec["burst"], rec["wid"], rec["interleaver"], rec["eom"], rec["bytes"]),
+                                 (int(fields["message"]), int(fields["wid"]) if "wid" in fields else None,
+                                  fields.get("interleaver"), eom, int(fields.get("bytes", 0))))
+                self.assertEqual(rec["end_reason"], fields.get("end_reason", "eom" if eom else "no-eom"))
+                evm, snr = number(fields, "evm_db"), number(fields, "eq_snr_db")
+                self.assertEqual((rec["evm_db"], rec["snr_db"]), (evm, snr))
+                self.assertEqual(rec["quality_db"], evm if evm is not None else snr)
+                self.assertEqual(rec["input_level_dbfs"], number(fields, "input_level_dbfs"))
+                off = number(fields, "freq_offset_hz")
+                self.assertEqual(rec["carrier_offset_hz"], off if off is not None and abs(off) <= 300 else None)
+                self.assertEqual((len(lines), skipped), (min(logged, MODEM_LINES), max(0, logged - MODEM_LINES)))
+                self.assertEqual(rec["modem_lines_skipped"], max(0, logged - MODEM_LINES))
+                if fields.get("text"):
+                    text = fields["text"]
+                    self.assertNotIn(text[:32], json.dumps(rec), "the payload is not journaled")
+                    msg = burst(fields, Stream(), 0)
+                    self.assertEqual((msg["complete"], msg["modem_verdict"]), (eom, "accepted" if eom else "no-eom"))
+                    self.assertEqual(base64.b64decode(msg["data_b64"]), unescape_110d(text))
+                    self.assertEqual(msg["mode"], "D" + fields["wid"] + fields["interleaver"][0].upper())
+                    self.assertIsNone(msg["quality_db"], "EVM stays diagnostic")
+                    self.assertEqual((msg["rate"], msg["bf"]), (int(fields["rate"]), int(fields["bf"])))
 
     def test_no_preamble(self):
         import numpy as np
@@ -166,14 +180,7 @@ sys.stdin.buffer.read()
         self.assertRegex(err.decode(), r"^ERROR .*m110d_rx.*exit.*1\n\Z")
 
     def modem(self, name):
-        override = os.environ.get("GALE_" + name.upper())
-        if override:
-            return override
-        src = HERE.parent / "third_party/m110-modem"
-        binary = self.work / name
-        subprocess.run(["c++", "-std=c++17", "-O2", "-I", src / "src",
-                        src / name / "main.cpp", "-o", binary], check=True)
-        return binary
+        return os.environ["GALE_" + name.upper()]       # set by setUpModule
 
     def test_gale_tx_grid(self):
         import gale_key

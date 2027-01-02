@@ -147,7 +147,7 @@ class Batch:
         adir = S.attempts / f"{rid}.a{attempt}"
         adir.mkdir(parents=True, exist_ok=True)
         (S.dir / "tmp").mkdir(exist_ok=True)
-        cmd = [sys.executable, "-I", os.environ.get("CONF_BATCH_RUN_LINE") or str(HERE / "run_line.py"), B.unit_split(rid)[0], "--build", self.build,
+        cmd = [sys.executable, "-I", str(HERE / "run_line.py"), B.unit_split(rid)[0], "--build", self.build,
                "--out", str(adir / "out"), "--work", str(adir / "work"), "--scratch", str(S.dir / "scratch"),
                "--data-seed", str(st["seeds"]["data"]), "--chan-seed", str(st["seeds"]["channel"]),
                "--max-rss-mb", str(self.guard_mb(row)), "--progress", str(adir / "progress.json")]

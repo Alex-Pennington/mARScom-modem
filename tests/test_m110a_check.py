@@ -4,8 +4,8 @@
 
   python3 -I tests/test_m110a_check.py [-v]
 
-No radio and no recordings. A stand-in m110a_rx (a shell script) prints one message per
-mode in m110a_rx's own output format; the payloads are built here:
+No radio and no recordings. The real modem_tx_wav transmits one message per mode and the real
+m110a_rx decodes them (built by tests/modem_build.py, or the CONF_BUILD build); the payloads are built here:
   1200H  the Harris 54-bit header, MELPe 1200 frames, a 108-bit trailer, LSB-first bytes
   600H, 2400V  any bytes: no decoder, and the output says so
   2400L  standard 110A: MELPe at 2400, 1200 and 600 bps, as before
@@ -13,6 +13,7 @@ The 1200H audio must be bit-identical to the reference coder's synthesis of the 
 that went in. Tests that need the coder (~/.local/lib/greybeard-ale/melpe-build/melpe,
 a private tool on saga) are skipped where it is not installed.
 """
+from pathlib import Path
 import json
 import os
 import subprocess
@@ -26,7 +27,9 @@ from scipy.io import wavfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOOLS = os.path.join(HERE, "..", "tools")
 sys.path.insert(0, TOOLS)
+sys.path.insert(0, HERE)
 import m110a_check as mc  # noqa: E402
+import modem_build  # noqa: E402
 
 HAVE_MELPE = os.access(mc.MELPE, os.X_OK)
 
@@ -118,17 +121,27 @@ class VoiceByMode(unittest.TestCase):
             self.assertEqual(m["melpe_audio"], [f"c.m1.melpe{r}.wav" for r in (2400, 1200, 600)])
 
 
-RX_SCRIPT = """#!/bin/sh
-cat <<'OUT'
-msg=1 start_s=0.344 end_s=8.278 mode=1200H preamble_hits=3 success=1 quality_db=16.4 eom=1 bytes={n1} snr_db=10.2 d1=5 d2=6 err=""
-  text="harris"
-  hex={h1}
-msg=2 start_s=9.000 end_s=12.000 mode=600H preamble_hits=3 success=1 quality_db=16.4 eom=1 bytes={n2} snr_db=10.2 d1=5 d2=7 err=""
-  text="harris600"
-  hex={h2}
-m110a_rx: 2 preamble(s) found, 2 decoded with success
-OUT
-"""
+ROOT = Path(HERE).parent
+RX = TXW = None   # set by setUpModule: the real programs of tests/modem_build.py
+
+
+def setUpModule():
+    global RX, TXW
+    build = modem_build.ensure(["m110a_rx", "modem_tx_wav"])
+    RX, TXW = build.program("m110a_rx"), build.program("modem_tx_wav")
+
+
+def capture(d, h1, h2):
+    """cap.wav in d: the real transmitter's 1200H message h1, a second of silence, its 600H message h2."""
+    parts = []
+    for mode, payload in (("1200H", h1), ("600H", h2)):
+        Path(f"{d}/p.bin").write_bytes(payload)
+        subprocess.run([str(TXW), "--mode", mode, f"{d}/p.bin", f"{d}/t.wav"], check=True, capture_output=True)
+        rate, x = wavfile.read(f"{d}/t.wav")
+        parts += [x, np.zeros(rate, dtype=x.dtype)]
+    wavfile.write(f"{d}/cap.wav", rate, np.concatenate(parts))
+    os.unlink(f"{d}/p.bin")
+    os.unlink(f"{d}/t.wav")
 
 
 class CommandLine(unittest.TestCase):
@@ -140,20 +153,17 @@ class CommandLine(unittest.TestCase):
         h1 = harris_stream(rng.integers(0, 2, (6, mc.MELPE1200_BITS), dtype=np.uint8))
         h2 = rng.bytes(60)
         with tempfile.TemporaryDirectory() as d:
-            rx = f"{d}/m110a_rx"
-            with open(rx, "w") as f:
-                f.write(RX_SCRIPT.format(n1=len(h1), h1=h1.hex(), n2=len(h2), h2=h2.hex()))
-            os.chmod(rx, 0o755)
-            wavfile.write(f"{d}/cap.wav", 8000, np.zeros(8000 * 2, dtype="<i2"))
-            p = subprocess.run([sys.executable, "-I", os.path.join(TOOLS, "m110a_check.py"), "--rx", rx,
+            capture(d, h1, h2)
+            p = subprocess.run([sys.executable, "-I", os.path.join(TOOLS, "m110a_check.py"), "--rx", str(RX),
                                 f"{d}/cap.wav"], capture_output=True, text=True, timeout=300)
             self.assertEqual(p.returncode, 0, p.stderr)
             lines = p.stdout.splitlines()
             self.assertEqual(lines[0], "cap.wav: 2 preamble(s), 2 decoded")
             found = [l for l in lines if l.startswith("  ")]
             self.assertEqual(len(found), 2)
-            self.assertTrue(found[0].startswith(f"  1200H {len(h1)} bytes: harris"))
-            self.assertTrue(found[1].startswith(f"  600H {len(h2)} bytes: harris600 [no decoder for 600H"))
+            self.assertTrue(found[0].startswith(f"  1200H {len(h1)} bytes: "))
+            self.assertTrue(found[1].startswith(f"  600H {len(h2)} bytes: "))
+            self.assertIn("[no decoder for 600H", found[1])
             res = json.load(open(f"{d}/cap.m110a.json"))
             self.assertEqual((res["preambles"], res["decoded"]), (2, 2))
             m1, m2 = res["messages"]
@@ -176,18 +186,14 @@ class NoCoder(unittest.TestCase):
         saved, mc.MELPE = mc.MELPE, "/nonexistent/melpe"
         try:
             with tempfile.TemporaryDirectory() as d:
-                rx = f"{d}/m110a_rx"
-                with open(rx, "w") as f:
-                    f.write(RX_SCRIPT.format(n1=len(h1), h1=h1.hex(), n2=len(h2), h2=h2.hex()))
-                os.chmod(rx, 0o755)
-                wavfile.write(f"{d}/cap.wav", 8000, np.zeros(8000 * 2, dtype="<i2"))
-                res = mc.check(rx, f"{d}/cap.wav")
+                capture(d, h1, h2)
+                res = mc.check(str(RX), f"{d}/cap.wav")
                 self.assertFalse(res["melpe"])
                 m1, m2 = res["messages"]
                 self.assertEqual(bytes.fromhex(m1["hex"]), h1)
                 self.assertEqual((m1["voice"], m1["melpe_audio"]), (mc.NO_CODER, []))
                 self.assertIn("no decoder for 600H", m2["voice"])
-                self.assertEqual(sorted(os.listdir(d)), ["cap.m110a.json", "cap.wav", "m110a_rx"])
+                self.assertEqual(sorted(os.listdir(d)), ["cap.m110a.json", "cap.wav"])
         finally:
             mc.MELPE = saved
 

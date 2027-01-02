@@ -1,7 +1,9 @@
 """Conformance batch: state and resume (including a kill in the middle of a row), drain and stop,
 packing, the progress file, verify, the submitter against a local bare repo, and the status
-renderer. The rows run through batch_fake_run_line.py, so no build is needed
-(python3 -I tests/test_conformance_batch.py)."""
+renderer. The rows run through the real conformance/run_line.py and the real modem programs of a
+build (tests/modem_build.py builds it from this checkout, or uses the stamped CONF_BUILD build). Every
+record in a test is one a real run made; no test writes a verdict the modem did not produce. A build that
+fails fails the run; nothing skips for want of one (python3 -I tests/test_conformance_batch.py)."""
 import json
 import os
 import re
@@ -16,6 +18,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "conformance"))
+sys.path.insert(0, str(ROOT / "tests"))
+import modem_build
 import batch
 import batch_lib as B
 import batch_status
@@ -23,41 +27,63 @@ import batch_submit
 import runner_lib as R
 from progress_lib import Progress
 
-FAKE = str(ROOT / "tests" / "batch_fake_run_line.py")
+BUILD = None                         # set by setUpModule: the build of tests/modem_build.py
 ROWS = "110A-*L-2f-5ms-5hz"          # 75, 150 and 300 bps rows
+SECONDS = 30                         # signal seconds of each real row
+RUN_TIMEOUT = 1800                   # a batch of real rows, seconds
 SCRATCH = ROOT / ".scratch" / "test-batch"
+LIVE = []                            # the batch processes a test started, killed at cleanup
 
 
-def fake_build(d):
-    for n in B.BINARIES + B.STREAM_BINARIES:
-        p = R.Tools(d).path(n)
-        p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(f"#!/bin/sh\n# {n}\n")
-    return d
+def setUpModule():
+    """The real programs every row runs: built from this checkout, or the CONF_BUILD build when it is stamped
+    for this commit. A build that fails fails the run; the classes never skip."""
+    global BUILD
+    BUILD = modem_build.ensure([n for n in B.BINARIES if n != "m110d_chan"] + ["m110_lan"]).path
+
+
+def batch_env(env=None):
+    e = dict(os.environ)
+    e.update(env or {})
+    return e
 
 
 def cli(*args, env=None, **kw):
     return subprocess.run([sys.executable, "-I", str(ROOT / "conformance" / "batch.py"), *map(str, args)],
-                          capture_output=True, text=True, env=dict(os.environ, CONF_BATCH_RUN_LINE=FAKE, **(env or {})), **kw)
+                          capture_output=True, text=True, env=batch_env(env), **kw)
 
 
 def popen_run(state, build, *extra, env=None):
-    return subprocess.Popen([sys.executable, "-I", str(ROOT / "conformance" / "batch.py"), "run", str(state), "--build",
-                             str(build), "--tick", "0.2", "--grace", "2", *map(str, extra)],
-                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True,
-                            env=dict(os.environ, CONF_BATCH_RUN_LINE=FAKE, **(env or {})))
+    p = subprocess.Popen([sys.executable, "-I", str(ROOT / "conformance" / "batch.py"), "run", str(state), "--build",
+                          str(build), "--tick", "0.2", "--grace", "2", *map(str, extra)],
+                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True,
+                         env=batch_env(env))
+    LIVE.append(p)
+    return p
 
 
-def alive(pid):
-    try:
-        os.kill(pid, 0)
-        with open(f"/proc/{pid}/stat") as f:
-            return f.read().split(")")[-1].split()[0] != "Z"
-    except (OSError, IndexError):
-        return False
+def group_members(pgid):
+    """Live (not zombie) processes of one process group: the row's run_line.py and the tools it started."""
+    out = []
+    for d in os.listdir("/proc"):
+        if not d.isdigit():
+            continue
+        try:
+            with open(f"/proc/{d}/stat") as f:
+                rest = f.read().rsplit(")", 1)[1].split()
+        except (OSError, IndexError):
+            continue
+        if rest[0] != "Z" and int(rest[2]) == pgid:
+            out.append(int(d))
+    return out
 
 
-def wait_for(cond, timeout=30):
+def started(S):
+    """The process groups of the rows the batch has started, from its ledger."""
+    return [e["pgid"] for e in S.ledger() if e["ev"] == "start"]
+
+
+def wait_for(cond, timeout=120):
     t = time.time() + timeout
     while time.time() < t:
         if cond():
@@ -66,28 +92,51 @@ def wait_for(cond, timeout=30):
     return False
 
 
-class Base(unittest.TestCase):
+def results(S):
+    """{record file name: the real record} of a state's records directory."""
+    return {p.name: json.loads(p.read_text()) for p in sorted(S.records.glob("*.json"))}
+
+
+class Scratch(unittest.TestCase):
     def setUp(self):
         SCRATCH.mkdir(parents=True, exist_ok=True)
         self.tmp = Path(tempfile.mkdtemp(dir=SCRATCH))
-        self.build = fake_build(self.tmp / "build")
-        self.state = self.tmp / "state"
-        self.pids = self.tmp / "pids"
         self.addCleanup(self.cleanup)
 
     def cleanup(self):
-        if self.pids.exists():
-            for line in self.pids.read_text().split("\n"):
-                for x in line.split():
-                    try:
-                        os.kill(int(x), signal.SIGKILL)
-                    except OSError:
-                        pass
         shutil.rmtree(self.tmp, ignore_errors=True)
+
+
+class Base(Scratch):
+    @classmethod
+    def setUpClass(cls):
+        R.Tools(BUILD).require("m110d_chan")        # the simulator is built once, from the repo's source
+
+    def setUp(self):
+        super().setUp()
+        self.build = BUILD
+        self.state = self.tmp / "state"
+
+    def cleanup(self):
+        for p in LIVE:
+            try:
+                os.killpg(p.pid, signal.SIGKILL)
+            except OSError:
+                pass
+            p.wait()
+            if p.stdout:
+                p.stdout.close()
+        LIVE.clear()
+        for pgid in started(B.State(self.state)):
+            try:
+                os.killpg(pgid, signal.SIGKILL)
+            except OSError:
+                pass
+        super().cleanup()
 
     def plan(self, **kw):
         kw.setdefault("rows_glob", [ROWS])
-        kw.setdefault("seconds", 30)
+        kw.setdefault("seconds", SECONDS)
         return B.make_plan(self.state, self.build, allow_dirty=True, **kw)
 
 
@@ -147,17 +196,24 @@ class Plan(Base):
         self.assertIn("modem_commit", r.stderr)
 
     def test_binary_change_is_refused(self):
-        self.plan()
-        (R.Tools(self.build).path("appc_rx")).write_text("changed")
-        r = cli("run", self.state, "--build", self.build)
+        shadow = self.tmp / "shadow"            # the real programs by link; the test changes only its own copy of one
+        for n in B.BINARIES:
+            dst = R.Tools(shadow).path(n)
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            dst.symlink_to(R.Tools(self.build).path(n))
+        B.make_plan(self.state, shadow, rows_glob=[ROWS], seconds=SECONDS, allow_dirty=True)
+        changed = R.Tools(shadow).path("appc_rx")
+        changed.unlink()
+        changed.write_text("changed")
+        r = cli("run", self.state, "--build", shadow)
         self.assertEqual(r.returncode, 2)
         self.assertIn("binaries", r.stderr)
 
 
 class RunResume(Base):
     def run_all(self, *extra, env=None):
-        p = popen_run(self.state, self.build, "--cpus", 2, *extra, env=dict(FAKE_PIDS=str(self.pids), **(env or {})))
-        out, _ = p.communicate(timeout=120)
+        p = popen_run(self.state, self.build, "--cpus", 2, *extra, env=env)
+        out, _ = p.communicate(timeout=RUN_TIMEOUT)
         return p.returncode, out
 
     def test_run_resume_verify_tamper(self):
@@ -174,7 +230,7 @@ class RunResume(Base):
         self.assertEqual((rc, starts()), (0, 3), out)
         # tamper: a changed record no longer verifies and its row runs again
         rec = next(S.records.glob("*.json"))
-        rec.write_text(rec.read_text().replace('"bit_errors": 0', '"bit_errors": 1'))
+        rec.write_text(rec.read_text() + " ")
         probs, _ = B.verify(S, st)
         self.assertTrue(any("sha256" in x for x in probs), probs)
         self.assertEqual(cli("verify", self.state).returncode, 1)
@@ -198,10 +254,15 @@ class RunResume(Base):
         self.assertTrue(any("pinned" in x for x in probs), probs)
 
     def test_errors_retry_and_keep_attempts(self):
-        self.plan(rows_glob=["110A-75L-2f-5ms-5hz"])
-        rc, out = self.run_all("--retries", 1, env={"FAKE_FAIL": "110A-75"})
-        self.assertEqual(rc, 1, out)
+        rid = "110A-75L-2f-5ms-5hz"
+        self.plan(rows_glob=[rid])
         S = B.State(self.state)
+        for a in (1, 2):        # the first two attempts cannot make their record directory: the real run_line.py exits 2
+            d = S.attempts / f"{rid}.a{a}"
+            d.mkdir(parents=True)
+            (d / "out").write_text("a file where the record directory goes\n")
+        rc, out = self.run_all("--retries", 1)
+        self.assertEqual(rc, 1, out)
         ends = [e for e in S.ledger() if e["ev"] == "end"]
         self.assertEqual([e["outcome"] for e in ends], ["error", "error"])
         self.assertEqual(len(list(S.attempts.glob("*.a*/run.log"))), 2)
@@ -212,16 +273,16 @@ class RunResume(Base):
     def test_kill_in_the_middle_of_a_row(self):
         self.plan()
         S = B.State(self.state)
-        p = popen_run(self.state, self.build, "--cpus", 2, env={"FAKE_SLEEP": "20", "FAKE_PIDS": str(self.pids)})
-        self.assertTrue(wait_for(lambda: self.pids.exists() and len(self.pids.read_text().split("\n")) > 2))
+        p = popen_run(self.state, self.build, "--cpus", 2)
+        self.assertTrue(wait_for(lambda: len(started(S)) >= 2))
         os.kill(p.pid, signal.SIGKILL)                  # the batch dies, the rows' groups do not
         p.wait()
-        pids = [int(x) for l in self.pids.read_text().split("\n") for x in l.split()]
-        self.assertTrue(any(alive(x) for x in pids))
+        groups = started(S)
+        self.assertTrue(any(group_members(g) for g in groups))
         self.assertFalse(any(e["ev"] == "end" for e in S.ledger()))
-        rc, out = self.run_all(env={"FAKE_SLEEP": "0.3"})
+        rc, out = self.run_all()
         self.assertEqual(rc, 0, out)
-        self.assertTrue(wait_for(lambda: not any(alive(x) for x in pids[:4])))
+        self.assertTrue(wait_for(lambda: not any(group_members(g) for g in groups[:2])))
         ends = [e for e in S.ledger() if e["ev"] == "end"]
         self.assertEqual(sorted(e["outcome"] for e in ends).count("interrupted"), 2)
         self.assertEqual(sorted(e["outcome"] for e in ends).count("done"), 3)
@@ -231,8 +292,8 @@ class RunResume(Base):
 
     def test_second_run_is_refused_while_one_holds_the_lock(self):
         self.plan()
-        p = popen_run(self.state, self.build, "--cpus", 1, env={"FAKE_SLEEP": "20", "FAKE_PIDS": str(self.pids)})
-        self.assertTrue(wait_for(lambda: self.pids.exists()))
+        p = popen_run(self.state, self.build, "--cpus", 1)
+        self.assertTrue(wait_for(lambda: started(B.State(self.state))))
         r = cli("run", self.state, "--build", self.build)
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("lock", r.stderr + r.stdout)
@@ -242,10 +303,10 @@ class RunResume(Base):
     def test_drain_lets_running_rows_finish_and_starts_nothing_new(self):
         self.plan()
         S = B.State(self.state)
-        p = popen_run(self.state, self.build, "--cpus", 1, env={"FAKE_SLEEP": "2", "FAKE_PIDS": str(self.pids)})
+        p = popen_run(self.state, self.build, "--cpus", 1)
         self.assertTrue(wait_for(lambda: any(e["ev"] == "start" for e in S.ledger())))
         self.assertEqual(cli("drain", self.state).returncode, 0)
-        out, _ = p.communicate(timeout=60)
+        out, _ = p.communicate(timeout=RUN_TIMEOUT)
         self.assertEqual(p.returncode, 1, out)
         ev = S.ledger()
         self.assertEqual(sum(1 for e in ev if e["ev"] == "start"), 1)
@@ -257,20 +318,20 @@ class RunResume(Base):
     def test_stop_ends_rows_kills_groups_and_resume_reruns_them(self):
         self.plan()
         S = B.State(self.state)
-        p = popen_run(self.state, self.build, "--cpus", 2, env={"FAKE_SLEEP": "60", "FAKE_PIDS": str(self.pids)})
-        self.assertTrue(wait_for(lambda: self.pids.exists() and len(self.pids.read_text().split("\n")) > 2))
+        p = popen_run(self.state, self.build, "--cpus", 2)
+        self.assertTrue(wait_for(lambda: len(started(S)) >= 2))
         t = time.time()
         self.assertEqual(cli("stop", self.state, "--wait").returncode, 0)
         p.communicate(timeout=60)
         self.assertLess(time.time() - t, 30)
-        pids = [int(x) for l in self.pids.read_text().split("\n") for x in l.split()]
-        self.assertTrue(wait_for(lambda: not any(alive(x) for x in pids)), "a row's process survived the stop")
+        groups = started(S)
+        self.assertTrue(wait_for(lambda: not any(group_members(g) for g in groups)), "a row's process survived the stop")
         ends = [e for e in S.ledger() if e["ev"] == "end"]
         self.assertEqual([e["outcome"] for e in ends], ["interrupted"] * 2)
         self.assertEqual(list(S.records.glob("*.json")), [])
         self.assertEqual(len(list(S.attempts.glob("*.a1/run.log"))), 2)
         self.assertFalse(list(S.attempts.glob("*/work")))               # their scratch is gone
-        rc, out = self.run_all(env={"FAKE_SLEEP": "0.3"})
+        rc, out = self.run_all()
         self.assertEqual(rc, 0, out)
         self.assertEqual(B.verify(S, S.load()), ([], 3))
         self.assertEqual(max(e["attempt"] for e in S.ledger() if e["ev"] == "end"), 2)
@@ -279,12 +340,16 @@ class RunResume(Base):
         self.plan()
         self.run_all()
         s = json.loads((self.state / "status.json").read_text())
-        self.assertEqual((s["counts"]["done"], s["counts"]["passed"], s["phase"]), (3, 3, "finished"))
+        recs = results(B.State(self.state))
+        passed = sum(1 for r in recs.values() if r["result"] == "pass")
+        self.assertEqual((s["counts"]["done"], s["counts"]["passed"], s["counts"]["failed"], s["phase"]),
+                         (3, passed, 3 - passed, "finished"))
         self.assertEqual(s["pct"], 100.0)
         self.assertEqual(cli("summary", self.state).returncode, 0)
         md = (self.state / "SUMMARY.md").read_text()
         self.assertEqual(md.count("](records/"), 3)
-        self.assertIn("PASS", md)
+        for r in recs.values():             # the verdict each real record carries is the one the summary shows
+            self.assertIn(r["result"].upper(), md)
         self.assertIn("short run", md.lower())
         full = B.make_plan(self.tmp / "full", self.build, allow_dirty=True)
         self.assertIn("GAP", B.summary_md(B.State(self.tmp / "full"), full))
@@ -295,8 +360,8 @@ class BothPaths(Base):
     exactly what they were, a stream record named with the suffix, and a summary with both side by side."""
 
     def run_all(self, *extra, env=None):
-        p = popen_run(self.state, self.build, "--cpus", 2, *extra, env=dict(FAKE_PIDS=str(self.pids), **(env or {})))
-        out, _ = p.communicate(timeout=120)
+        p = popen_run(self.state, self.build, "--cpus", 2, *extra, env=env)
+        out, _ = p.communicate(timeout=RUN_TIMEOUT)
         self.assertEqual(p.returncode, 0, out)
 
     def test_file_plan_is_unchanged(self):
@@ -324,11 +389,11 @@ class BothPaths(Base):
         self.assertEqual(B.record_name("110A-75L-2f-5ms-5hz@stream", "short-run", st),
                          "110A-75L-2f-5ms-5hz__short-run__d1c1__stream.json")
         with self.assertRaises(SystemExit):          # a state never mixes plans: file-only against both
-            B.make_plan(self.state, self.build, rows_glob=[ROWS], seconds=30, allow_dirty=True)
+            B.make_plan(self.state, self.build, rows_glob=[ROWS], seconds=SECONDS, allow_dirty=True)
 
     def test_run_names_verify_and_summary(self):
         self.plan(rx_paths=("file", "stream"))
-        self.run_all(env={"FAKE_STREAM_FAIL": "1"})
+        self.run_all()
         names = sorted(p.name for p in (self.state / "records").iterdir())
         self.assertEqual(len(names), 6, names)
         self.assertEqual(sum(n.endswith("__stream.json") for n in names), 3)
@@ -342,9 +407,12 @@ class BothPaths(Base):
         md = (self.state / "SUMMARY.md").read_text()
         self.assertIn("File result", md)
         self.assertIn("Stream result", md)
-        self.assertEqual(md.count("**DIFFER**"), 3)
+        # the verdicts are the real receivers': a row differs exactly when its file and stream records do
+        differ = [r for r in {k.split("__")[0] for k in names}
+                  if len({recs[r]["result"], recs[r + "@stream"]["result"]}) > 1]
+        self.assertEqual(md.count("**DIFFER**"), len(differ))
         self.assertEqual(md.count("](records/"), 6)
-        self.assertIn("Lines where the paths differ: 3", md)
+        self.assertIn(f"Lines where the paths differ: {len(differ)}", md)
 
     def test_a_record_of_the_wrong_path_fails_the_check(self):
         st = self.plan(rx_paths=("file", "stream"))
@@ -358,7 +426,7 @@ class BothPaths(Base):
         self.assertTrue(any("rx_path" in p for p in B.check_record(rec, by["110A-75L-2f-5ms-5hz@stream"], st)))
 
 
-class ProgressAndStatus(Base):
+class ProgressAndStatus(Scratch):
     def test_progress_file_is_atomic_json_with_bits(self):
         f = self.tmp / "p.json"
         pr = Progress(f, interval=0.05, stage_fn=lambda: "score", peak_fn=lambda: 5.0).start()
@@ -391,6 +459,8 @@ class ProgressAndStatus(Base):
         self.assertEqual(B.row_pct({"stage": "tx", "stage_s": 0}, 100, sh, 0), 0.0)
         self.assertLess(B.row_pct({"stage": "rx", "stage_s": 9999}, 100, sh, 5), 1.0)
 
+
+class StatusFigures(Base):
     def test_status_figures(self):
         st = self.plan()
         S = B.State(self.state)
@@ -463,14 +533,32 @@ def g(*a, cwd=None):
 
 
 class Submit(Base):
+    """One real batch of three rows, run once; each test works on its own copy of that state."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        SCRATCH.mkdir(parents=True, exist_ok=True)
+        cls.golden_dir = Path(tempfile.mkdtemp(dir=SCRATCH))
+        cls.golden = cls.golden_dir / "state"
+        B.make_plan(cls.golden, BUILD, [ROWS], SECONDS, allow_dirty=True)
+        p = popen_run(cls.golden, BUILD, "--cpus", 2)
+        out, _ = p.communicate(timeout=RUN_TIMEOUT)
+        if p.returncode != 0:
+            shutil.rmtree(cls.golden_dir, ignore_errors=True)
+            raise RuntimeError(f"the real batch of the submit tests ended {p.returncode}: {out[-2000:]}")
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.golden_dir, ignore_errors=True)
+
     def setUp(self):
         super().setUp()
         self.remote = self.tmp / "remote.git"
         g("init", "-q", "--bare", str(self.remote))
-        self.st = self.plan()
-        p = popen_run(self.state, self.build, "--cpus", 2, env={"FAKE_PIDS": str(self.pids)})
-        p.communicate(timeout=120)
+        shutil.copytree(self.golden, self.state)
         self.S = B.State(self.state)
+        self.st = self.S.load()
         self.co = self.tmp / "co"
 
     def once(self, remote=None, branch="records", **kw):
@@ -537,7 +625,7 @@ class Submit(Base):
         self.assertEqual(self.once(), 4)
 
     def test_nothing_done_pushes_nothing(self):
-        st2 = B.make_plan(self.tmp / "empty", self.build, [ROWS], 30, allow_dirty=True)
+        st2 = B.make_plan(self.tmp / "empty", self.build, [ROWS], SECONDS, allow_dirty=True)
         rc = batch_submit.submit_once(B.State(self.tmp / "empty"), st2, str(self.remote), "records", self.tmp / "co3")
         self.assertEqual(rc, 0)
         self.assertEqual(g("branch", "--list", cwd=self.remote), "")
@@ -548,9 +636,9 @@ class Submit(Base):
 
     def test_run_with_watcher_submits_each_row(self):
         state2 = self.tmp / "s2"
-        B.make_plan(state2, self.build, [ROWS], 30, allow_dirty=True)
-        p = popen_run(state2, self.build, "--cpus", 1, "--submit-remote", self.remote, "--submit-branch", "w", env={"FAKE_SLEEP": "1"})
-        out, _ = p.communicate(timeout=240)
+        B.make_plan(state2, self.build, [ROWS], SECONDS, allow_dirty=True)
+        p = popen_run(state2, self.build, "--cpus", 1, "--submit-remote", self.remote, "--submit-branch", "w")
+        out, _ = p.communicate(timeout=RUN_TIMEOUT)
         self.assertEqual(p.returncode, 0, out)
         m = json.loads(g("show", "w:manifest.json", cwd=self.remote))
         self.assertEqual(len(m["records"]), 3)
