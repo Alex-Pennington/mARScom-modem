@@ -5,6 +5,7 @@ import contextlib
 import hashlib
 import importlib.util
 import io
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -12,6 +13,7 @@ import tempfile
 import unittest
 
 import numpy as np
+from scipy.io import wavfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -67,6 +69,27 @@ def flipped(payload, *bits):
     for b in bits:
         out[b // 8] ^= 1 << b % 8
     return bytes(out)
+
+
+ALL_MODES = ("150S", "150L", "300S", "300L", "600S", "600L", "1200S", "1200L", "2400S", "2400L")
+# The built modem_tx_wav, for the tests that read the real transmitter; they skip without it.
+TX_WAV = os.environ.get("MODEM_TX_WAV")
+
+
+def real_tx(mode, payload, work):
+    """The real transmitter's audio for payload, at the check's baseband (no lead, no tail)."""
+    b, w = os.path.join(work, "p.bin"), os.path.join(work, "t.wav")
+    Path(b).write_bytes(payload)
+    subprocess.run([TX_WAV, "--mode", mode, "--lead", "0", "--tail", "0", b, w], check=True, capture_output=True)
+    sr, x = wavfile.read(w)
+    assert sr == script.FS, sr
+    return script.baseband(x.astype(float))
+
+
+def data_symbols(bb, d0, u, k, frames):
+    """The data symbols of the first `frames` frames, a row each, read at the symbol instants from d0."""
+    n = np.arange(frames * (u + k))
+    return bb[np.clip(d0 + n * script.SPS, 0, len(bb) - 1)].reshape(frames, u + k)[:, :u]
 
 
 class ArchiveCheck(unittest.TestCase):
@@ -202,31 +225,32 @@ class ArchiveCheck(unittest.TestCase):
 
     def test_count_stops_before_a_byte_coded_into_an_unjudged_block(self):
         # Data bit b changes coded bits at encoder steps b..b+6, so byte i needs
-        # steps 8i..8i+13 inside the judged blocks. A block holds `bits` data bits.
+        # steps 8i..8i+13 inside the judged blocks. A block holds `bits` data bits. An error path still
+        # open at the judged blocks' end may start check.EDGE_BITS (48) bits back and shows under 10 coded
+        # bits there (#100), so a byte counts only if it ends more than 48 bits before that end.
         ok, unsure = "real", "NOT VERIFIABLE: stand-in"
         unverifiable = check.CONTENT_UNVERIFIABLE
         for name, mode, n, words, sent, verdict, verified in (
-                # 600L, 2880 bits: block 1 ends on byte 359's last bit.
-                ("600L", "600L", 1080, (ok, unsure, ok), None, unverifiable, 359),
-                ("600L, two judged", "600L", 1080, (ok, ok, unsure), None, unverifiable, 719),
-                # 600S, 360 bits: 45 bytes a block.
-                ("short", "600S", 135, (ok, unsure, ok), None, unverifiable, 44),
-                # 150S, 90 bits (11.25 bytes): two judged blocks are steps 0..179.
-                # Byte 21 (bits 168..175) reaches step 181, so rounding to 22 bytes is not enough.
-                ("150S, two judged", "150S", 45, (ok, ok, unsure, ok), None, unverifiable, 21),
-                # 90 bits: byte 10 (bits 80..87) is coded into step 93.
-                ("150S, one block", "150S", 45, (ok, unsure, ok, ok), None, unverifiable, 10),
-                # 8 blocks are 720 bits, 90 bytes, and byte 89 is coded into step 725.
-                ("150S, eight judged", "150S", 102, (ok,) * 8 + (unsure,), None, unverifiable, 89),
-                # 300S, 180 bits (22.5 bytes): 360 bits end byte 44.
-                ("300S", "300S", 68, (ok, ok, unsure), None, unverifiable, 44),
+                # 600L, 2880 bits: (2880 - 48) // 8 bytes (359 before #100).
+                ("600L", "600L", 1080, (ok, unsure, ok), None, unverifiable, 354),
+                ("600L, two judged", "600L", 1080, (ok, ok, unsure), None, unverifiable, 714),
+                # 600S, 360 bits: 45 bytes a block; (360 - 48) // 8 (44 before).
+                ("short", "600S", 135, (ok, unsure, ok), None, unverifiable, 39),
+                # 150S, 90 bits (11.25 bytes): two judged blocks are steps 0..179, (180 - 48) // 8 (21 before).
+                ("150S, two judged", "150S", 45, (ok, ok, unsure, ok), None, unverifiable, 16),
+                # 90 bits: (90 - 48) // 8 (10 before).
+                ("150S, one block", "150S", 45, (ok, unsure, ok, ok), None, unverifiable, 5),
+                # 8 blocks are 720 bits: (720 - 48) // 8 (89 before).
+                ("150S, eight judged", "150S", 102, (ok,) * 8 + (unsure,), None, unverifiable, 84),
+                # 300S, 180 bits (22.5 bytes): (360 - 48) // 8 (44 before).
+                ("300S", "300S", 68, (ok, ok, unsure), None, unverifiable, 39),
                 ("first block", "600L", 720, (unsure, ok), None, unverifiable, 0),
                 ("first block, 150S", "150S", 23, (unsure, ok), None, unverifiable, 0),
                 # Whole blocks pass; the block after the last one was never compared.
-                ("part", "600L", 800, (ok, ok), None, check.CONTENT_PART, 719),
-                ("part, 150S", "150S", 26, (ok, ok), None, check.CONTENT_PART, 21),
-                ("prefix", "600L", 720, (ok, ok), 1080, check.CONTENT_PREFIX, 719),
-                ("prefix, part block", "600S", 100, (ok, ok), 135, check.CONTENT_PREFIX, 89),
+                ("part", "600L", 800, (ok, ok), None, check.CONTENT_PART, 714),
+                ("part, 150S", "150S", 26, (ok, ok), None, check.CONTENT_PART, 16),
+                ("prefix", "600L", 720, (ok, ok), 1080, check.CONTENT_PREFIX, 714),
+                ("prefix, part block", "600S", 100, (ok, ok), 135, check.CONTENT_PREFIX, 84),
                 ("ok", "600L", 720, (ok, ok), None, "content ok", 720),
                 ("ok, 600S", "600S", 45, (ok,), None, "content ok", 45),
                 ("wrong", "600L", 1080, ("NOT REAL: stand-in", unsure, ok), None, "content wrong", 0),
@@ -239,11 +263,12 @@ class ArchiveCheck(unittest.TestCase):
     def test_the_last_bits_verdict_decides_the_last_bytes(self):
         ok, unsure = "real", "NOT VERIFIABLE: the last %d data bits: stand-in"
         for name, mode, n, words, end, verdict, verified in (
-                ("last byte", "600L", 720, (ok, ok), unsure % 3, check.CONTENT_UNVERIFIABLE, 719),
-                # An open error path may start before the last 6 bits: 17 bits reach into byte 717.
-                ("three bytes", "600L", 720, (ok, ok), unsure % 17, check.CONTENT_UNVERIFIABLE, 717),
+                # 3 open bits leave the last byte out (719 before), but the 48-bit edge of the judged blocks is tighter (714).
+                ("last byte", "600L", 720, (ok, ok), unsure % 3, check.CONTENT_UNVERIFIABLE, 714),
+                # 17 open bits reach into byte 717, and the 48-bit edge is still the tighter (714).
+                ("three bytes", "600L", 720, (ok, ok), unsure % 17, check.CONTENT_UNVERIFIABLE, 714),
                 ("one block, all open", "150S", 45, (ok,) * 4, unsure % 48, check.CONTENT_UNVERIFIABLE, 39),
-                ("block before it", "600L", 720, (ok, unsure % 9), unsure % 48, check.CONTENT_UNVERIFIABLE, 359),
+                ("block before it", "600L", 720, (ok, unsure % 9), unsure % 48, check.CONTENT_UNVERIFIABLE, 354),
                 ("wrong", "600L", 720, (ok, ok), "NOT REAL: stand-in", "content wrong", 0),
                 ("wrong, block unsure", "600L", 720, (unsure % 9, ok), "NOT REAL: stand-in", "content wrong", 0)):
             for strict in (True, False):
@@ -255,12 +280,98 @@ class ArchiveCheck(unittest.TestCase):
 
     def test_count_uses_judged_tail_blocks(self):
         # 600S, 89 bytes: one block line, then tail blocks 2 and 3 (EOM and flush).
-        for words, verified in ((("real", "NOT VERIFIABLE: x", "real"), 44),
-                                # Byte 88's bits end at step 717, inside block 2.
-                                (("real", "real", "NOT VERIFIABLE: x"), 89)):
+        for words, verified in ((("real", "NOT VERIFIABLE: x", "real"), 39),
+                                # Byte 88's bits end at step 717, inside block 2, but an error path open at
+                                # the end of block 2 may start 48 bits back: (720 - 48) // 8.
+                                (("real", "real", "NOT VERIFIABLE: x"), 84)):
             with self.subTest(words=words):
                 result = self.counted("600S", 89, words, tail=True, eom=1)
                 self.assertEqual(result["verified_bytes"], verified, result)
+
+    @staticmethod
+    def longest_open_path():
+        """The most steps back from a block's end an error path can start, stay open at it (some bit of the
+        encoder register still to come) and have changed under 10 coded bits by then: the lightest path's
+        weight after t steps, for each t. Pure arithmetic over the trellis: 0x5B and 0x79 are the K=7 code's
+        generators 133 and 171 (octal), a constant of the standard and not a copy of the transmitter."""
+        best, longest = {0x40: 2}, 1           # the first wrong bit alone: register 0x40, 2 coded bits changed
+        for t in range(2, 200):
+            grown = {}
+            for reg, weight in best.items():
+                for b in (0, 1):
+                    r = reg >> 1 | b << 6
+                    w = weight + sum(bin(r & g).count("1") & 1 for g in (0x5B, 0x79))
+                    if r >> 1 and w < grown.get(r, 99):
+                        grown[r] = w
+            best = grown
+            if min(best.values()) < 10:
+                longest = t
+        return longest
+
+    def test_count_keeps_clear_of_a_path_still_open_at_the_judged_edge(self):
+        # An error that starts t bits before the end of the last judged block and is still open there has
+        # changed under 10 coded bits in it, as few as 6 at t = 14 (#100: the window check's power counts on
+        # 10; 2400S at 14 dB counted byte 718 of 719 although it was wrong). Whatever t is that long, the
+        # first wrong byte must lie outside the counted bytes, for every mode and number of judged blocks.
+        longest = self.longest_open_path()
+        self.assertGreaterEqual(longest, 14)             # light_path() leaves 6 coded bits at 14 (#100 names up to 25)
+        self.assertGreaterEqual(check.EDGE_BITS, longest)
+        for mode in ALL_MODES:
+            bits = check.block_bits(mode)
+            for blocks in (1, 2, 3, 7):
+                end, counted = blocks * bits, check.covered_bytes(mode, blocks)
+                with self.subTest(mode=mode, blocks=blocks):
+                    for t in range(1, longest + 1):
+                        self.assertGreaterEqual((end - t) // 8, counted, t)
+                    # not trimmed by more than a byte past the edge, and the old 6 bits are still kept
+                    self.assertLess(8 * counted, end - check.EDGE_BITS + 8)
+                    self.assertLessEqual(8 * counted + 6, end)
+        self.assertEqual(check.covered_bytes("600L", 0), 0)
+        self.assertEqual(check.covered_bytes("150S", 1), (90 - check.EDGE_BITS) // 8)
+
+    @unittest.skipUnless(TX_WAV and os.access(TX_WAV, os.X_OK), "set MODEM_TX_WAV to the built modem_tx_wav")
+    def test_the_gain_beside_a_block_edge_ignores_the_probes_that_are_not_the_scramblers(self):
+        # The real transmitter's last 2 frames of each block carry D1/D2 probes, not the scrambler's. The soft
+        # part of frame_agreement took each frame's gain and noise from its own probes and the frame before's,
+        # so the first frame of every later block, which the window check reads, measured the noise against
+        # probes that are not the scrambler's: a noise power thousands of times too large, and a wrong data
+        # symbol in that frame not far off (#102). The real audio, 30 dB or so of white noise, the real check.
+        mode, rate = "600S", "600"
+        u, k = script.FRAME[rate]
+        p = u + k
+        bits, fpb = script.block_layout(mode)
+        blocks = 3
+        sent = np.random.default_rng(102).bytes(blocks * bits // 8)
+        with tempfile.TemporaryDirectory() as work:
+            b, w = os.path.join(work, "p.bin"), os.path.join(work, "t.wav")
+            Path(b).write_bytes(sent)
+            subprocess.run([TX_WAV, "--mode", mode, "--lead", "0", "--tail", "0", b, w], check=True, capture_output=True)
+            sr, x = wavfile.read(w)
+        self.assertEqual(sr, script.FS)
+        x = x.astype(float)
+        pad = int(0.5 * script.FS)
+        rx = np.concatenate([np.zeros(pad), x, np.zeros(pad)])
+        rx = rx + np.random.default_rng(1).normal(0, 0.1 * np.std(x), len(rx))
+        bb, tb = script.baseband(rx), script.baseband(x)
+        d0 = script.find_data_start(bb, pad + int(0.3 * script.FS), pad + int(0.9 * script.FS), u, k)[1]
+        t0 = script.find_data_start(tb, 0, len(tb) - 1, u, k)[1]
+        off = script.track(bb, d0, u, k, blocks * fpb)
+        nf = min(len(off), script.frames_held(tb, t0, p))
+        self.assertGreater(nf, (blocks - 1) * fpb + 8)
+        ti = script.TAUS.index(script.TAU)
+        _, _, _, deep_d, sep = script.frame_agreement(bb, d0, tb, t0, rate, nf, off, soft=True, fpb=fpb)
+        # the first frame of a later block measures its noise as well as the frames after it do
+        for f in (fpb, 2 * fpb):
+            with self.subTest(frame=f):
+                self.assertGreater(sep[f], 0.1 * np.median(sep[f + 1:f + 8]), (sep[f], sep[f + 1:f + 8]))
+                self.assertEqual(deep_d[f, ti], 0)
+        # a claimed symbol other than the one sent, in that frame, is far off
+        for f in (fpb, 2 * fpb):
+            with self.subTest(wrong_symbol_in_frame=f):
+                claimed = tb.copy()
+                claimed[t0 + (f * p + 5) * script.SPS] *= -1
+                *_, deep_d, _ = script.frame_agreement(bb, d0, claimed, t0, rate, nf, off, soft=True, fpb=fpb)
+                self.assertGreaterEqual(deep_d[f, ti], 1)
 
     def on_air(self, mode, sent, frames, claims, eom=0, silence=0, symbols=0, late=None):
         """The real check over a clean signal of `sent` that holds `frames` frames, `symbols` symbols more and
@@ -307,7 +418,7 @@ class ArchiveCheck(unittest.TestCase):
         short, = self.on_air("600S", sent, 103, (sent,))
         self.assertEqual((short["verdict"], short["why"]),
                          (check.CONTENT_UNVERIFIABLE, "window check NOT VERIFIABLE in block 3"), short)
-        self.assertEqual(short["verified_bytes"], 89)
+        self.assertEqual(short["verified_bytes"], 84)  # (720 - 48) // 8; 89 before #100
 
     def test_a_block_is_judged_once_the_audio_holds_the_frames_it_reads(self):
         # The window check reads all but a block's last 2 frames, and a symbol 10 symbols of audio after it
@@ -443,6 +554,81 @@ class ArchiveCheck(unittest.TestCase):
         weight, path = min(best.values())
         assert weight < 10, weight
         return [end - steps + t for t in path]
+
+    def test_the_power_is_held_to_the_bit_that_splits_across_a_block_edge(self):
+        # A data bit 3 steps from a block's end has 5 of its 10 coded bits in the block and 5 in the next
+        # (the code's taps are constants: generators 133 and 171 octal). Each block tests alone, so d may not
+        # exceed what the better of the two reads: at most 5 x repeat. The count over interior bits alone
+        # was above that where 6 of 10 are read.
+        for mode in ALL_MODES:
+            with self.subTest(mode):
+                self.assertLessEqual(script.visible_code_weight(mode), 5 * script.REPEAT[mode[:-1]])
+                inside, across = script.visible_code_detail(mode)
+                self.assertEqual(script.visible_code_weight(mode),
+                                 min([int(inside.min())] + [max(a, b) for a, b in across]))
+        for mode in ("600S", "1200S"):
+            self.assertLess(script.visible_code_weight(mode), script.CODE_WEIGHT, mode)
+
+    @unittest.skipUnless(TX_WAV and os.access(TX_WAV, os.X_OK), "set MODEM_TX_WAV to the built modem_tx_wav")
+    def test_the_visible_count_matches_what_the_real_transmitter_changes(self):
+        # The real modem_tx_wav sends a payload and the payload with one data bit flipped; the data symbols
+        # that differ, per frame, are where that bit's coded bits go. Those in the frames the window check
+        # reads (all but a block's last 2) must agree with visible_code_detail(): no more symbols than
+        # copies, at least copies / (coded bits a symbol), and exactly the copies for BPSK modes.
+        rng = np.random.default_rng(99)
+        for mode in ALL_MODES:
+            rate = mode[:-1]
+            u, k = script.FRAME[rate]
+            bits, fpb = script.block_layout(mode)
+            per = {"1200": 2, "2400": 3}.get(rate, 1)
+            blocks = 4 if mode == "150S" else 2
+            sent = rng.bytes(blocks * bits // 8)
+            inside, across = script.visible_code_detail(mode)
+            with tempfile.TemporaryDirectory() as work:
+                base = real_tx(mode, sent, work)
+                t0 = script.find_data_start(base, 0, len(base) - 1, u, k)[1]
+                ref = data_symbols(base, t0, u, k, blocks * fpb)
+
+                def read(*flip):
+                    """Per block, the data symbols that differ in the frames the window check reads."""
+                    new = data_symbols(real_tx(mode, flipped(sent, *flip), work), t0, u, k, blocks * fpb)
+                    changed = np.abs(np.angle(new * np.conj(ref))) > np.pi / 8
+                    return changed.sum(1).reshape(blocks, fpb)[:, :fpb - script.TAIL].sum(1)
+
+                steps = [int(np.argmin(inside))] + [int(x) for x in rng.integers(0, len(inside), 4)]
+                for step in steps:
+                    with self.subTest(mode, step=step):
+                        got = read(step)
+                        self.assertEqual(list(got[1:]), [0] * (blocks - 1), got)  # nothing spills into block 2
+                        self.assertLessEqual(got[0], inside[step])
+                        self.assertGreaterEqual(got[0] * per, inside[step])
+                        if per == 1:
+                            self.assertEqual(got[0], inside[step])
+                for i, (here, later) in enumerate(across):
+                    step = bits - len(across) + i
+                    with self.subTest(mode, step=step, across=True):
+                        got = read(step)
+                        for seen, copies in ((got[0], here), (got[1], later)):
+                            self.assertLessEqual(seen, copies)
+                            self.assertGreaterEqual(seen * per, copies)
+                            if per == 1:
+                                self.assertEqual(seen, copies)
+
+    def test_a_block_is_not_verifiable_when_the_seen_bits_could_not_fire_the_check(self):
+        # A 600S block at a noise level where the window check needs 2 far-off symbols and each symbol of a
+        # wrong bit is far off with probability pf (set by sep). With the count of all 10 coded bits the
+        # block reads real at some pf where the bits it can see do not fire the check: stricter with the mode
+        # in no case looser, and stricter in at least one.
+        block = dict(far_data=0, expected=896 * np.exp(-script.TAU), probe_ok=int(0.87 * 448), probes=448,
+                     data_ok=int(0.87 * 896), data=896)
+        full, seen = [], []
+        for sep in np.arange(1.0, 80.0, 0.05):
+            full.append(script.one_byte_power(block, [sep] * 28, "600")[0])
+            seen.append(script.one_byte_power(block, [sep] * 28, "600", "600S")[0])
+        self.assertFalse(any(s and not f for s, f in zip(seen, full)))
+        self.assertTrue(any(f and not s for s, f in zip(seen, full)))
+        self.assertTrue(full[-1] and seen[-1])    # a clean block stays verifiable
+        self.assertFalse(full[0] or seen[0])      # a noisy one never was
 
     def test_a_report_must_identify_the_decoded_bytes(self):
         def head(data, success=1):
