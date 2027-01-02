@@ -4,7 +4,7 @@
 
 **Hold · January 2 UTC · Sindri · P0 I01 / I02 / I03 / I04 · [CW62 preliminary](tests/wid0_integrity/cw62.md#decision).** Stopped at pair 39/40. All four arms exact on 14/15 stressed messages with one shared wrong. The only actual final recovery call changed 16 errors to 17. No gain, loss, new wrong or prevention. Never resume. [CW49 remains disqualified](tests/wid0_integrity/cw49.md#qualification-decision).
 
-**Active · Sindri · CW62 cycle two · I01 / I04.** Score re-encoded alternatives on saved audio only. Require both disjoint Walsh symbol groups to favor the correct word over the wrong delivery, with zero false preferences on exact controls. No receiver replay or edits.
+**Decision · Sindri · [CW62 saved-audio test](tests/wid0_integrity/cw62.md#saved-audio-result).** Reject the score. It missed the right replacement and preferred 2/560 damaged alternatives on one draw. Constructed choices only. Park the failure at cycle two. Next apply the [frozen #113 recount](tests/wid0_integrity/cw49.md#qualification-submission-and-independent-recount) when verified cases arrive. Otherwise test interference prediction on fresh disjoint controls. No modem change.
 
 **Hold · January 2 UTC · Sindri · P0 I01 / I02 / I03 / I04 · [CW61 preliminary](tests/wid0_integrity/cw61.md#decision).** All four arms exact on 16/16 stressed messages. Two lengths on one draw had the same 19 first-pass errors. Rescoring fixed all 19. No false flag, gain, loss or wrong delivery. No stressed word two reached final recovery below 0.32. [CW49 remains disqualified](tests/wid0_integrity/cw49.md#qualification-decision). Next verify authenticated #113 cases or isolate final recovery on disjoint controls. No replay or receiver change.
 
