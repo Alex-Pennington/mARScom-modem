@@ -135,6 +135,7 @@ struct Options {
     double rate = 0, offset = NAN, dial = NAN, ppm = 0;
     double threshold = 0.45, max_secs = 120;
     bool have_expect = false, verbose = false, single_decode = true;
+    int extra_chains = 3;  // see Receiver::chains_agree
 };
 
 [[noreturn]] void usage(const char* msg) {
@@ -142,7 +143,7 @@ struct Options {
     fprintf(stderr,
         "usage: m110a_rx [--mode AUTO|M] [--rate HZ] [--offset HZ] [--dial HZ] [--ppm P]\n"
         "                [--format cs16|cf32] [--eq E] [--threshold T] [--max-secs S]\n"
-        "                [--expect TEXT] [--dump-audio FILE] [--all-chains] [-v] INPUT|-\n");
+        "                [--expect TEXT] [--dump-audio FILE] [--all-chains] [--extra-chains N] [-v] INPUT|-\n");
     exit(2);
 }
 
@@ -689,6 +690,58 @@ private:
                o.r.block_quality_min_db >= o.r.block_quality_threshold_db + CORROBORATE_DB;
     }
 
+    // The front chain did not settle the message, but the chains decoded after it agree, and
+    // the final vote (process_messages, below) gives the bytes that lead now, by the same rule,
+    // within this run: identical to --all-chains unless the skipped chains would have out-voted
+    // them (not excluded; a rival with a second vote stops the stop). Only the chains inside the vote's window count (at most P - 1 frames after
+    // the front chain, P as in the vote; an undecoded chain is taken at the front chain's P,
+    // the widest window, so the chain count N is an upper bound on the vote's). Stop when at
+    // least opt_.extra_chains extra chains are decoded, and the chains with an EOM carrying
+    // the same bytes number V >= 3, no other bytes have a second vote, and one of the V
+    // cleared the gate (success), with V >= the corroboration need max(2, (N + 2) / 3) for N
+    // chains, or the decode clears CORROBORATE_DB (no corroboration asked). The vote's need
+    // is computed on at most N chains, so it is at most ours: the corroboration rule passes
+    // whichever chains are decoded.
+    // upto: the pending index of the chain about to be decoded.
+    bool chains_agree(const std::vector<size_t>& cand, size_t upto) const {
+        const Message& m = pending_[0];
+        const int pm = preamble_frames_of(m.out);
+        int extra = 0, n = 0;
+        std::vector<const Decoded*> eom;
+        for (size_t j : cand) {
+            const Message& c = pending_[j];
+            const int p = c.done ? std::min(pm, preamble_frames_of(c.out)) : pm;
+            if (j > 0 && c.first_hit > m.first_hit + (p - 1) * FRAME_SCAN + GRID_TOL) continue;
+            n++;
+            if (j >= upto || !c.done) continue;
+            if (j > 0) extra++;
+            if (c.out.ran && c.out.eom) eom.push_back(&c.out);
+        }
+        if (extra < opt_.extra_chains) return false;
+        int lead = 0, rival = 0;
+        const Decoded* ld = nullptr;
+        auto votes = [&](const Decoded* a) {
+            int v = 0;
+            for (const Decoded* b : eom) v += b->d == a->d;
+            return v;
+        };
+        for (const Decoded* a : eom)
+            if (int v = votes(a); v > lead) { lead = v; ld = a; }
+        if (lead < 3) return false;
+        bool success = false, cleared = false;
+        for (const Decoded* a : eom) {
+            if (a->d == ld->d) {
+                if (a->r.success) {
+                    success = true;
+                    if (a->r.block_quality_min_db >= a->r.block_quality_threshold_db + CORROBORATE_DB) cleared = true;
+                }
+            } else {
+                rival = std::max(rival, votes(a));
+            }
+        }
+        return success && rival <= 1 && (cleared || lead >= std::max(2, (n + 2) / 3));
+    }
+
     // One transmission, one message. A fade, or multipath moving the correlation peak by
     // more than TOL_SCAN from frame to frame, splits one preamble into several chains (on
     // Watterson moderate and poor, 14-16 for one 24-frame preamble), and each chain's window
@@ -713,6 +766,7 @@ private:
                 c.end_audio = std::min(c.end_audio, audio_end_);
                 c.out = decode(c);
                 report(c, c.out, c.hits, 1, 1);
+                decodes_ = 0;
                 const long end = c.out.end75;
                 pending_.pop_front();
                 for (auto it = pending_.begin(); it != pending_.end();) {
@@ -752,7 +806,8 @@ private:
             for (size_t i : cand) {
                 Message& c = pending_[i];
                 if (c.done) continue;
-                if (i > 0 && opt_.single_decode && settled(pending_[0])) continue;  // see settled()
+                if (i > 0 && opt_.single_decode && (settled(pending_[0]) || chains_agree(cand, i)))
+                    continue;  // see settled(), chains_agree()
                 // A preamble that starts within 24 frames (the longest preamble) of c's first
                 // frame may be c's own: only a later one is a different message, and bounds c.
                 // A 75 bps preamble the 75 bps acquisition found does not: inside another mode's
@@ -832,6 +887,10 @@ private:
             int hits = 0;
             for (size_t i : group) hits += pending_[i].hits;
             for (size_t i : skipped) hits += pending_[i].hits;
+            if (opt_.verbose)
+                fprintf(stderr, "m110a_rx: msg at %.3f s: %d full decodes, %zu of %zu chains decoded\n",
+                        m.first_frame * DECIM / FS, decodes_, group.size(), group.size() + skipped.size());
+            decodes_ = 0;
             report(m, out, hits, static_cast<int>(group.size() + skipped.size()), std::max(1, votes[bi]));
             // a message of another mode: its decode read a mode, not 75 bps
             const bool other = out.ran && out.r.mode != Mode::AUTO && out.r.mode != Mode::M75_SHORT &&
@@ -916,6 +975,7 @@ private:
 
     Decoded decode_window(const Message& m, long a1) {
         if (m.trial_a1 == a1) return m.trial;  // the step test decoded this window already
+        decodes_++;
         Decoded o;
         const long a_first = m.first_frame * DECIM;
         const long a0 = std::max(a_first - MARGIN, audio_base_);
@@ -1008,6 +1068,7 @@ private:
     }
 
     const Options& opt_;
+    int decodes_ = 0;  // decode_window runs since the last message was reported (-v line)
     Mode mode_;
     Equalizer eq_;
     PreambleCorrelator corr_;
@@ -1068,6 +1129,7 @@ int main(int argc, char** argv) {
         else if (a == "--dump-audio") o.dump_audio = val();
         else if (a == "-v") o.verbose = true;
         else if (a == "--all-chains") o.single_decode = false;
+        else if (a == "--extra-chains") o.extra_chains = std::max(0, atoi(val().c_str()));
         else if (a == "-h" || a == "--help") usage(nullptr);
         else if (!a.empty() && a[0] == '-' && a != "-") usage(("unknown option " + a).c_str());
         else if (o.input.empty()) o.input = a;
