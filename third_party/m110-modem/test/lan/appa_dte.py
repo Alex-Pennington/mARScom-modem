@@ -1439,35 +1439,48 @@ def phase_reconfigure(a):
 
 def phase_reload_reconnect(a):
     """A transmit-mode reload frees the TCP slot at once: a DTE that reconnects the moment
-    it sees the old connection close is accepted, not refused as a second DTE (A.4.1)."""
+    it sees the old connection close is accepted, not refused as a second DTE (A.4.1).
+
+    Each round parks the modem's session thread in tcp_data's wait for FIFO space (step 10):
+    armed, FIFO full, one more packet pending. That thread cannot free the slot until the
+    reload's wake-up reaches it and it retakes the modem's mutex, so the slot is still held
+    when the new DTE arrives unless the reload itself releases it."""
     path = os.path.join(a.work, "mode-reconnect")
     modes = [("600S", 600, 360), ("1200S", 1200, 720)]
+    maximum = 4072  # maximum data packet, excluding the DATA header and ID
     with open(path, "w") as config:
         config.write(modes[0][0] + "\n")
-    srv = Server(a.server, a.work, "reload-reconnect", ("--mode-file", path))
+    srv = Server(a.server, a.work, "reload-reconnect", ("--mode-file", path, "--tx-queue", str(2 * maximum)))
+    d = None
     try:
         d = TcpDte(srv.tcp)
-        try:
-            handshake(d)
-            for i in range(1, 7):
-                name, rate, bf = modes[i % 2]
-                with open(path, "w") as config:
-                    config.write(name + "\n")
-                srv.p.send_signal(signal.SIGHUP)
-                if not d.closed.wait(3):
-                    check(False, "A.5.1.2.4", f"Reload {i} closes the active TCP connection")
-                    return
-                d.close()
-                d = TcpDte(srv.tcp)  # immediately, without waiting for the modem's session thread
-                try:
-                    setup = handshake(d)[1]
-                except OSError:
-                    setup = None
-                check(setup == tcp_packet(0, b"\x09" + struct.pack(">II", rate, bf)), "A.4.1, A.5.1.2.4",
-                      f"Reload {i} to {name}: a DTE reconnecting at once is accepted and sees the new mode")
-        finally:
+        handshake(d)
+        for i in range(1, 21):
+            name, rate, bf = modes[i % 2]
+            d.send(tcp_packet(0, b"\x01"))  # ARM; never STARTED, so no audio is being output
+            wait_tx_state(d, 3, 2)
+            d.send(data_transfer(1, bytes(12), b"a" * maximum))
+            d.send(data_transfer(3, bytes(12), b"b" * maximum))  # FIFO full
+            d.send(data_transfer(3, bytes(12), b"c"))            # waits for space: session thread parked
+            time.sleep(0.2)
+            with open(path, "w") as config:
+                config.write(name + "\n")
+            srv.p.send_signal(signal.SIGHUP)
+            if not d.closed.wait(3):
+                check(False, "A.5.1.2.4", f"Reload {i} closes the active TCP connection")
+                return
             d.close()
+            d = TcpDte(srv.tcp)  # at once, without waiting for the modem's session thread
+            try:
+                setup = handshake(d)[1]
+            except OSError:
+                setup = None
+            check(setup == tcp_packet(0, b"\x09" + struct.pack(">II", rate, bf)), "A.4.1, A.5.1.2.4",
+                  f"Reload {i} to {name}: a DTE reconnecting at once is accepted and sees the new mode")
     finally:
+        if d is not None:
+            d.close()
+        srv.stop()
         srv.stop()
 
 
