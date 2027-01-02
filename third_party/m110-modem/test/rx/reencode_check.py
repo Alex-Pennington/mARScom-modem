@@ -710,9 +710,11 @@ def visible_code_weight(mode):
     One wrong data bit at step s changes the coded bits of steps s to s + 6 where the generators have a
     tap (10 of them, REPEAT copies each). The window check reads all but the block's last TAIL frames, and
     the interleaver puts some of those coded bits there. This counts, for every step whose 7 steps all lie
-    in the block, the copies that land in frames the window check reads, and returns the least. A bit
-    near the block's end, whose coded bits run on into the next block, shows fewer still: that is left to
-    the block after it, the last bits check and covered_bytes (content_check)."""
+    in the block, the copies that land in frames the window check reads, and takes the least.
+    A bit of the block's last 6 steps has its coded bits split between this block (a copies read) and the
+    next (b, read in the same way: every block has this layout). Each block tests on its own, so the bit is
+    seen well enough if either block reads as many as d does: d is also held to at most max(a, b) of every
+    such bit, so the block that reads more of it can fire on it. The minimum of both is the result."""
     rate = mode[:-1]
     bits, fpb = block_layout(mode)
     u, _ = FRAME[rate]
@@ -730,7 +732,18 @@ def visible_code_weight(mode):
         for j in range(7):
             if poly >> (6 - j) & 1:
                 total = total + shown[j:j + first, g]
-    return int(total.min())
+    least = int(total.min())
+    for s in range(first, steps):              # a bit whose coded bits run on into the next block
+        here = later = 0
+        for g, poly in enumerate(POLY):
+            for j in range(7):
+                if poly >> (6 - j) & 1:
+                    if s + j < steps:
+                        here += int(shown[s + j, g])
+                    else:
+                        later += int(shown[s + j - steps, g])
+        least = min(least, max(here, later))
+    return least
 
 
 def last_bits_check(mode, payload, blocks, keep):

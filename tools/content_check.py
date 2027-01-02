@@ -118,8 +118,10 @@ def eom_blocks(mode, size):
 
 
 # Data bits before a judged block's end that an error path still open there may start in: the last bits
-# check's LAST_BITS (reencode_check.py). Such a path leaves under 10 coded bits in the block, and the window
-# check's power estimate counts on 10, so the block does not vouch for the bytes it starts in.
+# check's LAST_BITS (reencode_check.py), a margin over the code's reach (such a path changes under 10 coded
+# bits in the block). It is not a proof that the window check would see everything outside it: the window
+# check also leaves out the coded bits that fall in a block's last TAIL frames, which
+# visible_code_weight() (reencode_check.py, #99) accounts for in the power estimate, not this margin.
 EDGE_BITS = 48
 
 
@@ -444,6 +446,9 @@ def content_check(conf, x, rec, payload, a0, end, cache=None, sr=8000, nice=0, w
     elif unverifiable:
         verified = min(checked, covered_bytes(m["mode"], min(unverifiable) - 1))
     else:
+        # open_bits is at most EDGE_BITS (the last bits check's LAST_BITS) and the last bits line appears only where
+        # 8 * n fills the blocks exactly, so covered_bytes() is never larger than the (8 * n - open_bits) // 8
+        # term: that term cannot be the smaller one now. Kept for the day the margins differ.
         verified = min(checked, covered_bytes(m["mode"], len(m["blocks"]) + len(tail)), (8 * n - open_bits) // 8)
     out["verified_bytes"] = verified
     return out

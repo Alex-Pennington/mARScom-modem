@@ -547,7 +547,7 @@ class ArchiveCheck(unittest.TestCase):
             col += row == 0
         return [matrix[i % 40, (i // 40 + i % 40 * step) % cols] for i in range(40 * cols)]
 
-    def least_shown(self, mode):
+    def least_shown(self, mode, edge=True):
         """The fewest coded bits of one wrong data bit (copies included) that land in the frames the window
         check reads, over every bit whose 7 steps all lie in the block: the encoder's response to one bit,
         placed by the matrix above."""
@@ -564,6 +564,18 @@ class ArchiveCheck(unittest.TestCase):
             changed = {(s + t) * 2 * repeat + 2 * r + g for t in range(7) for g in (0, 1) if response[t][g]
                        for r in range(repeat)}
             least = len(changed & read) if least is None else min(least, len(changed & read))
+        if not edge:
+            return least
+        # A bit of the block's last 6 steps is split between the block and the next (the same layout): a
+        # copies in this one, b in the next. Either block can fire on it when its own count reaches d, so d
+        # may not exceed max(a, b).
+        size = 2 * repeat * steps
+        for s in range(steps - 6, steps):
+            changed = {(s + t) * 2 * repeat + 2 * r + g for t in range(7) for g in (0, 1) if response[t][g]
+                       for r in range(repeat)}
+            here = len({i for i in changed if i < size} & read)
+            later = len({i - size for i in changed if i >= size} & read)
+            least = min(least, max(here, later))
         return least
 
     def test_the_power_counts_only_the_coded_bits_the_window_check_reads(self):
@@ -574,6 +586,10 @@ class ArchiveCheck(unittest.TestCase):
                 least = self.least_shown(mode)
                 self.assertEqual(script.visible_code_weight(mode), least)
                 self.assertTrue(0 < least <= script.CODE_WEIGHT * repeat, least)
+                # The bit whose coded bits split 5 and 5 across a block edge (step 3 from the end) has
+                # max(a, b) <= 5 copies per repeat: d may not be above that, or neither block can fire on it
+                # (#99 edge-spanning bits; the interior-only count was above it where 6 of 10 are read).
+                self.assertLessEqual(script.visible_code_weight(mode), 5 * repeat)
         # The short 600 and 1200 blocks lose coded bits there (#99 measured wrong bytes read real on both).
         for mode in ("600S", "1200S"):
             self.assertLess(script.visible_code_weight(mode), script.CODE_WEIGHT, mode)
