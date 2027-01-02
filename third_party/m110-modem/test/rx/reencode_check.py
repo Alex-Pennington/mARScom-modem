@@ -429,12 +429,23 @@ def frame_agreement(bb, d0, tb, t0, rate, nf, off, soft=False, fpb=None, keep=No
     rp, refp = r[isp].reshape(nf, k), ref[isp].reshape(nf, k)
     rd, td = r[~isp].reshape(nf, u), PSK8[tsym[~isp]].reshape(nf, u)
     zp = rp * np.conj(refp)
-    gsum = zp.sum(1) + np.append(zp[0].sum(), zp[:-1].sum(1))
-    g2 = (gsum / (2 * k))[:, None]
+    # A block's last TAIL frames carry D1/D2 probes, not the scrambler's (zv above): against the scrambler
+    # they are not the channel's gain or its noise, and the first frame of every later block sits next to
+    # them. A frame takes its own probes and the frame before's, leaving out the ones that are such a
+    # frame's; a frame with neither (the second of them, which the window check does not read) falls
+    # back to its own.
+    good = np.ones(nf, bool) if not fpb else np.arange(nf) % fpb < fpb - TAIL
+    prev_good = np.append(good[0], good[:-1])
+    own_good = good | ~prev_good
+    zps = zp.sum(1)
+    gsum = np.where(own_good, zps, 0) + np.where(prev_good, np.append(zps[0], zps[:-1]), 0)
+    g2 = (gsum / ((own_good.astype(int) + prev_good.astype(int)) * k))[:, None]
     prev_rp = np.vstack([rp[:1], rp[:-1]])
     prev_ref = np.vstack([refp[:1], refp[:-1]])
     res_p = np.abs(rp - g2 * refp) ** 2
-    s2 = np.median(np.hstack([np.abs(prev_rp - g2 * prev_ref) ** 2, res_p]), 1) / np.log(2) + 1e-30
+    res_prev = np.abs(prev_rp - g2 * prev_ref) ** 2
+    both = np.hstack([np.where(prev_good[:, None], res_prev, np.nan), np.where(own_good[:, None], res_p, np.nan)])
+    s2 = np.nanmedian(both, 1) / np.log(2) + 1e-30
     eps_p = res_p / s2[:, None]
     eps_d = np.abs(rd - g2 * td) ** 2 / s2[:, None]
     # far off: decided as another point, and further than tau noise powers from the sent one

@@ -305,6 +305,54 @@ class ArchiveCheck(unittest.TestCase):
         self.assertEqual(check.covered_bytes("600L", 0), 0)
         self.assertEqual(check.covered_bytes("150S", 1), (90 - check.EDGE_BITS) // 8)
 
+    def test_the_gain_beside_a_block_edge_ignores_the_probes_that_are_not_the_scramblers(self):
+        # A block's last 2 frames carry D1/D2 probes (here: the scrambler's probes turned by 3/8 of a turn).
+        # The soft part of frame_agreement took each frame's gain and noise from its own probes and the frame
+        # before's, so the first frame of every later block, which the window check reads, measured the
+        # noise against probes that are not the scrambler's: a noise power thousands of times too large,
+        # and a wrong data symbol in that frame not far off (#102).
+        mode, rate = "600S", "600"
+        u, k, *_ = MODES[mode]
+        p = u + k
+        bits, fpb = script.block_layout(mode)
+        blocks = 3
+        sent = np.random.default_rng(102).bytes(blocks * bits // 8)
+        syms = points(mode, sent, eom=False)
+        self.assertEqual(syms.shape[0], blocks * fpb)
+        heard = syms.copy()
+        for b in range(blocks):
+            tail = slice(b * fpb + fpb - script.TAIL, (b + 1) * fpb)
+            heard[tail, u:] = (heard[tail, u:] + 3) % 8
+        lead = 240 * 6  # symbols of silence, as long as the preamble
+
+        def audio(frames):
+            x = np.zeros((lead + frames.size + 20) * script.SPS, complex)
+            x[lead * script.SPS:-20 * script.SPS:script.SPS] = script.PSK8[frames.ravel()]
+            return np.real(np.convolve(x, script.rrc(), "same") * np.exp(2j * np.pi * script.FC * np.arange(len(x)) / script.FS))
+
+        rx = audio(heard)
+        rx = rx + np.random.default_rng(1).normal(0, 0.1 * np.std(rx), len(rx))  # about 30 dB
+        bb, tb = script.baseband(rx), script.baseband(audio(syms))
+        d0 = script.find_data_start(bb, int(0.3 * script.FS), int(0.9 * script.FS), u, k)[1]
+        t0 = script.find_data_start(tb, 0, len(tb) - 1, u, k)[1]
+        off = script.track(bb, d0, u, k, blocks * fpb)
+        nf = min(len(off), script.frames_held(tb, t0, p))
+        self.assertGreater(nf, (blocks - 1) * fpb + 8)
+        ti = script.TAUS.index(script.TAU)
+        _, _, _, deep_d, sep = script.frame_agreement(bb, d0, tb, t0, rate, nf, off, soft=True, fpb=fpb)
+        # the first frame of a later block measures its noise as well as the frames after it do
+        for f in (fpb, 2 * fpb):
+            with self.subTest(frame=f):
+                self.assertGreater(sep[f], 0.1 * np.median(sep[f + 1:f + 8]), (sep[f], sep[f + 1:f + 8]))
+                self.assertEqual(deep_d[f, ti], 0)
+        # a claimed symbol other than the one sent, in that frame, is far off
+        for f in (fpb, 2 * fpb):
+            with self.subTest(wrong_symbol_in_frame=f):
+                claimed = tb.copy()
+                claimed[t0 + (f * p + 5) * script.SPS] *= -1
+                *_, deep_d, _ = script.frame_agreement(bb, d0, claimed, t0, rate, nf, off, soft=True, fpb=fpb)
+                self.assertGreaterEqual(deep_d[f, ti], 1)
+
     def on_air(self, mode, sent, frames, claims, eom=0, silence=0, symbols=0, late=None):
         """The real check over a clean signal of `sent` that holds `frames` frames, `symbols` symbols more and
         then `silence` s, its receiver and transmitter replaced: content_check's result for each payload of
