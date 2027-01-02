@@ -349,21 +349,70 @@ class AppaTest(unittest.TestCase):
         self.assertGreater(p.drops, 0)
 
 
+@unittest.skipUnless(os.environ.get("LIVE_110A_MODEM") and os.environ.get("LIVE_110A_TXWAV"),
+                     "LIVE_110A_MODEM and LIVE_110A_TXWAV not set")
 class VerdictTest(unittest.TestCase):
+    def burst_pcm(self, work, message):
+        """The real modem_tx_wav's burst as 48 kHz 16-bit samples, 3 s of silence either side."""
+        Path = os.path
+        src, wav = Path.join(work, "in.bin"), Path.join(work, "burst.wav")
+        with open(src, "wb") as f:
+            f.write(message)
+        subprocess.run([os.environ["LIVE_110A_TXWAV"], "--mode", "600S", "--lead", "0", "--tail", "0", src, wav],
+                       check=True, capture_output=True)
+        with wave.open(wav) as w:
+            rate, raw = w.getframerate(), w.readframes(w.getnframes())
+        pcm = list(struct.unpack("<%dh" % (len(raw) // 2), raw))
+        if rate != 48000:
+            pcm = [v for v in pcm for _ in range(48000 // rate)]
+        return struct.pack("<%dh" % (len(pcm) + 6 * 48000), *([0] * 3 * 48000 + pcm + [0] * 3 * 48000))
+
     def test_lost_verdict_does_not_consume_the_next_bursts_verdict(self):
-        modem = object.__new__(L.Modem)
-        read, write = socket.socketpair(socket.AF_UNIX, socket.SOCK_DGRAM)
-        with read, write:
-            read.setblocking(False)
-            modem.verdict_socket, modem.next_verdict = read, None
-            ids = [n.to_bytes(12, "big") for n in (1, 2, 3, 4)]
-            write.send(ids[0] + b"\x02")
-            write.send(ids[2] + b"\x017.25")
-            write.send(ids[3] + b"\x01nan")
-            self.assertEqual(modem.result(ids[1]), ("missing-verdict", None, None, None))
-            self.assertEqual(modem.result(ids[2]), ("accepted", 7.25, None, None))
-            self.assertEqual(modem.result(ids[3]), ("accepted", None, None, None))
-            self.assertEqual(modem.result(ids[3]), ("missing-verdict", None, None, None))
+        """Four real bursts through the real m110_lan, whose verdict datagrams arrive on Modem's own socket.
+        The datagram of the second is taken off the socket before it is read, as a lost one would be."""
+        from test_appa_tx import wait_port
+        scratch = tempfile.TemporaryDirectory(prefix="live110a-verdict-", dir=os.environ.get("LIVE_110A_WORK"))
+        self.addCleanup(scratch.cleanup)
+        port = free_rtp_modem_base()
+        modem = L.Modem(os.environ["LIVE_110A_MODEM"], port, scratch.name, rx_110d=False, radio="r1")
+        self.addCleanup(modem.stop)
+        wait_port(port, modem.p)
+        dte = L.Dte(port)
+        self.addCleanup(dte.close)
+        dte.connect()
+        ids, last = [], [None]
+
+        def poll(wait):
+            if select.select([dte.sock], [], [], wait)[0]:
+                for cmd, p in dte.read():
+                    if cmd == L.C_DATA_TRANSFER and len(p) >= 13:
+                        last[0] = bytes(p[1:13])
+                    elif cmd == L.C_CARRIER and p[:1] == b"\x00" and last[0] is not None:
+                        ids.append(last[0])
+                        last[0] = None
+            dte.keepalive()
+
+        audio = b"".join(self.burst_pcm(scratch.name, b"verdict burst %d " % n + bytes([65 + n]) * 30) for n in range(4))
+        for i in range(0, len(audio), 960):
+            while modem.q.qsize() > 1000:
+                poll(0.01)
+            modem.feed(audio[i:i + 960])
+            if i % (960 * 50) == 0:
+                poll(0)
+        end = time.monotonic() + 60
+        while len(ids) < 4 and time.monotonic() < end:
+            poll(0.1)
+        self.assertEqual(len(ids), 4, "four receptions, each with a final data packet")
+        self.assertEqual(ids, sorted(ids))
+        time.sleep(0.5)
+        first = modem.verdict_socket.recv(64)
+        modem.verdict_socket.recv(64)                       # the second burst's verdict, lost
+        modem.next_verdict = first
+        self.assertEqual(first[:12], ids[0])
+        self.assertEqual(modem.result(ids[1]), ("missing-verdict", None, None, None))
+        self.assertEqual(modem.result(ids[2])[0], "accepted")
+        self.assertEqual(modem.result(ids[3])[0], "accepted")
+        self.assertEqual(modem.result(ids[3]), ("missing-verdict", None, None, None))
 
 
 class RingTest(unittest.TestCase):
