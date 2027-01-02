@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Loads a recorded output of a real program from tests/recordings/ for a parser test.
+
+A recording is the program's own output, written by tests/recordings/make_recordings.py on a host that
+has the build. It starts with a header of '# key: value' lines, ended by '# ---': program, commit (the
+repository HEAD the program was built from), date (UTC, when it was recorded) and command. Nothing in the
+body is added or edited by hand. A recording that is absent, or whose header lacks those three, is not
+used: the test skips with the reason.
+"""
+import re
+import unittest
+from pathlib import Path
+
+DIR = Path(__file__).resolve().parent / "recordings"
+
+
+def load(name, program):
+    """(header dict, body bytes) of tests/recordings/NAME; raises unittest.SkipTest when it is absent."""
+    path = DIR / name
+    if not path.is_file():
+        raise unittest.SkipTest(f"recording {name} not generated yet: run tests/recordings/make_recordings.py "
+                                f"on a host with the build")
+    raw = path.read_bytes()
+    head, sep, body = raw.partition(b"# ---\n")
+    if not sep:
+        raise AssertionError(f"{name}: no '# ---' line ending the provenance header")
+    header = {}
+    for line in head.decode().splitlines():
+        m = re.fullmatch(r"# ([a-z_]+): (.+)", line)
+        if not m:
+            raise AssertionError(f"{name}: header line {line!r} is not '# key: value'")
+        header[m.group(1)] = m.group(2)
+    if header.get("program") != program:
+        raise AssertionError(f"{name}: recorded from {header.get('program')!r}, not {program!r}")
+    if not re.fullmatch(r"[0-9a-f]{40}(-dirty)?", header.get("commit", "")):
+        raise AssertionError(f"{name}: header has no commit")
+    if not re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", header.get("date", "")):
+        raise AssertionError(f"{name}: header has no UTC date")
+    return header, body

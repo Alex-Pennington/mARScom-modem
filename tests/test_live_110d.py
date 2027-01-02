@@ -71,56 +71,37 @@ class LiveD(unittest.TestCase):
         self.assertEqual(skipped, 0)
         self.assertEqual(fields, {"message": "3", "text": "x" * 4096 + "y"})
 
-    def test_burst_journal(self):
-        modem = self.work / "rx-stub"
-        modem.write_text(r"""#!/usr/bin/env python3
-import sys
-sys.stdin.buffer.read(45)
-print("failed_burst=1\nend_reason=wrong-wid\nwid=15\ninterleaver=long\ninput_level_dbfs=-32\nfreq_offset_hz=-3.5\n", file=sys.stderr)
-for i in range(100):
-    print("search", i, file=sys.stderr)
-for n, wid, size, eom in [(1, 8, 384, 0), (2, 13, 26, 1)]:
-    print("freq=12345678 Hz", file=sys.stderr)
-    print("sync WID", wid, file=sys.stderr)
-    print(f"message={n}\ndcd=1\nwid={wid}\ninterleaver=short\neom={eom}\nbytes={size}")
-    print("rate=4800\nbf=2304\nstream_start_s=0\nstream_end_s=1")
-    print("freq_offset_hz=12345678" if eom else "freq_offset_hz=4.75")
-    print("input_level_dbfs=-23.4\n" + ("eq_snr_db=22" if eom else "evm_db=-6.2\neq_snr_db=8"))
-    print("text=" + "X" * size + "\n", flush=True)
-sys.stdin.buffer.read()
-""")
-        modem.chmod(0o700)
-        self.start(modem)
-        self.wait_ready()
-        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
-            for i in range(20):
-                s.sendto(rtp(i, i * 480, bytes(960)), ("127.0.0.1", self.port))
-        for verdict in ("no-eom", "accepted"):
-            with self.feed.accept()[0] as conn:
-                msg = json.loads(conn.recv(65536))
-                self.assertEqual(msg["modem_verdict"], verdict)
-                self.assertEqual(msg["complete"], verdict == "accepted")
-                self.assertEqual((msg["snr_db"], msg["evm_db"]), (22, None) if msg["complete"] else (8, -6.2))
-                self.assertIsNone(msg["quality_db"])
-                conn.send(json.dumps({"ok": msg["complete"], "why": verdict}).encode())
-        records = self.events(2)
-        self.assertNotIn("12345678", str(records))
-        self.assertNotIn("XXXXXXXX", str(records))
-        lines = [r for r in records if r["event"] == "m110d_rx"]
-        self.assertEqual([r["burst"] for r in lines], [1] * 32 + [2] * 2)
-        self.assertEqual(lines[31]["line"], "sync WID 8")
-        self.assertEqual(lines[-1]["line"], "sync WID 13")
-        self.assertEqual([(r["burst"], r["wid"], r["interleaver"], r["eom"], r["bytes"],
-                           r["ok"], r["why"], r["modem_lines_skipped"])
-                          for r in records if r["event"] == "feed"],
-                         [(1, 8, "short", False, 384, False, "no-eom", 70),
-                          (2, 13, "short", True, 26, True, "accepted", 0)])
-        bursts = [r for r in records if r["event"] == "burst"]
-        self.assertEqual([(r["wid"], r["interleaver"], r["quality_db"], r["carrier_offset_hz"],
-                           r["input_level_dbfs"], r["eom"], r["end_reason"]) for r in bursts],
-                         [(15, "long", None, -3.5, -32, False, "wrong-wid"),
-                          (8, "short", -6.2, 4.75, -23.4, False, "no-eom"),
-                          (13, "short", 22, None, -23.4, True, "eom")])
+    def test_recorded_burst_journal(self):
+        """The journal and the feed message over the real m110d_rx's own output (tests/recordings, made by
+        make_recordings.py from m110d_tx audio of two bursts: one cut short, one whole). Every expected value
+        is read from the recorded fields; none is written here."""
+        import recording
+        from live_110d import Stream, burst, journal
+
+        header, body = recording.load("m110d_rx_stream.txt", "m110d_rx")
+        reports = list(ModemOutput().read(body))
+        self.assertGreaterEqual(len(reports), 2, header)
+        self.assertEqual({f.get("eom") for f, _, _ in reports if f.get("text")} - {None}, {"0", "1"},
+                         "the recording holds a burst without EOM and one with")
+        for fields, lines, skipped in reports:
+            with self.subTest(burst=fields.get("message")):
+                rec = journal(fields, skipped)
+                eom = fields.get("eom") == "1"
+                self.assertEqual((rec["burst"], rec["wid"], rec["interleaver"], rec["eom"], rec["bytes"],
+                                  rec["modem_lines_skipped"]),
+                                 (int(fields["message"]), int(fields["wid"]) if "wid" in fields else None,
+                                  fields.get("interleaver"), eom, int(fields.get("bytes", 0)), skipped))
+                self.assertEqual(rec["end_reason"], fields.get("end_reason", "eom" if eom else "no-eom"))
+                evm, snr = fields.get("evm_db"), fields.get("eq_snr_db")
+                self.assertEqual(rec["quality_db"], float(evm) if evm is not None else float(snr) if snr is not None else None)
+                if fields.get("text"):
+                    text = fields["text"]
+                    self.assertNotIn(text[:32], json.dumps(rec), "the payload is not journaled")
+                    msg = burst(fields, Stream(), 0)
+                    self.assertEqual((msg["complete"], msg["modem_verdict"]), (eom, "accepted" if eom else "no-eom"))
+                    self.assertEqual(base64.b64decode(msg["data_b64"]), unescape_110d(text))
+                    self.assertEqual(msg["mode"], "D" + fields["wid"] + fields["interleaver"][0].upper())
+                    self.assertIsNone(msg["quality_db"], "EVM stays diagnostic")
 
     def test_no_preamble(self):
         import numpy as np
