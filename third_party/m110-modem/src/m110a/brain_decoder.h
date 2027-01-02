@@ -758,12 +758,73 @@ private:
             
             result.accuracy = 100.0f * matches / 288.0f;
         }
-        if (!result.preamble_found && config_.multipath_acq) find_preamble_multipath(filtered, result);
+        if (!config_.multipath_acq) return;
+        if (!result.preamble_found) {
+            find_preamble_multipath(filtered, result);
+            return;
+        }
+        // A single-path lock that is not near-perfect may be one path of several. Which path
+        // the first-peak stop above lands on moves with the buffer's first sample (#49: audio
+        // 0.2 ms apart locked at 0.93 or 0.70 on the 2-path channel), so the lock would depend
+        // on where the buffer starts. Run the multipath search too, and take its lock only when
+        // the channel really has a second path: (1) the multipath metric m (energy share over
+        // 7 lags, same measure the search scores) beats the same measure at the single-path
+        // start with one lag by at least MP_GAIN, more than the lags' own noise floor, and (2)
+        // the channel estimate has a tap at least 2 symbols from its strongest whose energy is
+        // at least MP_SECOND_REL of it (pulse spill from a timing offset lands 1 symbol away,
+        // so one path cannot qualify; a second path of about 1.3 to 2 symbols spills into the
+        // 2-symbol tap and can qualify: the rake is then the right read of that channel). A lock at or above MP_SKIP_CORR keeps the single-path
+        // result with no multipath search; so does every lock the tests below reject.
+        if (result.correlation >= MP_SKIP_CORR) return;
+        BrainDecodeResult single = result;
+        double m1 = 0.0;   // the multipath measure with the centre lag alone, at the single-path start
+        {
+            double p = 0.0;
+            const long n = static_cast<long>(filtered.size());
+            for (int i = 0; i < 288; i++) {
+                const long idx = single.start_sample + static_cast<long>(i) * sps_;
+                if (idx < n) p += std::norm(filtered[idx]);
+            }
+            for (int b = 0; b < 288 / MP_SEG && p > 0.0; b++) {
+                complex_t c(0, 0);
+                for (int i = 0; i < MP_SEG; i++) {
+                    const long idx = single.start_sample + static_cast<long>(b * MP_SEG + i) * sps_;
+                    if (idx >= n) continue;
+                    const uint8_t q = common_pattern_[b * MP_SEG + i];
+                    c += filtered[idx] * complex_t(brain::psk8_i[q], -brain::psk8_q[q]);
+                }
+                m1 += std::norm(c);
+            }
+            m1 = p > 0.0 ? m1 / (MP_SEG * p) : 0.0;
+        }
+        find_preamble_multipath(filtered, result);
+        bool take = result.multipath && !result.gate_bypassed && result.mp_metric >= m1 + MP_GAIN;
+        if (take) {
+            size_t k0 = 0;
+            for (size_t k = 1; k < result.mp_taps.size(); k++)
+                if (std::norm(result.mp_taps[k]) > std::norm(result.mp_taps[k0])) k0 = k;
+            double second = 0.0;
+            for (size_t k = 0; k < result.mp_taps.size(); k++) {
+                const long d = static_cast<long>(k) - static_cast<long>(k0);
+                if (d >= 2 || d <= -2) second = std::max<double>(second, std::norm(result.mp_taps[k]));
+            }
+            take = second >= MP_SECOND_REL * std::norm(result.mp_taps[k0]);
+        }
+        if (!take) result = single;
     }
 
 public:
     /// Lags either side of the start the multipath search and the rake read (+-1.25 ms)
     static constexpr int MP_LAGS = 3;
+    /// Single-path correlation at or above which find_preamble keeps its lock without running
+    /// the multipath search (a clean or near-clean single path; #49)
+    static constexpr float MP_SKIP_CORR = 0.95f;
+    /// Gain in the multipath metric over one lag at the single-path start that a second path must
+    /// bring (the 6 extra lags' noise floor alone is about 0.08). UNMEASURED: tune on the run.
+    static constexpr double MP_GAIN = 0.20;
+    /// Energy of the second tap (2 or more symbols from the strongest) relative to the strongest.
+    /// UNMEASURED: tune on the run.
+    static constexpr double MP_SECOND_REL = 0.25;
 private:
     /// Common-segment pieces the multipath search adds up without their phase, so a
     /// channel that changes over the 120 ms segment still counts in full
