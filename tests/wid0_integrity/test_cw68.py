@@ -4,6 +4,7 @@ import unittest
 
 import cw67_hold
 import cw68
+import cw68_shallow
 
 
 class RepairTest(unittest.TestCase):
@@ -16,6 +17,12 @@ class RepairTest(unittest.TestCase):
                          [26144905, 26144904, 26145005, 26145004])
         for (_, m, a), (_, other, b) in zip(order[::2], order[1::2]):
             self.assertEqual((m, a), (other, 1-b))
+
+    def test_shallow_is_disjoint_and_counterbalanced(self):
+        before = list(cw68.roster())
+        after = list(cw68_shallow.roster())
+        self.assertEqual(after, [(n+200, m, a) for n, m, a in before])
+        self.assertFalse({n for n, _, _ in before} & {n for n, _, _ in after})
 
     def test_wrong_first(self):
         for words in ((1, 2, 0), (1, 0, 0)):
