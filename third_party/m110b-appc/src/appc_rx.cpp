@@ -2086,7 +2086,10 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
     std::array<double, 15> probe_plus{}, probe_minus{};  // training errors of mini-probes 9..14 under each sign
     // The equalizer is left trained on the sign the header expects, so a probe that was sent with the
     // other sign leaves it with gain -1 (a half turn) for the next probe, which then reads inverted.
-    // probe_gain is that gain, +1 or -1; obs_sign and the training errors are kept as sent.
+    // probe_gain is that gain, +1 or -1; obs_sign and the training errors are kept as sent. It is set to
+    // -1 only by a probe among 9..14 whose own training errors name the other sign by a wide margin (the
+    // signs of the other probes do not depend on the header, and a weak reading proves nothing), so one
+    // misread probe under a correct header cannot turn the probes after it over.
     int probe_gain = +1;
     const double dd_gate2 = std::pow(0.35 * decision_dmin(m.rate), 2);
     bool dd_frozen = false;
@@ -2258,8 +2261,10 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
         double em = train(tm, r, k, probe_seq(-1));
         int got = (ep <= em) ? +1 : -1;
         // as sent: what the equalizer saw, undone for the half turn the last wrong-sign probe left in it
-        const int sent = got * probe_gain;
-        if (frame_in_super >= 9 && frame_in_super <= 14) {
+        const bool header_bit = frame_in_super >= 9 && frame_in_super <= 14;
+        const bool strong = std::max(ep, em) >= 4.0 * std::min(ep, em);
+        const int sent = header_bit ? got * probe_gain : expect;
+        if (header_bit) {
           probe_plus[size_t(frame_in_super)] = (probe_gain > 0) ? ep : em;
           probe_minus[size_t(frame_in_super)] = (probe_gain > 0) ? em : ep;
         }
@@ -2267,7 +2272,7 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
         if (got != expect) ++bu.probe_sign_errors;
         if (frame_in_super < int(obs_sign.size())) obs_sign[size_t(frame_in_super)] = sent;
         // the equalizer leaves this probe mapping what was sent onto what was expected
-        probe_gain = expect * sent;
+        probe_gain = (header_bit && strong) ? expect * sent : +1;
         fr.pk = k;
         fr.probe = probe_seq(expect);
         // train on the sign the mode says the probe carries: following the observed sign would let

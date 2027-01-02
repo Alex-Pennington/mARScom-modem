@@ -711,7 +711,7 @@ static int code_distance(const Mode& a, const Mode& b) {
   return c;
 }
 
-static void test_misread_header_corrected() {
+static void misread_header_on(const char* chan, double snr_db) {
   std::vector<Mode> modes;
   for (int r = 1; r <= 6; ++r)
     for (int i = 1; i <= 6; ++i) {
@@ -743,8 +743,8 @@ static void test_misread_header_corrected() {
       auto bb = baseband_of(tc, sym);
       const size_t lead = size_t(tc.lead_silence_s * kTxRate);
       ChannelConfig cc;
-      channel_preset("awgn", cc);
-      cc.snr_db = 16;
+      channel_preset(chan, cc);
+      cc.snr_db = snr_db;
       cc.seed = 5 + n;
       auto pb = apply_channel(bb, kTxRate, cc, tc.level, lead, bb.size() - size_t(tc.tail_silence_s * kTxRate));
       auto bursts = decode_audio(pb, kTxRate, RxConfig());
@@ -773,11 +773,48 @@ static void test_misread_header_corrected() {
       }
     }
   }
-  std::printf("misread header: %d of %d spliced headers corrected; %d of %d correct headers kept\n", corrected,
-              spliced, clear_kept, clear);
+  std::printf("misread header on %s at %.0f dB: %d of %d spliced headers corrected; %d of %d correct headers kept\n",
+              chan, snr_db, corrected, spliced, clear_kept, clear);
   CHECK(spliced > 0);
   CHECK(corrected == spliced);
   CHECK(clear_kept == clear);
+}
+
+// A correct header is not overridden by one weakly received probe that reads inverted, wherever it falls:
+// in frames 1..8 (which carry no mode bit) or among 9..14. One misread must not turn the later probes over.
+static void test_weak_probe_keeps_header() {
+  const std::vector<std::vector<int>> cases = {{3}, {6}, {3, 10}, {8, 12}};
+  for (const auto& weak : cases) {
+    TxConfig tc;
+    tc.mode = Mode{Rate::R3200, Intlv::VL};
+    Rng rg(41);
+    std::vector<uint8_t> pay(static_cast<size_t>(info_bits_per_block(tc.mode) / 8 - 8));
+    for (auto& b : pay) b = uint8_t(rg.next_u32());
+    auto bb = tx_baseband(tc, pay);
+    const size_t lead = size_t(tc.lead_silence_s * kTxRate);
+    for (int k : weak) {
+      const long from = long(kSyncLen + kModeBlockLen) + long(k - 1) * kFrameLen + kDataLen;
+      for (long n = long(lead) + 4 * from; n < long(lead) + 4 * (from + kProbeLen); ++n) bb[size_t(n)] *= -0.15f;
+    }
+    ChannelConfig cc;
+    channel_preset("awgn", cc);
+    cc.snr_db = 16;
+    cc.seed = 3;
+    auto pb = apply_channel(bb, kTxRate, cc, tc.level, lead, bb.size() - size_t(tc.tail_silence_s * kTxRate));
+    auto bursts = decode_audio(pb, kTxRate, RxConfig());
+    CHECK(bursts.size() == 1);
+    if (bursts.size() != 1) continue;
+    std::printf("weak inverted probe %d%s: decoded as %s, from header %d\n", weak[0], weak.size() > 1 ? "+" : "",
+                mode_name(bursts[0].mode).c_str(), int(bursts[0].mode_from_header));
+    CHECK(mode_name(bursts[0].mode) == mode_name(tc.mode));
+    CHECK(bursts[0].mode_from_header);
+    CHECK(bursts[0].bytes == pay);
+  }
+}
+
+static void test_misread_header_corrected() {
+  misread_header_on("awgn", 16);
+  misread_header_on("good", 30);  // a fading channel: two paths 0.5 ms apart, 0.1 Hz spread
 }
 
 static void test_fec() {
@@ -1391,6 +1428,10 @@ int main(int argc, char** argv) {
     test_header_against_probes();
     return g_fail ? 1 : 0;
   }
+  if (argc > 1 && std::string(argv[1]) == "--weak-probe") {
+    test_weak_probe_keeps_header();
+    return g_fail ? 1 : 0;
+  }
   if (argc > 1 && std::string(argv[1]) == "--misread-header") {
     test_misread_header_corrected();
     return g_fail ? 1 : 0;
@@ -1410,6 +1451,7 @@ int main(int argc, char** argv) {
   test_param_channel();
   test_fade_is_not_end_or_gap();
   test_header_against_probes();
+  test_weak_probe_keeps_header();
   if (!quick) test_misread_header_corrected();
   test_long_bad_stretch_is_not_end();
   test_sweep_reversal();
