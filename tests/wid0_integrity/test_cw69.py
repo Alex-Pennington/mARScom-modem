@@ -4,6 +4,8 @@ import unittest
 
 import cw68_transfer
 import cw69
+import cw69_fade
+from cw69_contrast import changes
 from cw69_audit import classify
 
 
@@ -33,6 +35,32 @@ class SeparateSweeps(unittest.TestCase):
         w['partial'][-1] = .1
         with self.assertRaises(ValueError):
             cw69.samples(w, 'combined')
+
+    def test_independent_fades(self):
+        self.assertFalse(set(cw69.DRAWS) & set(cw69_fade.DRAWS))
+        z = [.5]*31232
+        a = [1.5]*31232
+        y = a[:]
+        for k, depth in ((13952, .2), (19072, .4)):
+            for j in range(5120):
+                g = min(96, j, 5119-j)/96.
+                y[k+j] = .5+(1-g)+g*10**(-depth)
+        w = dict(null=z, dual=a, dip=y)
+        cw69_fade.samples(w, 'dip')
+        for i in (13951, 14058, 19071, 19072, 20500, 24192):
+            saved = y[i]
+            y[i] *= .8
+            with self.assertRaises(ValueError):
+                cw69_fade.samples(w, 'dip')
+            y[i] = saved
+
+    def test_activity_is_paired_by_center(self):
+        a = ['256 5120 4 0']
+        b = ['256 5120 8 1']
+        self.assertEqual(changes(a, b, 8832, 256), 1)
+        for l, r, start in ((a, b, 8831), (b, a, 8832), (a, ['256 5248 4 1'], 8832)):
+            with self.assertRaises(ValueError):
+                changes(l, r, start, 256)
 
     def test_absent_sweep(self):
         zero = [0.]*31232
