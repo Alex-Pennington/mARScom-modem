@@ -18,9 +18,16 @@ from unittest.mock import patch
 HERE = Path(__file__).resolve().parent
 TOOLS = HERE.parent / "tools"
 sys.path[:0] = [str(HERE), str(TOOLS)]
+import modem_build
 from test_live_110a import free_rtp_modem_base, rtp, sr
 from modem_payload import unescape_110d
 from live_110d import ModemOutput
+
+
+def setUpModule():
+    """The real m110d_tx and m110d_rx (tests/modem_build.py: built from this checkout, or the stamped CONF_BUILD
+    build) and the recordings made from them; GALE_M110D_TX and GALE_M110D_RX name programs of your own."""
+    modem_build.ensure(["m110d_tx", "m110d_rx"], recordings=True).export()
 
 
 class LiveD(unittest.TestCase):
@@ -173,14 +180,7 @@ class LiveD(unittest.TestCase):
         self.assertRegex(err.decode(), r"^ERROR .*m110d_rx.*exit.*1\n\Z")
 
     def modem(self, name):
-        override = os.environ.get("GALE_" + name.upper())
-        if override:
-            return override
-        src = HERE.parent / "third_party/m110-modem"
-        binary = self.work / name
-        subprocess.run(["c++", "-std=c++17", "-O2", "-I", src / "src",
-                        src / name / "main.cpp", "-o", binary], check=True)
-        return binary
+        return os.environ["GALE_" + name.upper()]       # set by setUpModule
 
     def test_gale_tx_grid(self):
         import gale_key

@@ -3,9 +3,10 @@
 when a modem is given, one 110A burst sent as RTP over loopback and decoded live.
 
   python3 -I tests/test_live_110a.py
-  LIVE_110A_MODEM=.../m110_lan LIVE_110A_TXWAV=.../modem_tx_wav python3 -I tests/test_live_110a.py
 
-The second form runs the burst case: it writes a burst with modem_tx_wav, sends it as RTP L16 at
+The real programs come from tests/modem_build.py: built from this checkout, or the CONF_BUILD build when it
+is stamped for this commit. LIVE_110A_MODEM, LIVE_110A_TXWAV, GALE_M110D_TX, GALE_M110D_RX, GALE_APPC_TX and
+GALE_APPC_RX name a program of your own instead. The burst case writes a burst with modem_tx_wav, sends it as RTP L16 at
 real time to 127.0.0.1 with RTCP sender reports, runs live_110a against it, and checks the bytes
 and the time from the burst's signal end to its last data. Its scratch is a folder under the
 test's own directory (LIVE_110A_WORK, default tests/.live110a-work), never /tmp.
@@ -28,8 +29,17 @@ import wave
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "tools"))
+sys.path.insert(0, HERE)
 import live_110a as L  # noqa: E402
+import modem_build  # noqa: E402
 from m4_measure import free_base  # noqa: E402
+
+
+def setUpModule():
+    """The real programs these tests drive, each named to the code that reads its variable (LIVE_110A_MODEM,
+    LIVE_110A_TXWAV, GALE_*) unless the caller set it. A build that fails fails the run; nothing skips."""
+    modem_build.ensure(["m110_lan", "modem_tx_wav", "m110a_rx", "m110d_tx", "m110d_rx", "appc_tx",
+                        "appc_rx"]).export()
 
 
 def free_rtp_modem_base(cases=1):
@@ -349,8 +359,6 @@ class AppaTest(unittest.TestCase):
         self.assertGreater(p.drops, 0)
 
 
-@unittest.skipUnless(os.environ.get("LIVE_110A_MODEM") and os.environ.get("LIVE_110A_TXWAV"),
-                     "LIVE_110A_MODEM and LIVE_110A_TXWAV not set")
 class VerdictTest(unittest.TestCase):
     def burst_pcm(self, work, message):
         """The real modem_tx_wav's burst as 48 kHz 16-bit samples, 3 s of silence either side."""
@@ -470,8 +478,6 @@ class CheckerTest(unittest.TestCase):
         self.assertEqual(got, [(2, {"verdict": "not checked", "why": "the burst is longer than the audio kept"})])
 
 
-@unittest.skipUnless(os.environ.get("LIVE_110A_MODEM") and os.environ.get("LIVE_110A_TXWAV"),
-                     "LIVE_110A_MODEM and LIVE_110A_TXWAV not set")
 class BurstTest(unittest.TestCase):
     def setUp(self):
         self.work_base = os.environ.get("LIVE_110A_WORK")
@@ -522,9 +528,6 @@ class BurstTest(unittest.TestCase):
         self.assertEqual(len(payload), len(message), "every decoded block goes to the DTE (110D A.5.1.2.8.2.2)")
         self.assertNotEqual(payload, message, "the damaged span is decoded as received, not repaired")
 
-    @unittest.skipUnless(all(os.access(os.path.join(os.path.dirname(os.environ.get("LIVE_110A_MODEM") or "/"), n),
-                                       os.R_OK) for n in ("reencode_check.py", "modem_tx_wav", "m110a_rx")),
-                         "the check's tools (reencode_check.py, modem_tx_wav, m110a_rx) are not beside m110_lan")
     def test_live_check_verifies_a_burst_through_a_radio_passband(self):
         """#15 and #175: the live decoder checks each delivered burst over its own audio, as it ends, and sends
         gale-rx the record. Through a 500-2500 Hz receive passband (a radio's SSB filter) a short 600S burst
@@ -551,7 +554,6 @@ class BurstTest(unittest.TestCase):
         self.assertEqual(c["check"]["verdict"], "content ok", c["check"])
         self.assertEqual(c["check"]["verified_bytes"], len(message))
 
-    @unittest.skipUnless(os.environ.get("GALE_M110D_TX"), "GALE_M110D_TX not set")
     def test_appendix_d_and_110a_on_one_stream(self):
         import numpy as np
         from scipy.signal import resample_poly
@@ -582,8 +584,6 @@ class BurstTest(unittest.TestCase):
         msg = deliveries["D7M"]
         self.assertEqual((msg["waveform"], msg["interleave"], msg["complete"]), ("110D", "M", True))
 
-    @unittest.skipUnless(all(os.environ.get(n) for n in ("GALE_APPC_TX", "GALE_APPC_RX", "GALE_M110D_TX")),
-                         "set GALE_APPC_TX, GALE_APPC_RX and GALE_M110D_TX")
     def test_appendix_c_on_the_shared_stream(self):
         import numpy as np
         from scipy.signal import resample_poly

@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import content_check as check
+import modem_build
 import recording
 
 SCRIPT = ROOT / "third_party/m110-modem/test/rx/reencode_check.py"
@@ -44,10 +45,15 @@ STD_FRAME = {"150": (20, 20), "300": (20, 20), "600": (20, 20), "1200": (20, 20)
 STD_REPEAT = {"150": 4, "300": 2, "600": 1, "1200": 1, "2400": 1}
 LEAD_S = 0.5  # silence modem_tx_wav puts before the signal, as reencode_check's tx_symbols asks for it
 
-BUILD = Path(os.environ.get("CONF_BUILD") or ROOT / "build")
-RX_BIN, TX_BIN = BUILD / "bM/bin/m110a_rx", BUILD / "bM/bin/modem_tx_wav"
-HAVE_BUILD = os.access(RX_BIN, os.X_OK) and os.access(TX_BIN, os.X_OK)
-NO_BUILD = "needs the real m110a_rx and modem_tx_wav (CONF_BUILD or build/bM/bin)"
+RX_BIN = TX_BIN = None   # set by setUpModule: the real programs of tests/modem_build.py
+
+
+def setUpModule():
+    """The real m110a_rx and modem_tx_wav, and the recordings made from them: built from this checkout, or
+    the CONF_BUILD build when it is stamped for this commit. A failure to get either fails the run."""
+    global RX_BIN, TX_BIN
+    build = modem_build.ensure(["m110a_rx", "modem_tx_wav"], recordings=True)
+    RX_BIN, TX_BIN = build.program("m110a_rx"), build.program("modem_tx_wav")
 
 
 def transmit(mode, payload, work):
@@ -98,8 +104,6 @@ def flipped(payload, *bits):
 
 class Bins(unittest.TestCase):
     def setUp(self):
-        if not HAVE_BUILD:
-            raise AssertionError(NO_BUILD)  # a failure, never a skip: CI builds both programs
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.work = Path(tmp.name)
@@ -109,7 +113,6 @@ class Bins(unittest.TestCase):
             (self.work / src.name).symlink_to(src)
 
 
-@unittest.skipUnless(HAVE_BUILD, NO_BUILD)
 class ArchiveCheck(Bins):
     def test_child_exit_wins_over_stdout(self):
         # The real receiver over silence decodes nothing and exits 1.

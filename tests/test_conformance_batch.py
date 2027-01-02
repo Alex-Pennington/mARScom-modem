@@ -1,9 +1,9 @@
 """Conformance batch: state and resume (including a kill in the middle of a row), drain and stop,
 packing, the progress file, verify, the submitter against a local bare repo, and the status
 renderer. The rows run through the real conformance/run_line.py and the real modem programs of a
-build (CONF_BUILD or ./build: JOBS=4 sh build.sh build). Every record in a test is one a real run
-made; no test writes a verdict the modem did not produce. The classes that run rows skip without a
-build (python3 -I tests/test_conformance_batch.py)."""
+build (tests/modem_build.py builds it from this checkout, or uses the stamped CONF_BUILD build). Every
+record in a test is one a real run made; no test writes a verdict the modem did not produce. A build that
+fails fails the run; nothing skips for want of one (python3 -I tests/test_conformance_batch.py)."""
 import json
 import os
 import re
@@ -18,6 +18,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "conformance"))
+sys.path.insert(0, str(ROOT / "tests"))
+import modem_build
 import batch
 import batch_lib as B
 import batch_status
@@ -25,10 +27,7 @@ import batch_submit
 import runner_lib as R
 from progress_lib import Progress
 
-BUILD = Path(os.environ.get("CONF_BUILD") or ROOT / "build")
-HAVE_BUILD = all(R.Tools(BUILD).path(n).exists() for n in B.BINARIES if n != "m110d_chan")
-HAVE_LAN = HAVE_BUILD and R.Tools(BUILD).path("m110_lan").exists()
-NO_BUILD = "needs a build: JOBS=4 sh build.sh build (or CONF_BUILD)"
+BUILD = None                         # set by setUpModule: the build of tests/modem_build.py
 ROWS = "110A-*L-2f-5ms-5hz"          # 75, 150 and 300 bps rows
 SECONDS = 30                         # signal seconds of each real row
 RUN_TIMEOUT = 1800                   # a batch of real rows, seconds
@@ -36,8 +35,15 @@ SCRATCH = ROOT / ".scratch" / "test-batch"
 LIVE = []                            # the batch processes a test started, killed at cleanup
 
 
+def setUpModule():
+    """The real programs every row runs: built from this checkout, or the CONF_BUILD build when it is stamped
+    for this commit. A build that fails fails the run; the classes never skip."""
+    global BUILD
+    BUILD = modem_build.ensure([n for n in B.BINARIES if n != "m110d_chan"] + ["m110_lan"]).path
+
+
 def batch_env(env=None):
-    e = {k: v for k, v in os.environ.items() if k != "CONF_BATCH_RUN_LINE"}      # always the real run_line.py
+    e = dict(os.environ)
     e.update(env or {})
     return e
 
@@ -101,7 +107,6 @@ class Scratch(unittest.TestCase):
         shutil.rmtree(self.tmp, ignore_errors=True)
 
 
-@unittest.skipUnless(HAVE_BUILD, NO_BUILD)
 class Base(Scratch):
     @classmethod
     def setUpClass(cls):
@@ -350,7 +355,6 @@ class RunResume(Base):
         self.assertIn("GAP", B.summary_md(B.State(self.tmp / "full"), full))
 
 
-@unittest.skipUnless(HAVE_LAN, "needs a build with m110_lan: JOBS=4 sh build.sh build")
 class BothPaths(Base):
     """The stream path next to the file path: one unit per row and path, the file units and records
     exactly what they were, a stream record named with the suffix, and a summary with both side by side."""
@@ -456,7 +460,6 @@ class ProgressAndStatus(Scratch):
         self.assertLess(B.row_pct({"stage": "rx", "stage_s": 9999}, 100, sh, 5), 1.0)
 
 
-@unittest.skipUnless(HAVE_BUILD, NO_BUILD)
 class StatusFigures(Base):
     def test_status_figures(self):
         st = self.plan()

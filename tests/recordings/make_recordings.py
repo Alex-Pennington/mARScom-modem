@@ -4,8 +4,8 @@
 
 usage: python3 -I tests/recordings/make_recordings.py [--build DIR] [--out DIR]
 
-DIR holds the programs (bM/bin/...) and the BUILD_STAMP that tests/recordings/stamp_build.sh wrote right after
-the build (default DIR: CONF_BUILD or build). Each file starts with '# program', '# commit' (the commit of the
+DIR holds the programs (bM/bin/...) and the BUILD_STAMP that tests/modem_build.py wrote right after
+the build (default DIR: CONF_BUILD, else the fixed build tests/modem_build.py makes). Each file starts with '# program', '# commit' (the commit of the
 binary, from that stamp, refused unless it is this checkout's HEAD; '-dirty' when the build's tracked files had
 changes), '# date' (UTC), '# binaries' (SHA-256 of each program used, checked against the stamp) and
 '# command' lines and '# ---'. Build, stamp and record in one run, on the host that has the build; commit
@@ -25,30 +25,15 @@ from pathlib import Path
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path[:0] = [str(ROOT / "tools")]
+sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tests")]
+import modem_build  # noqa: E402
 
 
 def stamp(build):
-    """The build's BUILD_STAMP (stamp_build.sh): commit, dirty flag and program hashes. The programs carry no
-    version, so this is what names the commit they came from. Refused (SystemExit) when it is missing or
+    """The build's BUILD_STAMP (tests/modem_build.py): commit, dirty flag and program hashes. The programs carry
+    no version, so this is what names the commit they came from. Refused (BuildError) when it is missing or
     names another commit than this checkout's HEAD, so a recording never claims a commit its binary is not."""
-    path = build / "BUILD_STAMP"
-    if not path.is_file():
-        raise SystemExit(f"{path} is missing: run `sh tests/recordings/stamp_build.sh {build}` right after the build")
-    commit, dirty, sums = None, None, {}
-    for line in path.read_text().splitlines():
-        key, _, rest = line.partition(" ")
-        if key == "commit":
-            commit = rest
-        elif key == "dirty":
-            dirty = rest == "yes"
-        elif len(key) == 64:
-            sums[rest.strip()] = key
-    head = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], check=True, capture_output=True,
-                          text=True).stdout.strip()
-    if commit != head:
-        raise SystemExit(f"{path}: the build was made at {commit}, this checkout is {head}: rebuild, then record")
-    return {"commit": commit, "dirty": dirty, "sums": sums}
+    return modem_build.read_stamp(build)
 
 
 def header(program, command, build, used):
@@ -142,7 +127,7 @@ MANY = [reencode_reports]
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--build", default=os.environ.get("CONF_BUILD") or str(ROOT / "build"))
+    ap.add_argument("--build", default=os.environ.get("CONF_BUILD") or str(modem_build.DEFAULT_BUILD))
     ap.add_argument("--out", default=str(Path(__file__).resolve().parent))
     a = ap.parse_args()
     made = {name: make(Path(a.build), a.out) for name, make in RECORDINGS.items()}

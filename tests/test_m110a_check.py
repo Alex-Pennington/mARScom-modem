@@ -5,7 +5,7 @@
   python3 -I tests/test_m110a_check.py [-v]
 
 No radio and no recordings. The real modem_tx_wav transmits one message per mode and the real
-m110a_rx decodes them (CONF_BUILD or build/bM/bin; without a build those tests skip); the payloads are built here:
+m110a_rx decodes them (built by tests/modem_build.py, or the CONF_BUILD build); the payloads are built here:
   1200H  the Harris 54-bit header, MELPe 1200 frames, a 108-bit trailer, LSB-first bytes
   600H, 2400V  any bytes: no decoder, and the output says so
   2400L  standard 110A: MELPe at 2400, 1200 and 600 bps, as before
@@ -27,7 +27,9 @@ from scipy.io import wavfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOOLS = os.path.join(HERE, "..", "tools")
 sys.path.insert(0, TOOLS)
+sys.path.insert(0, HERE)
 import m110a_check as mc  # noqa: E402
+import modem_build  # noqa: E402
 
 HAVE_MELPE = os.access(mc.MELPE, os.X_OK)
 
@@ -120,10 +122,13 @@ class VoiceByMode(unittest.TestCase):
 
 
 ROOT = Path(HERE).parent
-BUILD = Path(os.environ.get("CONF_BUILD") or ROOT / "build")
-RX, TXW = BUILD / "bM/bin/m110a_rx", BUILD / "bM/bin/modem_tx_wav"
-HAVE_BUILD = os.access(RX, os.X_OK) and os.access(TXW, os.X_OK)
-NO_BUILD = "needs the real m110a_rx and modem_tx_wav (CONF_BUILD or build/bM/bin)"
+RX = TXW = None   # set by setUpModule: the real programs of tests/modem_build.py
+
+
+def setUpModule():
+    global RX, TXW
+    build = modem_build.ensure(["m110a_rx", "modem_tx_wav"])
+    RX, TXW = build.program("m110a_rx"), build.program("modem_tx_wav")
 
 
 def capture(d, h1, h2):
@@ -139,7 +144,6 @@ def capture(d, h1, h2):
     os.unlink(f"{d}/t.wav")
 
 
-@unittest.skipUnless(HAVE_BUILD, NO_BUILD)
 class CommandLine(unittest.TestCase):
     """The command's output keeps its form: one line per decoded
     message, starting with two spaces; CAPTURE.m110a.json keeps its keys (tests/chain_test.py)."""
@@ -172,7 +176,6 @@ class CommandLine(unittest.TestCase):
                 self.assertIn("no decoder for 600H", m2["voice"])
 
 
-@unittest.skipUnless(HAVE_BUILD, NO_BUILD)
 class NoCoder(unittest.TestCase):
     """Where the MELPe coder is absent (munin: it is never shipped) the bits and the mode
     stand, and every decoded message says its voice was not decoded."""

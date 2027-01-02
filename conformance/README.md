@@ -295,8 +295,9 @@ Check a submitted branch with `sha256sum -c SHA256SUMS`.
 
 Tests: `python3 -I tests/test_conformance_batch.py` (state and resume, kill in the middle of a row,
 drain, stop, packing, progress, verify, submit to a local bare repo, offline queue, the renderer; the
-rows run through the real `run_line.py` and the modem programs of a build (`CONF_BUILD` or `./build`); the
-classes that run rows skip without one).
+rows run through the real `run_line.py` and the modem programs of a build: `tests/modem_build.py` builds
+them from the checkout into `build/modem-test`, or uses the `CONF_BUILD` build when its `BUILD_STAMP` names this
+commit; a build that fails fails the run).
 
 ## Files
 

@@ -1,6 +1,6 @@
 """Conformance runner: pass-line maths, data patterns, bit counting and alignment, plans, exit codes,
-and the record schema (plan Step 3). The end-to-end cases need a build (CONF_BUILD or ./build)
-and skip without one."""
+and the record schema (plan Step 3). The end-to-end cases run the real programs of a build
+(tests/modem_build.py builds it, or uses the stamped CONF_BUILD build); a build that fails fails the run."""
 import hashlib
 import io
 import json
@@ -17,12 +17,21 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "conformance"))
+sys.path.insert(0, str(ROOT / "tests"))
+import modem_build
 import run_line
 import run_table
 import runner_lib as R
 
-BUILD = Path(os.environ.get("CONF_BUILD") or ROOT / "build")
-HAVE_BUILD = (BUILD / "bM/bin/m110a_rx").exists() and (BUILD / "dsp/appc_rx").exists()
+BUILD = None   # set by setUpModule: the build of tests/modem_build.py
+
+
+def setUpModule():
+    """The real programs every end-to-end row runs, built from this checkout or taken from the stamped CONF_BUILD
+    build. A build that fails fails the run."""
+    global BUILD
+    BUILD = modem_build.ensure(["modem_tx_wav", "m110a_rx", "m110d_tx", "m110d_rx", "appc_tx", "appc_rx",
+                                "m110_lan"]).path
 
 NUMPY_OLD = int(np.__version__.split(".")[0]) < 2
 NUMPY_OLD_WHY = "runner qualification requires NumPy 2"
@@ -615,15 +624,12 @@ class MemoryGuard(unittest.TestCase):
 
     def test_command_line_exit_code(self):
         with tempfile.TemporaryDirectory() as d, redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
-            if not HAVE_BUILD:
-                self.skipTest("needs a build")
             code = run_line.main(["110B-C-3200VL-awgn", "--build", str(BUILD), "--out", d, "--work", d + "/w",
                                   "--precheck", "zero", "--seconds", "10", "--max-rss-mb", "20"])
             self.assertEqual(code, R.EXIT_ERROR)
             self.assertEqual(list(Path(d).glob("*.json")), [])
 
 
-@unittest.skipUnless(HAVE_BUILD, "needs a build: JOBS=4 sh build.sh build")
 class EndToEnd(unittest.TestCase):
     def run_row(self, rid, *flags):
         with tempfile.TemporaryDirectory() as d:
@@ -720,8 +726,6 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual(out[0], out[1])
 
 
-HAVE_LAN = HAVE_BUILD and (BUILD / "bM/bin/m110_lan").exists() and (BUILD / "bM/bin/m110d_rx").exists()
-
 # the keys a file record has always had, in order: --rx-path file adds none
 FILE_RECORD_KEYS = ["schema", "record_class", "conformance", "edition", "row_id", "table", "kind", "source",
                     "procedure_source", "rate_bps", "interleaver", "waveform", "mode_run", "channel", "simulator",
@@ -815,7 +819,6 @@ class StreamAppDResampler(unittest.TestCase):
         self.assertEqual(got, b"".join(ref))
 
 
-@unittest.skipUnless(HAVE_LAN, "needs a build with m110_lan and m110d_rx: JOBS=4 sh build.sh build")
 class StreamEndToEnd(unittest.TestCase):
     """--rx-path stream, one short line per waveform family, scored by the same rules as the file path.
     Zero impairment: the live receivers must deliver every bit of 10 s of data."""

@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """tools/appa_tx.py: the Appendix A transmit DTE, and the loopback gate.
 
-  python3 -I tests/test_appa_tx.py                       the DTE against the real m110_lan (T0): CONF_BUILD or build/bM/bin
+  python3 -I tests/test_appa_tx.py                       the DTE against the real m110_lan (T0): built by
+                                                         tests/modem_build.py, or the stamped CONF_BUILD build
   python3 -I tests/test_appa_tx.py --modem-bin DIR       and the loopback gate (T1): DIR or DIR/bin holds m110_lan
 
 The loopback gate: a transmit-only m110_lan, started from appa_tx.modem_argv as the unit starts it,
@@ -38,6 +39,7 @@ TOOLS = os.path.join(HERE, "..", "tools")
 sys.path.insert(0, HERE)
 sys.path.insert(0, TOOLS)
 from socket_scratch import socket_scratch  # noqa: E402
+import modem_build  # noqa: E402
 import appa_tx as A  # noqa: E402
 import live_110a as la  # noqa: E402
 
@@ -56,12 +58,19 @@ def burst_wav(path, n=4800, amp=7000):
     os.replace(path + ".part", path)
 
 
+_BUILT = []
+
+
 def find_modem():
-    """The real m110_lan: --modem-bin DIR (DIR or DIR/bin), else CONF_BUILD or build, under bM/bin. None if absent."""
-    root = os.path.join(HERE, "..")
-    cands = ([os.path.join(MODEM_BIN, "m110_lan"), os.path.join(MODEM_BIN, "bin", "m110_lan")] if MODEM_BIN else
-             [os.path.join(os.environ.get("CONF_BUILD") or os.path.join(root, "build"), "bM", "bin", "m110_lan")])
-    return next((c for c in cands if os.access(c, os.X_OK)), None)
+    """The real m110_lan: --modem-bin DIR (DIR or DIR/bin), else the build of tests/modem_build.py (built from
+    this checkout, or the stamped CONF_BUILD build; LIVE_110A_MODEM names one of your own). A modem that cannot
+    be had fails the test: modem_build raises, and a --modem-bin without m110_lan gives None."""
+    if MODEM_BIN:
+        cands = [os.path.join(MODEM_BIN, "m110_lan"), os.path.join(MODEM_BIN, "bin", "m110_lan")]
+        return next((c for c in cands if os.access(c, os.X_OK)), None)
+    if not _BUILT:
+        _BUILT.append(str(modem_build.ensure(["m110_lan"]).program("m110_lan")))
+    return _BUILT[0]
 
 
 class RealModem:
@@ -75,7 +84,7 @@ class RealModem:
     def __init__(self, spool, mode="600S", kill_on=None, freeze_at_start=None, thaw_at_start=None):
         self.bin = find_modem()
         if not self.bin:
-            raise unittest.SkipTest("needs the real m110_lan (--modem-bin DIR, CONF_BUILD or build/bM/bin)")
+            raise AssertionError(f"no m110_lan in {MODEM_BIN} or {MODEM_BIN}/bin")
         self.spool, self.kill_on = spool, kill_on
         self.freeze_at_start, self.thaw_at_start = freeze_at_start, thaw_at_start
         self.start_times = []
