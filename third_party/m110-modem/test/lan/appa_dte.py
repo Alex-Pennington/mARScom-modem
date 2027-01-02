@@ -19,6 +19,7 @@ Phases
   tcp-limits delayed probe, FIFO backpressure and status cadence
   udp-limits timestamp jitter, FIFO accounting, holdoff and rejection, forced drain and ping lockout
   tcp-realtime sample delivery before LAST, FIFO critical values and forced-drain NACK
+  port-retry   Server() restarts m110_lan on fresh ports when one was taken before it could bind
 
 Usage: python3 -I -B test/lan/appa_dte.py --server BUILD/bin/m110_lan --work DIR [--phases tcp,half,udp,tcp-limits,udp-limits]
 """
@@ -361,30 +362,44 @@ def free_ports(n):
 
 
 class Server:
+    START_ATTEMPTS = 5
+
     def __init__(self, exe, work, tag, extra=(), capture_audio=False):
-        self.tcp, self.rci, self.udp = free_ports(3)
         self.work = work
         self.tag = tag
-        self.log = open(os.path.join(work, f"{tag}.log"), "wb")
         self.wav = os.path.join(work, f"{tag}_tx_%d.wav")
+        self.first_feed = True
+        self.attempts = 0
+        logpath = os.path.join(work, f"{tag}.log")
         for f in os.listdir(work):
             if f.startswith(f"{tag}_tx_"):
                 os.remove(os.path.join(work, f))
-        args = [exe, "--mode", "600S", "--tx-out", self.wav, "--rx-in", "-", "--port", str(self.tcp),
-                "--rci-port", str(self.rci), "--udp-port", str(self.udp), "--bind", "127.0.0.1"] + list(extra)
         audio_sink = subprocess.PIPE if capture_audio else subprocess.DEVNULL
-        self.p = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=audio_sink, stderr=self.log)
-        self.first_feed = True
-        # ready once it logs its "ready:" line (a probe connection would take the DTE slot)
-        logpath = os.path.join(work, f"{tag}.log")
-        end = time.time() + 10
-        while time.time() < end:
-            if b"m110_lan: ready:" in open(logpath, "rb").read():
-                return
-            if self.p.poll() is not None:
-                break
-            time.sleep(0.05)
-        raise RuntimeError("server did not start")
+        # free_ports() only names ports that were free a moment ago; under parallel load another
+        # process can take one before m110_lan binds it. m110_lan then exits with "cannot listen",
+        # so start again on fresh ports rather than fail the phase.
+        while True:
+            self.attempts += 1
+            self.tcp, self.rci, self.udp = free_ports(3)
+            self.log = open(logpath, "wb")
+            args = [exe, "--mode", "600S", "--tx-out", self.wav, "--rx-in", "-", "--port", str(self.tcp),
+                    "--rci-port", str(self.rci), "--udp-port", str(self.udp), "--bind", "127.0.0.1"] + list(extra)
+            self.p = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=audio_sink, stderr=self.log)
+            # ready once it logs its "ready:" line (a probe connection would take the DTE slot)
+            end = time.time() + 10
+            while time.time() < end:
+                if b"m110_lan: ready:" in open(logpath, "rb").read():
+                    return
+                if self.p.poll() is not None:
+                    break
+                time.sleep(0.05)
+            bind_lost = self.p.poll() is not None and b"cannot listen" in open(logpath, "rb").read()
+            if self.p.poll() is None:
+                self.p.kill()
+            self.p.wait()
+            self.log.close()
+            if not bind_lost or self.attempts >= self.START_ATTEMPTS:
+                raise RuntimeError("server did not start")
 
     def wav_n(self, n):
         return self.wav.replace("%d", str(n))
@@ -1436,11 +1451,50 @@ def phase_reconfigure(a):
         srv.stop()
 
 
+def phase_port_retry(a):
+    """Server() survives a port taken between free_ports() and m110_lan's bind: the first
+    attempt is offered a port this test is already listening on, the real m110_lan fails to
+    bind it ("cannot listen"), and the retry starts on fresh ports."""
+    global free_ports
+    real = free_ports
+    held = socket.socket()
+    held.bind(("127.0.0.1", 0))
+    held.listen(1)
+    taken = held.getsockname()[1]
+    calls = []
+
+    def contested(n):
+        calls.append(n)
+        ports = real(n)
+        if len(calls) == 1:
+            ports[0] = taken  # the TCP data port is the contested one
+        return ports
+
+    free_ports = contested
+    srv = None
+    try:
+        srv = Server(a.server, a.work, "port-retry")
+        check(srv.attempts == 2 and len(calls) == 2, "test harness",
+              f"A port lost to another process is retried: {srv.attempts} start attempts")
+        check(srv.tcp != taken, "test harness", "The retry runs on fresh ports, not the contested one")
+        d = TcpDte(srv.tcp)
+        try:
+            c = d.get(3.5)
+            check(c == tcp_packet(0x01, bytes([12])), "A.5.1.2.1", "The restarted m110_lan serves a DTE on its new port")
+        finally:
+            d.close()
+    finally:
+        free_ports = real
+        held.close()
+        if srv is not None:
+            srv.stop()
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--server", required=True)
     ap.add_argument("--work", required=True)
-    ap.add_argument("--phases", default="reconfigure,socket-modes,live-socket-modes,tcp,half,udp,tcp-limits,udp-limits,tcp-realtime,udp-realtime,udp-rx-fifo")
+    ap.add_argument("--phases", default="reconfigure,socket-modes,live-socket-modes,tcp,half,udp,tcp-limits,udp-limits,tcp-realtime,udp-realtime,udp-rx-fifo,port-retry")
     a = ap.parse_args()
     os.makedirs(a.work, exist_ok=True)
     for ph in a.phases.split(","):
@@ -1449,7 +1503,7 @@ def main():
          "tcp": phase_tcp, "half": phase_half, "udp": phase_udp,
          "tcp-limits": phase_tcp_limits, "udp-limits": phase_udp_limits,
          "tcp-realtime": phase_tcp_realtime, "udp-realtime": phase_udp_realtime,
-         "udp-rx-fifo": phase_udp_rx_fifo}[ph](a)
+         "udp-rx-fifo": phase_udp_rx_fifo, "port-retry": phase_port_retry}[ph](a)
     print(f"\n{PASSED}/{PASSED + FAILED} Appendix A DTE checks passed")
     return 0 if FAILED == 0 else 1
 
