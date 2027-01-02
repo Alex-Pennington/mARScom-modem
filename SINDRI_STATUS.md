@@ -2,7 +2,7 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
-**Active · January 2 UTC · Sindri · P0 I01 / I02 / I04 · [CW64 timing](tests/wid0_integrity/cw64.md#timing-result).** On saved audio both symbol groups selected +20 samples for the last two words, restoring the offline end at bit 120. No new delivery. Park 26143604 dual after cycle two. Reserve fresh 26143804–05 for up to 20 pairs with late-word timing, fixed word-two sweep prediction and all controls. Require exact ends, intact words, no false preferences and zero unsafe outcomes. [CW49 remains disqualified](tests/wid0_integrity/cw49.md#qualification-decision).
+**Active · January 2 UTC · Sindri · P0 I01 / I03 / I04 · [CW64 transfer](tests/wid0_integrity/cw64.md#transfer-decision).** Stopped at pair 13/20. A 6 dB dip caused 16 wrong bits in the offline word despite an intact marker. All four receiver arms were exact. No delivery change. Reject the score. Check whether an exact closed trellis fixes this conflict on the saved evidence only. [CW49 remains disqualified](tests/wid0_integrity/cw49.md#qualification-decision).
 
 **Hold · January 2 UTC · Sindri · P0 I01 / I02 / I03 / I04 · [CW63 preliminary](tests/wid0_integrity/cw63.md#saved-word-result).** Four arms each delivered 14/16 stressed messages exactly. Two shared misses, no wrongs or paired changes. On saved audio the corrected score decoded word two exactly on 16/16 versus 10/16 raw. Both misses came from one draw. Zero additional messages. [CW49 remains disqualified](tests/wid0_integrity/cw49.md#qualification-decision). Next check authenticated #113 cases first, otherwise freeze a fresh held-out test of the score against actual decisions and end markers with intact controls.
 
