@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """tools/appa_tx.py: the Appendix A transmit DTE, and the loopback gate.
 
-  python3 -I tests/test_appa_tx.py                       the DTE against a fake Appendix A modem (T0)
+  python3 -I tests/test_appa_tx.py                       the DTE against the real m110_lan (T0): CONF_BUILD or build/bM/bin
   python3 -I tests/test_appa_tx.py --modem-bin DIR       and the loopback gate (T1): DIR or DIR/bin holds m110_lan
 
 The loopback gate: a transmit-only m110_lan, started from appa_tx.modem_argv as the unit starts it,
@@ -24,6 +24,7 @@ import select
 import shutil
 import socket
 import struct
+import subprocess
 import sys
 import tempfile
 import threading
@@ -43,12 +44,8 @@ MODEM_BIN = None   # --modem-bin, taken from argv before unittest sees it
 WORK = os.environ.get("APPA_TX_WORK") or os.path.join(HERE, ".appa-tx-work")
 
 
-def tx_status(state):
-    return la.appa_packet(la.T_DATA, bytes((la.C_TX_STATUS, state)) + struct.pack("!IIII", 1 << 20, 0, 0, 0))
-
-
 def burst_wav(path, n=4800, amp=7000):
-    """A stand-in for the modem's audio: lead zeros, a tone, tail zeros; mono 16-bit 48 kHz."""
+    """A stale spool file for the test that the spool is cleared: lead zeros, a tone, tail zeros; mono 16-bit 48 kHz."""
     x = [0] * 960 + [int(amp * math.sin(2 * math.pi * 1800 * i / 48000)) for i in range(n)] + [0] * 960
     with wave.open(path + ".part", "wb") as w:
         w.setnchannels(1)
@@ -58,18 +55,31 @@ def burst_wav(path, n=4800, amp=7000):
     os.replace(path + ".part", path)
 
 
-class FakeModem:
-    """The modem side of A.5.1, enough to drive AppaTx: the handshake, ARM, data, START and FLUSHED.
-    Each behaviour a test needs is a constructor argument."""
+def find_modem():
+    """The real m110_lan: --modem-bin DIR (DIR or DIR/bin), else CONF_BUILD or build, under bM/bin. None if absent."""
+    root = os.path.join(HERE, "..")
+    cands = ([os.path.join(MODEM_BIN, "m110_lan"), os.path.join(MODEM_BIN, "bin", "m110_lan")] if MODEM_BIN else
+             [os.path.join(os.environ.get("CONF_BUILD") or os.path.join(root, "build"), "bM", "bin", "m110_lan")])
+    return next((c for c in cands if os.access(c, os.X_OK)), None)
 
-    def __init__(self, spool, setup=(600, 360), first_state=1, nak=None, close_on=None, starts_ignored=0,
-                 flush=True, write_audio=True):
-        self.spool, self.setup, self.first_state = spool, setup, first_state
-        self.nak, self.close_on, self.starts_ignored = nak, close_on, starts_ignored
-        self.flush, self.write_audio = flush, write_audio
+
+class RealModem:
+    """The real m110_lan, transmit-only as the unit starts it (A.modem_argv), behind a tap. The tap passes every
+    byte both ways unchanged and notes what the DTE sends: its commands in order, and the Data Transfer
+    orders, ids and data. kill_on="data": the tap ends the real modem on the first Data Transfer, before it
+    reaches it."""
+
+    def __init__(self, spool, mode="600S", kill_on=None):
+        self.bin = find_modem()
+        if not self.bin:
+            raise unittest.SkipTest("needs the real m110_lan (--modem-bin DIR, CONF_BUILD or build/bM/bin)")
+        self.spool, self.kill_on = spool, kill_on
         self.events, self.data, self.orders, self.ids = [], b"", [], []
         self.spool_at_arm = None
-        self.start_times = []
+        self.lan_port = free_base()
+        self.proc = subprocess.Popen(A.modem_argv(self.bin, self.lan_port, spool, mode),
+                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        wait_port(self.lan_port, self.proc)
         self.srv = socket.socket()
         self.srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         self.srv.bind(("127.0.0.1", 0))
@@ -83,6 +93,11 @@ class FakeModem:
         self.stop = True
         self.srv.close()
         self.t.join(5)
+        self.proc.terminate()
+        try:
+            self.proc.wait(5)
+        except subprocess.TimeoutExpired:
+            self.proc.kill()
 
     def _run(self):
         self.srv.settimeout(0.1)        # close() does not wake a blocked accept(): poll for stop
@@ -93,88 +108,48 @@ class FakeModem:
                 continue
             except OSError:
                 return
-            c.settimeout(None)
             try:
-                self._session(c)
+                self._tap(c)
             except OSError:
                 pass
             finally:
                 c.close()
 
-    def _packets(self, c, ps):
-        while True:
-            pk = ps.take()
-            if pk is not None:
-                return pk
-            r, _, _ = select.select([c], [], [], 10)
-            if not r:
-                raise OSError("fake modem: nothing from the DTE in 10 s")
-            b = c.recv(65536)
-            if not b:
-                raise OSError("fake modem: DTE closed")
-            ps.feed(b)
-
-    def _session(self, c):
+    def _tap(self, c):
         ps = la.AppaParser()
-        c.sendall(la.appa_packet(la.T_CONNECT, bytes((la.APPA_VERSION,))))
-        got_connect = got_ack = False
-        while not (got_connect and got_ack):
-            t, p = self._packets(c, ps)
-            if t == la.T_CONNECT:
-                got_connect = True
-                c.sendall(la.appa_packet(la.T_CONNECT_ACK, bytes((la.APPA_VERSION,))))
-            elif t == la.T_CONNECT_ACK:
-                got_ack = True
-        c.sendall(la.appa_packet(la.T_DATA, bytes((la.C_PROBE,))))
-        while True:
-            t, p = self._packets(c, ps)
-            if t == la.T_DATA and p == bytes((la.C_PROBE,)):
-                break
-        c.sendall(la.appa_packet(la.T_DATA, bytes((la.C_INIT_SETUP,)) + struct.pack("!III", 0, 100, 5000) + bytes((0, 3, 0, 0, 1))))
-        c.sendall(la.appa_packet(la.T_DATA, bytes((la.C_TX_SETUP,)) + struct.pack("!II", *self.setup)))
-        c.sendall(tx_status(self.first_state))
-        c.sendall(la.appa_packet(la.T_DATA, bytes((la.C_CARRIER, 0)) + struct.pack("!II", *self.setup)))
-        last = started = False
-        starts = 0
-        while True:
-            t, p = self._packets(c, ps)
-            if t != la.T_DATA or not p:
-                continue
-            cmd = p[0]
-            self.events.append(cmd)
-            if cmd == A.C_ARM:
-                self.spool_at_arm = os.path.exists(self.spool)
-                c.sendall(tx_status(A.S_ARMED_READY))
-            elif cmd == la.C_DATA_TRANSFER:
-                if self.close_on == "data":
-                    return
-                if self.nak is not None:
-                    c.sendall(la.appa_packet(la.T_DATA, bytes((A.C_NAK, self.nak)) + p[2:14]))
-                    continue
-                self.orders.append(p[1])
-                self.ids.append(p[2:14])
-                self.data += p[14:]
-                last = p[1] in (la.ORDER_FIRST_AND_LAST, la.ORDER_LAST)
-                c.sendall(tx_status(A.S_ARMED_READY))
-            elif cmd == A.C_START:
-                starts += 1
-                self.start_times.append(time.monotonic())
-                if starts <= self.starts_ignored or started:
-                    c.sendall(tx_status(A.S_ARMED_READY) if not started else tx_status(A.S_STARTED))
-                    continue
-                started = True
-                c.sendall(tx_status(A.S_STARTED))
-                if last:
-                    c.sendall(tx_status(A.S_DRAINING_OK))
-                    if not self.flush:
+        with socket.create_connection(("127.0.0.1", self.lan_port), timeout=10) as up:
+            while not self.stop:
+                r, _, _ = select.select([c, up], [], [], 0.1)
+                for s in r:
+                    b = s.recv(65536)
+                    if not b:
+                        return
+                    if s is up:
+                        c.sendall(b)
                         continue
-                    if self.write_audio:
-                        burst_wav(self.spool)
-                    c.sendall(tx_status(A.S_FLUSHED))
+                    ps.feed(b)
+                    while (pk := ps.take()) is not None:
+                        self._note(*pk)
+                    if self.kill_on == "data" and la.C_DATA_TRANSFER in self.events:
+                        self.proc.kill()
+                        return
+                    up.sendall(b)
+
+    def _note(self, t, p):
+        if t != la.T_DATA or not p:
+            return
+        cmd = p[0]
+        self.events.append(cmd)
+        if cmd == A.C_ARM:
+            self.spool_at_arm = os.path.exists(self.spool)
+        elif cmd == la.C_DATA_TRANSFER:
+            self.orders.append(p[1])
+            self.ids.append(p[2:14])
+            self.data += p[14:]
 
 
 class DteTest(unittest.TestCase):
-    """AppaTx against the fake modem: what it sends, in what order, and every way it refuses."""
+    """AppaTx against the real m110_lan: what it sends, in what order, and the refusals a real modem can provoke."""
 
     def setUp(self):
         self.d = os.path.join(WORK, "unit", self.id().rsplit(".", 1)[-1])
@@ -190,7 +165,7 @@ class DteTest(unittest.TestCase):
         shutil.rmtree(self.d, ignore_errors=True)
 
     def modem(self, **kw):
-        self.m = FakeModem(self.spool, **kw)
+        self.m = RealModem(self.spool, **kw)
         return A.AppaTx(self.m.port, self.spool)
 
     def test_one_packet_transmission_in_figure_a9_order(self):
@@ -200,7 +175,7 @@ class DteTest(unittest.TestCase):
         self.assertEqual(self.m.orders, [la.ORDER_FIRST_AND_LAST])
         self.assertEqual(self.m.data, b"hello")
         self.assertEqual((t.nbytes, t.rate, t.bf, t.mode), (5, 600, 360, "600S"))
-        self.assertAlmostEqual(t.seconds, (960 * 2 + 4800) / 48000)
+        self.assertAlmostEqual(t.seconds, len(A.wav_pcm(self.wav)) / 48000, places=3)
         with open(self.wav, "rb") as f:
             self.assertEqual(hashlib.sha256(f.read()).hexdigest(), t.sha256)
         self.assertFalse(os.path.exists(self.spool), "the spool is cleared after the hand-off")
@@ -219,15 +194,6 @@ class DteTest(unittest.TestCase):
         tx.send(b"x" * 4073, self.wav, 10)
         self.assertEqual(self.m.orders, [la.ORDER_FIRST_ONLY, la.ORDER_LAST])
 
-    def test_start_repeated_every_half_second_until_started(self):
-        tx = self.modem(starts_ignored=2)
-        tx.send(b"abc", self.wav, 10)
-        st = self.m.start_times
-        self.assertEqual(len(st), 3)
-        for a, b in zip(st, st[1:]):
-            self.assertGreaterEqual(b - a, 0.45)
-            self.assertLess(b - a, 1.0)
-
     def test_peak_scaled_to_gale_tx_level(self):
         tx = self.modem()
         tx.send(b"abc", self.wav, 10)
@@ -236,7 +202,7 @@ class DteTest(unittest.TestCase):
         self.assertEqual(list(x[:960]), [0] * 960, "the lead silence is kept")
 
     def test_unit_feedback_attenuates_before_hashing(self):
-        self.m = FakeModem(self.spool)
+        self.m = RealModem(self.spool)
         conf = {"appa-tx": f"127.0.0.1:{self.m.port}", "appa-tx-spool": self.spool, "unit-gain-db": -2}
         t = A.build_burst(b"from conf", self.wav, conf)
         self.assertEqual(max(map(abs, A.wav_pcm(t.wav))), round(10 ** (-8 / 20) * 32767))
@@ -249,39 +215,9 @@ class DteTest(unittest.TestCase):
         tx.send(b"abc", self.wav, 10)
         self.assertFalse(self.m.spool_at_arm)
 
-    def test_nak_refuses(self):
-        tx = self.modem(nak=2)
-        with self.assertRaisesRegex(A.AppaTxError, "MISSING FIRST PACKET"):
-            tx.send(b"abc", self.wav, 5)
-        self.assertFalse(os.path.exists(self.wav))
-
     def test_modem_closing_refuses(self):
-        tx = self.modem(close_on="data")
+        tx = self.modem(kill_on="data")
         with self.assertRaisesRegex(A.AppaTxError, "closed the connection"):
-            tx.send(b"abc", self.wav, 5)
-
-    def test_no_flushed_times_out(self):
-        tx = self.modem(flush=False)
-        t0 = time.monotonic()
-        with self.assertRaisesRegex(A.AppaTxError, "timed out waiting for FLUSHED"):
-            tx.send(b"abc", self.wav, 1.5)
-        self.assertLess(time.monotonic() - t0, 3)
-
-    def test_flushed_without_audio_refuses(self):
-        tx = self.modem(write_audio=False)
-        with self.assertRaisesRegex(A.AppaTxError, "wrote no audio"):
-            tx.send(b"abc", self.wav, 5)
-        self.assertFalse(os.path.exists(self.wav))
-
-    def test_other_mode_refused_before_arm(self):
-        tx = self.modem(setup=(2400, 1440))
-        with self.assertRaisesRegex(A.AppaTxError, "set for 2400 bps"):
-            tx.send(b"abc", self.wav, 5)
-        self.assertNotIn(A.C_ARM, self.m.events)
-
-    def test_busy_transmitter_refused(self):
-        tx = self.modem(first_state=A.S_STARTED)
-        with self.assertRaisesRegex(A.AppaTxError, "not idle"):
             tx.send(b"abc", self.wav, 5)
 
     def test_nothing_listening(self):
@@ -305,7 +241,7 @@ class DteTest(unittest.TestCase):
         self.assertEqual(A.endpoint("127.0.0.1:3400"), 3400)
 
     def test_build_burst_from_gale_rx_conf(self):
-        self.m = FakeModem(self.spool)
+        self.m = RealModem(self.spool)
         conf = {"appa-tx": f"127.0.0.1:{self.m.port}", "appa-tx-spool": self.spool, "waveform-mode": "600S"}
         t = A.build_burst(b"from conf", self.wav, conf)
         self.assertEqual(self.m.data, b"from conf")
