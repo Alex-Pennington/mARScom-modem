@@ -81,12 +81,19 @@ def m110d_rx_stream(build, out):
 
 
 # (mode, bytes, cut): the reports test_archive_check.ParserCheck reads. cut "full" keeps the whole signal (the
-# EOM is in it, so the check prints its tail blocks); "noeom" ends it 0.15 s after the data's last bit, in the
-# coder flush, before the EOM: the receiver ends the message without it and the check prints no tail blocks.
-REENCODE_CASES = [("600S", 3, "noeom"), ("600S", 26, "full"), ("600S", 45, "noeom"), ("600S", 45, "full"),
+# EOM is in it, so the check prints its tail blocks). "noeom" ends the signal CUT_AFTER_S seconds (default 0.15)
+# after the data's last bit. For most cases that is in the coder flush, before the EOM: the receiver ends the
+# message without it and the check prints no tail blocks. For 300S 68 and 600L 800 the default cut loses the last
+# byte(s) (67 and 720 bytes decode), so they are cut later, swept on the real modem: 300S 68 decodes all its bytes
+# for cuts 0.18 to 0.56 s and 600L 800 for 1.16 to 3.70 s. There "noeom" means "all bytes decoded, the last
+# partial block unjudged" (the report prints "tail not checked (the signal ends before the last block does)"),
+# not "no EOM", and the cut also suppresses the tail-block lines. A 600S 3 byte message has its data and EOM in one
+# block, so no cut decodes it without the EOM: it is recorded whole.
+REENCODE_CASES = [("600S", 3, "full"), ("600S", 26, "full"), ("600S", 45, "noeom"), ("600S", 45, "full"),
                   ("600S", 89, "full"), ("600S", 100, "noeom"), ("600S", 135, "noeom"), ("300S", 68, "noeom"),
                   ("300S", 990, "full"), ("150S", 23, "noeom"), ("150S", 26, "noeom"), ("150S", 45, "noeom"),
                   ("150S", 102, "noeom"), ("600L", 720, "noeom"), ("600L", 800, "noeom"), ("600L", 1080, "noeom")]
+CUT_AFTER_S = {("300S", 68): 0.37, ("600L", 800): 2.4}
 LEAD_S = 0.5
 
 
@@ -105,7 +112,7 @@ def reencode_report(build, mode, n, cut):
         rate, x = wavfile.read(work / "t.wav")
         if cut == "noeom":
             pre_s = 4.8 if mode.endswith("L") else 0.6
-            end_s = LEAD_S + pre_s + n * 8 / int(mode[:-1]) + 0.15
+            end_s = LEAD_S + pre_s + n * 8 / int(mode[:-1]) + CUT_AFTER_S.get((mode, n), 0.15)
             x = x[:int(end_s * rate)]
         wavfile.write(work / "cut.wav", rate, x)
         cmd = [sys.executable, "-I", str(check), "cut.wav", "--rx", str(rx), "--tx", str(tx), "--work", str(work)]

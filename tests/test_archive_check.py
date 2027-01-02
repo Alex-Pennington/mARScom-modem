@@ -518,7 +518,7 @@ class ParserCheck(Bins):
                 self.assertEqual(result["verified_bytes"], verified, result)
 
     def test_a_report_must_identify_the_decoded_bytes(self):
-        text = recorded("600S", 3, "noeom")
+        text = recorded("600S", 3, "full")
         data = b"x" * 3
         sha = hashlib.sha256(data).hexdigest()[:12]
         self.assertIn(f"bytes=3 sha256 {sha}", text)
@@ -537,7 +537,15 @@ class ParserCheck(Bins):
         result = self.verdict(text, data)
         self.assertEqual(result["report_bytes"], len(data))
         self.assertEqual(result["report_sha256_prefix"], sha)
-        self.assertFalse(check.is_real(result))
+        # The whole report of the whole signal, with the EOM seen: the 3 bytes are verified by the tail block.
+        self.assertTrue(check.is_real(self.verdict(text, data, eom=1)))
+        # The same report cut off after its first line ("not checked (no whole block)"): nothing judged the bytes.
+        first = text.splitlines()[0]
+        self.assertIn("not checked (no whole block)", first)
+        self.assertFalse(check.is_real(self.verdict(first, data)))
+        cut = self.verdict(first, data, eom=1)
+        self.assertFalse(check.is_real(cut))
+        self.assertIn("missing EOM tail report", cut["why"])
 
 
 if __name__ == "__main__":
