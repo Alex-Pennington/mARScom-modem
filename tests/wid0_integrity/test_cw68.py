@@ -5,6 +5,7 @@ import unittest
 import cw67_hold
 import cw68
 import cw68_shallow
+import cw68_transfer
 
 
 class RepairTest(unittest.TestCase):
@@ -23,6 +24,23 @@ class RepairTest(unittest.TestCase):
         after = list(cw68_shallow.roster())
         self.assertEqual(after, [(n+200, m, a) for n, m, a in before])
         self.assertFalse({n for n, _, _ in before} & {n for n, _, _ in after})
+
+    def test_retry_blind_to_truth_and_barred_on_any_end(self):
+        missing = '0 0 1 0 1 0 1 7 17 1 0 -1 1'
+        end = '0 0 1 0 1 0 1 7 17 1 1 112 4'
+        rows = [(['', '', missing, missing, 'prefix ', '', missing], []) for _ in range(2)]
+        self.assertTrue(cw68_transfer.eligible(rows))
+        for arm in range(2):
+            for i in (2, 3, 6):
+                rows[arm][0][i] = end
+                self.assertFalse(cw68_transfer.eligible(rows))
+                rows[arm][0][i] = missing
+
+    def test_prospective_draws(self):
+        order = list(cw68_transfer.roster())
+        self.assertEqual(len(set(order)), 40)
+        self.assertEqual({n for n, _, _ in order}, {26145304, 26145305, 26145404, 26145405})
+        self.assertEqual([order[i][0] for i in (18, 19)], [26145304, 26145305])
 
     def test_wrong_first(self):
         for words in ((1, 2, 0), (1, 0, 0)):
