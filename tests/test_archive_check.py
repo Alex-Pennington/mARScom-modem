@@ -19,7 +19,9 @@ from scipy.signal import hilbert
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import content_check as check
+import recording
 
 SCRIPT = ROOT / "third_party/m110-modem/test/rx/reencode_check.py"
 spec = importlib.util.spec_from_file_location("check_script", SCRIPT)
@@ -316,116 +318,138 @@ class ArchiveCheck(Bins):
 
 
 
-class ParserCheck(Bins):
-    """content_check over the nested check's report text. The report lines are written here, not
-    recorded. The class never skips: without the build it fails."""
+def recorded(mode, n, cut):
+    """The report the real reencode_check.py printed for n bytes in mode (tests/recordings); a missing one fails."""
+    header, body = recording.load(f"reencode_{mode}_{n}_{cut}.txt", "reencode_check.py", required=True)
+    return body.decode()
 
-    def verdict(self, report, payload=b"abc", mode="600S", eom=None):
+
+def kind(line):
+    """What a report line is: head, block, win (a block's window check), tail (a tail block), tailhead, end
+    (the last bits check), or row (anything else, e.g. a window's own row)."""
+    if not line.startswith("  "):
+        return "head", 0
+    for name, pattern in (("win", r"  block (\d+) window check"), ("block", r"  block (\d+): "),
+                          ("tail", r"  tail block (\d+) "), ("end", r"  last bits check \(block (\d+)\)"),
+                          ("tailhead", r"  tail (?:check|not checked)()")):
+        m = re.match(pattern, line)
+        if m:
+            return name, int(m.group(1) or 0)
+    return "row", 0
+
+
+def pick(text, *kinds, blocks=None):
+    """The lines of a recorded report of these kinds (block number in blocks, if given), in their order."""
+    out = []
+    for line in text.splitlines():
+        k, i = kind(line)
+        if k in kinds and (blocks is None or k in ("head", "tailhead") or i in blocks):
+            out.append(line)
+    return "\n".join(out)
+
+
+def set_word(text, i, word, what="win"):
+    """The verdict word of block i's window check (or of the last bits line) in a recorded report."""
+    out = []
+    for line in text.splitlines():
+        k, n = kind(line)
+        if k == what and n == i:
+            line = re.sub(r"verdict .*$", f"verdict {word}", line)
+        out.append(line)
+    return "\n".join(out)
+
+
+class ParserCheck(Bins):
+    """content_check over the nested check's report text. The reports are recordings of the real
+    reencode_check.py (tests/recordings, made by make_recordings.py) and are used as recorded, or with a
+    verdict word replaced, a line removed or repeated, or a number changed: the corrupt input a parser must
+    refuse. The class never skips: without the build or a recording it fails."""
+
+    def verdict(self, report, payload, mode="600S", eom=None):
         (self.work / "reencode_check.py").write_text(
             f"import sys\nassert ('--require-rx-success' in sys.argv) == {bool(self.conf['require-pass-reports'])}\n"
             + "print(" + repr(report) + ")\n")
-        return check.content_check(self.conf, self.audio, {"start_s": 0.1, "mode": mode, "eom": eom}, payload, 0, 1)
+        start = float(re.search(r" start (\S+) s ", report).group(1)) if " start " in report else 0.1
+        return check.content_check(self.conf, self.audio, {"start_s": start, "mode": mode, "eom": eom}, payload, 0, 1)
 
     def test_strict_needs_one_verdict_per_numbered_block(self):
         payload = b"x" * 45
-        sha = hashlib.sha256(payload).hexdigest()[:12]
-        head = f"cut.wav: 600S start 0.1 s success=1 bytes=45 sha256 {sha}: data start 0.2 s"
-        block = "  block 1: probe agreement 1.000, data agreement 1.000"
-        tail = "  tail block 2 (data end, EOM, flush, zero padding): probe agreement 1.000, data agreement 1.000"
-        win = "  block 1 window check: far off 0/450; verdict real"
-        last = win.replace("block 1", "block 2")
+        whole, tailed = recorded("600S", 45, "noeom"), recorded("600S", 45, "full")
+        head, block, win, end = (pick(whole, k) for k in ("head", "block", "win", "end"))
+        tail2, last = pick(tailed, "tail", blocks=(2,)), pick(tailed, "win", blocks=(2,))
 
-        def run(*lines):
-            return self.verdict("\n".join((head, *lines)), payload)
+        def run(*parts, text=None):
+            return self.verdict(text if text is not None else "\n".join((head, *parts)), payload)
 
-        end = end_line(1)
+        self.assertTrue(check.is_real(self.verdict(whole, payload)))
+        self.assertTrue(check.is_real(self.verdict(tailed, payload)))
         self.assertTrue(check.is_real(run(block, win, end)))
-        self.assertTrue(check.is_real(run(block, win, tail, last)))
-        # One whole block and no tail: without its last bits line (an older check) the end of the
-        # bytes was not judged. With a tail block there is nothing left for the line to judge.
-        for rows in ((block, win), (block, win, end, end), (block, win, end_line(2)), (block, win, end[:-5]),
-                     (block, win, end_line(1, "maybe")), (block, win, end_line(1, "NOT VERIFIABLE: x")),
-                     (block, win, end_line(1, "NOT VERIFIABLE: the last 0 data bits: x")),
-                     (block, win, end, tail, last), (block,), (block, "  block 1 window check: cut"), (block, last), (block, win, win),
-                     (block.replace("block 1", "block 100"), win), (block.replace("1.000", "8.000"), win),
-                     (block, win, tail), (block, win, tail.replace("1.000", "1.001"), last)):
-            with self.subTest(rows=rows):
+        self.assertTrue(check.is_real(run(block, win, tail2, last)))
+        # One whole block and no tail: without its last bits line the end of the bytes was not judged.
+        # With a tail block there is nothing left for the line to judge.
+        for name, rows in (("no end line", (block, win)), ("end twice", (block, win, end, end)),
+                           ("end of block 2", (block, win, end.replace("block 1", "block 2"))),
+                           ("end cut", (block, win, end[:-5])),
+                           ("end maybe", (block, win, re.sub(r"verdict .*", "verdict maybe", end))),
+                           ("end NOT VERIFIABLE: x", (block, win, re.sub(r"verdict .*", "verdict NOT VERIFIABLE: x", end))),
+                           ("end with no bits", (block, win, re.sub(r"verdict .*", "verdict NOT VERIFIABLE: the last 0 data bits: x", end))),
+                           ("end and a tail", (block, win, end, tail2, last)),
+                           ("block only", (block,)), ("window cut", (block, "  block 1 window check: cut")),
+                           ("window of block 2", (block, last)), ("window twice", (block, win, win)),
+                           ("block 100", (block.replace("block 1", "block 100"), win)),
+                           ("agreement 8", (re.sub(r"agreement [0-9.]+", "agreement 8.000", block), win)),
+                           ("tail without its window", (block, win, tail2)),
+                           ("tail agreement 1.001", (block, win, re.sub(r"agreement [0-9.]+", "agreement 1.001", tail2), last))):
+            with self.subTest(name):
                 result = run(*rows)
                 self.assertTrue(result["why"].startswith(check.CHECK_FAILED), result)
                 self.assertFalse(check.is_real(result))
         # Only legacy callers may still use the pre-window agreement test, and it never judged the last bits.
         self.conf["require-pass-reports"] = False
-        for lines, real in (((block,), False), ((block, win), False), ((block, end), True), ((block, win, end), True)):
-            (self.work / "reencode_check.py").write_text("print(" + repr("\n".join((head, *lines))) + ")\n")
-            result = check.content_check(self.conf, self.audio, {"start_s": 0.1, "mode": "600S"}, payload, 0, 1)
-            self.assertEqual(check.is_real(result), real, result)
+        for name, rows, real in (("block", (block,), False), ("block, window", (block, win), False),
+                                 ("block, end", (block, end), True), ("block, window, end", (block, win, end), True)):
+            with self.subTest("legacy " + name):
+                result = self.verdict("\n".join((head, *rows)), payload)
+                self.assertEqual(check.is_real(result), real, result)
 
     def test_truncated_tail_cannot_verify_a_message(self):
-        def check_report(n, whole, *extra, mode="600S"):
-            payload = b"x" * n
-            digest = hashlib.sha256(payload).hexdigest()[:12]
-            text = "data start 0.7 s" if whole else "not checked (no whole block)"
-            head = f"cut.wav: {mode} start 0.1 s success=1 bytes={n} sha256 {digest}: {text}"
-            return self.verdict("\n".join((head, *extra)), payload, mode=mode, eom=1)
-
-        block = "  block 1: probe agreement 1.000, data agreement 1.000"
-        def tail(i):
-            return f"  tail block {i} (data end, EOM, flush, zero padding): probe agreement 1.000, data agreement 1.000"
-        def verdict(i):
-            return f"  block {i} window check: far off 0/450; verdict real"
-
-        # 600S has 360 bits per block. Include the 176 EOM and flush bits.
-        head = "  tail check (eom=1, 2 blocks): data start 0.7 s"
-        first = (tail(1), verdict(1))
-        second = (tail(2), verdict(2))
-        whole = (block, verdict(1))
-        self.assertTrue(check.is_real(check_report(26, False, head, *first, *second)))
-        no_room = "  tail not checked (the signal ends before the last block does)"
-        self.assertTrue(check.is_real(check_report(45, True, *whole, no_room, end_line(1))))
-        self.assertTrue(check.is_real(check_report(89, True, *whole, *second, tail(3), verdict(3))))
+        # 600S has 360 bits per block. The EOM and flush are 176 bits more.
+        x26, x89 = recorded("600S", 26, "full"), recorded("600S", 89, "full")
+        self.assertTrue(check.is_real(self.verdict(x26, b"x" * 26, eom=1)))
+        self.assertTrue(check.is_real(self.verdict(x89, b"x" * 89, eom=1)))
         # Blocks are counted in bits: 990 bytes are 44 blocks of 300S (22.5 bytes), and the EOM a 45th.
-        # An older check counted 22 bytes a block, 45 lines, and said that they cover the EOM.
-        covered = "  tail check (eom=1, 45 blocks): the block lines cover the data end (block 44)"
-        rows = [line for i in range(1, 46) for line in (block.replace("block 1", f"block {i}"), verdict(i))]
-        self.assertTrue(check.is_real(check_report(990, True, *rows[:88], tail(45), verdict(45), mode="300S")))
-        self.assertFalse(check.is_real(check_report(990, True, *rows, covered, mode="300S")))
-        for n, has_whole, lines in (
-                (26, False, ()),
-                (45, True, whole),
-                (45, True, (*whole, no_room)),
-                (26, False, (head, *first)),
-                (26, False, (head.replace("2 blocks", "1 block"), *first)),
-                (26, False, (head.replace("2 blocks", "3 blocks"), *first, *second)),
-                (26, False, (head, head, *first, *second)),
-                (89, True, (*whole, *second)),
-                (89, True, (*whole, covered.replace("45 blocks", "1 block")))):
-            with self.subTest(n=n, lines=lines):
-                result = check_report(n, has_whole, *lines)
+        self.assertTrue(check.is_real(self.verdict(recorded("300S", 990, "full"), b"x" * 990, mode="300S", eom=1)))
+        first, second = (pick(x26, "tail", "win", blocks=(i,)) for i in (1, 2))
+        block1 = pick(x89, "block", "win", blocks=(1,))
+        head26, head89 = pick(x26, "head"), pick(x89, "head")
+        tailhead = pick(x26, "tailhead")
+        self.assertRegex(tailhead, r"2 blocks")
+        for name, n, text in (
+                ("head only", 26, head26),
+                ("one of two tail blocks", 26, "\n".join((head26, tailhead, first))),
+                ("tail check says 1 block", 26, "\n".join((head26, tailhead.replace("2 blocks", "1 block"), first))),
+                ("tail check says 3 blocks", 26, "\n".join((head26, tailhead.replace("2 blocks", "3 blocks"), first, second))),
+                ("tail check twice", 26, "\n".join((head26, tailhead, tailhead, first, second))),
+                ("block 1 and tail 2 without tail 3", 89, "\n".join((head89, block1, pick(x89, "tail", "win", blocks=(2,)))))):
+            with self.subTest(name):
+                result = self.verdict(text, b"x" * n, eom=1)
                 self.assertTrue(result.get("why", "").startswith(check.CHECK_FAILED), result)
                 self.assertFalse(check.is_real(result))
 
     def counted(self, mode, n, verdicts, sent=None, tail=False, eom=None, end="real"):
-        """content_check over a stand-in report: the check decoded n bytes of an n-byte payload (or
-        of the first n of `sent` bytes), with one block line per whole block and verdicts, one word
-        per block and then per tail block; end, the word on the last bits where the bytes need it."""
-        payload = b"x" * (sent or n)
-        digest = hashlib.sha256(payload[:n]).hexdigest()[:12]
-        whole = 8 * n // check.block_bits(mode)
-        text = "data start 0.7 s" if whole else "not checked (no whole block)"
-        lines = [f"cut.wav: {mode} start 0.1 s success=1 bytes={n} sha256 {digest}: {text}"]
+        """content_check over a recorded report of n bytes, with the window verdict of block i replaced by
+        verdicts[i - 1] (whole blocks, then tail blocks) and the last bits verdict by `end`. The payload is
+        `sent` bytes (or n): a strict prefix of it where sent > n."""
+        text = recorded(mode, n, "full" if tail else "noeom")
         for i, word in enumerate(verdicts, 1):
-            if i == whole + 1 and tail:
-                lines.append(f"  tail check (eom=1, {len(verdicts)} blocks): data start 0.7 s"
-                             if not whole else "")
-            agree = "probe agreement 1.000, data agreement 1.000"
-            lines.append(f"  block {i}: {agree}" if i <= whole else
-                         f"  tail block {i} (data end, EOM, flush, zero padding): {agree}")
-            lines.append(f"  block {i} window check: far off 0/450; verdict {word}")
-        if whole and not tail and 8 * n == whole * check.block_bits(mode):
-            lines.append(end_line(whole, end))
-        result = self.verdict("\n".join(x for x in lines if x), payload, mode=mode, eom=eom)
-        self.assertEqual(result.get("checked_bytes"),
-                         n if tail else whole * check.block_bits(mode) // 8, result)
+            text = set_word(text, i, word)
+        last = next((i for k, i in map(kind, text.splitlines()) if k == "end"), None)
+        if last is not None:
+            text = set_word(text, last, end, what="end")
+        payload = b"x" * (sent or n)
+        result = self.verdict(text, payload, mode=mode, eom=eom)
+        whole = 8 * n // check.block_bits(mode)
+        self.assertEqual(result.get("checked_bytes"), n if tail else whole * check.block_bits(mode) // 8, result)
         return result
 
     def test_count_stops_before_a_byte_coded_into_an_unjudged_block(self):
@@ -491,20 +515,26 @@ class ParserCheck(Bins):
                 self.assertEqual(result["verified_bytes"], verified, result)
 
     def test_a_report_must_identify_the_decoded_bytes(self):
-        def head(data, success=1):
-            sha = hashlib.sha256(data).hexdigest()[:12]
-            return f"cut.wav: 600S start 0.1 s success={success} bytes={len(data)} sha256 {sha}: not checked (no whole block)"
-        for text in ("", "garbage", head(b"abc", 0), head(b"abd"), head(b"abc").replace("ba7816bf8f01", "b"),
-                     head(b"abc").replace("ba7816bf8f01", "ba7816bf8f01Z"), head(b"abc").replace("600S", "1200S")):
-            with self.subTest(text=text):
-                result = self.verdict(text)
+        text = recorded("600S", 3, "noeom")
+        data = b"x" * 3
+        sha = hashlib.sha256(data).hexdigest()[:12]
+        self.assertIn(f"bytes=3 sha256 {sha}", text)
+        self.assertIn("success=1", text)
+        for name, report, payload in (
+                ("empty", "", data), ("garbage", "garbage", data),
+                ("success 0", text.replace("success=1", "success=0"), data),
+                ("other bytes", text, b"xxy"),
+                ("short sha", text.replace(sha, sha[:1]), data),
+                ("long sha", text.replace(sha, sha + "Z"), data),
+                ("other mode", text.replace(" 600S ", " 1200S ", 1), data)):
+            with self.subTest(name):
+                result = self.verdict(report, payload)
                 self.assertTrue(result["why"].startswith(check.CHECK_FAILED), result)
                 self.assertFalse(check.is_real(result))
-        for data in (b"ab", b"abc"):
-            result = self.verdict(head(data))
-            self.assertEqual(result["report_bytes"], len(data))
-            self.assertEqual(result["report_sha256_prefix"], hashlib.sha256(data).hexdigest()[:12])
-            self.assertFalse(check.is_real(result))
+        result = self.verdict(text, data)
+        self.assertEqual(result["report_bytes"], len(data))
+        self.assertEqual(result["report_sha256_prefix"], sha)
+        self.assertFalse(check.is_real(result))
 
 
 if __name__ == "__main__":

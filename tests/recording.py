@@ -15,10 +15,13 @@ from pathlib import Path
 DIR = Path(__file__).resolve().parent / "recordings"
 
 
-def load(name, program):
-    """(header dict, body bytes) of tests/recordings/NAME; raises unittest.SkipTest when it is absent."""
+def load(name, program, required=False):
+    """(header dict, body bytes) of tests/recordings/NAME. Absent: unittest.SkipTest, or AssertionError when
+    required (a test CI must run)."""
     path = DIR / name
     if not path.is_file():
+        if required:
+            raise AssertionError(f"recording {name} is missing: CI runs make_recordings.py before the tests")
         raise unittest.SkipTest(f"recording {name} not generated yet: run tests/recordings/make_recordings.py "
                                 f"on a host with the build")
     raw = path.read_bytes()

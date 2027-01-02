@@ -60,7 +60,48 @@ def m110d_rx_stream(build, out):
     return header("m110d_rx", " ".join(("m110d_rx", "--stream", "-v")) + " < feed of m110d_tx D8S (cut at half) and D13S") + body
 
 
+# (mode, bytes, cut): the reports test_archive_check.ParserCheck reads. cut "full" keeps the whole signal (the
+# EOM is in it, so the check prints its tail blocks); "noeom" ends it 0.15 s after the data's last bit, in the
+# coder flush, before the EOM: the receiver ends the message without it and the check prints no tail blocks.
+REENCODE_CASES = [("600S", 3, "noeom"), ("600S", 26, "full"), ("600S", 45, "noeom"), ("600S", 45, "full"),
+                  ("600S", 89, "full"), ("600S", 100, "noeom"), ("600S", 135, "noeom"), ("300S", 68, "noeom"),
+                  ("300S", 990, "full"), ("150S", 23, "noeom"), ("150S", 26, "noeom"), ("150S", 45, "noeom"),
+                  ("150S", 102, "noeom"), ("600L", 720, "noeom"), ("600L", 800, "noeom"), ("600L", 1080, "noeom")]
+LEAD_S = 0.5
+
+
+def reencode_report(build, mode, n, cut):
+    """reencode_check.py over the real modem_tx_wav's signal of n bytes 'x', decoded by the real m110a_rx."""
+    import numpy as np
+    from scipy.io import wavfile
+
+    tx, rx = build / "bM/bin/modem_tx_wav", build / "bM/bin/m110a_rx"
+    check = ROOT / "third_party/m110-modem/test/rx/reencode_check.py"
+    with tempfile.TemporaryDirectory(dir=Path(__file__).resolve().parent) as work:
+        work = Path(work)
+        (work / "p.bin").write_bytes(b"x" * n)
+        subprocess.run([str(tx), "--mode", mode, "--lead", str(LEAD_S), "--tail", "0.5", str(work / "p.bin"),
+                        str(work / "t.wav")], check=True, capture_output=True)
+        rate, x = wavfile.read(work / "t.wav")
+        if cut == "noeom":
+            pre_s = 4.8 if mode.endswith("L") else 0.6
+            end_s = LEAD_S + pre_s + n * 8 / int(mode[:-1]) + 0.15
+            x = x[:int(end_s * rate)]
+        wavfile.write(work / "cut.wav", rate, x)
+        cmd = [sys.executable, "-I", str(check), "cut.wav", "--rx", str(rx), "--tx", str(tx), "--work", str(work)]
+        body = subprocess.run(cmd, cwd=work, check=True, capture_output=True, text=True).stdout
+    if f"success=1 bytes={n} " not in body.splitlines()[0]:
+        raise SystemExit(f"{mode} {n} {cut}: the receiver did not decode {n} bytes:\n{body}")
+    return (header("reencode_check.py", f"reencode_check.py cut.wav --rx m110a_rx --tx modem_tx_wav; signal: "
+                   f"modem_tx_wav --mode {mode} of {n} bytes 'x', cut {cut}") + body.encode())
+
+
+def reencode_reports(build, out):
+    return {f"reencode_{m}_{n}_{c}.txt": reencode_report(build, m, n, c) for m, n, c in REENCODE_CASES}
+
+
 RECORDINGS = {"m110d_rx_stream.txt": m110d_rx_stream}
+MANY = [reencode_reports]
 
 
 def main():
@@ -68,8 +109,10 @@ def main():
     ap.add_argument("--build", default=os.environ.get("CONF_BUILD") or str(ROOT / "build"))
     ap.add_argument("--out", default=str(Path(__file__).resolve().parent))
     a = ap.parse_args()
-    for name, make in RECORDINGS.items():
-        data = make(Path(a.build), a.out)
+    made = {name: make(Path(a.build), a.out) for name, make in RECORDINGS.items()}
+    for many in MANY:
+        made.update(many(Path(a.build), a.out))
+    for name, data in made.items():
         (Path(a.out) / name).write_bytes(data)
         print(f"wrote {name}: {len(data)} bytes")
 
