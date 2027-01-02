@@ -307,8 +307,21 @@ uint8_t udp_tx_state(TxSt s) {  // Table A-XIV
 // while the far transmitter is still sending its flush bits and tail.
 enum class RxVerdict : uint8_t { ACCEPTED = 1, QUALITY_REJECTED = 2, DECODE_FAILED = 3, ABORTED = 4, NO_EOM = 5 };
 
+// What the decoder measured for one interleaver block of a burst, without knowing the payload.
+// Every field is optional: a field the decoder did not produce for this block stays unset.
+struct BlockStat {
+    size_t index = 0;
+    std::optional<float> quality_db;      // the block's decode quality (an SNR-equivalent estimate)
+    std::optional<size_t> mismatches;     // coded hard decisions that disagree with the re-encoded
+                                          // Viterbi path (erasures excluded): a count of the FEC's work
+    std::optional<size_t> bytes;          // bytes the block decoded to
+    std::optional<bool> passes_gate;      // the block cleared the mode's quality gate
+    bool last = false;                    // the last block of the message
+};
+
 struct Reception {
     uint64_t id = 0;  // the scanner's burst number; 0 for none
+    std::vector<BlockStat> blocks;  // per-block measurements, reported before the verdict
     Mode mode = Mode::AUTO;
     std::string label;            // a 110D reception's waveform name (mode is not used)
     long long appd_start = 0;     // preamble, in input samples
@@ -591,8 +604,52 @@ public:
         tcp_send(tcp::data_transfer(order, cur.last_tcp_id, data, size));
     }
 
+    // Per-block measurements of the reception that is ending, one text datagram per block on the
+    // verdict socket, sent before the verdict record (docs/110d-appa-lan.md). Each line is
+    //   STATS id=<24 hex: the last data packet's ID> block=<n> of=<blocks> quality_db=<x|-> fec_mismatches=<n|->
+    //         bytes=<n|-> gate=<pass|below|-> last=<0|1>
+    // and is never shorter than 93 bytes. The verdict record is always under 64, and a reader that
+    // predates these lines drops any record of 64 bytes or more, so it skips them. Nothing here is a
+    // bit error rate: the payload is unknown to the modem. fec_mismatches counts coded bits the
+    // decoder overruled, and gate=below marks a block the quality gate scored under its threshold.
+    void rx_tcp_block_stats() {
+        constexpr size_t kMaxRecords = 400;  // a burst's blocks must never crowd its verdict out of the socket
+        static const char hex[] = "0123456789abcdef";
+        std::string id;
+        for (uint8_t c : cur.last_tcp_id) { id += hex[c >> 4]; id += hex[c & 15]; }
+        const size_t n = std::min(cur.blocks.size(), kMaxRecords);
+        if (cur.blocks.size() > n) logf("rx: %zu blocks, per-block statistics sent for the first %zu", cur.blocks.size(), n);
+        for (size_t i = 0; i < n; ++i) {
+            const BlockStat& b = cur.blocks[i];
+            char q[32] = "-", m[32] = "-", y[32] = "-";
+            if (b.quality_db && std::isfinite(*b.quality_db)) snprintf(q, sizeof q, "%.6g", *b.quality_db);
+            if (b.mismatches) snprintf(m, sizeof m, "%zu", *b.mismatches);
+            if (b.bytes) snprintf(y, sizeof y, "%zu", *b.bytes);
+            char line[256];
+            const int len = snprintf(line, sizeof line,
+                                     "STATS id=%s block=%zu of=%zu quality_db=%s fec_mismatches=%s bytes=%s gate=%s last=%d",
+                                     id.c_str(), b.index, cur.blocks.size(), q, m, y,
+                                     !b.passes_gate ? "-" : *b.passes_gate ? "pass" : "below", b.last ? 1 : 0);
+            if (len <= 0 || static_cast<size_t>(len) >= sizeof line) continue;
+            if (::send(cfg.rx_verdict_fd, line, len, MSG_DONTWAIT | MSG_NOSIGNAL) != len) {
+                logf("rx: could not report the block statistics");
+                return;
+            }
+        }
+    }
+
+    // The block measurements of burst id, in block order (called before the burst's result)
+    void rx_stats(uint64_t id, std::vector<BlockStat> blocks) {
+        Reception* r = held(id);
+        if (!r) return;
+        std::stable_sort(blocks.begin(), blocks.end(),
+                         [](const BlockStat& a, const BlockStat& b) { return a.index < b.index; });
+        r->blocks = std::move(blocks);
+    }
+
     void rx_tcp_verdict(RxVerdict verdict) {
         if (!tcp_established || cfg.rx_verdict_fd < 0 || cur.last_tcp_id == tcp::PacketId{}) return;
+        rx_tcp_block_stats();
         // The private record uses the last packet's Appendix A ID. Write it before NO CARRIER
         // so the DTE can look it up immediately. A full or closed socket must never stall RX.
         std::array<char, 64> record{};
@@ -1919,6 +1976,22 @@ void log_rx_blocks(uint64_t burst, const DecodeResult& result) {
     }
 }
 
+// The decoder's per-block FEC measurements into the burst's block list (the streamed blocks,
+// when there are any): a block the list lacks is added, a field the list has is kept
+void merge_block_fec(std::vector<BlockStat>& stats, const DecodeResult& result) {
+    for (size_t b = 0; b < result.block_fec_mismatches.size(); ++b) {
+        auto it = std::find_if(stats.begin(), stats.end(), [&](const BlockStat& s) { return s.index == b; });
+        if (it == stats.end()) {
+            stats.emplace_back();
+            it = std::prev(stats.end());
+            it->index = b;
+        }
+        it->mismatches = result.block_fec_mismatches[b];
+        if (!it->quality_db && b < result.block_fec_quality_db.size() && result.block_fec_quality_db[b])
+            it->quality_db = *result.block_fec_quality_db[b];
+    }
+}
+
 void rx_decode_whole(DecodeJob& j) {
     std::vector<float> x;
     for (auto& c : j.chunks) x.insert(x.end(), c.begin(), c.end());
@@ -1954,7 +2027,10 @@ void rx_decode_whole(DecodeJob& j) {
     if (ok && r.mode != j.mode)
         logf("rx: burst %llu decoded as %s, its preamble read %s", (unsigned long long)j.id,
              mode_name(r.mode).c_str(), mode_name(j.mode).c_str());
+    std::vector<BlockStat> stats;
+    merge_block_fec(stats, r);
     std::lock_guard<std::mutex> lk(M.mu);
+    M.rx_stats(j.id, std::move(stats));
     M.rx_result(j.id, ok, ok ? std::move(r.data) : std::vector<uint8_t>(), r.quality_db, no_eom, advisory);
 }
 
@@ -1980,9 +2056,19 @@ void rx_decode_stream(DecodeJob& j) {
     size_t blocks = 0, delivered = 0;
     bool cut = false, last_seen = false;
     Mode synced = Mode::AUTO;
+    std::vector<BlockStat> stats;  // every block the decoder delivers, cut or not
     auto handle = [&](std::vector<BlockRecord> recs) {
         for (auto& b : recs) {
             blocks++;
+            {
+                BlockStat s;
+                s.index = b.index;
+                if (std::isfinite(b.block_quality_db)) s.quality_db = b.block_quality_db;
+                s.bytes = b.data.size();
+                s.passes_gate = b.passes;
+                s.last = b.last;
+                stats.push_back(s);
+            }
             if (cut || last_seen) continue;
             if (!b.passes) {
                 if (b.below_quality && cfg.rx_low_quality) {
@@ -2072,7 +2158,9 @@ void rx_decode_stream(DecodeJob& j) {
     if (delivered > 0 && got_mode != j.mode)
         logf("rx: burst %llu decoded as %s, its preamble read %s", (unsigned long long)j.id,
              mode_name(got_mode).c_str(), mode_name(j.mode).c_str());
+    merge_block_fec(stats, r);
     std::lock_guard<std::mutex> lk(M.mu);
+    M.rx_stats(j.id, std::move(stats));
     M.rx_end(j.id, r.success);
 }
 

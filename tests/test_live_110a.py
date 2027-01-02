@@ -365,6 +365,70 @@ class VerdictTest(unittest.TestCase):
             self.assertEqual(modem.result(ids[3]), ("accepted", None, None, None))
             self.assertEqual(modem.result(ids[3]), ("missing-verdict", None, None, None))
 
+    @staticmethod
+    def stats_line(pid, block, of, q="12.5", mism="0", nbytes="300", gate="pass", last=0):
+        return (f"STATS id={pid.hex()} block={block} of={of} quality_db={q} fec_mismatches={mism} "
+                f"bytes={nbytes} gate={gate} last={last}").encode()
+
+    def test_block_statistics_line_parses(self):
+        pid = (7).to_bytes(12, "big")
+        line = self.stats_line(pid, 2, 3, q="-3.25", mism="4", gate="below", last=1)
+        self.assertGreaterEqual(len(line), 93, "never under 64, so readers that drop 64+ byte records skip it")
+        self.assertEqual(L.parse_block_stats(line), (pid, {
+            "index": 2, "of": 3, "quality_db": -3.25, "fec_mismatches": 4, "bytes": 300,
+            "gate_pass": False, "last": True}))
+        _, unknown = L.parse_block_stats(self.stats_line(pid, 0, 1, q="-", mism="-", nbytes="-", gate="-"))
+        self.assertEqual((unknown["quality_db"], unknown["fec_mismatches"], unknown["bytes"], unknown["gate_pass"]),
+                         (None, None, None, None))
+        _, nan = L.parse_block_stats(self.stats_line(pid, 0, 1, q="nan"))
+        self.assertIsNone(nan["quality_db"])
+        for bad in (b"STATS id=zz block=0", b"STATS id=" + b"00" * 11 + b" block=0", b"STATS", b"\x00" * 64,
+                    self.stats_line(pid, 0, 1, mism="x")):
+            self.assertIsNone(L.parse_block_stats(bad), bad)
+
+    def test_block_statistics_summary_counts_only_what_was_measured(self):
+        pid = (1).to_bytes(12, "big")
+        blocks = [L.parse_block_stats(self.stats_line(pid, i, 3, mism=m, gate=g))[1]
+                  for i, (m, g) in enumerate((("1", "pass"), ("-", "-"), ("5", "below")))]
+        self.assertEqual(L.summarize_blocks(blocks), {"blocks": 3, "blocks_below_gate": 1, "blocks_gated": 2,
+                                                      "fec_mismatches": 6, "blocks_with_fec": 2})
+        self.assertIsNone(L.summarize_blocks([blocks[1]])["fec_mismatches"])
+
+    def test_statistics_precede_their_verdict_and_change_nothing_else(self):
+        modem = object.__new__(L.Modem)
+        read, write = socket.socketpair(socket.AF_UNIX, socket.SOCK_DGRAM)
+        with read, write:
+            read.setblocking(False)
+            modem.verdict_socket, modem.next_verdict = read, None
+            ids = [n.to_bytes(12, "big") for n in (1, 2)]
+            # burst 1: verdict only (an older modem); burst 2: two blocks, sent out of order, then the verdict
+            write.send(ids[0] + b"\x017.25")
+            write.send(self.stats_line(ids[1], 1, 2, mism="3", last=1))
+            write.send(self.stats_line(ids[1], 0, 2, mism="1"))
+            write.send(ids[1] + b"\x01" + b"9.5")
+            self.assertEqual(modem.result(ids[0]), ("accepted", 7.25, None, None))
+            self.assertIsNone(modem.take_block_stats(ids[0]))
+            self.assertEqual(modem.result(ids[1]), ("accepted", 9.5, None, None))
+            got = modem.take_block_stats(ids[1])
+            self.assertEqual([(b["index"], b["fec_mismatches"], b["last"]) for b in got],
+                             [(0, 1, False), (1, 3, True)])
+            self.assertIsNone(modem.take_block_stats(ids[1]), "taken once")
+
+    def test_statistics_of_a_lost_verdict_do_not_leak_into_the_next_burst(self):
+        modem = object.__new__(L.Modem)
+        read, write = socket.socketpair(socket.AF_UNIX, socket.SOCK_DGRAM)
+        with read, write:
+            read.setblocking(False)
+            modem.verdict_socket, modem.next_verdict = read, None
+            ids = [n.to_bytes(12, "big") for n in (1, 2)]
+            write.send(self.stats_line(ids[0], 0, 1, mism="9"))   # its verdict never arrives
+            write.send(self.stats_line(ids[1], 0, 1, mism="2"))
+            write.send(ids[1] + b"\x01" + b"9.5")
+            self.assertEqual(modem.result(ids[1]), ("accepted", 9.5, None, None))
+            self.assertEqual([b["fec_mismatches"] for b in modem.take_block_stats(ids[1])], [2])
+            self.assertEqual([b["fec_mismatches"] for b in modem.take_block_stats(ids[0])], [9],
+                             "a burst's statistics stay under its own ID")
+
 
 class RingTest(unittest.TestCase):
     """The audio the content check reads: the last RING_S fed to the modem, by RTP timestamp."""
@@ -437,6 +501,26 @@ class BurstTest(unittest.TestCase):
         self.assertEqual(payload, message)
         self.assertTrue(burst["zczc_nnnn"])
         self.assertLess(burst["last_data_wall"] - signal_end, 2.0)
+
+    def test_clean_burst_reports_per_block_statistics(self):
+        """m110_lan's per-block STATS records reach the burst event: a clean 600S burst has no FEC
+        corrections, clears the gate in every block, and its blocks' bytes add up to the message."""
+        message = b"ZCZC TEST 0003\r\n" + b"Per-block statistics payload. " * 40 + b"\r\nNNNN\r\n"
+        burst, payload, _ = self.play_burst(message)
+        self.assertEqual(payload, message)
+        blocks = burst["rx_blocks"]
+        delivered = [b for b in blocks if b["bytes"] is not None]   # the blocks the decoder streamed out
+        self.assertGreaterEqual(len(delivered), 2, "a 1.2 kB message spans several 600S interleaver blocks")
+        self.assertEqual([b["index"] for b in blocks], list(range(len(blocks))))
+        self.assertTrue(all(b["of"] == len(blocks) for b in blocks))
+        self.assertEqual([b["last"] for b in delivered], [False] * (len(delivered) - 1) + [True])
+        self.assertEqual([b["fec_mismatches"] for b in blocks], [0] * len(blocks), "clean signal: nothing to correct")
+        self.assertTrue(all(b["gate_pass"] is True for b in delivered))
+        self.assertTrue(all(isinstance(b["quality_db"], float) for b in blocks))
+        self.assertEqual(sum(b["bytes"] for b in delivered), len(message))
+        self.assertEqual(burst["rx_block_summary"], {
+            "blocks": len(blocks), "blocks_below_gate": 0, "blocks_gated": len(delivered),
+            "fec_mismatches": 0, "blocks_with_fec": len(blocks)})
 
     def test_live_harris_and_voice_preamble_labels(self):
         message = b"110A short voice waveform payload"

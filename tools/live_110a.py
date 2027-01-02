@@ -73,6 +73,58 @@ ORDER_FIRST_ONLY, ORDER_FIRST_AND_LAST, ORDER_CONT, ORDER_LAST = 1, 2, 3, 4
 APPA_VERSION = 12
 MODEM_VERDICTS = {1: "accepted", 2: "quality-rejected", 3: "decode-failed", 4: "aborted", 5: "no-eom"}
 MISSING_VERDICT = "missing-verdict"
+STATS_PREFIX = b"STATS "
+MAX_PENDING_STATS = 32      # bursts whose per-block statistics wait for their verdict
+
+
+def parse_block_stats(record):
+    """Parse one per-block statistics datagram from m110_lan's verdict socket.
+
+    The line is "STATS id=<24 hex> block=<n> of=<n> quality_db=<x|-> fec_mismatches=<n|-> bytes=<n|-> gate=<pass|below|->
+    last=<0|1>" (m110_lan rx_tcp_block_stats). Returns (packet_id bytes, block dict), or None when the record
+    is not one. A "-" is a measurement the decoder did not produce for that block: the value is None.
+
+    What the numbers are. quality_db is the decoder's estimate of the block's signal-to-noise ratio, from its
+    probe symbols. fec_mismatches counts coded hard decisions that disagree with the re-encoded Viterbi path
+    (erasures excluded): the channel errors the FEC overruled, valid as a count of corrections when the decode
+    is right. gate_pass is whether the block cleared the quality gate, a confidence threshold. None of this is
+    a bit error rate: the modem does not know the payload, so it cannot count errors in it.
+    """
+    if not record.startswith(STATS_PREFIX):
+        return None
+    try:
+        fields = dict(part.split(b"=", 1) for part in record.split()[1:])
+        packet_id = bytes.fromhex(fields[b"id"].decode("ascii"))
+        if len(packet_id) != 12:
+            return None
+
+        def count(key):
+            return None if fields[key] == b"-" else int(fields[key])
+
+        quality = None
+        if fields[b"quality_db"] != b"-":
+            quality = float(fields[b"quality_db"])
+            if not math.isfinite(quality):
+                quality = None
+        gate = {b"pass": True, b"below": False, b"-": None}[fields[b"gate"]]
+        block = {"index": int(fields[b"block"]), "of": int(fields[b"of"]), "quality_db": quality,
+                 "fec_mismatches": count(b"fec_mismatches"), "bytes": count(b"bytes"),
+                 "gate_pass": gate, "last": fields[b"last"] == b"1"}
+    except (KeyError, ValueError):
+        return None
+    return packet_id, block
+
+
+def summarize_blocks(blocks):
+    """Counts over one burst's blocks. blocks_below_gate counts blocks the quality gate scored under
+    its threshold (not a frame error rate: the gate is a confidence threshold, not a check on the
+    bytes). fec_mismatches is the sum over the blocks that report it (None if none does)."""
+    known = [b["fec_mismatches"] for b in blocks if b["fec_mismatches"] is not None]
+    return {"blocks": len(blocks),
+            "blocks_below_gate": sum(1 for b in blocks if b["gate_pass"] is False),
+            "blocks_gated": sum(1 for b in blocks if b["gate_pass"] is not None),
+            "fec_mismatches": sum(known) if known else None,
+            "blocks_with_fec": len(known)}
 
 
 def crc16(b):
@@ -435,9 +487,17 @@ class Modem:
         while True:
             if self.next_verdict is None:
                 try:
-                    record = self.verdict_socket.recv(64)
+                    record = self.verdict_socket.recv(512)
                 except BlockingIOError:
                     return MISSING_VERDICT, None, None, None
+                if record.startswith(STATS_PREFIX):     # per-block statistics precede their verdict
+                    parsed = parse_block_stats(record)
+                    if parsed is not None:
+                        pending = self.__dict__.setdefault("_pending_stats", {})
+                        pending.setdefault(parsed[0], []).append(parsed[1])
+                        while len(pending) > MAX_PENDING_STATS:
+                            del pending[next(iter(pending))]
+                    continue
                 if not 13 <= len(record) < 64:
                     continue
                 self.next_verdict = record
@@ -462,6 +522,13 @@ class Modem:
                 if re.fullmatch(rb"D(?:0[SML]|(?:[1-9]|1[0-3])[USML])", mode) and start.isdigit():
                     return verdict, quality, mode.decode("ascii"), int(start)
                 return verdict, quality, None, None
+
+    def take_block_stats(self, packet_id):
+        """The per-block statistics that arrived for this reception (call after result), sorted by
+        block, or None when the modem sent none."""
+        pending = self.__dict__.get("_pending_stats", {})
+        blocks = pending.pop(packet_id, None) if packet_id is not None else None
+        return sorted(blocks, key=lambda b: b["index"]) if blocks else None
 
     def stop(self):
         self.q.put(None)
@@ -1086,6 +1153,7 @@ def run(a):
                 burst.last_flag = True
 
     def finish_burst(b, wall, sample, appc_report=None):
+        rx_blocks = None
         if appc_report is not None:
             waveform = APPC_WAVEFORM
             mode, il = "C" + appc_report["mode"], appc_report["interleaver"]
@@ -1095,6 +1163,7 @@ def run(a):
                        "quality-rejected" if b.last_flag else "decode-failed")
         else:
             verdict, quality, preamble_mode, start = modem.result(b.last_packet_id)
+            rx_blocks = modem.take_block_stats(b.last_packet_id)
             waveform = "110D" if start is not None else "110A"
             mode, il = mode_of(b.rate, b.bf)
             if waveform == "110D":
@@ -1115,6 +1184,9 @@ def run(a):
         if waveform == "110D":
             complete = b.last_flag and verdict == "accepted"
             appd_metadata["eom"] = complete
+        if rx_blocks:  # only when the modem reported them; absent otherwise, so existing readers see no change
+            appd_metadata["rx_blocks"] = rx_blocks
+            appd_metadata["rx_block_summary"] = summarize_blocks(rx_blocks)
         event({"event": "burst", "burst": b.n, "waveform": waveform, "mode": mode, "rate": b.rate, "bf": b.bf, "bytes": len(b.data),
                "chunks": b.chunks, "last_flag": b.last_flag, "modem_verdict": verdict, "quality_db": quality,
                "sha256": hashlib.sha256(b.data).hexdigest() if b.data else None,

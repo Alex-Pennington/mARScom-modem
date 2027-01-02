@@ -39,7 +39,7 @@ build/bin/m110_lan --mode 600S --tx-out tx_%d.wav --rx-in -      # receive audio
 | `--rci-port P` / `--udp-port P` | Control connection and UDP data socket ports. The defaults are 3001 and 3002. |
 | `--duplex full\|half-tx\|half-rx` | Full duplex, or half duplex as transmitter master or receiver master (A.5.1.2.7). |
 | `--rx-fast` | Deliver received data as soon as it is decoded, without the air-rate pacing (see "The modem behind the interface"). |
-| `--rx-verdict-fd FD` | Report each completed TCP reception's decode verdict to a private inherited local datagram socket. The record starts with the last data packet's 12-byte ID and one verdict byte (1 accepted, 2 quality rejected, 3 decode failed, 4 aborted). An available quality score follows as ASCII dB, for an accepted burst and for a burst delivered below the quality gate (verdict 2 with the bytes already delivered). The modem sends it before NO CARRIER. |
+| `--rx-verdict-fd FD` | Report each completed TCP reception's decode verdict to a private inherited local datagram socket. The record starts with the last data packet's 12-byte ID and one verdict byte (1 accepted, 2 quality rejected, 3 decode failed, 4 aborted). An available quality score follows as ASCII dB, for an accepted burst and for a burst delivered below the quality gate (verdict 2 with the bytes already delivered). The modem sends it before NO CARRIER. Before the verdict it sends one `STATS` text datagram per interleaver block (see "Per-block receive statistics"). |
 | `--rx-gap S` | A burst ends after S seconds (default 0.5) below its own end level, never sooner than 4 s or 8 times its longest fade (see "The modem behind the interface"). |
 | `--rx-max S` | The longest burst in seconds (default 120). Zero removes the serial receive cap and keeps Appendix D at its 120 s default. |
 | `--rx-threshold X` | Preamble correlation metric, 0 to 1, that starts a burst (default 0.45). |
@@ -488,6 +488,36 @@ The rates are bytes x 8 per chunk time (bf / rate), without `--rx-fast`. Measure
 100 and 120 bytes exact after a round trip through the modem. 600S, 1200S, 2400S, 4800S and 600L
 delivered packet for packet as the earlier rule gave them. The measured rates sit about 1% under
 the air rate because each packet waits for a 20 ms timer tick.
+
+### Per-block receive statistics
+
+With `--rx-verdict-fd`, the modem sends one datagram per interleaver block of a reception, before
+that reception's verdict record (so before NO CARRIER), for a reception that delivered at least one
+data packet. Each is one text line:
+
+```
+STATS id=<24 hex> block=<n> of=<blocks> quality_db=<x|-> fec_mismatches=<n|-> bytes=<n|-> gate=<pass|below|-> last=<0|1>
+```
+
+`id` is the last data packet's ID, the same 12 bytes that start the verdict record. `-` means the
+decoder produced no value for that block. At most 400 blocks are reported per reception. A line is
+never under 93 bytes, and the verdict record is always under 64, so a reader that drops records of
+64 bytes or more (the reader in `tools/live_110a.py` did) skips them.
+
+What each number is:
+
+- `fec_mismatches`: coded hard decisions that disagree with the re-encoded Viterbi path, erasures
+  excluded. It is a count of the channel errors the FEC overruled (a bit error count before
+  decoding, in the coded stream), and it is a count of corrections only when the block decoded
+  right. The modem needs no knowledge of the payload to produce it. Uncoded modes report `-`.
+- `quality_db`: the decoder's probe-based estimate of the block's signal-to-noise ratio. An estimate.
+- `gate`: whether the block cleared the mode's quality gate, a confidence threshold. It is not a
+  frame check: 110A has no CRC.
+- `bytes`: bytes the block decoded to. The whole-burst decode (75 bps) does not split bytes by block.
+
+Not provided: a bit error rate of the payload. The modem does not know what was sent, so it cannot
+count errors in it, and no estimate is labelled as one. A frame error rate likewise needs a frame
+check the waveform lacks: `gate=below` counts are a quality-gate indication, not a frame error rate.
 
 ## What is refused, and why
 
