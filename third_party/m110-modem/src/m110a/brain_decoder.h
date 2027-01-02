@@ -758,12 +758,46 @@ private:
             
             result.accuracy = 100.0f * matches / 288.0f;
         }
-        if (!result.preamble_found && config_.multipath_acq) find_preamble_multipath(filtered, result);
+        if (!config_.multipath_acq) return;
+        if (!result.preamble_found) {
+            find_preamble_multipath(filtered, result);
+            return;
+        }
+        // A single-path lock that is not near-perfect may be one path of several. Which path
+        // the first-peak stop above lands on moves with the buffer's first sample (#49: audio
+        // 0.2 ms apart locked at 0.93 or 0.70 on the 2-path channel), so the lock would depend
+        // on where the buffer starts. Score the multipath search too and take its window of
+        // lags when it explains the preamble at least as well as the single path does. A clean
+        // preamble (single-path correlation at or above MP_SKIP_CORR) keeps the single-path
+        // lock untouched, and costs no multipath search.
+        if (result.correlation >= MP_SKIP_CORR) return;
+        BrainDecodeResult single = result;
+        find_preamble_multipath(filtered, result);
+        bool take = result.multipath && !result.gate_bypassed && result.correlation >= single.correlation;
+        if (take) {
+            // Only a channel with real energy away from the centre lag counts as multipath; on
+            // one path in noise the side taps are noise and the single-path lock stays
+            // (MP_SIDE_SHARE of the tap energy).
+            double tot = 0.0, side = 0.0;
+            for (size_t k = 0; k < result.mp_taps.size(); k++) {
+                const double e = std::norm(result.mp_taps[k]);
+                tot += e;
+                if (static_cast<int>(k) != MP_LAGS) side += e;
+            }
+            take = tot > 0.0 && side >= MP_SIDE_SHARE * tot;
+        }
+        if (!take) result = single;
     }
 
 public:
     /// Lags either side of the start the multipath search and the rake read (+-1.25 ms)
     static constexpr int MP_LAGS = 3;
+    /// Single-path correlation at or above which find_preamble keeps its lock without running
+    /// the multipath search (a clean or near-clean single path; #49)
+    static constexpr float MP_SKIP_CORR = 0.95f;
+    /// Share of the channel estimate's energy off the centre tap that makes a single-path
+    /// lock below MP_SKIP_CORR yield to the multipath lock
+    static constexpr double MP_SIDE_SHARE = 0.25;
 private:
     /// Common-segment pieces the multipath search adds up without their phase, so a
     /// channel that changes over the 120 ms segment still counts in full
