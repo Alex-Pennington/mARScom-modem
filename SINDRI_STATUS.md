@@ -2,6 +2,8 @@
 
 [Live research backlog](SINDRI_BACKLOG.md) · Active investigations, priorities, next tests and blocked studies
 
+**Active · January 2 UTC · Sindri · P0 I01 / I02 / I04 / R06 · CW58.** [CW49 remains on hold](tests/wid0_integrity/cw49.md#qualification-decision). Trace the first failed veto condition on unchanged CW49. Compare 14 and 15 bytes on two independent channel draws (26142204, 26142304) and genuine headers against noise on two others (26142404, 26142504). Preserve whole-message, cut, cost and integrity checks. Count copied prefixes and parity-valid single noise separately. Missing exposure is inconclusive. No repeat of #113.
+
 **Hold · January 1 · Sindri · P0 I01 / I02 / I04 / R06 · [CW49 decision](tests/wid0_integrity/cw49.md#qualification-decision).** [ARM64 #113](https://github.com/Alex-Pennington/greybeard-pi-cluster/pull/113#issuecomment-8289966083) reports 32 inherited wrong deliveries, 11 failed positives including two of those wrongs, and 53 holds. Stressed exact 1,478 → 1,733/2,048, wrong 79 → 30, no added wrong or exact loss. Keep production unchanged. Verify private receipts when available. Separately trace 14-byte eligibility and 15-byte disagreements outside the third word. No repeat panel.
 
 **January 1 · Sindri · [CW57](tests/wid0_integrity/cw57.md#decision) inconclusive.** Four views corroborated one selected exact rescore behind the veto. No fresh veto. Native 6 → CW40 8/8 exact on two draws, no new wrong, prevention or loss. No CW57 delivery change. Park 26141904.
