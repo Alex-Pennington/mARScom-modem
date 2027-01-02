@@ -2275,7 +2275,10 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
         if (!cfg.force_mode && !have_override && bu.frames + 1 == 14) {
           // The reading a probe gives if `mm` were the mode sent: the equalizer trained on the header's signs
           // for the probe before, so it carries that probe's sent sign over the expected one as a gain of
-          // +-1 (probes 1..8 carry no mode bit and leave none).
+          // +-1 (probes 1..8 carry no mode bit and leave none). Probe 8 is sent as expected whatever the
+          // mode, so g = +1 at probe 9 holds unless probe 8 itself was received inverted; then every
+          // candidate mismatches at 9, best == 0 fails, and the burst keeps its header: a correction is
+          // missed, never a header overridden.
           auto reading = [&](const Mode& mm, int i) {
             const int g = (i - 1 >= 9) ? probe_sign(m, i - 1) * probe_sign(mm, i - 1) : +1;
             return probe_sign(mm, i) * g;
@@ -2319,7 +2322,12 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
           if (dbg)
             std::fprintf(stderr, "probe mode check: header %s mism %d, best %s mism %d (%d) probe_llr %.1f header_llr %.1f\n",
                          mode_name(m).c_str(), cur, mode_name(bm).c_str(), best, nbest, probe_llr, header_llr);
-          if (cur >= 2 && best == 0 && nbest == 1 && probe_llr > header_llr) {
+          // The override needs the named mode to differ from the header in two or more mode bits, counted on
+          // the signs themselves. (mism() counts readings, and one inverted probe shows in two of them, as
+          // does a one-bit header error, so readings alone cannot tell the two apart.)
+          int bits = 0;
+          for (int i = 9; i <= 14; ++i) bits += probe_sign(m, i) != probe_sign(bm, i);
+          if (bits >= 2 && best == 0 && nbest == 1 && probe_llr > header_llr) {
             override_mode = bm;
             have_override = true;
             goto restart_burst;

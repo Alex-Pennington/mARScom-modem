@@ -783,7 +783,12 @@ static void misread_header_on(const char* chan, double snr_db) {
 // A correct header is not overridden by one weakly (or fully) inverted probe that reads inverted, wherever it falls:
 // in frames 1..8 (which carry no mode bit) or among 9..14. One misread must not turn the later probes over.
 static void test_weak_probe_keeps_header() {
-  // {frames, scale}: scale -0.15 is a weak inversion, -1.0 a full-amplitude one (read with a wide margin)
+  // {frames, scale}: scale -0.15 is a weak inversion, -1.0 a full-amplitude one (read with a wide margin).
+  // The header is kept in every case. A receiver inverted by probe j reads probes j and j+1 inverted, which
+  // is also what a header in error in mode bit j looks like; the override needs the named mode to differ in
+  // two or more bits, so one inverted mode-bearing probe (10, 12, and 12 with 8, and 10 with 3) cannot
+  // override. Probes 3, 6 and 8 carry no mode bit and leave the readings of 9..14 alone, except that an
+  // inverted 8 inverts the reading of 9 for every candidate, so no mode then matches the probes at all.
   const std::vector<std::pair<std::vector<int>, float>> cases = {
       {{3}, -0.15f}, {{6}, -0.15f}, {{3, 10}, -0.15f}, {{8, 12}, -0.15f}, {{10}, -1.0f}, {{12}, -1.0f}, {{3}, -1.0f}};
   for (const auto& cs : cases) {
