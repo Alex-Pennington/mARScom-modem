@@ -24,6 +24,8 @@
 #include <arpa/inet.h>
 #include <fcntl.h>
 #include <pthread.h>
+#include <linux/sockios.h>
+#include <sys/ioctl.h>
 #include <sys/stat.h>
 #include <netinet/in.h>
 #include <netinet/tcp.h>
@@ -613,13 +615,23 @@ public:
     // bit error rate: the payload is unknown to the modem. fec_mismatches counts coded bits the
     // decoder overruled, and gate=below marks a block the quality gate scored under its threshold.
     void rx_tcp_block_stats() {
-        constexpr size_t kMaxRecords = 400;  // a burst's blocks must never crowd its verdict out of the socket
+        constexpr size_t kMaxRecords = 64;  // the verdict must never be the datagram that is lost
         static const char hex[] = "0123456789abcdef";
         std::string id;
         for (uint8_t c : cur.last_tcp_id) { id += hex[c >> 4]; id += hex[c & 15]; }
         const size_t n = std::min(cur.blocks.size(), kMaxRecords);
         if (cur.blocks.size() > n) logf("rx: %zu blocks, per-block statistics sent for the first %zu", cur.blocks.size(), n);
+        // STATS stop once the socket's send queue is half full, so the verdict always has room (a reader
+        // that does not drain, such as the Appendix C path, would otherwise fill it with statistics)
+        int sndbuf = 0;
+        socklen_t optlen = sizeof sndbuf;
+        if (getsockopt(cfg.rx_verdict_fd, SOL_SOCKET, SO_SNDBUF, &sndbuf, &optlen) != 0) sndbuf = 0;
         for (size_t i = 0; i < n; ++i) {
+            int queued = 0;
+            if (sndbuf <= 0 || ioctl(cfg.rx_verdict_fd, SIOCOUTQ, &queued) != 0 || queued > sndbuf / 2) {
+                logf("rx: per-block statistics cut at block %zu of %zu: the verdict socket is filling", i, cur.blocks.size());
+                return;
+            }
             const BlockStat& b = cur.blocks[i];
             char q[32] = "-", m[32] = "-", y[32] = "-";
             if (b.quality_db && std::isfinite(*b.quality_db)) snprintf(q, sizeof q, "%.6g", *b.quality_db);

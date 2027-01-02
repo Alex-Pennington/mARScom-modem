@@ -500,7 +500,11 @@ STATS id=<24 hex> block=<n> of=<blocks> quality_db=<x|-> fec_mismatches=<n|-> by
 ```
 
 `id` is the last data packet's ID, the same 12 bytes that start the verdict record. `-` means the
-decoder produced no value for that block. At most 400 blocks are reported per reception. A line is
+decoder produced no value for that block. At most 64 blocks are reported per reception, and fewer
+when the socket's send queue is more than half full (a reader that never drains, as the Appendix C
+path does): the statistics are cut there and the modem logs it. `of` still names the full block
+count, so a reader sees a truncated list when it holds fewer records than `of`. The verdict record
+is sent after them and is never the datagram that is lost to them. A line is
 never under 93 bytes, and the verdict record is always under 64, so a reader that drops records of
 64 bytes or more (the reader in `tools/live_110a.py` did) skips them.
 
@@ -511,8 +515,13 @@ What each number is:
   decoding, in the coded stream), and it is a count of corrections only when the block decoded
   right. The modem needs no knowledge of the payload to produce it. Uncoded modes report `-`.
 - `quality_db`: the decoder's probe-based estimate of the block's signal-to-noise ratio. An estimate.
+  When the decoder did not score a block it falls back to the quality of the whole span, so the
+  value then says nothing about that block; the record does not mark which blocks fell back.
+  For the 75 bps whole-burst decode it is derived from the decoder's per-block error estimate.
 - `gate`: whether the block cleared the mode's quality gate, a confidence threshold. It is not a
   frame check: 110A has no CRC.
+  For the 75 bps whole-burst decode the gate is judged on the whole message, not per block, so
+  `gate` is `-` for every block; the whole-message result is the verdict record's.
 - `bytes`: bytes the block decoded to. The whole-burst decode (75 bps) does not split bytes by block.
 
 Not provided: a bit error rate of the payload. The modem does not know what was sent, so it cannot

@@ -42,17 +42,12 @@ def read_records(sock):
             return out
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--server", required=True)
-    ap.add_argument("--work", required=True)
-    a = ap.parse_args()
-    os.makedirs(a.work, exist_ok=True)
-
+def play(a, n, tag):
+    """A 600S burst of n bytes through a modem with a verdict socket nobody drains until the end."""
     mine, theirs = socket.socketpair(socket.AF_UNIX, socket.SOCK_DGRAM)
-    msg = R.text(1200, "STATS")
+    msg = R.text(n, "STATS")
     # the transmitter: no verdict socket
-    tx = A.Server(a.server, a.work, "rxstats_tx", ["--rx-fast"])
+    tx = A.Server(a.server, a.work, "rxstats_tx_" + tag, ["--rx-fast", "--rx-max", "0"])
     d_tx = A.TcpDte(tx.tcp)
     A.handshake(d_tx)
     try:
@@ -62,7 +57,8 @@ def main():
         tx.stop()
     x = np.concatenate([np.zeros(R.FS), wav, np.zeros(10 * R.FS)])
 
-    srv = A.Server(a.server, a.work, "rxstats_rx", ["--rx-fast", "--rx-verdict-fd", str(theirs.fileno())],
+    srv = A.Server(a.server, a.work, "rxstats_rx_" + tag,
+                   ["--rx-fast", "--rx-max", "0", "--rx-verdict-fd", str(theirs.fileno())],
                    pass_fds=(theirs.fileno(),))
     theirs.close()
     d = A.TcpDte(srv.tcp)
@@ -80,6 +76,16 @@ def main():
         srv.stop()
     records = read_records(mine)
     mine.close()
+    return msg, rx, log, records
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--server", required=True)
+    ap.add_argument("--work", required=True)
+    a = ap.parse_args()
+    os.makedirs(a.work, exist_ok=True)
+    msg, rx, log, records = play(a, 1200, "short")
 
     A.check(len(rx) == 1 and rx[0][2] == msg, "A.5.1.2.6", f"the burst is delivered exact ({len(rx)} receptions)")
     stats = [r for r in records if r.startswith(b"STATS ")]
@@ -114,6 +120,23 @@ def main():
             "the last streamed block, and only it, is flagged last")
     A.check(sum(int(f[5]) for f in streamed) == len(msg), "bytes",
             f"the streamed blocks' bytes add up to the message ({sum(int(f[5]) for f in streamed)} of {len(msg)})")
+
+    # A burst of more than 300 blocks to a reader that drains only at the end: the statistics are
+    # truncated (at most 64 records, each naming the burst's full block count in "of"), and the
+    # verdict arrives intact, as the last record.
+    msg, rx, log, records = play(a, 16000, "long")
+    stats = [r for r in records if r.startswith(b"STATS ")]
+    verdicts = [r for r in records if not r.startswith(b"STATS ")]
+    parsed = [STATS.match(r) for r in stats]
+    A.check(len(rx) == 1 and rx[0][2] == msg, "A.5.1.2.6", f"the long burst is delivered exact ({len(rx)} receptions)")
+    A.check(len(verdicts) == 1 and 13 <= len(verdicts[0]) < 64 and verdicts[0][12] == 1 and records[-1:] == verdicts,
+            "verdict record", f"the verdict arrives intact, last, after {len(stats)} STATS records ({verdicts[:1]!r})")
+    A.check(bool(stats) and all(parsed) and len(stats) <= 64, "STATS truncation",
+            f"at most 64 STATS records ({len(stats)})")
+    total = {int(m.group(3)) for m in parsed if m}
+    A.check(len(total) == 1 and min(total) > 300, "STATS truncation",
+            f"the records name the burst's full block count, over 300 ({sorted(total)}): the statistics are cut, not the burst")
+
     print(f"\n{A.PASSED}/{A.PASSED + A.FAILED} receive statistics checks passed")
     return 0 if A.FAILED == 0 else 1
 

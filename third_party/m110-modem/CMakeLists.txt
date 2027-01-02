@@ -525,7 +525,7 @@ if(Python3_Interpreter_FOUND)
   add_test(NAME appa_rx_stats
            COMMAND ${Python3_EXECUTABLE} -I -B ${CMAKE_SOURCE_DIR}/test/lan/appa_rx_stats.py
                    --server $<TARGET_FILE:m110_lan> --work ${CMAKE_BINARY_DIR}/lan_rx_stats_work)
-  set_tests_properties(appa_rx_stats PROPERTIES LABELS "lan" TIMEOUT 300 RUN_SERIAL TRUE SKIP_RETURN_CODE 77)
+  set_tests_properties(appa_rx_stats PROPERTIES LABELS "lan" TIMEOUT 900 RUN_SERIAL TRUE SKIP_RETURN_CODE 77)
   # The live path's two D1/D2 reads of one preamble, made to disagree: the mode decoded and the
   # packets the DTE gets (needs numpy; 77 = skip)
   add_test(NAME appa_mode_read
