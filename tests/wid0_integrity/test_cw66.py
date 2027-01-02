@@ -113,3 +113,24 @@ class Intervention(unittest.TestCase):
             with self.assertRaises(ValueError):
                 guard(before, after, mode)
         guard('MMMM', 'EEEE', 'combined')
+
+
+class FreshTransfer(unittest.TestCase):
+    def test_no_prior_end(self):
+        from cw66_transfer import eligible
+        miss = '0 0 1 1920 1 0 1 7 17 1 0 -1 1 2 1 100 - -'
+        end = miss.replace('17 1 0 -1', '17 1 1 120')
+        for i in (-1, 2, 3, 6):
+            for arm in (0, 1):
+                rows = [[['reads', 'metadata', miss, miss, 'prefix 1', 'ends', miss], []]
+                        for _ in range(2)]
+                if i > 0:
+                    rows[arm][0][i] = end
+                self.assertEqual(eligible(rows), i < 0)
+
+    def test_fresh(self):
+        from cw66_transfer import roster
+        rows = list(roster())
+        self.assertEqual(len({(n, m) for n, m, _ in rows}), 40)
+        self.assertTrue({n for n, _, _ in rows}.isdisjoint(n for n, _, _ in cw66.roster()))
+        self.assertEqual(sum(order for _, _, order in rows), 20)
