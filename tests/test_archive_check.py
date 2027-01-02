@@ -36,6 +36,10 @@ def end_line(block, word="real"):
 # real modem_tx_wav; these only state the block size independently of the check's own layout.
 SHAPE = {"150S": (1, 18), "150L": (1, 144), "300S": (1, 18), "300L": (1, 144), "600S": (1, 18), "600L": (1, 144),
          "1200S": (2, 36), "1200L": (2, 288), "2400S": (3, 72), "2400L": (3, 576)}
+# MIL-STD-188-110 constants per rate, independent of the check under test: data and probe symbols a
+# frame, and the repeats of each coded bit (150 and 300 bps).
+STD_FRAME = {"150": (20, 20), "300": (20, 20), "600": (20, 20), "1200": (20, 20), "2400": (32, 16)}
+STD_REPEAT = {"150": 4, "300": 2, "600": 1, "1200": 1, "2400": 1}
 LEAD_S = 0.5  # silence modem_tx_wav puts before the signal, as reencode_check's tx_symbols asks for it
 
 BUILD = Path(os.environ.get("CONF_BUILD") or ROOT / "build")
@@ -66,7 +70,7 @@ def real_keep(work, mode, sent, blocks, claim=None):
     """frame_agreement's symbols (what last_bits_check reads) for the real transmitter's audio of `sent` heard
     clean, re-encoded as the real transmitter does `claim` (default: sent)."""
     rate = mode[:-1]
-    u, k = script.FRAME[rate]
+    u, k = STD_FRAME[rate]
     _, fpb = script.block_layout(mode)
     tb = script.tx_symbols(str(TX_BIN), mode, sent, work)
     t0 = script.find_data_start(tb, 0, len(tb) - 1, u, k)[1]
@@ -90,9 +94,10 @@ def flipped(payload, *bits):
     return bytes(out)
 
 
-@unittest.skipUnless(HAVE_BUILD, NO_BUILD)
-class ArchiveCheck(unittest.TestCase):
+class Bins(unittest.TestCase):
     def setUp(self):
+        if not HAVE_BUILD:
+            raise AssertionError(NO_BUILD)  # a failure, never a skip: CI builds both programs
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.work = Path(tmp.name)
@@ -101,6 +106,9 @@ class ArchiveCheck(unittest.TestCase):
         for src in (RX_BIN, TX_BIN):
             (self.work / src.name).symlink_to(src)
 
+
+@unittest.skipUnless(HAVE_BUILD, NO_BUILD)
+class ArchiveCheck(Bins):
     def test_child_exit_wins_over_stdout(self):
         # The real receiver over silence decodes nothing and exits 1.
         args = (str(RX_BIN), self.audio, 8000, 0, self.work)
@@ -112,6 +120,205 @@ class ArchiveCheck(unittest.TestCase):
         code, failed, _ = check.run_content_check(self.conf, self.audio, 0, 1, 0)
         self.assertNotEqual(code, 0)
         self.assertTrue(failed)
+
+    def on_air(self, mode, sent, frames, claims, eom=0, silence=0, symbols=0, late=None):
+        """The real check over the real transmitter's signal of `sent`, cut after `frames` frames and `symbols`
+        symbols more and then `silence` s, decoded by the real m110a_rx: content_check's result for each payload
+        of claims (the check judges those bytes against the signal). late: (frame, symbols), the grid moves that
+        many symbols later at that frame (a gap in the channel)."""
+        rate = mode[:-1]
+        u, k = STD_FRAME[rate]
+        data_at = int((LEAD_S + (4.8 if mode.endswith("L") else 0.6)) * script.FS)  # the first frame, as the check finds it
+        x = transmit(mode, sent, str(self.work))
+        if late:
+            x = gap(x, data_at + late[0] * (u + k) * script.SPS, late[1])
+        heard = np.append(x[:data_at + (frames * (u + k) + symbols) * script.SPS], np.zeros(silence * script.FS))
+        results = []
+        for claim in claims:
+            (self.work / "claim.bin").write_bytes(claim)
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                script.check(argparse.Namespace(rx=str(RX_BIN), tx=str(TX_BIN), offset_hz=0.0, bytes=str(self.work / "claim.bin"),
+                                                capture="cut.wav", frames_json=None, require_rx_success=False),
+                             heard, script.FS, str(self.work))
+            start = re.search(r" start (\S+) s ", out.getvalue())
+            self.assertIsNotNone(start, out.getvalue())
+            self.conf["require-pass-reports"] = True
+            # The report the real check printed, handed to content_check as the nested check's output.
+            (self.work / "reencode_check.py").write_text("print(" + repr(out.getvalue()) + ")\n")
+            results.append(check.content_check(self.conf, self.audio, {"start_s": float(start.group(1)), "mode": mode, "eom": eom},
+                                               claim, 0, 1))
+        return results
+
+    def test_a_line_is_a_real_interleaver_block(self):
+        # 40 blocks of 600S whose audio ends with the last one. The check has 1439 of the 1440 frames; at
+        # 1439 // 40 frames a line it stopped at frame 1399, before block 40 (1404-1439) began.
+        sent = np.random.default_rng(96).bytes(40 * 45)
+        exact, wrong = self.on_air("600S", sent, 1440, (sent, flipped(sent, 8 * 1770 + 3)))
+        self.assertTrue(check.is_real(exact), exact)
+        self.assertEqual(wrong["verdict"], "content wrong", wrong)
+        self.assertEqual(wrong["why"], "window check NOT REAL in block 40")
+
+    def test_a_block_the_signal_ends_in_is_not_judged(self):
+        sent = np.random.default_rng(97).bytes(3 * 45)
+        short, = self.on_air("600S", sent, 103, (sent,))
+        self.assertEqual((short["verdict"], short["why"]),
+                         (check.CONTENT_UNVERIFIABLE, "window check NOT VERIFIABLE in block 3"), short)
+        self.assertEqual(short["verified_bytes"], 89)
+
+    def test_a_block_is_judged_once_the_audio_holds_the_frames_it_reads(self):
+        # The window check reads all but a block's last 2 frames, and a symbol 10 symbols of audio after it
+        # (matched filter 6, equalizer 4). Cut 12 symbols after the last frame read, the block is judged; cut 8
+        # after it, or where a late grid step pushes the frame past the end, it is not.
+        rng = np.random.default_rng(101)
+        for mode in ("150S", "300S", "600S", "1200S", "2400S"):
+            bits, frames = script.block_layout(mode)
+            blocks = {"150S": 4, "300S": 2}.get(mode, 1)
+            sent = rng.bytes(blocks * bits // 8)
+            read, end = blocks * frames - 2, 8 * len(sent)
+            claims = (sent, flipped(sent, end - bits // 2), flipped(sent, end - 1))
+            with self.subTest(mode, cut="after the filters' reach"):
+                exact, *wrongs = self.on_air(mode, sent, read, claims, symbols=12)
+                self.assertTrue(check.is_real(exact), exact)
+                self.assertEqual([w["verdict"] for w in wrongs], ["content wrong"] * 2, wrongs)
+            for cut, more in (("inside it", dict(symbols=8)),
+                              ("late step", dict(symbols=41, late=(read - (read % 8 or 8), 42)))):
+                with self.subTest(mode, cut=cut):
+                    result, = self.on_air(mode, sent, read, (sent,), **more)
+                    self.assertEqual((result["verdict"], result.get("why")),
+                                     (check.CONTENT_UNVERIFIABLE, f"window check NOT VERIFIABLE in block {blocks}"), result)
+
+    def test_the_tail_is_judged_once_the_audio_holds_the_frames_it_reads(self):
+        # 600S, 45 bytes and EOM: 2 blocks, and the tail block reads up to frame 69.
+        sent = np.random.default_rng(102).bytes(45)
+        for symbols, tail in ((12, "checked"), (8, "not checked")):
+            with self.subTest(symbols=symbols):
+                result, = self.on_air("600S", sent, 70, (sent,), 1, symbols=symbols)
+                self.assertEqual(result["tail"], tail, result)
+                self.assertTrue(check.is_real(result), result)
+
+    def test_whole_blocks_without_a_tail_need_their_last_bits(self):
+        # 600L, one block: the wrong last bit leaves 2 far-off symbols of 5,720, and the block reads real.
+        # With eom=1 and the EOM's block missing, "tail not checked" leaves the same bits open.
+        sent = np.random.default_rng(98).bytes(360)
+        for eom in (0, 1):
+            with self.subTest(eom=eom):
+                exact, wrong = self.on_air("600L", sent, 288, (sent, flipped(sent, 2879)), eom, silence=1)
+                self.assertTrue(check.is_real(exact), exact)
+                self.assertFalse(check.is_real(wrong), wrong)
+                self.assertEqual((wrong["window_verdicts"], wrong["verdict"]), ({"1": "real"}, "content wrong"))
+
+    def test_last_bits_in_every_mode(self):
+        rng = np.random.default_rng(99)
+        for mode, (per, cols) in SHAPE.items():
+            u, k = STD_FRAME[mode[:-1]]
+            repeat = STD_REPEAT[mode[:-1]]
+            bits, frames = script.block_layout(mode)
+            self.assertEqual((bits, frames), (check.block_bits(mode), 40 * cols // per // u))
+            blocks = 4 if mode == "150S" else 2
+            sent = rng.bytes(blocks * bits // 8)
+            end = 8 * len(sent)
+            base = real_keep(str(self.work), mode, sent, blocks)
+            clean, tsym = base["r"], base["tsym"]
+            # Endings: the last bit, bit 6 from the end, and an error over 14 bits that leaves 6 coded bits.
+            wrongs = [flipped(sent, end - 1), flipped(sent, end - 6), flipped(sent, *self.light_path(end, 14))]
+
+            def verdict(claim, level, seed=0):
+                noise = np.random.default_rng(seed).normal(0, level / 2 ** .5, (*clean.shape, 2)) @ (1, 1j)
+                keep = {"r": clean * np.exp(0.3j) + noise, "tsym": self.claimed(mode, sent, blocks, claim)}
+                return script.last_bits_check(mode, claim, blocks, keep)[0]
+
+            with self.subTest(mode):
+                quiet = 0.05
+                self.assertEqual(verdict(sent, quiet), "real")
+                for claim in wrongs:
+                    self.assertTrue(verdict(claim, quiet).startswith("NOT REAL"), verdict(claim, quiet))
+                loud = 2.0 * repeat ** .5  # neither ending stands out: no verdict either way
+                for seed in range(5):
+                    for claim in (sent, *wrongs):
+                        self.assertRegex(verdict(claim, loud, seed), r"^NOT VERIFIABLE: the last \d+ data bits: ")
+                    # Far under the code's reach a wrong path always fits better; right bytes are still not refused.
+                    self.assertRegex(verdict(sent, 4 * loud, seed), r"^NOT VERIFIABLE: ")
+                # The last block cut 3 frames short, and a re-encoded block that is not the payload's.
+                short = {"r": clean[:-3], "tsym": tsym[:-3]}
+                self.assertIn("signal ends", script.last_bits_check(mode, sent, blocks, short)[0])
+                other = {"r": clean, "tsym": self.claimed(mode, sent, blocks, wrongs[0])}
+                self.assertIn("not the one expected", script.last_bits_check(mode, sent, blocks, other)[0])
+
+    def test_symbols_that_are_not_finite_are_not_verifiable(self):
+        sent = np.random.default_rng(103).bytes(45)
+        base = real_keep(str(self.work), "600S", sent, 1)
+        tsym, clean = base["tsym"], base["r"]
+        self.assertEqual(script.last_bits_check("600S", sent, 1, {"r": clean, "tsym": tsym})[0], "real")
+        for bad in (np.nan, np.inf, -np.inf, complex(0, np.nan), 1e200):
+            for where in (slice(None), 5, 33, (12, 3), (12, 25)):  # all, one frame, one data and one probe symbol
+                with self.subTest(bad=bad, where=where), np.errstate(all="ignore"):
+                    r = clean.copy()
+                    r[where] = bad
+                    verdict = script.last_bits_check("600S", sent, 1, {"r": r, "tsym": tsym})[0]
+                    if bad == 1e200 and where != slice(None):
+                        self.assertNotIn("nan", verdict)  # finite: a crash, which may leave the rest to judge
+                    else:
+                        self.assertRegex(verdict, r"^NOT VERIFIABLE: the last 48 data bits: ")
+
+    def test_last_bits_do_not_use_the_frames_with_other_probes(self):
+        # A block's last two frames carry D1/D2 probes, not the scrambler's. Whatever they hold, in the last
+        # block or in the one before it (whose last frame comes before frame 0), the odds are the same.
+        rng = np.random.default_rng(100)
+        in_first, in_tail = set(), set()
+        for mode, (per, _) in SHAPE.items():
+            u, k = STD_FRAME[mode[:-1]]
+            repeat = STD_REPEAT[mode[:-1]]
+            bits, frames = script.block_layout(mode)
+            blocks = 4 if mode == "150S" else 2
+            sent = rng.bytes(blocks * bits // 8)
+            tsym = real_keep(str(self.work), mode, sent, blocks)["tsym"]
+            r = script.PSK8[tsym] + rng.normal(0, 0.1, (*tsym.shape, 2)) @ (1, 1j)
+            other = r.copy()
+            for b in range(1, blocks + 1):
+                other[b * frames - 2:b * frames] = 3 * rng.normal(0, 1, (2, u + k, 2)) @ (1, 1j)
+            order = script.fetch_order(mode)
+            for i in np.flatnonzero(order // 2 // repeat >= bits - 6):  # the symbols of the last 6 steps
+                {0: in_first, frames - 2: in_tail, frames - 1: in_tail}.get(i // per // u, set()).add(mode)
+            with self.subTest(mode):
+                got = [script.last_bits_check(mode, sent, blocks, {"r": x, "tsym": tsym}) for x in (r, other)]
+                self.assertEqual(got[0], got[1])
+                self.assertEqual(got[0][0], "real")
+        # The modes where those symbols do fall in frame 0, and in the two frames that are left out.
+        self.assertEqual(in_first, {"150S", "150L", "300S", "300L", "600S", "600L", "1200S", "1200L", "2400S"})
+        self.assertEqual(in_tail, {"150S", "150L", "2400S"})
+
+    def claimed(self, mode, sent, blocks, claim):
+        """The symbols the real transmitter gives for the claimed bytes (one transmission per claim)."""
+        cache = self.__dict__.setdefault("_claimed", {})
+        key = (mode, sent, claim)
+        if key not in cache:
+            cache[key] = real_keep(str(self.work), mode, sent, blocks, claim)["tsym"]
+        return cache[key]
+
+    @staticmethod
+    def light_path(end, steps):
+        """The data bits of the error path over the last `steps` bits, never merged, that changes the
+        fewest coded bits in them."""
+        best = {0x40: (sum(bin(0x40 & g).count("1") & 1 for g in (0x5B, 0x79)), (0,))}
+        for t in range(1, steps):
+            grown = {}
+            for reg, (weight, path) in best.items():
+                for b in (0, 1):
+                    r = reg >> 1 | b << 6
+                    w = weight + sum(bin(r & g).count("1") & 1 for g in (0x5B, 0x79))
+                    if r >> 1 and w < grown.get(r, (99,))[0]:
+                        grown[r] = (w, path + (t,) * b)
+            best = grown
+        weight, path = min(best.values())
+        assert weight < 10, weight
+        return [end - steps + t for t in path]
+
+
+
+class ParserCheck(Bins):
+    """content_check over the nested check's report text. The report lines are written here, not
+    recorded. The class never skips: without the build it fails."""
 
     def verdict(self, report, payload=b"abc", mode="600S", eom=None):
         (self.work / "reencode_check.py").write_text(
@@ -282,199 +489,6 @@ class ArchiveCheck(unittest.TestCase):
             with self.subTest(words=words):
                 result = self.counted("600S", 89, words, tail=True, eom=1)
                 self.assertEqual(result["verified_bytes"], verified, result)
-
-    def on_air(self, mode, sent, frames, claims, eom=0, silence=0, symbols=0, late=None):
-        """The real check over the real transmitter's signal of `sent`, cut after `frames` frames and `symbols`
-        symbols more and then `silence` s, decoded by the real m110a_rx: content_check's result for each payload
-        of claims (the check judges those bytes against the signal). late: (frame, symbols), the grid moves that
-        many symbols later at that frame (a gap in the channel)."""
-        rate = mode[:-1]
-        u, k = script.FRAME[rate]
-        data_at = int((LEAD_S + (4.8 if mode.endswith("L") else 0.6)) * script.FS)  # the first frame, as the check finds it
-        x = transmit(mode, sent, str(self.work))
-        if late:
-            x = gap(x, data_at + late[0] * (u + k) * script.SPS, late[1])
-        heard = np.append(x[:data_at + (frames * (u + k) + symbols) * script.SPS], np.zeros(silence * script.FS))
-        results = []
-        for claim in claims:
-            (self.work / "claim.bin").write_bytes(claim)
-            out = io.StringIO()
-            with contextlib.redirect_stdout(out):
-                script.check(argparse.Namespace(rx=str(RX_BIN), tx=str(TX_BIN), offset_hz=0.0, bytes=str(self.work / "claim.bin"),
-                                                capture="cut.wav", frames_json=None, require_rx_success=False),
-                             heard, script.FS, str(self.work))
-            start = re.search(r" start (\S+) s ", out.getvalue())
-            self.assertIsNotNone(start, out.getvalue())
-            self.conf["require-pass-reports"] = True
-            # The report the real check printed, handed to content_check as the nested check's output.
-            (self.work / "reencode_check.py").write_text("print(" + repr(out.getvalue()) + ")\n")
-            results.append(check.content_check(self.conf, self.audio, {"start_s": float(start.group(1)), "mode": mode, "eom": eom},
-                                               claim, 0, 1))
-        return results
-
-    def test_a_line_is_a_real_interleaver_block(self):
-        # 40 blocks of 600S whose audio ends with the last one. The check has 1439 of the 1440 frames; at
-        # 1439 // 40 frames a line it stopped at frame 1399, before block 40 (1404-1439) began.
-        sent = np.random.default_rng(96).bytes(40 * 45)
-        exact, wrong = self.on_air("600S", sent, 1440, (sent, flipped(sent, 8 * 1770 + 3)))
-        self.assertTrue(check.is_real(exact), exact)
-        self.assertEqual(wrong["verdict"], "content wrong", wrong)
-        self.assertEqual(wrong["why"], "window check NOT REAL in block 40")
-
-    def test_a_block_the_signal_ends_in_is_not_judged(self):
-        sent = np.random.default_rng(97).bytes(3 * 45)
-        short, = self.on_air("600S", sent, 103, (sent,))
-        self.assertEqual((short["verdict"], short["why"]),
-                         (check.CONTENT_UNVERIFIABLE, "window check NOT VERIFIABLE in block 3"), short)
-        self.assertEqual(short["verified_bytes"], 89)
-
-    def test_a_block_is_judged_once_the_audio_holds_the_frames_it_reads(self):
-        # The window check reads all but a block's last 2 frames, and a symbol 10 symbols of audio after it
-        # (matched filter 6, equalizer 4). Cut 12 symbols after the last frame read, the block is judged; cut 8
-        # after it, or where a late grid step pushes the frame past the end, it is not.
-        rng = np.random.default_rng(101)
-        for mode in ("150S", "300S", "600S", "1200S", "2400S"):
-            bits, frames = script.block_layout(mode)
-            blocks = {"150S": 4, "300S": 2}.get(mode, 1)
-            sent = rng.bytes(blocks * bits // 8)
-            read, end = blocks * frames - 2, 8 * len(sent)
-            claims = (sent, flipped(sent, end - bits // 2), flipped(sent, end - 1))
-            with self.subTest(mode, cut="after the filters' reach"):
-                exact, *wrongs = self.on_air(mode, sent, read, claims, symbols=12)
-                self.assertTrue(check.is_real(exact), exact)
-                self.assertEqual([w["verdict"] for w in wrongs], ["content wrong"] * 2, wrongs)
-            for cut, more in (("inside it", dict(symbols=8)),
-                              ("late step", dict(symbols=41, late=(read - (read % 8 or 8), 42)))):
-                with self.subTest(mode, cut=cut):
-                    result, = self.on_air(mode, sent, read, (sent,), **more)
-                    self.assertEqual((result["verdict"], result.get("why")),
-                                     (check.CONTENT_UNVERIFIABLE, f"window check NOT VERIFIABLE in block {blocks}"), result)
-
-    def test_the_tail_is_judged_once_the_audio_holds_the_frames_it_reads(self):
-        # 600S, 45 bytes and EOM: 2 blocks, and the tail block reads up to frame 69.
-        sent = np.random.default_rng(102).bytes(45)
-        for symbols, tail in ((12, "checked"), (8, "not checked")):
-            with self.subTest(symbols=symbols):
-                result, = self.on_air("600S", sent, 70, (sent,), 1, symbols=symbols)
-                self.assertEqual(result["tail"], tail, result)
-                self.assertTrue(check.is_real(result), result)
-
-    def test_whole_blocks_without_a_tail_need_their_last_bits(self):
-        # 600L, one block: the wrong last bit leaves 2 far-off symbols of 5,720, and the block reads real.
-        # With eom=1 and the EOM's block missing, "tail not checked" leaves the same bits open.
-        sent = np.random.default_rng(98).bytes(360)
-        for eom in (0, 1):
-            with self.subTest(eom=eom):
-                exact, wrong = self.on_air("600L", sent, 288, (sent, flipped(sent, 2879)), eom, silence=1)
-                self.assertTrue(check.is_real(exact), exact)
-                self.assertFalse(check.is_real(wrong), wrong)
-                self.assertEqual((wrong["window_verdicts"], wrong["verdict"]), ({"1": "real"}, "content wrong"))
-
-    def test_last_bits_in_every_mode(self):
-        rng = np.random.default_rng(99)
-        for mode, (per, cols) in SHAPE.items():
-            u, k = script.FRAME[mode[:-1]]
-            repeat = script.REPEAT[mode[:-1]]
-            bits, frames = script.block_layout(mode)
-            self.assertEqual((bits, frames), (check.block_bits(mode), 40 * cols // per // u))
-            blocks = 4 if mode == "150S" else 2
-            sent = rng.bytes(blocks * bits // 8)
-            end = 8 * len(sent)
-            base = real_keep(str(self.work), mode, sent, blocks)
-            clean, tsym = base["r"], base["tsym"]
-            # Endings: the last bit, bit 6 from the end, and an error over 14 bits that leaves 6 coded bits.
-            wrongs = [flipped(sent, end - 1), flipped(sent, end - 6), flipped(sent, *self.light_path(end, 14))]
-
-            def verdict(claim, level, seed=0):
-                noise = np.random.default_rng(seed).normal(0, level / 2 ** .5, (*clean.shape, 2)) @ (1, 1j)
-                keep = {"r": clean * np.exp(0.3j) + noise, "tsym": self.claimed(mode, sent, blocks, claim)}
-                return script.last_bits_check(mode, claim, blocks, keep)[0]
-
-            with self.subTest(mode):
-                quiet = 0.05
-                self.assertEqual(verdict(sent, quiet), "real")
-                for claim in wrongs:
-                    self.assertTrue(verdict(claim, quiet).startswith("NOT REAL"), verdict(claim, quiet))
-                loud = 2.0 * repeat ** .5  # neither ending stands out: no verdict either way
-                for seed in range(5):
-                    for claim in (sent, *wrongs):
-                        self.assertRegex(verdict(claim, loud, seed), r"^NOT VERIFIABLE: the last \d+ data bits: ")
-                    # Far under the code's reach a wrong path always fits better; right bytes are still not refused.
-                    self.assertRegex(verdict(sent, 4 * loud, seed), r"^NOT VERIFIABLE: ")
-                # The last block cut 3 frames short, and a re-encoded block that is not the payload's.
-                short = {"r": clean[:-3], "tsym": tsym[:-3]}
-                self.assertIn("signal ends", script.last_bits_check(mode, sent, blocks, short)[0])
-                other = {"r": clean, "tsym": self.claimed(mode, sent, blocks, wrongs[0])}
-                self.assertIn("not the one expected", script.last_bits_check(mode, sent, blocks, other)[0])
-
-    def test_symbols_that_are_not_finite_are_not_verifiable(self):
-        sent = np.random.default_rng(103).bytes(45)
-        base = real_keep(str(self.work), "600S", sent, 1)
-        tsym, clean = base["tsym"], base["r"]
-        self.assertEqual(script.last_bits_check("600S", sent, 1, {"r": clean, "tsym": tsym})[0], "real")
-        for bad in (np.nan, np.inf, -np.inf, complex(0, np.nan), 1e200):
-            for where in (slice(None), 5, 33, (12, 3), (12, 25)):  # all, one frame, one data and one probe symbol
-                with self.subTest(bad=bad, where=where), np.errstate(all="ignore"):
-                    r = clean.copy()
-                    r[where] = bad
-                    verdict = script.last_bits_check("600S", sent, 1, {"r": r, "tsym": tsym})[0]
-                    if bad == 1e200 and where != slice(None):
-                        self.assertNotIn("nan", verdict)  # finite: a crash, which may leave the rest to judge
-                    else:
-                        self.assertRegex(verdict, r"^NOT VERIFIABLE: the last 48 data bits: ")
-
-    def test_last_bits_do_not_use_the_frames_with_other_probes(self):
-        # A block's last two frames carry D1/D2 probes, not the scrambler's. Whatever they hold, in the last
-        # block or in the one before it (whose last frame comes before frame 0), the odds are the same.
-        rng = np.random.default_rng(100)
-        in_first, in_tail = set(), set()
-        for mode, (per, _) in SHAPE.items():
-            u, k = script.FRAME[mode[:-1]]
-            repeat = script.REPEAT[mode[:-1]]
-            bits, frames = script.block_layout(mode)
-            blocks = 4 if mode == "150S" else 2
-            sent = rng.bytes(blocks * bits // 8)
-            tsym = real_keep(str(self.work), mode, sent, blocks)["tsym"]
-            r = script.PSK8[tsym] + rng.normal(0, 0.1, (*tsym.shape, 2)) @ (1, 1j)
-            other = r.copy()
-            for b in range(1, blocks + 1):
-                other[b * frames - 2:b * frames] = 3 * rng.normal(0, 1, (2, u + k, 2)) @ (1, 1j)
-            order = script.fetch_order(mode)
-            for i in np.flatnonzero(order // 2 // repeat >= bits - 6):  # the symbols of the last 6 steps
-                {0: in_first, frames - 2: in_tail, frames - 1: in_tail}.get(i // per // u, set()).add(mode)
-            with self.subTest(mode):
-                got = [script.last_bits_check(mode, sent, blocks, {"r": x, "tsym": tsym}) for x in (r, other)]
-                self.assertEqual(got[0], got[1])
-                self.assertEqual(got[0][0], "real")
-        # The modes where those symbols do fall in frame 0, and in the two frames that are left out.
-        self.assertEqual(in_first, {"150S", "150L", "300S", "300L", "600S", "600L", "1200S", "1200L", "2400S"})
-        self.assertEqual(in_tail, {"150S", "150L", "2400S"})
-
-    def claimed(self, mode, sent, blocks, claim):
-        """The symbols the real transmitter gives for the claimed bytes (one transmission per claim)."""
-        cache = self.__dict__.setdefault("_claimed", {})
-        key = (mode, sent, claim)
-        if key not in cache:
-            cache[key] = real_keep(str(self.work), mode, sent, blocks, claim)["tsym"]
-        return cache[key]
-
-    @staticmethod
-    def light_path(end, steps):
-        """The data bits of the error path over the last `steps` bits, never merged, that changes the
-        fewest coded bits in them."""
-        best = {0x40: (sum(bin(0x40 & g).count("1") & 1 for g in (0x5B, 0x79)), (0,))}
-        for t in range(1, steps):
-            grown = {}
-            for reg, (weight, path) in best.items():
-                for b in (0, 1):
-                    r = reg >> 1 | b << 6
-                    w = weight + sum(bin(r & g).count("1") & 1 for g in (0x5B, 0x79))
-                    if r >> 1 and w < grown.get(r, (99,))[0]:
-                        grown[r] = (w, path + (t,) * b)
-            best = grown
-        weight, path = min(best.values())
-        assert weight < 10, weight
-        return [end - steps + t for t in path]
 
     def test_a_report_must_identify_the_decoded_bytes(self):
         def head(data, success=1):

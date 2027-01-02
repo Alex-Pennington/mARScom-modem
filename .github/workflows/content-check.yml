@@ -43,7 +43,7 @@ jobs:
           cmake -S . -B build/dsp -DCMAKE_BUILD_TYPE=Release
           cmake --build build/dsp -j 4 --target appc_tx appc_rx
           cmake -S third_party/m110-modem -B build/bM -DCMAKE_BUILD_TYPE=Release
-          cmake --build build/bM -j 4 --target m110d_tx m110d_rx
+          cmake --build build/bM -j 4 --target m110d_tx m110d_rx m110a_rx modem_tx_wav
       - name: 110A check tests
         run: |
           python -I tests/test_archive_check.py -v
