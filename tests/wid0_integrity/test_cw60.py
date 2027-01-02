@@ -2,6 +2,8 @@
 import unittest
 
 import cw60
+import cw60_logic
+from cw60_audit import contrast
 
 
 def fixture():
@@ -63,6 +65,30 @@ class Boundary(unittest.TestCase):
         for args in [(0, 21, .44), (1, 20, .44), (2, 24, .43), (1, 24, .44)]:
             with self.assertRaises(ValueError):
                 cw60.agree(rows, *args)
+
+    def test_logic_controls(self):
+        counts = cw60_logic.challenge()
+        self.assertEqual(len(counts), 16)
+        for (_, competing, group), hits in counts.items():
+            self.assertEqual(hits, 40 if group == 'shared wrong' else 0)
+
+    def test_logic_exhaustion_and_stages(self):
+        rows = cw60_logic.example(14, 0, True, 3)
+        self.assertEqual(cw60_logic.compare(rows), (True, True))
+        for i, j in [(7, 8), (9, 11), (11, 5), (13, 4), (17, 6)]:
+            bad = rows[:]
+            fields = bad[i].split()
+            fields[j] = str(int(fields[j]) ^ 1)
+            bad[i] = ' '.join(fields)
+            self.assertFalse(cw60_logic.compare(bad)[0])
+
+    def test_edge_recount(self):
+        report = contrast(fixture(), 0)
+        self.assertEqual(report['edge_counts'], [0, 8, 0, 0])
+        self.assertEqual(report['necessary'], [2])
+        self.assertEqual(report['sufficient'], [2])
+        with self.assertRaises(ValueError):
+            contrast(fixture()+fixture()[:1], 0)
 
     def test_exposure(self):
         stock = '0 0 1 0 1 0 1 7 17 1 1 120 4 3 1 8832 nine-fixed 00'
