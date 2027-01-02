@@ -6,6 +6,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 import cw58
+import cw58_audit
 from cw01_stock import HERE
 from cw02 import replace
 
@@ -132,6 +133,17 @@ class Veto(unittest.TestCase):
         raw[2] = raw[1]
         with self.assertRaisesRegex(ValueError, 'veto disagreement'):
             cw58.inspect(raw, logs, msg)
+
+    def test_report_bounds(self):
+        tables = cw58_audit.overlap(21, 10, 1, 17)
+        self.assertTrue(all(s+t+b == 17 for s, t, b in tables))
+        self.assertEqual(min(s+b for s, t, b in tables), 7)
+        self.assertEqual(min(s for s, t, b in tables), 6)
+        self.assertEqual(max(b for s, t, b in tables), 1)
+        self.assertIn((6, 10, 1), tables)
+        self.assertIn((17, 0, 0), tables)
+        with self.assertRaises(ValueError):
+            cw58_audit.overlap(21, 10, 1, 33)
 
     def test_draws(self):
         used = set()
