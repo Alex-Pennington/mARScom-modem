@@ -681,6 +681,15 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual(rec["precheck"]["offset_db"], 10)
         self.assertEqual(len(rec["precheck"]["steps"]), 1)
 
+    def test_explicit_offset_is_a_single_step(self):
+        # 40 dB under the row's 9 dB is -31 dB: the real modem certainly fails the line, in one step.
+        code, rec = self.run_row("110B-C-3200VL-awgn", "--precheck", "known-bad", "--seconds", "10",
+                                 "--snr-offset", "40")
+        self.assertEqual(code, 0)
+        self.assertEqual(rec["result"], "fail")
+        self.assertEqual((rec["precheck"]["snr_used_db"], rec["precheck"]["offset_db"]), (9 - 40, 40))
+        self.assertEqual(len(rec["precheck"]["steps"]), 1)
+
     def test_modem_commit_and_no_git_metadata_run_without_git(self):
         sha = "ab" * 20
         calls = []
