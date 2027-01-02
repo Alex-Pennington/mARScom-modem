@@ -93,6 +93,7 @@ struct Config {
     bool rx_low_quality = true;
     bool rx_110d = false;       // also run the 110D receiver
     int rx_verdict_fd = -1;     // private socket to the local receive process
+    int tx_written_fd = -1;     // private socket told when the transmit audio has been written
     bool rx_realtime = true;   // pace delivery at the over-the-air rate
     Duplex duplex = Duplex::FULL;
     uint32_t min_latency_ms = 100, max_latency_ms = 5000;  // Figure A-8, modem configuration
@@ -241,7 +242,24 @@ std::vector<int16_t> to_pcm(const std::vector<float>& sig) {
     return out;
 }
 
+bool write_audio_sink(const std::vector<int16_t>& pcm, std::string& written_path);
+
+// Private, opt-in (--tx-written-fd). One datagram when the audio has been written, that is after
+// the file's rename or the end of the stdout write: "<count> <seconds> <path>", seconds being
+// the audio's length at 48 kHz and path "-" for stdout. It sits beside the Appendix A status and
+// changes none of it. A full or closed socket is ignored and never waits.
 bool write_audio(const std::vector<int16_t>& pcm) {
+    std::string path = "-";
+    const bool ok = write_audio_sink(pcm, path);
+    if (ok && cfg.tx_written_fd >= 0) {
+        char rec[512];
+        const int n = snprintf(rec, sizeof rec, "%d %.6f %s", g_tx_count, double(pcm.size()) / 48000.0, path.c_str());
+        if (n > 0 && size_t(n) < sizeof rec) (void)::send(cfg.tx_written_fd, rec, size_t(n), MSG_DONTWAIT | MSG_NOSIGNAL);
+    }
+    return ok;
+}
+
+bool write_audio_sink(const std::vector<int16_t>& pcm, std::string& written_path) {
     g_tx_count++;
     std::vector<uint8_t> b;
     bool wav = cfg.tx_format == "wav";
@@ -266,6 +284,7 @@ bool write_audio(const std::vector<int16_t>& pcm) {
     std::string path = cfg.tx_out;
     size_t p = path.find("%d");
     if (p != std::string::npos) path.replace(p, 2, std::to_string(g_tx_count));
+    written_path = path;
     std::string tmp = path + ".part";
     FILE* f = fopen(tmp.c_str(), "wb");
     if (!f) return false;
@@ -2822,6 +2841,7 @@ int main(int argc, char** argv) {
         else if (a == "--rx-110d") also_rx_110d = true;
         else if (a == "--rx-fast") cfg.rx_realtime = false;
         else if (a == "--rx-verdict-fd") cfg.rx_verdict_fd = atoi(val().c_str());
+        else if (a == "--tx-written-fd") cfg.tx_written_fd = atoi(val().c_str());
         else if (a == "--verbose") cfg.verbose = true;
         else if (a == "--rx-gap") cfg.rx_gap = atof(val().c_str());
         else if (a == "--rx-squelch") { val(); logf("--rx-squelch has no effect: bursts are found by their preamble"); }

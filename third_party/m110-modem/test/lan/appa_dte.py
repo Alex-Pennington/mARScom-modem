@@ -19,6 +19,7 @@ Phases
   tcp-limits delayed probe, FIFO backpressure and status cadence
   udp-limits timestamp jitter, FIFO accounting, holdoff and rejection, forced drain and ping lockout
   tcp-realtime sample delivery before LAST, FIFO critical values and forced-drain NACK
+  tx-written  the private --tx-written-fd record: sent once the WAV exists, carries its length, leaves FLUSHED as it was
 
 Usage: python3 -I -B test/lan/appa_dte.py --server BUILD/bin/m110_lan --work DIR [--phases tcp,half,udp,tcp-limits,udp-limits]
 """
@@ -361,7 +362,7 @@ def free_ports(n):
 
 
 class Server:
-    def __init__(self, exe, work, tag, extra=(), capture_audio=False):
+    def __init__(self, exe, work, tag, extra=(), capture_audio=False, pass_fds=()):
         self.tcp, self.rci, self.udp = free_ports(3)
         self.work = work
         self.tag = tag
@@ -373,7 +374,7 @@ class Server:
         args = [exe, "--mode", "600S", "--tx-out", self.wav, "--rx-in", "-", "--port", str(self.tcp),
                 "--rci-port", str(self.rci), "--udp-port", str(self.udp), "--bind", "127.0.0.1"] + list(extra)
         audio_sink = subprocess.PIPE if capture_audio else subprocess.DEVNULL
-        self.p = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=audio_sink, stderr=self.log)
+        self.p = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=audio_sink, stderr=self.log, pass_fds=pass_fds)
         self.first_feed = True
         # ready once it logs its "ready:" line (a probe connection would take the DTE slot)
         logpath = os.path.join(work, f"{tag}.log")
@@ -1373,6 +1374,71 @@ def phase_live_socket_modes(a):
         rx.stop()
 
 
+def run_one_message(a, tag, extra=(), pass_fds=()):
+    """One 120-byte message through a fresh server; returns the server and the DTE's tx-status
+    states from TRANSMIT_START on, up to and including FLUSHED."""
+    srv = Server(a.server, a.work, tag, extra, pass_fds=pass_fds)
+    d = TcpDte(srv.tcp)
+    handshake(d)
+    d.send(tcp_packet(0x00, b"\x01"))
+    wait_tx_state(d, 3)
+    d.send(data_transfer(2, struct.pack(">4xQ", 1000), payload_bytes(120, 9)))
+    d.send(tcp_packet(0x00, b"\x02"))
+    _, seen = wait_tx_state(d, 1, 30)
+    return srv, d, seen
+
+
+def collapse(states):
+    return [s for i, s in enumerate(states) if i == 0 or s != states[i - 1]]
+
+
+def phase_tx_written(a):
+    """--tx-written-fd: a private record when the transmit audio is written. FLUSHED, DRAINING and
+    the status sequence stay as they are without the option."""
+    base, bd, base_seen = run_one_message(a, "txw_base")
+    try:
+        check(base_seen and base_seen[-1] == 1 and 5 in base_seen, "A.5.1.2.5 steps 12-13",
+              f"without the option: DRAINING_OK (5) then FLUSHED (1), states {base_seen}")
+    finally:
+        bd.close()
+        base.stop()
+    mine, theirs = socket.socketpair(socket.AF_UNIX, socket.SOCK_DGRAM)
+    try:
+        srv, d, seen = run_one_message(a, "txw", ("--tx-written-fd", str(theirs.fileno())), (theirs.fileno(),))
+    finally:
+        theirs.close()
+    try:
+        check(seen and seen[-1] == 1 and 5 in seen and seen.index(5) < seen.index(1) and seen.count(1) == 1,
+              "A.5.1.2.5 steps 12-13", f"with the option: DRAINING_OK then one FLUSHED, states {seen}")
+        check(collapse(seen) == collapse(base_seen), "A.5.1.2.5 step 13",
+              f"the status sequence is the same with and without the option: {collapse(seen)} vs {collapse(base_seen)}")
+        # FLUSHED has been seen, so the record, sent before the reset, must already be queued
+        mine.settimeout(0)
+        try:
+            rec = mine.recv(512).decode()
+        except (BlockingIOError, OSError):
+            rec = None
+        check(rec is not None, "private --tx-written-fd record", f"the record was sent before FLUSHED was reported: {rec!r}")
+        count, seconds, path = (rec.split(" ", 2) if rec else (None, None, None))
+        check(count == "1" and path == srv.wav_n(1), "private --tx-written-fd record",
+              f"record names message 1 and the WAV path: {rec!r}")
+        ok, size = wav_ok(srv.wav_n(1)) if os.path.exists(srv.wav_n(1)) else (False, 0)
+        check(ok, "private --tx-written-fd record", f"the WAV exists, complete, when the record is read ({size} bytes)")
+        want = (size - 44) / 2 / 48000.0
+        check(seconds is not None and abs(float(seconds) - want) < 1e-5, "private --tx-written-fd record",
+              f"the length in the record, {seconds} s, is the WAV's, {want:.6f} s")
+        mine.settimeout(0.5)
+        try:
+            more = mine.recv(512)
+        except (socket.timeout, OSError):
+            more = None
+        check(more is None, "private --tx-written-fd record", "exactly one record per message")
+    finally:
+        mine.close()
+        d.close()
+        srv.stop()
+
+
 def phase_reconfigure(a):
     path = os.path.join(a.work, "mode")
     with open(path, "w") as config:
@@ -1440,7 +1506,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--server", required=True)
     ap.add_argument("--work", required=True)
-    ap.add_argument("--phases", default="reconfigure,socket-modes,live-socket-modes,tcp,half,udp,tcp-limits,udp-limits,tcp-realtime,udp-realtime,udp-rx-fifo")
+    ap.add_argument("--phases", default="reconfigure,socket-modes,live-socket-modes,tcp,half,udp,tcp-limits,udp-limits,tcp-realtime,udp-realtime,udp-rx-fifo,tx-written")
     a = ap.parse_args()
     os.makedirs(a.work, exist_ok=True)
     for ph in a.phases.split(","):
@@ -1449,7 +1515,7 @@ def main():
          "tcp": phase_tcp, "half": phase_half, "udp": phase_udp,
          "tcp-limits": phase_tcp_limits, "udp-limits": phase_udp_limits,
          "tcp-realtime": phase_tcp_realtime, "udp-realtime": phase_udp_realtime,
-         "udp-rx-fifo": phase_udp_rx_fifo}[ph](a)
+         "udp-rx-fifo": phase_udp_rx_fifo, "tx-written": phase_tx_written}[ph](a)
     print(f"\n{PASSED}/{PASSED + FAILED} Appendix A DTE checks passed")
     return 0 if FAILED == 0 else 1
 
