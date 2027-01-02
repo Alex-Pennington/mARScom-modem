@@ -21,6 +21,12 @@ Phases
            air rate; 600S, 1200S, 2400S, 4800S and 600L packet for packet as the earlier rule
            (ceil(bf/8) bytes per packet) gave them
 
+  stream24 (reproduction of mARScom-modem#3; not in the default phases, ctest appa_lan_75_stream_repro
+           with -DM110_REPRO_TESTS=ON) a 24-byte 75S message from the real transmitter, played
+           into m110_lan's stdin at the real sample rate with the stream held open afterwards,
+           with no tail, a 0.5 s tail and a 4 s tail; the same audio from a file as control. Each
+           case must give exactly one reception of the exact 24 bytes
+
 Usage: python3 -I -B test/lan/appa_m75.py --server BUILD/bin/m110_lan --rx BUILD/bin/m110a_rx
            --wav-rx BUILD/bin/m75_wav_rx --work DIR [--phases tx75,rx75,framing]
 Exit 77 (skipped) when numpy is not installed.
@@ -290,6 +296,96 @@ def phase_framing(a):
         framing_case(a, mode, n)
 
 
+# ======================================================================== stream24
+MSG24 = b"SHORT 75S STREAM TEST 24"   # exactly 24 bytes
+STREAM_LEAD_S = 4.0               # silence before the transmit WAV, as rx75
+STREAM_HOLD_S = 30.0              # a stream case waits this long after its last sample, input still open
+FILE_WAIT_S = 60.0                # a file case waits this long for the reception to end
+
+
+def wav_bytes(pcm):
+    """16-bit mono 48 kHz PCM WAV."""
+    hdr = b"RIFF" + struct.pack("<I", 36 + len(pcm)) + b"WAVEfmt " + struct.pack("<IHHIIHH", 16, 1, 1, FS, FS * 2, 2, 16)
+    return hdr + b"data" + struct.pack("<I", len(pcm)) + pcm
+
+
+def tx_wav24(a):
+    """A DTE sends MSG24 to a modem configured 75S; returns the transmit WAV's path (or None)."""
+    srv = A.Server(a.server, a.work, "m75s24_tx", ["--mode", "75S", "--rx-fast"])
+    d = A.TcpDte(srv.tcp)
+    try:
+        A.handshake(d)
+        A.send_message(d, MSG24)
+        p, _ = A.wait_tx_state(d, 1, 120)
+        return srv.wav_n(1) if p is not None and A.wait_file(srv.wav_n(1), 60) else None
+    finally:
+        d.close()
+        srv.stop()
+
+
+def case24(a, wav, tail_s, stream):
+    """One receive case. stream: PCM into stdin at the real rate, stdin then held open, no more
+    samples. Otherwise the same audio as a file (--rx-in FILE, read to its end). Passes when there
+    is exactly one reception and it carries MSG24 exactly."""
+    kind = "stream" if stream else "file"
+    label = f"75S 24 bytes, {kind}, tail {tail_s:g} s"
+    tag = f"m75s24_{kind}_{str(tail_s).replace('.', 'p')}"
+    w = np.frombuffer(open(wav, "rb").read()[44:], dtype="<i2").astype(np.float64) / 32768.0
+    x = np.concatenate([np.zeros(int(STREAM_LEAD_S * FS)), w, np.zeros(int(tail_s * FS))])
+    pcm = R.to_pcm(x)
+    path = os.path.join(a.work, tag + "_in.wav")
+    extra = ["--mode", "75S"]
+    if not stream:
+        open(path, "wb").write(wav_bytes(pcm))
+        extra += ["--rx-in", path]   # a later --rx-in overrides the server's "-"
+    srv, d = R.start(a, tag, extra)
+    try:
+        col = R.Collector(d)
+        t_first = time.time()
+        if stream:
+            fd = R.Feeder(srv.p, pcm, {})
+            fd.done.wait(len(x) / FS + 60)
+            t_last = time.time()
+            wait_until = t_last + STREAM_HOLD_S   # stdin stays open: srv.p.stdin is never closed here
+        else:
+            t_last = t_first
+            wait_until = t_first + FILE_WAIT_S
+        while time.time() < wait_until and not any(r[4] is not None for r in col.receptions()):
+            time.sleep(0.2)
+        time.sleep(0.5)
+        col.stop = True
+        rx = col.receptions()
+        log = R.log_text(srv)
+        done_s = (rx[0][4] - t_last) if rx and rx[0][4] is not None else None
+        if stream:
+            A.check(fd.dropped == 0, "brief: no receive audio dropped",
+                    f"{label}: {fd.dropped} of {fd.dropped + fd.written} samples dropped, {len(x) / FS:.1f} s fed in real time")
+        A.check(len(rx) == 1 and rx[0][4] is not None, "A.5.1.2.6",
+                f"{label}: exactly one reception, CARRIER DETECTED ... NO CARRIER, within "
+                f"{STREAM_HOLD_S if stream else FILE_WAIT_S:g} s of the last sample "
+                f"({len(rx)} receptions; end {'none' if done_s is None else f'{done_s:+.2f} s'} from the last sample)")
+        got = rx[0][2] if rx else b""
+        A.check(got == MSG24, "A.5.1.2.6 steps 3-5", f"{label}: the 24 bytes delivered exact ({got!r})")
+        if not (len(rx) == 1 and got == MSG24):
+            print("\n".join(l for l in log.splitlines() if "rx:" in l)[-2000:])
+        return got == MSG24 and len(rx) == 1
+    finally:
+        d.close()
+        srv.stop()
+
+
+def phase_stream24(a):
+    wav = tx_wav24(a)
+    A.check(wav is not None, "A.5.1.2.5", "75S: the DTE's 24-byte message is transmitted to a WAV")
+    if wav is None:
+        return
+    print(f"INFO  transmit WAV {(os.path.getsize(wav) - 44) / 2 / FS:.2f} s long (lead silence {LEAD_S} s included)")
+    for tail in (0.0, 0.5, 4.0):
+        file_ok = case24(a, wav, tail, False)   # control: the file path must decode this audio
+        stream_ok = case24(a, wav, tail, True)
+        print(f"INFO  tail {tail:g} s: file {'ok' if file_ok else 'FAIL'}, stream {'ok' if stream_ok else 'FAIL'}")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--server", required=True)
@@ -310,6 +406,8 @@ def main():
             phase_rx75(a, wavs)
         elif ph == "framing":
             phase_framing(a)
+        elif ph == "stream24":
+            phase_stream24(a)
     print(f"\n{A.PASSED}/{A.PASSED + A.FAILED} 75 bps and framing checks passed")
     return 0 if A.FAILED == 0 else 1
 
