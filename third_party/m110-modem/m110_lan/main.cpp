@@ -2331,11 +2331,14 @@ private:
                 if (eom_at >= 0 && info.size() >= size_t(eom_at) + 32 + size_t(m110a::m75::FLUSH_BITS)) {
                     // Keep kPreroll of audio past the last block: the whole-burst decoder
                     // (rx_decode_whole) re-acquires timing on its own and may land a few samples
-                    // later than this tracker; with the audio clamped to the block edge it would
-                    // lose the final block, and with it the flush bits (n=41 75L: all 144 sit in
-                    // the last block) -- the unterminated-trellis refusal. The input is only a
-                    // rake window + filter half + one reader chunk past the block when it is
-                    // demodulable, so wait (bounded by kPreroll, 0.25 s) until it is in.
+                    // later than this tracker. With the audio clamped to the block edge that
+                    // could cut the final block, and with it the flush bits (for n=41 75L all
+                    // 144 sit in the last block), which would be the unterminated-trellis
+                    // refusal. This is a reasoned margin, not an observed failure: no failing
+                    // case has been shown (n=41 75L passed before this wait was added). The
+                    // input is only a rake window + filter half + one reader chunk past the
+                    // block when it is demodulable, so wait (bounded by kPreroll, 0.25 s) until
+                    // it is in.
                     //
                     // TX timing: the reception now ends after the EOM's flush -- up to 2.4 s
                     // (75S) / 4.8 s (75L) later than at the EOM -- plus this wait. In
