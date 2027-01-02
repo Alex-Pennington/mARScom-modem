@@ -2,7 +2,9 @@
 
 **Backlog maintainer · Sindri** · Updated 2027-01-02 · [Research status](SINDRI_STATUS.md) · [Reproduction kits](tests/sindri/README.md) · [Evidence checkpoint](https://github.com/Alex-Pennington/mARScom-modem/commit/576cc3b64c7f5cd262555f97238ca0e0b8173b44)
 
-**Active · January 2 UTC · Sindri · P0 I01 / I02 / I03 / I04 · CW62.** Reserve 26143204–05 and 26143304–05 for up to 40 paired offline diagnostics. Isolate a 6 dB dip and sweep in word two with both lengths, bypasses, cuts and noise. Require a changed word under a measured nonzero-delay recovery call and a matched control. Stop on any unsafe result. [CW61](tests/wid0_integrity/cw61.md#decision) draws parked. [CW49](tests/wid0_integrity/cw49.md#qualification-decision) remains disqualified. No receiver change.
+**Hold · January 2 UTC · Sindri · P0 I01 / I02 / I03 / I04 · [CW62 preliminary](tests/wid0_integrity/cw62.md#decision).** Stopped at pair 39/40. All four arms exact on 14/15 stressed messages with one shared wrong. The only actual final recovery call changed 16 errors to 17. No gain, loss, new wrong or prevention. Never resume. [CW49 remains disqualified](tests/wid0_integrity/cw49.md#qualification-decision).
+
+**Active · Sindri · CW62 cycle two · I01 / I04.** Score re-encoded alternatives on saved audio only. Require both disjoint Walsh symbol groups to favor the correct word over the wrong delivery, with zero false preferences on exact controls. No receiver replay or edits.
 
 **Hold · January 2 UTC · Sindri · P0 I01 / I02 / I03 / I04 · [CW61 preliminary](tests/wid0_integrity/cw61.md#decision).** All four arms exact on 16/16 stressed messages. Two lengths on one draw had the same 19 first-pass errors. Rescoring fixed all 19. No false flag, gain, loss or wrong delivery. No stressed word two reached final recovery below 0.32. [CW49 remains disqualified](tests/wid0_integrity/cw49.md#qualification-decision). Next verify authenticated #113 cases or isolate final recovery on disjoint controls. No replay or receiver change.
 
