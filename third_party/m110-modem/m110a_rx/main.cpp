@@ -691,16 +691,17 @@ private:
     }
 
     // The front chain did not settle the message, but the chains decoded after it agree, and
-    // the final vote (process_messages, below) cannot come out differently for the chains left
-    // undecoded. Only the chains inside the vote's window count (at most P - 1 frames after
+    // the final vote (process_messages, below) gives the bytes that lead now, by the same rule,
+    // within this run: identical to --all-chains unless the skipped chains would have out-voted
+    // them (not excluded; a rival with a second vote stops the stop). Only the chains inside the vote's window count (at most P - 1 frames after
     // the front chain, P as in the vote; an undecoded chain is taken at the front chain's P,
     // the widest window, so the chain count N is an upper bound on the vote's). Stop when at
     // least opt_.extra_chains extra chains are decoded, and the chains with an EOM carrying
     // the same bytes number V >= 3, no other bytes have a second vote, and one of the V
     // cleared the gate (success), with V >= the corroboration need max(2, (N + 2) / 3) for N
     // chains, or the decode clears CORROBORATE_DB (no corroboration asked). The vote's need
-    // is computed on at most N chains, so it is at most ours: the bytes that lead now lead at
-    // the end, and the corroboration rule passes whichever chains are decoded.
+    // is computed on at most N chains, so it is at most ours: the corroboration rule passes
+    // whichever chains are decoded.
     // upto: the pending index of the chain about to be decoded.
     bool chains_agree(const std::vector<size_t>& cand, size_t upto) const {
         const Message& m = pending_[0];

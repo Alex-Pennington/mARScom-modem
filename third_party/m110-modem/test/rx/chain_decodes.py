@@ -10,6 +10,8 @@ Asserts, per row:
   - "full decodes" from the -v line "msg at S s: N full decodes" at most MAX_DECODES per message
     (front chain: step test, first window, whole window; plus --extra-chains 3 chains of the same),
     and at most half the reference's, which decodes every chain.
+Identity with the reference holds on these sample rows only; skipped chains could in principle out-vote
+the bytes that led when the stop fired.
 stdout fields chains_agreeing (and the quality fields, when an undecoded chain would have been the
 best decode of the same bytes) may differ from the reference; the bytes may not.
 
