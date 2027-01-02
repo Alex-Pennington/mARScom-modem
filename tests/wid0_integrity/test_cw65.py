@@ -58,3 +58,28 @@ class Corroboration(unittest.TestCase):
         self.assertEqual(len(set((n, m) for n, m, _ in rows)), 40)
         self.assertEqual(set(n for n, _, _ in rows), {26143904, 26143905, 26144004, 26144005})
         self.assertEqual(sum(k for n, m, k in rows), 20)
+
+
+class EarlyDecisions(unittest.TestCase):
+    def test_unique(self):
+        from cw65_stages import alternatives
+        self.assertEqual(alternatives((9, 9, 9)), [])
+        self.assertEqual(alternatives((8, 8, 9)), [8])
+        self.assertEqual(alternatives((9, 8, 9)), [8])
+        self.assertEqual(alternatives((7, 8, 9)), [7, 8])
+
+    def test_sign(self):
+        from cw65_stages import tally
+        self.assertEqual(tally((-1, -0.05)), 'final')
+        self.assertEqual(tally((0.1, 0.05)), 'earlier')
+        self.assertEqual(tally((0.1, -0.05)), 'split')
+
+    def test_projection_agreement(self):
+        import numpy as np
+        from cw65_stages import contrast
+        rng = np.random.default_rng(4931)
+        x = rng.normal(size=10240)
+        pulse = rng.normal(size=(40, 4, 64)) + 1j*rng.normal(size=(40, 4, 64))
+        basis = rng.integers(0, 3, (40, 40), dtype=np.uint8)
+        scores, _ = contrast(x, 0, b'a'*15, [9, 2**39], basis, pulse)
+        self.assertEqual(np.shape(scores), (2, 2, 2))
