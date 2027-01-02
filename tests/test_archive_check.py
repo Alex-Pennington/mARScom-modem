@@ -5,6 +5,7 @@ import contextlib
 import hashlib
 import importlib.util
 import io
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -459,6 +460,64 @@ class ArchiveCheck(unittest.TestCase):
             self.assertEqual(result["report_bytes"], len(data))
             self.assertEqual(result["report_sha256_prefix"], hashlib.sha256(data).hexdigest()[:12])
             self.assertFalse(check.is_real(result))
+
+
+# Issue #101: right bytes can read "content wrong" (non-strict, synthetic) when the audio ends in the
+# padding after the EOM. Both cases are reproductions, off by default: REPRO_101=1 turns them on, so the
+# default run stays green. They pass once #101 is fixed; until then the first is expected to fail.
+REPRO_101 = os.environ.get("REPRO_101") == "1"
+BUILD = Path(os.environ.get("CONF_BUILD") or ROOT / "build")
+TOOLS_101 = {n: BUILD / "bM/bin" / n for n in ("m110a_rx", "modem_tx_wav")}
+
+
+@unittest.skipUnless(REPRO_101, "issue #101 reproduction: set REPRO_101=1")
+class Repro101(unittest.TestCase):
+    @unittest.skipUnless(all(p.exists() for p in TOOLS_101.values()), "needs a build (CONF_BUILD or ./build)")
+    def test_real_tx_cut_in_the_padding_after_the_eom_is_never_content_wrong(self):
+        """The real transmitter, receiver and content check (non-strict). The payload is sent with its EOM; the
+        audio is then cut at every 0.05 s through the last 1.2 s of the signal (two blocks at 600S), which
+        takes in the block that holds the EOM and flush and the zero padding after them. The exact bytes must
+        never read "content wrong": ok, part or not verifiable are all allowed."""
+        from scipy.io import wavfile
+        mode = "600S"  # one interleaver block is 45 bytes; 90 bytes puts the EOM and flush in the third block
+        bad = []
+        with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
+            work = Path(tmp)
+            for name, src in (("reencode_check.py", SCRIPT), *TOOLS_101.items()):
+                (work / name).symlink_to(src)
+            conf = {"bin-dir": tmp, "require-pass-reports": False}
+            for size in (90, 68):  # 68: the data, EOM and flush end at a block boundary, so what follows is all padding
+                payload = np.random.default_rng(101).bytes(size)
+                (work / "in.bin").write_bytes(payload)
+                subprocess.run([str(work / "modem_tx_wav"), "--mode", mode, "--lead", "0.5", "--tail", "0",
+                                str(work / "in.bin"), str(work / "tx.wav")], check=True, capture_output=True)
+                sr, x = wavfile.read(str(work / "tx.wav"))
+                for back in np.arange(0.0, 1.21, 0.05):
+                    end = len(x) / sr - back
+                    rec = {"start_s": None, "mode": mode, "eom": 1}
+                    result = check.content_check(conf, x, rec, payload, 0.0, end, sr=sr, work_dir=tmp)
+                    if result["verdict"] == "content wrong":
+                        bad.append((size, round(float(back), 2), result.get("why")))
+        self.assertEqual(bad, [], "right bytes read content wrong at (payload bytes, seconds cut off the end, why)")
+
+    def test_track_keeps_the_grid_when_the_audio_ends_in_the_padding(self):
+        """HYPOTHESIS, not established: the last, short window in script.track() (a few probes, a search of
+        +-50 symbols) locks a wrong offset. A clean signal on a known grid: track() over audio cut anywhere in
+        the last frames must give offset 0 for every frame it returns."""
+        u, k, lead = 20, 20, 1440
+        syms = points("600S", np.random.default_rng(101).bytes(90)).ravel()
+        nframes = len(syms) // (u + k)
+        x = np.zeros((lead + len(syms) + 7) * script.SPS, complex)
+        x[lead * script.SPS:-7 * script.SPS:script.SPS] = script.PSK8[syms]
+        audio = np.real(np.convolve(x, script.rrc(), "same")
+                        * np.exp(2j * np.pi * script.FC * np.arange(len(x)) / script.FS))
+        bad = []
+        for cut in range(len(syms) - 6 * (u + k), len(syms) + 1, 7):  # symbols of the signal kept
+            bb = script.baseband(audio[:(lead + cut) * script.SPS])
+            off = script.track(bb, lead * script.SPS, u, k, nframes)
+            if np.any(np.abs(off) > 2):
+                bad.append((cut, len(off), sorted(set(off.tolist()))))
+        self.assertEqual(bad, [], "track() offsets (samples) that are not 0: (symbols kept, frames, offsets)")
 
 
 if __name__ == "__main__":
