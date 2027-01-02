@@ -242,6 +242,10 @@ add_executable(m75_fading_check test/m75/fading_check.cpp)
 set_target_properties(m75_fading_check PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 add_test(NAME m75_fading_check COMMAND m75_fading_check --seconds 0.5)
 set_tests_properties(m75_fading_check PROPERTIES LABELS "fast;chansim;m75" TIMEOUT 900)
+# hfchansim's Watterson model fades with complex taps (issue #1): Doppler phase, path gain, delay
+add_executable(test_watterson_complex test/chansim/test_watterson_complex.cpp)
+add_test(NAME test_watterson_complex COMMAND test_watterson_complex)
+set_tests_properties(test_watterson_complex PROPERTIES LABELS "fast;unit;chansim" TIMEOUT 300)
 
 # ---- I/Q receive path through m110a_rx ----
 # Synthetic RSP2 I/Q (test/rx/synth_iq.py: 2 MS/s cs16, dial at +100 kHz)

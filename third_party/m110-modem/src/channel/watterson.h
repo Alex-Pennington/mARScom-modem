@@ -24,6 +24,7 @@
 #include <cmath>
 #include <complex>
 #include <sstream>
+#include "appe_channel.h"
 
 namespace m110a {
 
@@ -284,13 +285,13 @@ class WattersonChannel {
 public:
     struct Config {
         float sample_rate;         // RF sample rate (e.g., 48000 Hz)
-        float doppler_spread_hz;   // Doppler spread (0.1-10 Hz typical)
+        float doppler_spread_hz;   // Doppler spread (0.1-10 Hz typical); two-sigma width, as appe::fading_gains
         float delay_ms;            // Differential delay of path 2 (0-10 ms)
         float path1_gain_db;       // Path 1 gain (usually 0 dB)
         float path2_gain_db;       // Path 2 gain (-6 to 0 dB typical)
-        float tap_update_rate_hz;  // Rate to update fading taps (100-1000 Hz)
+        float tap_update_rate_hz;  // Unused: the taps are computed at the sample rate; kept for callers
         unsigned int seed;         // Random seed
-        
+
         Config()
             : sample_rate(48000.0f)
             , doppler_spread_hz(1.0f)
@@ -300,103 +301,59 @@ public:
             , tap_update_rate_hz(100.0f)
             , seed(42) {}
     };
-    
-    explicit WattersonChannel(const Config& config)
-        : config_(config)
-        , path1_fading_(config.doppler_spread_hz, config.tap_update_rate_hz, config.seed)
-        , path2_fading_(config.doppler_spread_hz, config.tap_update_rate_hz, config.seed + 12345)
-        , samples_per_tap_update_(static_cast<int>(config.sample_rate / config.tap_update_rate_hz))
-        , sample_counter_(0)
-        , current_tap1_(1, 0)
-        , current_tap2_(1, 0) {
-        
-        // Convert gains from dB to linear
-        path1_gain_ = std::pow(10.0f, config.path1_gain_db / 20.0f);
-        path2_gain_ = std::pow(10.0f, config.path2_gain_db / 20.0f);
-        
-        // Calculate delay in samples
+
+    explicit WattersonChannel(const Config& config) : config_(config) {
+        path1_gain_ = std::pow(10.0, config.path1_gain_db / 20.0);
+        path2_gain_ = std::pow(10.0, config.path2_gain_db / 20.0);
         delay_samples_ = static_cast<int>(config.delay_ms * config.sample_rate / 1000.0f);
-        
-        // Initialize delay line (real values for RF)
-        delay_line_real_.resize(delay_samples_ + 1, 0.0f);
-        delay_write_idx_ = 0;
-        
-        // Initialize taps
-        update_taps();
     }
-    
+
     /**
-     * Process RF samples through channel
-     * @param input Real RF samples
-     * @return Faded RF samples
+     * Process a block of real RF samples through the channel.
+     *
+     * The fading taps are complex, so a real signal cannot be multiplied by them directly:
+     * taking abs(tap) discards the Doppler phase, and with it the Doppler shift and spread of
+     * the channel. Form the analytic signal x + jH{x} (appe::analytic), multiply each path by
+     * its complex gain (appe::fading_gains: the Appendix E, E.5.4 fading model m110d_chan
+     * uses, unit average power per path), delay path 2, sum and keep the real part.
+     * Path gains are the configured amplitudes; the fading itself has unit mean power.
      */
     std::vector<float> process(const std::vector<float>& input) {
-        std::vector<float> output(input.size());
-        
-        for (size_t i = 0; i < input.size(); i++) {
-            output[i] = process_sample(input[i]);
+        const size_t n = input.size();
+        std::vector<float> output(n, 0.0f);
+        if (n == 0) return output;
+
+        const int fs = static_cast<int>(config_.sample_rate);
+        std::vector<double> x(input.begin(), input.end());
+        const std::vector<appe::cd> xa = appe::analytic(x);
+
+        appe::Rng rng1(config_.seed, 100), rng2(config_.seed, 101);
+        const std::vector<appe::cd> g1 = appe::fading_gains(n, fs, config_.doppler_spread_hz, 0.0, rng1);
+        const std::vector<appe::cd> g2 = appe::fading_gains(n, fs, config_.doppler_spread_hz, 0.0, rng2);
+
+        const size_t d = static_cast<size_t>(delay_samples_ > 0 ? delay_samples_ : 0);
+        for (size_t i = 0; i < n; i++) {
+            appe::cd y = path1_gain_ * g1[i] * xa[i];
+            if (i >= d) y += path2_gain_ * g2[i] * xa[i - d];
+            output[i] = static_cast<float>(y.real());
         }
-        
+        last_tap1_ = complex_t(static_cast<float>(g1[n - 1].real()), static_cast<float>(g1[n - 1].imag()));
+        last_tap2_ = complex_t(static_cast<float>(g2[n - 1].real()), static_cast<float>(g2[n - 1].imag()));
         return output;
     }
-    
-    /**
-     * Process single RF sample
-     * 
-     * For real RF signals, we apply magnitude fading only.
-     * Phase variations from Rayleigh fading are slow enough
-     * (Doppler spread << carrier frequency) that carrier recovery
-     * can track them.
-     */
-    float process_sample(float input) {
-        // Update fading taps periodically
-        if (sample_counter_++ >= samples_per_tap_update_) {
-            sample_counter_ = 0;
-            update_taps();
-        }
-        
-        // Path 1: Direct path with magnitude fading
-        float path1_out = input * std::abs(current_tap1_) * path1_gain_;
-        
-        // Path 2: Delayed path with independent magnitude fading
-        // Write to delay line (store real value)
-        delay_line_real_[delay_write_idx_] = input;
-        
-        // Read from delay line
-        int read_idx = (delay_write_idx_ - delay_samples_ + delay_line_real_.size()) % delay_line_real_.size();
-        float delayed = delay_line_real_[read_idx];
-        float path2_out = delayed * std::abs(current_tap2_) * path2_gain_;
-        
-        // Advance delay line
-        delay_write_idx_ = (delay_write_idx_ + 1) % delay_line_real_.size();
-        
-        // Sum paths
-        return path1_out + path2_out;
-    }
-    
-    /**
-     * Reset channel state
-     */
+
+    /** Reset channel state (none is kept between blocks; each block restarts the fading). */
     void reset() {
-        path1_fading_.reset();
-        path2_fading_.reset();
-        std::fill(delay_line_real_.begin(), delay_line_real_.end(), 0.0f);
-        delay_write_idx_ = 0;
-        sample_counter_ = 0;
-        update_taps();
+        last_tap1_ = complex_t(1, 0);
+        last_tap2_ = complex_t(1, 0);
     }
-    
-    /**
-     * Get current tap values (for monitoring)
-     */
+
+    /** Fading gains at the last sample of the last block processed (for monitoring). */
     void get_taps(complex_t& tap1, complex_t& tap2) const {
-        tap1 = current_tap1_;
-        tap2 = current_tap2_;
+        tap1 = last_tap1_;
+        tap2 = last_tap2_;
     }
-    
-    /**
-     * Get channel description
-     */
+
     std::string description() const {
         std::ostringstream oss;
         oss << "Watterson Channel:\n"
@@ -406,32 +363,17 @@ public:
             << "  Path 2 gain: " << config_.path2_gain_db << " dB\n";
         return oss.str();
     }
-    
+
     const Config& config() const { return config_; }
 
 private:
     Config config_;
-    
-    RayleighFadingGenerator path1_fading_;
-    RayleighFadingGenerator path2_fading_;
-    
-    float path1_gain_;
-    float path2_gain_;
-    int delay_samples_;
-    
-    std::vector<float> delay_line_real_;
-    int delay_write_idx_;
-    
-    int samples_per_tap_update_;
-    int sample_counter_;
-    
-    complex_t current_tap1_;
-    complex_t current_tap2_;
-    
-    void update_taps() {
-        current_tap1_ = path1_fading_.next();
-        current_tap2_ = path2_fading_.next();
-    }
+    double path1_gain_ = 1.0;
+    double path2_gain_ = 1.0;
+    int delay_samples_ = 0;
+    complex_t last_tap1_{1, 0};
+    complex_t last_tap2_{1, 0};
+};
 };
 
 // ============================================================================
