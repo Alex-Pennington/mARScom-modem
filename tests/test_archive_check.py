@@ -5,6 +5,7 @@ import contextlib
 import hashlib
 import importlib.util
 import io
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -12,6 +13,7 @@ import tempfile
 import unittest
 
 import numpy as np
+from scipy.io import wavfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -67,6 +69,27 @@ def flipped(payload, *bits):
     for b in bits:
         out[b // 8] ^= 1 << b % 8
     return bytes(out)
+
+
+ALL_MODES = ("150S", "150L", "300S", "300L", "600S", "600L", "1200S", "1200L", "2400S", "2400L")
+# The built modem_tx_wav, for the tests that read the real transmitter; they skip without it.
+TX_WAV = os.environ.get("MODEM_TX_WAV")
+
+
+def real_tx(mode, payload, work):
+    """The real transmitter's audio for payload, at the check's baseband (no lead, no tail)."""
+    b, w = os.path.join(work, "p.bin"), os.path.join(work, "t.wav")
+    Path(b).write_bytes(payload)
+    subprocess.run([TX_WAV, "--mode", mode, "--lead", "0", "--tail", "0", b, w], check=True, capture_output=True)
+    sr, x = wavfile.read(w)
+    assert sr == script.FS, sr
+    return script.baseband(x.astype(float))
+
+
+def data_symbols(bb, d0, u, k, frames):
+    """The data symbols of the first `frames` frames, a row each, read at the symbol instants from d0."""
+    n = np.arange(frames * (u + k))
+    return bb[np.clip(d0 + n * script.SPS, 0, len(bb) - 1)].reshape(frames, u + k)[:, :u]
 
 
 class ArchiveCheck(unittest.TestCase):
@@ -269,7 +292,8 @@ class ArchiveCheck(unittest.TestCase):
     def longest_open_path():
         """The most steps back from a block's end an error path can start, stay open at it (some bit of the
         encoder register still to come) and have changed under 10 coded bits by then: the lightest path's
-        weight after t steps, over the K=7 code's generators 133 and 171 (octal), for each t."""
+        weight after t steps, for each t. Pure arithmetic over the trellis: 0x5B and 0x79 are the K=7 code's
+        generators 133 and 171 (octal), a constant of the standard and not a copy of the transmitter."""
         best, longest = {0x40: 2}, 1           # the first wrong bit alone: register 0x40, 2 coded bits changed
         for t in range(2, 200):
             grown = {}
@@ -292,7 +316,7 @@ class ArchiveCheck(unittest.TestCase):
         longest = self.longest_open_path()
         self.assertGreaterEqual(longest, 14)             # light_path() leaves 6 coded bits at 14 (#100 names up to 25)
         self.assertGreaterEqual(check.EDGE_BITS, longest)
-        for mode in MODES:
+        for mode in ALL_MODES:
             bits = check.block_bits(mode)
             for blocks in (1, 2, 3, 7):
                 end, counted = blocks * bits, check.covered_bytes(mode, blocks)
@@ -305,35 +329,31 @@ class ArchiveCheck(unittest.TestCase):
         self.assertEqual(check.covered_bytes("600L", 0), 0)
         self.assertEqual(check.covered_bytes("150S", 1), (90 - check.EDGE_BITS) // 8)
 
+    @unittest.skipUnless(TX_WAV and os.access(TX_WAV, os.X_OK), "set MODEM_TX_WAV to the built modem_tx_wav")
     def test_the_gain_beside_a_block_edge_ignores_the_probes_that_are_not_the_scramblers(self):
-        # A block's last 2 frames carry D1/D2 probes (here: the scrambler's probes turned by 3/8 of a turn).
-        # The soft part of frame_agreement took each frame's gain and noise from its own probes and the frame
-        # before's, so the first frame of every later block, which the window check reads, measured the
-        # noise against probes that are not the scrambler's: a noise power thousands of times too large,
-        # and a wrong data symbol in that frame not far off (#102).
+        # The real transmitter's last 2 frames of each block carry D1/D2 probes, not the scrambler's. The soft
+        # part of frame_agreement took each frame's gain and noise from its own probes and the frame before's,
+        # so the first frame of every later block, which the window check reads, measured the noise against
+        # probes that are not the scrambler's: a noise power thousands of times too large, and a wrong data
+        # symbol in that frame not far off (#102). The real audio, 30 dB or so of white noise, the real check.
         mode, rate = "600S", "600"
-        u, k, *_ = MODES[mode]
+        u, k = script.FRAME[rate]
         p = u + k
         bits, fpb = script.block_layout(mode)
         blocks = 3
         sent = np.random.default_rng(102).bytes(blocks * bits // 8)
-        syms = points(mode, sent, eom=False)
-        self.assertEqual(syms.shape[0], blocks * fpb)
-        heard = syms.copy()
-        for b in range(blocks):
-            tail = slice(b * fpb + fpb - script.TAIL, (b + 1) * fpb)
-            heard[tail, u:] = (heard[tail, u:] + 3) % 8
-        lead = 240 * 6  # symbols of silence, as long as the preamble
-
-        def audio(frames):
-            x = np.zeros((lead + frames.size + 20) * script.SPS, complex)
-            x[lead * script.SPS:-20 * script.SPS:script.SPS] = script.PSK8[frames.ravel()]
-            return np.real(np.convolve(x, script.rrc(), "same") * np.exp(2j * np.pi * script.FC * np.arange(len(x)) / script.FS))
-
-        rx = audio(heard)
-        rx = rx + np.random.default_rng(1).normal(0, 0.1 * np.std(rx), len(rx))  # about 30 dB
-        bb, tb = script.baseband(rx), script.baseband(audio(syms))
-        d0 = script.find_data_start(bb, int(0.3 * script.FS), int(0.9 * script.FS), u, k)[1]
+        with tempfile.TemporaryDirectory() as work:
+            b, w = os.path.join(work, "p.bin"), os.path.join(work, "t.wav")
+            Path(b).write_bytes(sent)
+            subprocess.run([TX_WAV, "--mode", mode, "--lead", "0", "--tail", "0", b, w], check=True, capture_output=True)
+            sr, x = wavfile.read(w)
+        self.assertEqual(sr, script.FS)
+        x = x.astype(float)
+        pad = int(0.5 * script.FS)
+        rx = np.concatenate([np.zeros(pad), x, np.zeros(pad)])
+        rx = rx + np.random.default_rng(1).normal(0, 0.1 * np.std(x), len(rx))
+        bb, tb = script.baseband(rx), script.baseband(x)
+        d0 = script.find_data_start(bb, pad + int(0.3 * script.FS), pad + int(0.9 * script.FS), u, k)[1]
         t0 = script.find_data_start(tb, 0, len(tb) - 1, u, k)[1]
         off = script.track(bb, d0, u, k, blocks * fpb)
         nf = min(len(off), script.frames_held(tb, t0, p))
@@ -535,64 +555,64 @@ class ArchiveCheck(unittest.TestCase):
         assert weight < 10, weight
         return [end - steps + t for t in path]
 
-    @staticmethod
-    def sent_indices(mode):
-        """Per position a block of mode sends, the index its coded bit had before the interleaver: the
-        matrix of points() above, loaded by rows and read by columns."""
-        u, k, per, repeat, cols, step = MODES[mode]
-        matrix, row, col = {}, 0, 0
-        for i in range(40 * cols):
-            matrix[row, col] = i
-            row = (row + 9) % 40
-            col += row == 0
-        return [matrix[i % 40, (i // 40 + i % 40 * step) % cols] for i in range(40 * cols)]
-
-    def least_shown(self, mode, edge=True):
-        """The fewest coded bits of one wrong data bit (copies included) that land in the frames the window
-        check reads, over every bit whose 7 steps all lie in the block: the encoder's response to one bit,
-        placed by the matrix above."""
-        u, k, per, repeat, cols, _ = MODES[mode]
-        frames = 40 * cols // per // u
-        read = {index for pos, index in enumerate(self.sent_indices(mode)) if pos // per // u < frames - script.TAIL}
-        steps = 40 * cols // (2 * repeat)
-        response, reg = [], 0
-        for t in range(7):
-            reg = reg >> 1 | (0x40 if t == 0 else 0)
-            response.append([bin(reg & g).count("1") & 1 for g in (0x5B, 0x79)])
-        least = None
-        for s in range(steps - 6):
-            changed = {(s + t) * 2 * repeat + 2 * r + g for t in range(7) for g in (0, 1) if response[t][g]
-                       for r in range(repeat)}
-            least = len(changed & read) if least is None else min(least, len(changed & read))
-        if not edge:
-            return least
-        # A bit of the block's last 6 steps is split between the block and the next (the same layout): a
-        # copies in this one, b in the next. Either block can fire on it when its own count reaches d, so d
-        # may not exceed max(a, b).
-        size = 2 * repeat * steps
-        for s in range(steps - 6, steps):
-            changed = {(s + t) * 2 * repeat + 2 * r + g for t in range(7) for g in (0, 1) if response[t][g]
-                       for r in range(repeat)}
-            here = len({i for i in changed if i < size} & read)
-            later = len({i - size for i in changed if i >= size} & read)
-            least = min(least, max(here, later))
-        return least
-
-    def test_the_power_counts_only_the_coded_bits_the_window_check_reads(self):
-        # The window check leaves out a block's last 2 frames; one wrong data bit has 10 x repeat coded bits
-        # and the interleaver puts some of them there. The count is the fewest the window frames show.
-        for mode, (u, k, per, repeat, cols, _) in MODES.items():
+    def test_the_power_is_held_to_the_bit_that_splits_across_a_block_edge(self):
+        # A data bit 3 steps from a block's end has 5 of its 10 coded bits in the block and 5 in the next
+        # (the code's taps are constants: generators 133 and 171 octal). Each block tests alone, so d may not
+        # exceed what the better of the two reads: at most 5 x repeat. The count over interior bits alone
+        # was above that where 6 of 10 are read.
+        for mode in ALL_MODES:
             with self.subTest(mode):
-                least = self.least_shown(mode)
-                self.assertEqual(script.visible_code_weight(mode), least)
-                self.assertTrue(0 < least <= script.CODE_WEIGHT * repeat, least)
-                # The bit whose coded bits split 5 and 5 across a block edge (step 3 from the end) has
-                # max(a, b) <= 5 copies per repeat: d may not be above that, or neither block can fire on it
-                # (#99 edge-spanning bits; the interior-only count was above it where 6 of 10 are read).
-                self.assertLessEqual(script.visible_code_weight(mode), 5 * repeat)
-        # The short 600 and 1200 blocks lose coded bits there (#99 measured wrong bytes read real on both).
+                self.assertLessEqual(script.visible_code_weight(mode), 5 * script.REPEAT[mode[:-1]])
+                inside, across = script.visible_code_detail(mode)
+                self.assertEqual(script.visible_code_weight(mode),
+                                 min([int(inside.min())] + [max(a, b) for a, b in across]))
         for mode in ("600S", "1200S"):
             self.assertLess(script.visible_code_weight(mode), script.CODE_WEIGHT, mode)
+
+    @unittest.skipUnless(TX_WAV and os.access(TX_WAV, os.X_OK), "set MODEM_TX_WAV to the built modem_tx_wav")
+    def test_the_visible_count_matches_what_the_real_transmitter_changes(self):
+        # The real modem_tx_wav sends a payload and the payload with one data bit flipped; the data symbols
+        # that differ, per frame, are where that bit's coded bits go. Those in the frames the window check
+        # reads (all but a block's last 2) must agree with visible_code_detail(): no more symbols than
+        # copies, at least copies / (coded bits a symbol), and exactly the copies for BPSK modes.
+        rng = np.random.default_rng(99)
+        for mode in ALL_MODES:
+            rate = mode[:-1]
+            u, k = script.FRAME[rate]
+            bits, fpb = script.block_layout(mode)
+            per = {"1200": 2, "2400": 3}.get(rate, 1)
+            blocks = 4 if mode == "150S" else 2
+            sent = rng.bytes(blocks * bits // 8)
+            inside, across = script.visible_code_detail(mode)
+            with tempfile.TemporaryDirectory() as work:
+                base = real_tx(mode, sent, work)
+                t0 = script.find_data_start(base, 0, len(base) - 1, u, k)[1]
+                ref = data_symbols(base, t0, u, k, blocks * fpb)
+
+                def read(*flip):
+                    """Per block, the data symbols that differ in the frames the window check reads."""
+                    new = data_symbols(real_tx(mode, flipped(sent, *flip), work), t0, u, k, blocks * fpb)
+                    changed = np.abs(np.angle(new * np.conj(ref))) > np.pi / 8
+                    return changed.sum(1).reshape(blocks, fpb)[:, :fpb - script.TAIL].sum(1)
+
+                steps = [int(np.argmin(inside))] + [int(x) for x in rng.integers(0, len(inside), 4)]
+                for step in steps:
+                    with self.subTest(mode, step=step):
+                        got = read(step)
+                        self.assertEqual(list(got[1:]), [0] * (blocks - 1), got)  # nothing spills into block 2
+                        self.assertLessEqual(got[0], inside[step])
+                        self.assertGreaterEqual(got[0] * per, inside[step])
+                        if per == 1:
+                            self.assertEqual(got[0], inside[step])
+                for i, (here, later) in enumerate(across):
+                    step = bits - len(across) + i
+                    with self.subTest(mode, step=step, across=True):
+                        got = read(step)
+                        for seen, copies in ((got[0], here), (got[1], later)):
+                            self.assertLessEqual(seen, copies)
+                            self.assertGreaterEqual(seen * per, copies)
+                            if per == 1:
+                                self.assertEqual(seen, copies)
 
     def test_a_block_is_not_verifiable_when_the_seen_bits_could_not_fire_the_check(self):
         # A 600S block at a noise level where the window check needs 2 far-off symbols and each symbol of a

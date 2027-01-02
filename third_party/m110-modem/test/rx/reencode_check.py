@@ -704,8 +704,14 @@ def fetch_order(mode):
 
 
 @functools.lru_cache(maxsize=None)
-def visible_code_weight(mode):
-    """The fewest coded bits of one wrong data bit that the window check can see in a block of mode.
+def visible_code_detail(mode):
+    """(inside, across) for a block of mode: per data bit, the coded-bit copies of one wrong bit that the
+    window check can see. inside: an array, for each step whose 7 steps all lie in the block. across: a list of
+    (a, b) for each of the block's last 6 steps, a the copies read in this block and b in the next.
+    visible_code_weight() is the least of these; the real-transmitter test compares each with the symbols
+    that change when that data bit is flipped.
+
+    The fewest coded bits of one wrong data bit that the window check can see in a block of mode.
 
     One wrong data bit at step s changes the coded bits of steps s to s + 6 where the generators have a
     tap (10 of them, REPEAT copies each). The window check reads all but the block's last TAIL frames, and
@@ -732,7 +738,7 @@ def visible_code_weight(mode):
         for j in range(7):
             if poly >> (6 - j) & 1:
                 total = total + shown[j:j + first, g]
-    least = int(total.min())
+    across = []
     for s in range(first, steps):              # a bit whose coded bits run on into the next block
         here = later = 0
         for g, poly in enumerate(POLY):
@@ -742,8 +748,16 @@ def visible_code_weight(mode):
                         here += int(shown[s + j, g])
                     else:
                         later += int(shown[s + j - steps, g])
-        least = min(least, max(here, later))
-    return least
+        across.append((here, later))
+    return total, across
+
+
+def visible_code_weight(mode):
+    """The fewest coded bits of one wrong data bit that the window check can see in a block of mode
+    (visible_code_detail): the least over the bits inside the block, and over each bit across its end of the
+    larger of the two blocks' counts, since each block tests on its own and the one that reads more can fire."""
+    inside, across = visible_code_detail(mode)
+    return min([int(inside.min())] + [max(a, b) for a, b in across])
 
 
 def last_bits_check(mode, payload, blocks, keep):
