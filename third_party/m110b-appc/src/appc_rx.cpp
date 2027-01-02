@@ -2084,13 +2084,9 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
     std::vector<cd> u;
     std::vector<int> obs_sign(size_t(kFramesPerSuper + 1), 0);
     std::array<double, 15> probe_plus{}, probe_minus{};  // training errors of mini-probes 9..14 under each sign
-    // The equalizer is left trained on the sign the header expects, so a probe that was sent with the
-    // other sign leaves it with gain -1 (a half turn) for the next probe, which then reads inverted.
-    // probe_gain is that gain, +1 or -1; obs_sign and the training errors are kept as sent. It is set to
-    // -1 only by a probe among 9..14 whose own training errors name the other sign by a wide margin (the
-    // signs of the other probes do not depend on the header, and a weak reading proves nothing), so one
-    // misread probe under a correct header cannot turn the probes after it over.
-    int probe_gain = +1;
+    // Mini-probes 9..14 are kept as read (obs_sign, probe_plus, probe_minus). The equalizer is left trained on
+    // the sign the header expects, so it is inverted for the next probe wherever the sent sign differed; the
+    // cross-check below gives each candidate mode the reading it would produce, instead of undoing it here.
     const double dd_gate2 = std::pow(0.35 * decision_dmin(m.rate), 2);
     bool dd_frozen = false;
     double last_perr = 0;
@@ -2216,7 +2212,6 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
         // mini-probe 72 ("+") first: it is the quality reference for this frame. The remaining 72
         // symbols of the reinserted preamble only follow if the transmission continues.
         known = psk_seq(mode_block(m));
-        probe_gain = +1;  // trained on the known "+" probe and the preamble: no half turn left
         std::vector<cd> mp72(known.begin(), known.begin() + kProbeLen), rest(known.begin() + kProbeLen, known.end());
         fr.pk = k;
         fr.probe = mp72;
@@ -2260,19 +2255,13 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
         double ep = train(tp, r, k, probe_seq(+1));
         double em = train(tm, r, k, probe_seq(-1));
         int got = (ep <= em) ? +1 : -1;
-        // as sent: what the equalizer saw, undone for the half turn the last wrong-sign probe left in it
-        const bool header_bit = frame_in_super >= 9 && frame_in_super <= 14;
-        const bool strong = std::max(ep, em) >= 4.0 * std::min(ep, em);
-        const int sent = header_bit ? got * probe_gain : expect;
-        if (header_bit) {
-          probe_plus[size_t(frame_in_super)] = (probe_gain > 0) ? ep : em;
-          probe_minus[size_t(frame_in_super)] = (probe_gain > 0) ? em : ep;
+        if (frame_in_super >= 9 && frame_in_super <= 14) {
+          probe_plus[size_t(frame_in_super)] = ep;
+          probe_minus[size_t(frame_in_super)] = em;
         }
         ++bu.probes;
         if (got != expect) ++bu.probe_sign_errors;
-        if (frame_in_super < int(obs_sign.size())) obs_sign[size_t(frame_in_super)] = sent;
-        // the equalizer leaves this probe mapping what was sent onto what was expected
-        probe_gain = (header_bit && strong) ? expect * sent : +1;
+        if (frame_in_super < int(obs_sign.size())) obs_sign[size_t(frame_in_super)] = got;
         fr.pk = k;
         fr.probe = probe_seq(expect);
         // train on the sign the mode says the probe carries: following the observed sign would let
@@ -2284,9 +2273,16 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
         // mini-probes 9..14 of each 18-frame group). A header read in a fade can be wrong; if the
         // probes clearly name another mode, start the burst again with that mode.
         if (!cfg.force_mode && !have_override && bu.frames + 1 == 14) {
+          // The reading a probe gives if `mm` were the mode sent: the equalizer trained on the header's signs
+          // for the probe before, so it carries that probe's sent sign over the expected one as a gain of
+          // +-1 (probes 1..8 carry no mode bit and leave none).
+          auto reading = [&](const Mode& mm, int i) {
+            const int g = (i - 1 >= 9) ? probe_sign(m, i - 1) * probe_sign(mm, i - 1) : +1;
+            return probe_sign(mm, i) * g;
+          };
           auto mism = [&](const Mode& mm) {
             int c = 0;
-            for (int i = 9; i <= 14; ++i) c += obs_sign[size_t(i)] != probe_sign(mm, i);
+            for (int i = 9; i <= 14; ++i) c += obs_sign[size_t(i)] != reading(mm, i);
             return c;
           };
           int cur = mism(m), best = 99, nbest = 0;
@@ -2315,10 +2311,10 @@ void decode_baseband(std::vector<cf> bb, const ReadBaseband& read, double rate,
             header_llr += (derr[b][dn[size_t(b)] / 2] - derr[b][dm[size_t(b)] / 2]) / std::max(noise, 1e-9);
           }
           for (int i = 9; i <= 14; ++i) {
-            if (probe_sign(m, i) == probe_sign(bm, i)) continue;
+            if (reading(m, i) == reading(bm, i)) continue;
             const double ep = probe_plus[size_t(i)], em = probe_minus[size_t(i)];
             const double noise = std::min(ep, em) / kProbeLen;
-            probe_llr += (probe_sign(bm, i) > 0 ? em - ep : ep - em) / std::max(noise, 1e-9);
+            probe_llr += (reading(bm, i) > 0 ? em - ep : ep - em) / std::max(noise, 1e-9);
           }
           if (dbg)
             std::fprintf(stderr, "probe mode check: header %s mism %d, best %s mism %d (%d) probe_llr %.1f header_llr %.1f\n",

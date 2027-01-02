@@ -780,11 +780,14 @@ static void misread_header_on(const char* chan, double snr_db) {
   CHECK(clear_kept == clear);
 }
 
-// A correct header is not overridden by one weakly received probe that reads inverted, wherever it falls:
+// A correct header is not overridden by one weakly (or fully) inverted probe that reads inverted, wherever it falls:
 // in frames 1..8 (which carry no mode bit) or among 9..14. One misread must not turn the later probes over.
 static void test_weak_probe_keeps_header() {
-  const std::vector<std::vector<int>> cases = {{3}, {6}, {3, 10}, {8, 12}};
-  for (const auto& weak : cases) {
+  // {frames, scale}: scale -0.15 is a weak inversion, -1.0 a full-amplitude one (read with a wide margin)
+  const std::vector<std::pair<std::vector<int>, float>> cases = {
+      {{3}, -0.15f}, {{6}, -0.15f}, {{3, 10}, -0.15f}, {{8, 12}, -0.15f}, {{10}, -1.0f}, {{12}, -1.0f}, {{3}, -1.0f}};
+  for (const auto& cs : cases) {
+    const auto& weak = cs.first;
     TxConfig tc;
     tc.mode = Mode{Rate::R3200, Intlv::VL};
     Rng rg(41);
@@ -794,7 +797,7 @@ static void test_weak_probe_keeps_header() {
     const size_t lead = size_t(tc.lead_silence_s * kTxRate);
     for (int k : weak) {
       const long from = long(kSyncLen + kModeBlockLen) + long(k - 1) * kFrameLen + kDataLen;
-      for (long n = long(lead) + 4 * from; n < long(lead) + 4 * (from + kProbeLen); ++n) bb[size_t(n)] *= -0.15f;
+      for (long n = long(lead) + 4 * from; n < long(lead) + 4 * (from + kProbeLen); ++n) bb[size_t(n)] *= cs.second;
     }
     ChannelConfig cc;
     channel_preset("awgn", cc);
@@ -804,7 +807,8 @@ static void test_weak_probe_keeps_header() {
     auto bursts = decode_audio(pb, kTxRate, RxConfig());
     CHECK(bursts.size() == 1);
     if (bursts.size() != 1) continue;
-    std::printf("weak inverted probe %d%s: decoded as %s, from header %d\n", weak[0], weak.size() > 1 ? "+" : "",
+    std::printf("inverted probe %d%s at %.2f: decoded as %s, from header %d\n", weak[0], weak.size() > 1 ? "+" : "",
+                double(cs.second),
                 mode_name(bursts[0].mode).c_str(), int(bursts[0].mode_from_header));
     CHECK(mode_name(bursts[0].mode) == mode_name(tc.mode));
     CHECK(bursts[0].mode_from_header);
