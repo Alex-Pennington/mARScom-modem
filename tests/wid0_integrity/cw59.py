@@ -139,6 +139,21 @@ def flag(x, times, views, stages):
     return True
 
 
+def control(m, extra):
+    _, arms, stages = extra
+    # A clean native WID 0 end may be scanned. Counting windows does
+    # not mean that either view reached the activity gate for decoding.
+    check(not stages and all(not v.attempt and not v.eom and (m == 'clean' or not windows)
+                             for _, windows, v in arms), 'control activation')
+
+
+def first_pin(key):
+    # The scoring-only correction must match every input except this driver.
+    fields = key.split()
+    fields[-2] = 'e4b500104ab6b9018f568113dc03fe167c8624ef909eefa16ea8ebc155720af1'
+    return ' '.join(fields)
+
+
 def inspect(rows, n, m, h):
     (base, _, rss0, extra), (guarded, ns, rss1, paired) = [split(row, i)
                                                            for i, row in enumerate(rows)]
@@ -180,7 +195,8 @@ def inspect(rows, n, m, h):
         check(all(not v.eom or (cw05.classify(v, msg) == 'E' and v.raw == 17)
                   for v in views), 'unsafe word-two observation')
     else:
-        check(not extra[1][0][1] and not paired[1][0][1], 'control activation')
+        control(m, extra)
+        control(m, paired)
     # No flag ever modifies these arguments or the original stop conditions.
     with redirect_stdout(io.StringIO()):
         _, counts = cw49.score(n, m, h, [base, guarded])
@@ -195,7 +211,8 @@ def inspect(rows, n, m, h):
 def collect(root, build, action):
     check(not root.is_relative_to(ROOT) and not build.is_relative_to(ROOT), 'external only')
     key = pin(build, FILES)
-    check(key == (build/'pin').read_text(), 'build drift')
+    saved = (build/'pin').read_text()
+    check(saved == key or (saved == first_pin(key) and action != 'run'), 'build drift')
     if action == 'run':
         root.mkdir(mode=0o700)
     expected = {f'{n}-{m}' for n, m, _ in roster()}
@@ -211,7 +228,11 @@ def collect(root, build, action):
                 raise ValueError('incomplete archive')
             cw49.capture(p, build, key, n, m, first)
         k, seed, mode, arm, h, rows = json.loads((p/'row.json').read_text())
-        check((k, seed, mode, arm) == (key, n, m, first) and len(rows) == 2 and
+        if k != key:
+            check(k == saved == first_pin(key) and (n, m) == (26142604, 'clean') and
+                  h == '6dc3244ba189ffd687669e6ec69cea99de6e3cae018b68e60a893bb87ab93e8f',
+                  'earlier scorer scope')
+        check((seed, mode, arm) == (n, m, first) and len(rows) == 2 and
               h not in seen and digest(p/'wave') == h, 'identity')
         seen.add(h)
         w = waves.setdefault(n, {})

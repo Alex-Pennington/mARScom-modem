@@ -20,6 +20,22 @@ def example(size):
 
 
 class SecondWord(unittest.TestCase):
+    def test_clean_scan_is_not_a_decode(self):
+        x, times, _, _ = example(15)
+        idle = x._replace(attempt=0, eom=0, blocks=0, end=-1, got=b'')
+        arms = [(2, 40, idle), (1, 20, idle)]
+        cw59.control('clean', (times, arms, []))
+        for m in ('other', 'null', 'nullcw', 'cut', 'partial'):
+            with self.assertRaises(ValueError):
+                cw59.control(m, (times, arms, []))
+        with self.assertRaises(ValueError):
+            cw59.control('clean', (times, [(40, 40, x), arms[1]], []))
+        with self.assertRaises(ValueError):
+            cw59.control('clean', (times, arms, ['unexpected stage']))
+        fields = cw59.first_pin('binary receiver driver observer').split()
+        self.assertEqual(fields[:2]+fields[-1:], ['binary', 'receiver', 'observer'])
+        self.assertNotEqual(fields[2], 'driver')
+
     def test_scope_and_pairs(self):
         rows = list(cw59.roster())
         self.assertEqual(len(rows), 40)
