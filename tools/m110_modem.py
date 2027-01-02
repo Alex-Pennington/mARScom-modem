@@ -29,7 +29,7 @@ GROUPS = {
     )),
     'lan': (1, (
         'test_appa_proto', 'appa_rx_block_errors', 'appa_lan_dte', 'appa_rx_stream',
-        'appa_lan_75', 'appa_lan_110d',
+        'appa_lan_75', 'appa_lan_75_short_stream', 'appa_lan_75_length_sweep', 'appa_lan_110d',
     )),
 }
 
