@@ -3,6 +3,7 @@
 from collections import Counter
 from hashlib import sha256
 import json
+import math
 from pathlib import Path
 import sys
 
@@ -12,7 +13,6 @@ from cw60_audit import blind, validate_cut
 from cw61_audit import MODES, noise, observe
 from cw66_audit import independent
 from cw65_audit import windows
-
 
 
 def transitions(state):
@@ -32,14 +32,31 @@ def local_counts(lines, expected):
                                          bytes.fromhex(lines[2].split()[17]) != expected))
 
 
-def recount(root):
-    order = [(n+i, m, (d+i+k) % 2) for d, n in enumerate((26144504, 26144604))
-             for k, m in enumerate(MODES) for i in (0, 1)]
+def shadow(lines, record, tag, row_hash):
+    (pin, receipt), held, delta, cpu = record
+    check(receipt == row_hash and pin == tag and type(cpu) is int and cpu > 0,
+          'unpaired cost')
+    final = lines[6] if lines[4].startswith('prefix ') else lines[3]
+    eligible = blind(lines[:-1]) and final == lines[2]
+    check(eligible == (delta is not None), 'conditional scope')
+    if eligible:
+        check(len(delta) == 2 and all(map(math.isfinite, delta)), 'margin fields')
+    check(held is (eligible and min(delta) > 1e-12), 'conditional decision')
+    return held, cpu
+
+
+def recount(root, times=None):
+    bases = (26144704, 26144804) if times else (26144504, 26144604)
+    order = [(n+i, m, (d+i+k) % 2) for d, n in enumerate(bases)
+             for k, m in enumerate(MODES)
+             for i in ((1, 0) if times and m == 'combined' else (0, 1))]
     files = {p.name for p in root.iterdir()}
     check(files and files == {f'{n}-{m}' for n, m, _ in order[:len(files)]}, 'prefix')
     pins, seen, messages = set(), set(), {}
     outcomes, costs, checks, counts = (Counter() for _ in range(4))
-    paired = Counter()
+    paired, hypothetical = Counter(), Counter()
+    if times:
+        check({f.name for f in times.iterdir()} == {s+'.json' for s in files}, 'cost roster')
     for index, (n, m, arm) in enumerate(order[:len(files)]):
         p = root/f'{n}-{m}'
         tag, seed, label, first, h, rows = json.loads((p/'row.json').read_text())
@@ -66,6 +83,12 @@ def recount(root):
         outcomes[m, state] += 1
         check('W' not in state or index+1 == len(files), 'past safety stop')
         paired.update(transitions(state))
+        if times:
+            record = json.loads((times/(p.name+'.json')).read_text())
+            held, cpu = shadow(b, record, tag, sha256((p/'row.json').read_bytes()).hexdigest())
+            check(not held or state[-1] != 'M', 'held no delivery')
+            hypothetical[state[-1]+('M' if held else state[-1])] += 1
+            costs['conditional'] += cpu
         if m.startswith('null'):
             checks.update(noise(a))
             for j, line in enumerate((a[2], b[2])):
@@ -90,10 +113,10 @@ def recount(root):
     print(len(seen), 'pairs', dict(outcomes))
     print('window totals', dict(counts))
     print('paired vs native', dict(paired))
+    if times:
+        print('hypothetical vs CW49', dict(hypothetical))
     print('noise', dict(checks))
     print('CPU ns and peak KiB', dict(costs))
-
-
     check(not counts['unsafe'] and not counts['false_flag'] and
           counts['eligible'] == counts['exact_alternative'] == counts['flag'],
           'unsafe views or false flag')
@@ -101,4 +124,5 @@ def recount(root):
 
 
 if __name__ == '__main__':
-    recount(Path(sys.argv[1]))
+    check(len(sys.argv) in (2, 3), 'usage')
+    recount(*map(Path, sys.argv[1:]))
